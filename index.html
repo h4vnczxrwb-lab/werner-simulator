@@ -1169,7 +1169,9 @@ function drawDartCabinet(t){
  oval(129,157,4,4.5,'#7b5966');
  oval(129,157,3,3.8,'#252b36');
  box(128,156,2,2,'#a65b60');
- for(const [i,c] of ['#df7463','#c4a36c','#7fb494','#b95454'].entries())box(122+i*4,167,2,2,c);
+ const attract=match?-1:Math.floor(t*4)%4;
+ for(const [i,c] of ['#df7463','#c4a36c','#7fb494','#b95454'].entries())
+   box(122+i*4,167,2,2,i===attract?'#ffeb9c':c);
  box(119,171,21,2,'#4a3436');
  label('ROYAL',129,173,'#d07b79',4);
  box(125,176,8,4,'#1d2224');
