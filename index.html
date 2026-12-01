@@ -149,6 +149,8 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 #actions-menu[data-mirrored]{display:none}
 #scene-actions strong{font-size:.76rem;color:#f2d5a7}
 .figure-menu-header{display:flex;gap:6px;align-items:center}
+.figure-menu-relation{display:block;color:#dac0a2;font-size:.67rem}
+.figure-menu-relation:empty{display:none}
 .figure-menu-header img{width:34px;height:34px;object-fit:contain;image-rendering:pixelated;background:#30252d;border:1px solid #6f5143}
 .figure-menu-header strong,.figure-menu-promille{display:block}
 .figure-menu-promille{color:#ffe0a2;font-size:.80rem;white-space:nowrap} #scene-actions button{min-height:40px;padding:5px 7px;font-size:.75rem;text-align:left}
@@ -223,6 +225,10 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 .player-start label,#leaderboard label{display:grid;gap:4px;font-size:.86rem}
 .player-start input,.player-start select,#leaderboard select{width:100%;min-height:44px;background:#1f1822;color:#f8dfb5;border:1px solid #9a6b55;padding:.45rem;font:inherit}
 .player-start small{font-size:.72rem;color:#e3ba94}
+#simone-tile{width:min(86vw,350px);padding:14px;border:3px solid #6c555a;background:#2c252d;color:#f5dcad}
+#simone-tile::backdrop{background:#15101cc9}
+#simone-script{display:grid;place-items:center;min-height:180px;margin:0 0 12px;border:4px solid #ae9997;background:linear-gradient(140deg,#f9ede2,#ddccc1);color:#ab244e;box-shadow:inset 0 0 0 2px #f7eae1}
+#simone-script span{font:italic 600 clamp(29px,7vw,46px) cursive;transform:rotate(-8deg);text-shadow:.7px 1px #813a507d;text-align:center}
 #leaderboard{width:min(calc(100% - 20px),33rem);max-height:calc(100dvh - 20px);overflow:auto;background:#261d28;color:#f9deb0;border:2px solid #ad7a56;padding:clamp(12px,4vw,25px)}
 #leaderboard::backdrop{background:#15121ddb}
 #leaderboard h2{margin:0 0 .75rem;color:#ffde9e;font:700 1.8rem Georgia,serif}
@@ -271,7 +277,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 </details>
 <button id="title-music" type="button" aria-pressed="false">Titelmusik an</button>
 <span id="title-audio-status" class="hint" role="status"></span>
-<a id="game-updates" class="game-button" href="./updates.html?v=174">Datei und Updates</a>
+<a id="game-updates" class="game-button" href="./updates.html?v=175">Datei und Updates</a>
 <p id="game-version" class="hint" role="status" hidden></p>
 <details class="save-transfer">
 <summary>Spielstände sichern oder importieren</summary>
@@ -506,6 +512,10 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <button type="button" id="hogan-duel-hit" hidden></button>
 <button type="button" id="hogan-duel-back">Zurück in die Kneipe</button>
 </dialog>
+<dialog id="simone-tile" aria-label="Fliese im Damen-WC">
+<p id="simone-script"><span>simone<br>was here</span></p>
+<form method="dialog"><button autofocus>Schließen</button></form>
+</dialog>
 <dialog id="urinal-records" aria-labelledby="urinal-record-heading">
 <h2 id="urinal-record-heading">Pissoir-Rekordzettel</h2>
 <table id="urinal-record-rows">
@@ -564,6 +574,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <details class="game-fold" id="scoreboard">
 <summary>Statistik und Dart-Rangliste</summary>
 <div class="stats">
+<p>Kneipenrang <strong id="kneipenrang">Auswärtiger · 0 Punkte</strong></p>
 <p>Verhältnis zu Werner <strong id="werner-mood">Neutral · 0</strong></p>
 <p class="hint">Barzahlung +2 · Deckel −2 · Gespräch +1 pro Abend · Glasbruch −4. Bei +2 oder mehr ist Werner gut drauf, bei −2 oder weniger ist er sauer. Dart zählt hier nicht.</p>
 <table aria-label="Dart-Rangliste">
@@ -605,6 +616,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <button type="button" data-ranking-mode="personal" aria-pressed="false">Meine Rekorde</button>
 <button type="button" data-ranking-mode="secret" aria-pressed="false">Geheime Errungenschaften</button>
 </div>
+<p id="ranking-rank" class="hint"></p>
 <div id="leaderboard-scores">
 <label>Kategorie <select id="leaderboard-category"></select></label>
 <p id="leaderboard-status" role="status"></p>
@@ -1339,15 +1351,12 @@ function setActionMenu(source){
  holder.replaceChildren();
  for(const [text,fn] of options)addButton(holder,text,fn);
  actionsMenu.hidden=options.length===0;
- actionsMenu.toggleAttribute('data-mirrored',mirrorFigureActions(source,options));
+ actionsMenu.toggleAttribute('data-mirrored',mirrorFigureActions(source,options)||
+   (actionMenuSource&&refreshFigureLocationActions(actionMenuSource,options)));
  document.querySelector('#actions-count').textContent=options.length?'('+options.length+')':'';
 }
 function refreshLocationMenu(){
- if(actionMenuSource===locationActions){
-   setActionMenu(locationActions);
-   if(refreshFigureLocationActions(locationActions))actionsMenu.dataset.mirrored='';
- }
-
+ if(actionMenuSource===locationActions)setActionMenu(locationActions);
 }
 function addButton(parent,text,fn){const b=document.createElement('button');b.textContent=text;b.addEventListener('click',fn);parent.append(b);return b;}
 function showMask(){
@@ -1485,12 +1494,13 @@ canvas.addEventListener('click',event=>{
  }
  if(state.room==='basement'){
    if(hit(basementStairs)){if(!mustUseWc())travel('landing',upstairs);return;}
-   if(clickRestroomBin(x,y))return;
+   if(clickRestroomBin(x,y)||clickSimoneTile(x,y))return;
    const fixture=restroomFixtureAt(x,y);
    if(fixture){useWcFixture(fixture,fixture.kind==='urinal');return;}
    if(person&&!mustUseWc()){showPersonActions(person);return;}
  }
  if(state.room==='ground'&&mustUseWc())return;
+ if(state.room==='ground'&&clickWernerChair(x,y))return;
  if(state.room==='ground'&&clickKitchenCabinet(x,y))return;
  if(state.room==='ground'&&clickTableCoin(x,y))return;
  if(hallwayVisible()&&clickVendingReturn(x,y))return;
@@ -1581,15 +1591,15 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kneipenspiele.js?v=172"></script>
 <script src="./ecktisch-wetttrinken.js?v=172"></script>
 <script src="./zigarettenautomat.js?v=172"></script>
-<script src="./kneipen-ausstattung.js?v=172"></script>
+<script src="./kneipen-ausstattung.js?v=175"></script>
 <script src="./urinal-game.js?v=172"></script>
 <script src="./toiletten.js?v=172"></script>
-<script src="./bildaktionen.js?v=172"></script>
+<script src="./bildaktionen.js?v=175"></script>
 <script src="./nachtverlauf.js?v=172"></script>
 <script src="./abendgeschichten.js?v=172"></script>
 <script src="./kerb-dartturnier.js?v=172"></script>
 <script src="./thekendienst.js?v=172"></script>
-<script src="./werner-geschichten.js?v=172"></script>
+<script src="./werner-geschichten.js?v=175"></script>
 <script src="./spaet-in-der-kneipe.js?v=172"></script>
 <script src="./kleine-alltagsszenen.js?v=172"></script>
 <script src="./wuerfel-und-muenze.js?v=172"></script>
@@ -1601,7 +1611,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kerb-zugabe.js?v=172"></script>
 <script src="./kerb-notizen.js?v=172"></script>
 <script src="./bananenweizen.js?v=172"></script>
-<script src="./hogan.js?v=172"></script>
+<script src="./hogan.js?v=175"></script>
 <script src="./hogan-duelle.js?v=172"></script>
 <script src="./fruehschoppen.js?v=172"></script>
 <script src="./kerbgeruechte.js?v=172"></script>
@@ -1616,11 +1626,11 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kneipen-abend.js?v=172"></script>
 <script src="./freunde-bewegung.js?v=172"></script>
 <script src="./kneipenbetrieb.js?v=172"></script>
-<script src="./michael.js?v=172"></script>
-<script src="./kneipen-anekdoten.js?v=172"></script>
-<script src="./bestenliste.js?v=173"></script>
-<script src="./verstecke.js?v=174"></script>
-<script src="./evening.js?v=174"></script>
+<script src="./michael.js?v=175"></script>
+<script src="./kneipen-anekdoten.js?v=175"></script>
+<script src="./bestenliste.js?v=175"></script>
+<script src="./verstecke.js?v=175"></script>
+<script src="./evening.js?v=175"></script>
 <script src="./update-check.js?v=172"></script>
 </body>
 </html>

@@ -211,6 +211,7 @@ function basement(){
  bathroomFloor(219,102,125,43);
  bathroomWall(96,76,118);
  bathroomWall(219,76,125);
+ drawSimoneTile();
  wall(91,72,258,5);wall(91,72,5,200);wall(344,72,5,200);wall(91,268,258,5);
  wall(214,72,5,72);wall(96,145,47,5);wall(168,145,105,5);wall(301,145,45,5);
  drawUrinal(107,108);drawUrinal(127,108);

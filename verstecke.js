@@ -213,3 +213,48 @@ function clickTableCoin(x,y){
  }
  return true;
 }
+
+function clickWernerChair(x,y){
+ if(state.room!=='ground'||!hitRegion([301,36,23,10],x,y)||foundSecrets().found.includes('heftchen'))return false;
+ if(playerAsleep()||mustUseWc())return true;
+ travel('chair',()=>{
+   if(!unlockSecret('heftchen'))return;
+   speak(playerName(),'Da steckt ein Heftchen unterm Sessel. Das gehört bestimmt Werner.',tvActions);
+ });
+ return true;
+}
+function returnWernerMagazine(){
+ if(!hasSecretItem('heftchen')||personAsleep('Werner'))return;
+ const at=state.late?'chair':'stools';
+ travel(at,()=>{
+   if(personAsleep('Werner')){
+     speak(playerName(),'Werner schläft. Ich geb’s ihm später.',tvActions);
+     return;
+   }
+   if(!hasSecretItem('heftchen'))return;
+   ledger.wernerMood=Math.min(10,ledger.wernerMood+3);
+   sellSecret('heftchen',1000,at);
+   speak('Werner','Ei, gib’s her, bevor die Lissy das sieht. Hier hast du zehn Mark. Und jetzt haste nix geseh’n.',at==='chair'?tvActions:locationActions);
+ });
+}
+
+const simoneTile=[266,79,31,20];
+const simoneTileDialog=document.querySelector('#simone-tile');
+function drawSimoneTile(){
+ const [x,y,w]=simoneTile;
+ ctx.save();
+ ctx.translate(x+w/2,y+5);
+ ctx.rotate(-.08);
+ label('simone',0,0,'#a23b55',4);
+ label('was here',0,5,'#a23b55',4);
+ ctx.restore();
+}
+function clickSimoneTile(x,y){
+ if(state.room!=='basement'||!hitRegion(simoneTile,x,y))return false;
+ if(mustUseWc()||playerWcAction||playerAsleep())return true;
+ travel('wc2',()=>{
+   unlockSecret('simone');
+   if(!simoneTileDialog.open)simoneTileDialog.showModal();
+ });
+ return true;
+}

@@ -2,6 +2,7 @@
 
 const wernerStories={
  1:{
+   simone:true,
    option:'Werner nach der Geschichte vom Porno-Wilhelm fragen',
    question:'Werner, wie war das damals noch mal mit’m Porno-Wilhelm, als er die Simone geeselt hat?',
    lines:[
@@ -52,15 +53,40 @@ function askForWernerStory(t){
  if(!canTellWernerStory())return;
  const path=walkPlan([[80,130],nodes.kitchen,...route('kitchen','server').map(id=>nodes[id]),wernerStoryLissySpot],82);
  const today=storyForToday();
- wernerStory={lines:today.lines,index:-1,next:t+Math.max(1.7,path.duration),start:t,path,laughAt:null};
+ wernerStory={lines:today.lines,simone:today.simone,index:-1,next:t+Math.max(1.7,path.duration),start:t,path,laughAt:null};
  prepareRoomAudio();
  playRoomSound('./werner-lachen.wav',0,.43,1.08,.88);
  speak(playerName(),today.question,wernerStoryActions);
  actionsMenu.open=true;
 }
+function canMentionSimone(story){
+ return story?.simone&&story.laughAt!==null&&!story.simoneMentioned&&foundSecrets().found.includes('simone');
+}
 function wernerStoryActions(){
- return [['Weiter erzählen',()=>tellWernerStoryLine(performance.now()/1000)],
-   ['Zurück zum Tresen',()=>{wernerStory=null;bar();}]];
+ const options=[];
+ if(canMentionSimone(wernerStory))options.push(['Erzählen, was auf der Fliese steht',mentionSimone]);
+ options.push([wernerStory?.laughAt===null?'Weiter erzählen':'Geschichte beenden',()=>tellWernerStoryLine(performance.now()/1000)],
+   ['Zurück zum Tresen',()=>{wernerStory=null;bar();}]);
+ return options;
+}
+function mentionSimone(){
+ const story=wernerStory;
+ if(!canMentionSimone(story))return;
+ const t=performance.now()/1000;
+ story.simoneMentioned=true;
+ story.laughAt=t+1.6;
+ story.next=t+7;
+ speak(playerName(),'Unten im Damenklo steht’s immer noch auf der Fliese. „simone was here“.',wernerStoryActions);
+ queuePubReaction('Lissy','Hahaha! Mit Lippenstift? Un die Fliese hab ich die ganze Zeit geputzt!',t,1.6);
+ playWernerStoryLaughter(t,1.6,true);
+}
+function playWernerStoryLaughter(t,delay=0,crowd=false){
+ playRoomSound('./werner-lachen.wav',delay,.87);
+ playRoomSound('./lissy-kichern.wav',delay+.5,.80);
+ if(crowd||wernerStoryListeners(t).length){
+   playRoomSound('./werner-lachen.wav',delay+.83,.24,1.24);
+   playRoomSound('./werner-lachen.wav',delay+1.22,.25,.96);
+ }
 }
 function tellWernerStoryLine(t){
  const story=wernerStory;
@@ -74,13 +100,8 @@ function tellWernerStoryLine(t){
    return;
  }
  story.laughAt=t;
- story.next=t+5.25;
- playRoomSound('./werner-lachen.wav',0,.87);
- playRoomSound('./lissy-kichern.wav',.5,.80);
- if(wernerStoryListeners(t).length){
-   playRoomSound('./werner-lachen.wav',.83,.24,1.24);
-   playRoomSound('./werner-lachen.wav',1.22,.25,.96);
- }
+ story.next=t+(canMentionSimone(story)?14:5.25);
+ playWernerStoryLaughter(t);
  speak('Werner',wernerStoryListeners(t).length?'Werner und Lissi lachen los. Die Gäste in Hörweite lachen mit.':
    'Werner und Lissi lachen sich am Tresen schlapp.',wernerStoryActions);
 }
@@ -104,7 +125,7 @@ function wernerStoryListeners(t){
 }
 function drawWernerStoryLaughter(t){
  const start=wernerStory?.laughAt;
- if(start==null||t-start>=4.5)return;
+ if(start==null||t<start||t-start>=4.5)return;
  const [x,y]=serviceShop;
  label('Ha! Ha! Ha!',x-8,y-48,'#ffd294',8);
  label('Hihi!',wernerStoryLissySpot[0]+5,wernerStoryLissySpot[1]-42,'#eebbc0',7);

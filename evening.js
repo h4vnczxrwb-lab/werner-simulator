@@ -32,6 +32,7 @@ const startingCash=2000;
 const apprenticePay=20000;
 const tvTime=23*60;
 const roles=['Tim','Idde','Manu','Toady','Patrick','Holger','Kai','Raymundo'];
+const socialNames=new Set([...roles,'Werner','Lissy','Elleg','Hogan','Michael',...Object.keys(cornerNames),...kerbGuests.map(guest=>guest.name)]);
 let selectedRole='Tim';
 function playerName(){return selectedRole;}
 function ledgerKey(){return gameLedgerKey(activeRun,selectedRole);}
@@ -49,7 +50,7 @@ const seats={
  table5:[windowTableX+9,102,windowTableX+11,88]
 };
 const roomNames={regulars:'Stammtisch',stools:'Tresen'};
-const emptyLedger=()=>({day:1,cashFinds:{},cash:playerName()==='Holger'?apprenticePay:startingCash,tab:0,tabSince:0,alcohol:playerArrivalAlcohol(playerName()),promilleVersion:1,rankingBeer:0,bladder:0,dirtyHands:false,wcWarned:false,wernerMood:0,wernerTalkDay:0,parentTalkDay:0,dartResults:{},servings:{},glassSeats:{},jars:{},jarFills:{},dirty:{},dirtyGlassSeats:{},cigarettes:0,holgerSpent:0,blowRounds:[],stories:checkedEveningStories(null,1),kerbCup:null,barDutyDay:0,selfTapPending:false,chickenRecipe:false,hoganSceneDay:0,hoganMemory:null,kerbMorningDay:0});
+const emptyLedger=()=>({day:1,cashFinds:{},social:{},cash:playerName()==='Holger'?apprenticePay:startingCash,tab:0,tabSince:0,alcohol:playerArrivalAlcohol(playerName()),promilleVersion:1,rankingBeer:0,bladder:0,dirtyHands:false,wcWarned:false,wernerMood:0,wernerTalkDay:0,parentTalkDay:0,dartResults:{},servings:{},glassSeats:{},jars:{},jarFills:{},dirty:{},dirtyGlassSeats:{},cigarettes:0,holgerSpent:0,blowRounds:[],stories:checkedEveningStories(null,1),kerbCup:null,barDutyDay:0,selfTapPending:false,chickenRecipe:false,hoganSceneDay:0,hoganMemory:null,kerbMorningDay:0});
 function checkedLedger(saved){
  if(!saved||!['day','cash','tab','tabSince','alcohol'].every(key=>Number.isSafeInteger(saved[key])&&saved[key]>=0)||
    saved.day<1||saved.alcohol>(saved.promilleVersion===1?sleepLevel:100))return null;
@@ -89,7 +90,7 @@ function checkedLedger(saved){
  const bladder=Number.isSafeInteger(saved.bladder)&&saved.bladder>=0?Math.min(bladderLimit,saved.bladder):0;
  const dirtyHands=saved.dirtyHands===true,wcWarned=saved.wcWarned===true;
  const alcohol=saved.promilleVersion===1?saved.alcohol:saved.alcohol*3;
- return {day,cash,cashFinds:checkedCashFinds(saved.cashFinds,day),tab,tabSince,alcohol,promilleVersion:1,rankingBeer:Number.isSafeInteger(saved.rankingBeer)&&saved.rankingBeer>=0?saved.rankingBeer:0,bladder,dirtyHands,wcWarned,wernerMood,wernerTalkDay,parentTalkDay,dartResults,servings,glassSeats,jars,jarFills,dirty,dirtyGlassSeats,cigarettes,holgerSpent,blowRounds,stories,kerbCup,barDutyDay,selfTapPending,chickenRecipe,hoganSceneDay,hoganMemory,kerbMorningDay};
+ return {day,cash,cashFinds:checkedCashFinds(saved.cashFinds,day),social:checkedSocial(saved.social,day),tab,tabSince,alcohol,promilleVersion:1,rankingBeer:Number.isSafeInteger(saved.rankingBeer)&&saved.rankingBeer>=0?saved.rankingBeer:0,bladder,dirtyHands,wcWarned,wernerMood,wernerTalkDay,parentTalkDay,dartResults,servings,glassSeats,jars,jarFills,dirty,dirtyGlassSeats,cigarettes,holgerSpent,blowRounds,stories,kerbCup,barDutyDay,selfTapPending,chickenRecipe,hoganSceneDay,hoganMemory,kerbMorningDay};
 }
 function readLedger(){
  return checkedLedger(saveJson(ledgerKey(),null))??emptyLedger();
@@ -109,6 +110,7 @@ function storeLedger(){
  document.querySelector('#debt').textContent=mark(ledger.tab);
  refreshSmoke();
  refreshStatistics();
+ refreshKneipenrang();
  reflectPromille();
  reflectBladder();
 }
@@ -385,6 +387,9 @@ function actionList(at,call){
      if(count>1&&ledger.cash>=drinks.beer.cost*count)actions.push(['Eine Runde Bier ausgeben · '+mark(drinks.beer.cost*count),()=>startHolgerRound(at,true)]);
    }
  }
+ if(selfServiceOpen()&&!evening.order&&!ledger.servings.regulars&&!kitchenIsClosed()){
+   actions.push(['Eierpfanne für alle · '+mark(drinks.eggs.cost),()=>choosePayment('eggs',at,call)]);
+ }
  if(ledger.chickenRecipe)actions.push(['Lissis Hähnchen-Geheimnis',showChickenRecipe]);
  return actions;
 }
@@ -451,7 +456,8 @@ function drinkMenu(at,call){
 }
 function foodMenu(at,call){
  const meal=isAfterKerbMorning()?'hering':kerbMealAt();
- const keys=kitchenIsClosed()?foodMenuItems.filter(key=>!kitchenOrder(key)):foodMenuItems;
+ const keys=selfServiceOpen()?(kitchenIsClosed()?[]:['eggs']):
+   kitchenIsClosed()?foodMenuItems.filter(key=>!kitchenOrder(key)):foodMenuItems;
  const specials=meal&&meal!=='morning'?[meal]:[];
  showMenu(at,call,kitchenIsClosed()&&!specials.length?'Speisekarte · Küche ist zu':'Speisekarte',[...specials,...keys]);
 }
@@ -472,14 +478,6 @@ function selectMenuItem(key,at,call){
    ]);
    return;
  }
- if(key==='eggs'&&at!=='regulars'){
-   travel('regulars',()=>{
-     state.seat='regulars';
-     if(ledger.servings.regulars)speak(playerName(),'Auf dem Stammtisch steht noch eine Bestellung.',locationActions);
-     else choosePayment(key,'regulars',true);
-   });
-   return;
- }
  choosePayment(key,at,call);
 }
 let pepperPour=null;
@@ -491,19 +489,45 @@ function mixPepperBeer(at){
  speak(playerName(),'Ah, viel besser!',locationActions);
 }
 function choosePayment(key,at,call,fill='asbach'){
- if(!readyAt(at)||evening.order||ledger.servings[at])return;
+ const target=key==='eggs'?'regulars':at;
  const item=drinks[key];
- const actions=[];
- if(item.cost===0){startOrder(key,at,'cash',call);return;}
- if(ledger.cash>=item.cost)actions.push(['Bar zahlen · '+mark(item.cost),()=>startOrder(key,at,'cash',call,0,fill)]);
- actions.push(['Auf den Deckel · '+mark(item.cost),()=>startOrder(key,at,'tab',call,0,fill)]);
- actions.push(['Zurück',()=>{
+ const back=()=>{
    if(schnitzelChoices.includes(key))selectMenuItem('schnitzel',at,call);
    else if(key==='machine')selectMenuItem(key,at,call);
    else if(item.drink)drinkMenu(at,call);
    else foodMenu(at,call);
- }]);
- speak(playerName(),ledger.cash<item.cost?'Das Bargeld reicht nicht. Auf den Deckel?':item.name+' kostet '+mark(item.cost)+'.',actions);
+ };
+ const pay=payment=>{
+   if(!readyAt(at)||evening.order||ledger.servings[target]||payment==='cash'&&ledger.cash<item.cost){
+     showOrderWait(at,target,()=>choosePayment(key,at,call,fill),back);
+     return;
+   }
+   if(!startOrder(key,target,payment,call,0,fill,null,false,null,null,at))return;
+   if(at!==target){
+     travel(target,()=>{
+       state.seat=target;
+       refresh();
+     });
+   }
+ };
+ if(!readyAt(at)){
+   showOrderWait(at,target,()=>choosePayment(key,at,call,fill),back);
+   return;
+ }
+ if(item.cost===0){pay('cash');return;}
+ const actions=[];
+ if(ledger.cash>=item.cost)actions.push(['Bar zahlen · '+mark(item.cost),()=>pay('cash')]);
+ actions.push(['Auf den Deckel · '+mark(item.cost),()=>pay('tab')],['Zurück',back]);
+ const price=item.name+' kostet '+mark(item.cost)+'.'+(target!==at?' Die Pfanne kommt an den Stammtisch.':'');
+ speak(playerName(),ledger.cash<item.cost?'Das Bargeld reicht nicht. Auf den Deckel?':price,actions);
+ actionsMenu.open=true;
+}
+function showOrderWait(at,target,retry,back){
+ const text=!readyAt(at)?'Geh erst wieder an deinen Platz.':ledger.servings[target]?
+   'Hier steht noch eine Bestellung für '+nameOf(target)+'.':evening.order?
+   'Es wird gerade eine andere Bestellung fertig. Versuch’s gleich noch mal.':'Das Bargeld reicht gerade nicht.';
+ speak(playerName(),text,[['Noch mal versuchen',retry],['Zurück',back]]);
+ actionsMenu.open=true;
 }
 function walkPlan(path,speed){
  let length=0;
@@ -540,10 +564,10 @@ function planFor(at,key,dispenser=null){
  else stops.unshift(nodes[from]);
  return walkPlan(stops,75);
 }
-function startOrder(key,at,payment,call,round=0,fill='asbach',roundBy=null,kitchenFinale=false,whisper=null,guest=null){
+function startOrder(key,at,payment,call,round=0,fill='asbach',roundBy=null,kitchenFinale=false,whisper=null,guest=null,origin=at){
  const item=drinks[key];
  const cost=whisper?0:item.cost*(round||1);
- if(selfServiceOpen()||tapGame||wernerStory||evening.order||ledger.servings[at]||(!guest&&!readyAt(at))||
+ if((selfServiceOpen()||tapGame||wernerStory)&&key!=='eggs'||evening.order||ledger.servings[at]||(!guest&&!readyAt(origin))||
    at==='stools'&&ledger.selfTapPending||(key==='eggs'&&at!=='regulars')||(payment==='cash'&&ledger.cash<cost))return false;
  if(kerb.active&&evening.minutes>=closingTimeFor()){
    speak('Lissy','Für heute ist Schluss. Macht euch heim!',locationActions);
@@ -558,6 +582,7 @@ function startOrder(key,at,payment,call,round=0,fill='asbach',roundBy=null,kitch
    return false;
  }
  const name=kitchenOrder(key)?'Lissy':host();
+ const accepts=key==='eggs'?host():name;
  if(key==='asbach'&&!round&&!whisper&&name==='Werner'&&asbachSoldOut()){
    if(!guest)offerMariacron(at,payment,call);
    return false;
@@ -586,7 +611,9 @@ function startOrder(key,at,payment,call,round=0,fill='asbach',roundBy=null,kitch
    queuePubReaction(guest.name,line,t,0);
    return true;
  }
- speak(round?roundBy??'Holger':playerName(),round?'Werner! Eine Runde!':key==='machine'?'Werner, eine Saufmaschine mit '+drinks[fill].name+'!':call?item.call:'Für mich bitte '+item.name+'.',locationActions);
+ if(key==='eggs'){
+   speak(accepts,accepts==='Werner'?['Kommt sofort. Die Eier laufen ja net weg.','Jawohl, ich mache alles. Eine Pfanne für alle.'][ledger.day%2]:'Kommt gleich. Ich stell die Pfanne an den Stammtisch.',locationActions);
+ }else speak(round?roundBy??'Holger':playerName(),round?'Werner! Eine Runde!':key==='machine'?'Werner, eine Saufmaschine mit '+drinks[fill].name+'!':call?item.call:'Für mich bitte '+item.name+'.',locationActions);
  status('Bestellung für '+nameOf(at)+' · '+(round?round+' Bier':item.name));
  return true;
 }
@@ -1017,7 +1044,7 @@ function advanceEvening(t){
  const drop=carry+order.plan.duration;
  if(order.phase==='call'&&elapsed>=.62){
    order.phase='prep';
-   if(!order.guest&&readyAt(order.at)&&actionMenuSource===locationActions)speak(order.name,order.name==='Werner'?'Jawohl, ich mache alles.':'Kommt gleich.',locationActions);
+   if(!order.guest&&order.key!=='eggs'&&!(order.payment==='gift'&&order.roundBy&&!order.round)&&readyAt(order.at)&&actionMenuSource===locationActions)speak(order.name,order.name==='Werner'?'Jawohl, ich mache alles.':'Kommt gleich.',locationActions);
    status(nameOf(order.at)+' · '+order.name+(order.key==='beer'?' zapft das Bier.':' macht die Bestellung fertig.'));
  }
  if(order.phase==='prep'&&elapsed>=carry){

@@ -52,6 +52,7 @@ function openHogan(){
 function hoganTalkActions(){
  return [
    ...hoganSecretTrade(),
+   ...friendlyBeerAction('Hogan'),
    ['Armdrücken gegen Hogan',()=>openHoganDuel('arm')],
    ['Bier exen gegen Hogan',()=>openHoganDuel('beer')],
    ['Weiter quatschen',()=>speak('Hogan',hoganRecall(performance.now()/1000)??hoganRetort(hoganFallbackTopics[hogan.aside++%hoganFallbackTopics.length]),hoganTalkActions())],

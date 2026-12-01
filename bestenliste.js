@@ -28,6 +28,8 @@ const secretAchievements={
  schein:{title:'Zehner im Papierkorb',description:'Im Mülleimer am Herren-Waschbecken gefunden.'},
  stuhlmuenze:{title:'Fünfer unterm Stuhl',description:'Ein Fünfmarkstück am Vierertisch gefunden.'},
  muenzfach:{title:'Fünf Mark im Münzfach',description:'Im Rückgabefach des Zigarettenautomaten gefunden.'},
+ simone:{title:'simone was here',description:'Die Lippenstiftspur an der Fliese im Damen-WC entdeckt.'},
+ heftchen:{title:'Diskrete Fundsache',description:'Werners Heftchen unter dem Sessel gefunden.'},
  gewuerz:{title:'Lissys geheimes Hähnchengewürz',description:'Das Gewürz von der Metro im Küchenschrank entdeckt.'},
 };
 
@@ -43,6 +45,7 @@ function unlockSecret(id){
  const {key,found}=foundSecrets();
  if(found.includes(id))return false;
  saveWrite(key,JSON.stringify([...found,id]));
+ refreshKneipenrang();
  return true;
 }
 
@@ -150,6 +153,7 @@ function formattedRankingValue(category,score){
 }
 
 function drawRanking(){
+ refreshKneipenrang();
  const secret=rankingMode==='secret';
  document.querySelector('#leaderboard-scores').hidden=secret;
  const achievements=document.querySelector('#leaderboard-secrets');
@@ -233,4 +237,27 @@ function initRanking(){
  window.addEventListener('online',syncRanking);
  window.addEventListener('pagehide',syncRanking);
  queueRankingSync();
+}
+
+const kneipenraenge=[
+ [0,'Auswärtiger'],[10,'Kneipenneuling'],[25,'Regelmäßiger Besucher'],[45,'Stammgast'],
+ [65,'Capborsch-Aspirant'],[90,'Capborsch'],[110,'Erfahrener Capborsch'],[140,'Capvadder',5],
+];
+function refreshKneipenrang(){
+ const {key,found}=foundSecrets();
+ const profile=gameStarted?rankingProfile:findRankingProfile(rankingName(rankingNameField.value));
+ const friends=gameStarted?Object.values(ledger.social).reduce((sum,{score})=>sum+Math.max(0,score),0):0;
+ const wins=profile?.scores.siege?.score??0;
+ const bonus=Math.min(45,Math.max(0,Number(saveRead(key+':rang'))||0,friends+wins));
+ if(bonus>0&&String(bonus)!==saveRead(key+':rang'))saveWrite(key+':rang',String(bonus));
+ const points=found.length*20+bonus;
+ const index=kneipenraenge.findLastIndex(([minimum,,secrets=0])=>points>=minimum&&found.length>=secrets);
+ const title=kneipenraenge[index][1];
+ const next=kneipenraenge[index+1];
+ document.querySelector('#kneipenrang').textContent=title+' · '+points+' Punkte';
+ if(title==='Capvadder'&&gameStarted&&state.room==='ground'&&!hallwayVisible()&&!state.late&&!saveRead(key+':ernannt')){
+   saveWrite(key+':ernannt','ja');
+   queuePubReaction('Werner','Ei, ab heut bist du unser Capvadder. Hast dir verdient.',performance.now()/1000);
+ }
+ document.querySelector('#ranking-rank').textContent=title+' · '+points+' Punkte'+(next?' · Nächster Rang bei '+next[0]+' Punkten':'');
 }

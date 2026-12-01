@@ -75,10 +75,11 @@ function showFigureActions(name,x){
    picture.src=source;
    header.append(picture);
  }
- const caption=document.createElement('div'),level=document.createElement('span'),heading=document.createElement('strong');
+ const caption=document.createElement('div'),level=document.createElement('span'),heading=document.createElement('strong'),relation=document.createElement('small');
  heading.textContent=title;
  level.className='figure-menu-promille';
- caption.append(heading,level);
+ relation.className='figure-menu-relation';
+ caption.append(heading,level,relation);
  const close=sceneActionButton('×',dismissSceneActions);
  close.className='figure-menu-close';
  close.setAttribute('aria-label','Figurenmenü schließen');
@@ -86,7 +87,7 @@ function showFigureActions(name,x){
  const list=document.createElement('div');
  list.className='figure-menu-actions';
  sceneActions.replaceChildren(header,list);
- inspectedFigure={name,level,list,source:null,room:state.room};
+ inspectedFigure={name,level,list,relation,source:null,room:state.room};
  sceneActions.style.removeProperty('left');
  sceneActions.style.removeProperty('top');
  sceneActions.dataset.figure='true';
@@ -102,9 +103,8 @@ function mirrorFigureActions(source,options){
  renderFigureActions(selection,options,true);
  return true;
 }
-function refreshFigureLocationActions(source){
+function refreshFigureLocationActions(source,options){
  if(inspectedFigure?.source!==source)return false;
- const options=source();
  if(!options.length)return false;
  renderFigureActions(inspectedFigure,options,true);
  return true;
@@ -132,15 +132,19 @@ function figurePortrait(name){
 }
 function updateFigurePromille(t){
  if(!inspectedFigure)return;
- const {name,level}=inspectedFigure;
+ const {name,level,relation}=inspectedFigure;
  const guest=onlineGuest();
  const value=guest?.role===name&&Number.isFinite(guest.alcohol)?guest.alcohol:personAlcohol(name,t);
  const text=formatPromille(value);
  if(level.textContent!==text)level.textContent=text;
+ const scoreText=name!==playerName()&&socialNames.has(name)?relationshipText(name):'';
+ if(relation.textContent!==scoreText)relation.textContent=scoreText;
 }
 function personOptions(name){
  const options=[['Ansprechen',()=>clickPerson(name)]];
  if(state.room==='basement')return options;
+ if(socialNames.has(name)&&name!==playerName())options.push(['Unterhalten',()=>personalConversation(name)],...friendlyBeerAction(name));
+ if(name==='Werner'&&state.room==='ground'&&hasSecretItem('heftchen')&&!personAsleep('Werner'))options.push(['Heftchen diskret zurückgeben',returnWernerMagazine]);
  if(Object.hasOwn(cornerNames,name)&&state.room==='ground'){
    options.push(['Flirten',()=>travel(corner.barVisit?'stools':'table5',()=>{
      state.seat=state.node;
@@ -148,17 +152,19 @@ function personOptions(name){
    })]);
  }else if(kerb.active&&kerbFlirts[name]){
    options[0]=['Ansprechen / Flirten',()=>openKerbFlirt(name)];
- }else if(state.room==='ground'&&name===host()&&!selfServiceOpen()){
+ }else if(state.room==='ground'&&['Werner','Lissy'].includes(name)){
    const at='stools';
-   if(!evening.order&&!ledger.servings[at]&&!ledger.selfTapPending){
-     for(const [text,menu] of [['Getränkekarte',drinkMenu],['Speisekarte',foodMenu]]){
-       options.push([text,()=>travel(at,()=>{
-         state.seat=at;
-         if(name!==host()||!actionList(at,false).some(([label])=>label===text)){bar();return;}
-         menu(at,false);
-       })]);
-     }
+   if(!selfServiceOpen()&&!ledger.servings[at]&&!ledger.selfTapPending){
+     options.push(['Getränkekarte',()=>travel(at,()=>{
+       state.seat=at;
+       if(selfServiceOpen()){bar();return;}
+       drinkMenu(at,false);
+     })]);
    }
+   options.push(['Speisekarte',()=>travel(at,()=>{
+     state.seat=at;
+     foodMenu(at,false);
+   })]);
  }
  return options;
 }

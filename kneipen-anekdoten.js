@@ -242,6 +242,7 @@ function talkAtTable(name,greeting=null,extraOptions=[]){
  const who=name==='Elleg'&&playerName()==='Raymundo'?'Raymundo':displayGuestName(playerName());
  const withName=text=>text.replace('{name}',who);
  const end=['Gespräch beenden',()=>setActionMenu(locationActions)];
+ const score=conversationScore(name);
  const more=['Weiterreden',()=>talkAtTable(name,null,extraOptions)];
  const options=topics.map(([title,first,second])=>[title,()=>{
    speak(name,withName(first),[
@@ -251,6 +252,95 @@ function talkAtTable(name,greeting=null,extraOptions=[]){
  }]);
  if(name==='Manu')options.push(anecdoteOption(name));
  if(personAsleep(name))speak(name,'Mmh … ja …', [end]);
- else speak(name,withName(greeting??open[visit%open.length]),[...options,...extraOptions,more,end]);
+ else speak(name,withName(score<=-2?'Ei, {name}. Was gibt’s? Ich hab grad wenig Zeit.':
+   greeting??(score>=2?'Ach, {name}! Hock dich zu uns, hier ist noch frei.':open[visit%open.length])),
+   [...options,...extraOptions,...friendlyBeerAction(name),more,end]);
  actionsMenu.open=true;
+}
+
+const personalConversationChoices={
+ Werner:[
+   ['„Soll ich dir mit den Gläsern helfen?“','Ei, das wär mal was. Die leeren stehen da drüben.'],
+   ['„Dein Bier war auch schon mal besser.“','Dann guck mal, ob’s dir beim nächsten besser schmeckt, du Nabb.'],
+ ],
+ Lissy:[
+   ['„Die Eierpfanne war klasse.“','Siehste. Zwanzig Eier, und keins ist übrig.'],
+   ['„Kann Werner das nächste Mal kochen?“','Kann er. Musst es dann aber auch essen.'],
+ ],
+ Michael:[
+   ['„Nachher noch ’ne Runde am Automaten?“','Abgemacht. Ich zeig dir, wie ich an der Stelle vorbeikomme.'],
+   ['„Deinen Rekord knackt man doch im Schlaf.“','Na, dann weck mich, wenn du ihn geknackt hast.'],
+ ],
+ Raymundo:[
+   ['„Erzähl weiter, ich hab Zeit.“','Gut! Jetzt kommt nämlich erst der beste Teil.'],
+   ['„Mundi, mach mal ’nen Punkt.“','Ei gut. Erzähl ich’s halt am anderen Tisch zu Ende.'],
+ ],
+};
+const defaultConversationChoices=[
+ ['„Schön, dass du heute da bist.“','Find ich auch. Rück ein bisschen ran.'],
+ ['„Du redest auch immer nur dasselbe.“','Ei, dann erzähl du doch mal was Neues.'],
+];
+function checkedSocial(saved,day){
+ return Object.fromEntries([...socialNames].flatMap(name=>{
+   const record=saved?.[name];
+   return Number.isInteger(record?.score)&&record.score>=-10&&record.score<=10&&
+     Number.isInteger(record.day)&&record.day>=1&&record.day<=day?[[name,{score:record.score,day:record.day,
+       beerDay:Number.isSafeInteger(record.beerDay)&&record.beerDay<=day?Math.max(0,record.beerDay):0}]]:[];
+ }));
+}
+function conversationScore(name){
+ return name==='Werner'?ledger.wernerMood:ledger.social[name]?.score??0;
+}
+function relationshipText(name){
+ const score=conversationScore(name);
+ return (score>=2?'Gut miteinander':score<=-2?'Verstimmt':'Neutral')+' · '+(score>0?'+':'')+score;
+}
+function personalConversation(name){
+ if(!socialNames.has(name)||playerAsleep()||mustUseWc()||playerName()===name)return;
+ const back=['Zurück',()=>setActionMenu(personOptions(name))];
+ if(personAsleep(name)){
+   speak(playerName(),displayGuestName(name)+' schläft schon.',[back]);
+   return;
+ }
+ if(ledger.social[name]?.day===ledger.day){
+   speak(name,'Wir haben vorhin schon drüber geredet.',[back]);
+   return;
+ }
+ const choices=personalConversationChoices[name]??defaultConversationChoices;
+ speak(name,conversationScore(name)<=-2?'Na? Was gibt’s?':'Was gibt’s, '+displayGuestName(playerName())+'?',[
+   ...choices.map(([label,reply],index)=>[label,()=>{
+     if(ledger.social[name]?.day===ledger.day||personAsleep(name))return;
+     const change=index===0?1:-1;
+     const score=Math.max(-10,Math.min(10,conversationScore(name)+change));
+     if(name==='Werner')ledger.wernerMood=score;
+     ledger.social[name]={...ledger.social[name],score,day:ledger.day};
+     storeLedger();
+     speak(name,reply,[...friendlyBeerAction(name),back]);
+   }]),
+   back,
+ ]);
+ actionsMenu.open=true;
+}
+
+function friendlyBeerAction(name){
+ if(!['Hogan','Elleg'].includes(name)||conversationScore(name)<3||
+   ledger.social[name]?.beerDay===ledger.day||personAsleep(name))return [];
+ return [[displayGuestName(name)+' auf ein Bier ansprechen',()=>claimFriendlyBeer(name)]];
+}
+function claimFriendlyBeer(name){
+ if(!friendlyBeerAction(name).length||mustUseWc()||playerAsleep())return;
+ const at=state.seat&&readyAt(state.seat)?state.seat:'regulars';
+ const serve=()=>{
+   const retry=friendlyBeerAction(name);
+   if(!retry.length)return;
+   if(evening.order||ledger.servings[at]||!startOrder('beer',at,'gift',false,0,'asbach',name)){
+     speak(name,'Warte, bis wieder Platz am Tisch ist.',retry);
+     return;
+   }
+   ledger.social[name].beerDay=ledger.day;
+   storeLedger();
+   speak(name,name==='Hogan'?'Da, du Labbing, hast du ein Bier.':'Komm, ich geb dir eins aus. Setz dich her.',locationActions);
+ };
+ if(readyAt(at))serve();
+ else travel(at,()=>{state.seat=at;serve();});
 }
