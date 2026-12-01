@@ -2,7 +2,7 @@
 
 const glassRinseSpot=[158,95];
 const beerTapOutlet=[148,113];
-const asbachOutlet=[158,77];
+const asbachOutlet=[158,stereoTopY];
 
 function drawAsbachDispenser(){
  const [x,y]=asbachOutlet;

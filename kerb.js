@@ -389,19 +389,20 @@ function advanceKerb(t){
  }
 }
 
+const stereoTopY=52;
 function drawStereo(t){
- box(125,52,24,12,'#26242e');
+ box(125,stereoTopY,24,12,'#26242e');
  for(const x of [125,143]){
-   box(x,52,6,12,'#44404d');
-   box(x+1,54,4,8,'#242530');
-   box(x+2,55,2,2,'#70717b');
+   box(x,stereoTopY,6,12,'#44404d');
+   box(x+1,stereoTopY+2,4,8,'#242530');
+   box(x+2,stereoTopY+3,2,2,'#70717b');
  }
- box(132,54,10,6,'#545369');
- box(133,55,4,2,stereo.on?'#b4e184':'#685f62');
+ box(132,stereoTopY+2,10,6,'#545369');
+ box(133,stereoTopY+3,4,2,stereo.on?'#b4e184':'#685f62');
  if(!stereo.on)return;
  for(let i=0;i<(kerbDanceFloorOpen()?5:3);i++){
    const rise=(t*12+i*9)%29;
-   label(i%2===0?'♪':'♫',140+rise*.52,51-rise*.60,i===1?'#cba8d0':'#f4cb83',8);
+   label(i%2===0?'♪':'♫',140+rise*.52,stereoTopY-1-rise*.60,i===1?'#cba8d0':'#f4cb83',8);
  }
 }
 function kerbDanceFloorOpen(){
