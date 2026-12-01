@@ -18,6 +18,7 @@ function resetPubEveningExtras(){
  lampMenuAvailable=false;
  for(const shade of pubLamps){shade.tilt=0;shade.hitAt=-Infinity;}
  closePinball();
+ closeWaldlicht();
 }
 
 function pepperStemJoke(at,t){
