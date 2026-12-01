@@ -4,7 +4,7 @@ const houseScoreKey='werner.kneipenrekorde.v1';
 const houseScoreTypes=['flipper','wonderboy','waldlicht','dart'];
 const nonPlayers=new Set(['Elleg','Hogan','Werner','Lissy']);
 const guestActivities=['pinball','dart','foe','retro','pinball','waldlicht'];
-const hallwayPlaces=new Set(['foe','pinball','retro','waldlicht','foyer']);
+const hallwayPlaces=new Set(['foe','pinball','retro','waldlicht','condoms','foyer']);
 let guestActivity=null,guestActivityIndex=0,guestActivityDue=null,houseScores=null;
 
 function readHouseScores(){

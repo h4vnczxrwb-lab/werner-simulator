@@ -277,7 +277,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 </details>
 <button id="title-music" type="button" aria-pressed="false">Titelmusik an</button>
 <span id="title-audio-status" class="hint" role="status"></span>
-<a id="game-updates" class="game-button" href="./updates.html?v=175">Datei und Updates</a>
+<a id="game-updates" class="game-button" href="./updates.html?v=176">Datei und Updates</a>
 <p id="game-version" class="hint" role="status" hidden></p>
 <details class="save-transfer">
 <summary>Spielstände sichern oder importieren</summary>
@@ -657,9 +657,10 @@ document.querySelector('#destinations').addEventListener('click',event=>{
 let gameStarted=false;
 const state={room:'ground',node:'entry',x:250,y:271,trail:[],freeTarget:null,queued:null,late:false,routes:false,wide:false,facing:1,shirtOn:true,maskUntil:0,seat:null,seatChoice:null,returnNode:'stairs'};
 const windowTableShift=24,windowTableX=307+windowTableShift;
+const condomCabinet=[284,272,23,30];
 const nodes={
  frontStreet:[47,286],frontSteps:[88,269],frontDoor:[99,233],
- entry:[250,271], foe:[219,313], pinball:[120,313], retro:[72,313], waldlicht:[165,313], foyer:[250,313], frontExit:[365,317], aisle2:[250,218], aisle3:[250,164], aisle4:[250,108], rear:[250,63],
+ entry:[250,271], foe:[219,313], pinball:[120,313], retro:[72,313], waldlicht:[165,313], foyer:[250,313], condoms:[295,312], frontExit:[365,317], aisle2:[250,218], aisle3:[250,164], aisle4:[250,108], rear:[250,63],
  table1:[293+windowTableShift,252],table2:[293+windowTableShift,221],table3:[293+windowTableShift,173],table4:[293+windowTableShift,128],table5:[293+windowTableShift,84],
  regulars:[217,228],stools:[194,108],niche:[163,164],dart:[183,161],kitchendoor:[110,140],phone:[120,132],kitchen:[82,140],
  hatch:[180,150],behind:[133,149],server:[133,108],
@@ -669,7 +670,7 @@ const nodes={
 };
 const links=[
  ['frontStreet','frontSteps'],['frontSteps','frontDoor'],
- ['entry','foyer'],['foyer','frontExit'],['foyer','foe'],['foe','waldlicht'],['waldlicht','pinball'],['pinball','retro'],['entry','aisle2'],['aisle2','aisle3'],['aisle3','aisle4'],['aisle4','rear'],
+ ['entry','foyer'],['foyer','condoms'],['foyer','frontExit'],['foyer','foe'],['foe','waldlicht'],['waldlicht','pinball'],['pinball','retro'],['entry','aisle2'],['aisle2','aisle3'],['aisle3','aisle4'],['aisle4','rear'],
  ['entry','table1'],['aisle2','regulars'],['aisle2','table2'],['aisle3','table3'],['aisle4','table4'],['rear','table5'],
  ['aisle4','stools'],['aisle3','niche'],['niche','dart'],['niche','kitchendoor'],['kitchendoor','kitchen'],['kitchendoor','phone'],
  ['niche','hatch'],['hatch','behind'],['behind','server'],['rear','hall'],['hall','chair'],
@@ -691,6 +692,7 @@ const places=[
  {id:'pinball',title:'Flipper im Gang',hit:[97,244,45,56],act:()=>openPinball()},
  {id:'waldlicht',title:'Rimhorner Heimweg im Gang',hit:[143,248,44,52],act:()=>openWaldlicht()},
  {id:'retro',title:'Wonder Boy im Gang',hit:[46,244,50,56],act:()=>openRetroCabinet()},
+ {id:'condoms',title:'Kondomautomat im Vorraum',hit:condomCabinet,act:()=>inspectCondomMachine()},
  {id:'foyer',title:'WC über den Außengang',hit:[12,272,30,31],act:()=>restroom('foyer')},
  {id:'entry',title:'Eingang',hit:[235,267,31,18]},
  ...[1,2,3,4,5].map((n,i)=>({id:'table'+n,title:'Vierertisch '+n,hit:[295+windowTableShift,[239,201,159,117,76][i],67,35],act:()=>tableVisit('table'+n)}))
@@ -699,7 +701,7 @@ const wcStairs={hit:[10,125,30,43]};
 const hallwayFloor=[15,286,371,43];
 const hallwayExit=[windowTableX,286,386-windowTableX,43];
 const hallwayCabinets={
- retro:[56,250,32,49],pinball:[104,248,32,51],waldlicht:[149,251,32,48],foe:[198,270,40,31],
+ retro:[56,250,32,49],pinball:[104,248,32,51],waldlicht:[149,251,32,48],foe:[198,270,40,31],condoms:condomCabinet,
 };
 function hitRegion([left,top,w,h],x,y){
  return x>=left&&x<left+w&&y>=top&&y<top+h;
@@ -1125,6 +1127,7 @@ function ground(t){
  if(hallwayVisible()){
    label('WC ↑',28,286,'#d7c7b4',6);
    drawVending();
+   drawCondomMachine();
    drawPinballCabinet(t);
    drawWaldlichtCabinet(t);
    drawRetroCabinet();
@@ -1412,7 +1415,7 @@ function refresh(){
  refreshKerbSick();
  document.querySelector('#front-home').hidden=!street||!returningFromPub();
  canvas.setAttribute('aria-label',street?'Kneipenfront mit anklickbarer Eingangstür':'Pixelansicht der Kneipe mit anklickbaren Orten');
- const menuPlaces=state.room==='ground'?places.slice(0,12):street?[]:lowerPlaces;
+ const menuPlaces=state.room==='ground'?places.slice(0,13):street?[]:lowerPlaces;
  for(const p of menuPlaces){
    const button=addButton(holder,p.title,()=>travel(p.id,p.act));
    if(state.room==='ground'&&hallwayPlaces.has(p.id))button.classList.add('hallway-place');
@@ -1594,7 +1597,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kneipen-ausstattung.js?v=175"></script>
 <script src="./urinal-game.js?v=172"></script>
 <script src="./toiletten.js?v=172"></script>
-<script src="./bildaktionen.js?v=175"></script>
+<script src="./bildaktionen.js?v=176"></script>
 <script src="./nachtverlauf.js?v=172"></script>
 <script src="./abendgeschichten.js?v=172"></script>
 <script src="./kerb-dartturnier.js?v=172"></script>
@@ -1625,12 +1628,13 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./retro-automat.js?v=172"></script>
 <script src="./kneipen-abend.js?v=172"></script>
 <script src="./freunde-bewegung.js?v=172"></script>
-<script src="./kneipenbetrieb.js?v=172"></script>
+<script src="./kneipenbetrieb.js?v=176"></script>
 <script src="./michael.js?v=175"></script>
 <script src="./kneipen-anekdoten.js?v=175"></script>
 <script src="./bestenliste.js?v=175"></script>
 <script src="./verstecke.js?v=175"></script>
-<script src="./evening.js?v=175"></script>
+<script src="./kondomautomat.js?v=176"></script>
+<script src="./evening.js?v=176"></script>
 <script src="./update-check.js?v=172"></script>
 </body>
 </html>

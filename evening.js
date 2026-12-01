@@ -50,7 +50,7 @@ const seats={
  table5:[windowTableX+9,102,windowTableX+11,88]
 };
 const roomNames={regulars:'Stammtisch',stools:'Tresen'};
-const emptyLedger=()=>({day:1,cashFinds:{},social:{},cash:playerName()==='Holger'?apprenticePay:startingCash,tab:0,tabSince:0,alcohol:playerArrivalAlcohol(playerName()),promilleVersion:1,rankingBeer:0,bladder:0,dirtyHands:false,wcWarned:false,wernerMood:0,wernerTalkDay:0,parentTalkDay:0,dartResults:{},servings:{},glassSeats:{},jars:{},jarFills:{},dirty:{},dirtyGlassSeats:{},cigarettes:0,holgerSpent:0,blowRounds:[],stories:checkedEveningStories(null,1),kerbCup:null,barDutyDay:0,selfTapPending:false,chickenRecipe:false,hoganSceneDay:0,hoganMemory:null,kerbMorningDay:0});
+const emptyLedger=()=>({day:1,cashFinds:{},social:{},condomPack:null,cash:playerName()==='Holger'?apprenticePay:startingCash,tab:0,tabSince:0,alcohol:playerArrivalAlcohol(playerName()),promilleVersion:1,rankingBeer:0,bladder:0,dirtyHands:false,wcWarned:false,wernerMood:0,wernerTalkDay:0,parentTalkDay:0,dartResults:{},servings:{},glassSeats:{},jars:{},jarFills:{},dirty:{},dirtyGlassSeats:{},cigarettes:0,holgerSpent:0,blowRounds:[],stories:checkedEveningStories(null,1),kerbCup:null,barDutyDay:0,selfTapPending:false,chickenRecipe:false,hoganSceneDay:0,hoganMemory:null,kerbMorningDay:0});
 function checkedLedger(saved){
  if(!saved||!['day','cash','tab','tabSince','alcohol'].every(key=>Number.isSafeInteger(saved[key])&&saved[key]>=0)||
    saved.day<1||saved.alcohol>(saved.promilleVersion===1?sleepLevel:100))return null;
@@ -90,7 +90,7 @@ function checkedLedger(saved){
  const bladder=Number.isSafeInteger(saved.bladder)&&saved.bladder>=0?Math.min(bladderLimit,saved.bladder):0;
  const dirtyHands=saved.dirtyHands===true,wcWarned=saved.wcWarned===true;
  const alcohol=saved.promilleVersion===1?saved.alcohol:saved.alcohol*3;
- return {day,cash,cashFinds:checkedCashFinds(saved.cashFinds,day),social:checkedSocial(saved.social,day),tab,tabSince,alcohol,promilleVersion:1,rankingBeer:Number.isSafeInteger(saved.rankingBeer)&&saved.rankingBeer>=0?saved.rankingBeer:0,bladder,dirtyHands,wcWarned,wernerMood,wernerTalkDay,parentTalkDay,dartResults,servings,glassSeats,jars,jarFills,dirty,dirtyGlassSeats,cigarettes,holgerSpent,blowRounds,stories,kerbCup,barDutyDay,selfTapPending,chickenRecipe,hoganSceneDay,hoganMemory,kerbMorningDay};
+ return {day,cash,cashFinds:checkedCashFinds(saved.cashFinds,day),social:checkedSocial(saved.social,day),condomPack:checkedCondomPack(saved.condomPack,day),tab,tabSince,alcohol,promilleVersion:1,rankingBeer:Number.isSafeInteger(saved.rankingBeer)&&saved.rankingBeer>=0?saved.rankingBeer:0,bladder,dirtyHands,wcWarned,wernerMood,wernerTalkDay,parentTalkDay,dartResults,servings,glassSeats,jars,jarFills,dirty,dirtyGlassSeats,cigarettes,holgerSpent,blowRounds,stories,kerbCup,barDutyDay,selfTapPending,chickenRecipe,hoganSceneDay,hoganMemory,kerbMorningDay};
 }
 function readLedger(){
  return checkedLedger(saveJson(ledgerKey(),null))??emptyLedger();
@@ -237,7 +237,7 @@ function nextEvening(morning=false){
    const partner=Object.keys(last.talks).find(name=>last.talks[name].danced);
    if(partner)ledger.stories.kerbDate={name:partner,day:ledger.day,hits:last.danceBest,met:false};
  }
- ledger={...ledger,day:ledger.day+1,cash:startingCash,alcohol:playerArrivalAlcohol(playerName()),bladder:0,rankingBeer:0,dirtyHands:false,wcWarned:false,servings:{},glassSeats:{},jars:{},jarFills:{},dirty:{},dirtyGlassSeats:{},holgerSpent:0,kerbCup:null,selfTapPending:false,hoganSceneDay:0,kerbMorningDay:morning?ledger.day+1:0};
+ ledger={...ledger,day:ledger.day+1,condomPack:null,cash:startingCash,alcohol:playerArrivalAlcohol(playerName()),bladder:0,rankingBeer:0,dirtyHands:false,wcWarned:false,servings:{},glassSeats:{},jars:{},jarFills:{},dirty:{},dirtyGlassSeats:{},holgerSpent:0,kerbCup:null,selfTapPending:false,hoganSceneDay:0,kerbMorningDay:morning?ledger.day+1:0};
  resetRoom();
  if(morning){jumpTo(afterKerbStart);refresh();storeLedger();}
  eveningGreeting();
@@ -1009,6 +1009,7 @@ function advanceEvening(t){
  advancePubDetails(t);
  advanceGuestOrders(t);
  advanceCornerTable(t);
+ advanceCondomReactions(t);
  advanceGuestSeatSwaps(t);
  advanceKneipenAnekdoten(t);
  advanceTableTalk(t);

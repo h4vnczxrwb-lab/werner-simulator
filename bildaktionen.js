@@ -146,7 +146,7 @@ function personOptions(name){
  if(socialNames.has(name)&&name!==playerName())options.push(['Unterhalten',()=>personalConversation(name)],...friendlyBeerAction(name));
  if(name==='Werner'&&state.room==='ground'&&hasSecretItem('heftchen')&&!personAsleep('Werner'))options.push(['Heftchen diskret zurückgeben',returnWernerMagazine]);
  if(Object.hasOwn(cornerNames,name)&&state.room==='ground'){
-   options.push(['Flirten',()=>travel(corner.barVisit?'stools':'table5',()=>{
+   options.push(...condomCornerAction(name),['Flirten',()=>travel(corner.barVisit?'stools':'table5',()=>{
      state.seat=state.node;
      startCornerFlirt(name);
    })]);
