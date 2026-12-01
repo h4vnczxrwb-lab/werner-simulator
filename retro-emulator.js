@@ -56,6 +56,9 @@ window.addEventListener('message',event=>{
      const bytes=new Uint8Array(event.data.rom);
      for(let i=0;i<bytes.length;i+=8192)data+=String.fromCharCode(...bytes.subarray(i,i+8192));
      const sms=new JSSMS({ui:RetroEmulatorUI,ENABLE_COMPILER:false});
+     // A Z80 word can straddle two independently mapped cartridge pages.
+     const cpu=sms.cpu;
+     cpu.getUint16=address=>cpu.getUint8(address&0xffff)|(cpu.getUint8((address+1)&0xffff)<<8);
      if(!sms.readRomDirectly(data,'cartridge.sms'))throw Error('ROM');
      sms.reset();
      sms.nextStep();
