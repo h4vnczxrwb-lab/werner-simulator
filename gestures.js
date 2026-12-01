@@ -143,7 +143,7 @@ function drawGesturingSprite(art,[left,top,width,height],name,gesture,upperBody,
      const sourceHeight=art.naturalHeight??art.height;
      ctx.drawImage(art,0,0,art.naturalWidth??art.width,torso.rows,x,y,w,h*torso.rows/sourceHeight);
    }else drawPoseFrame(art,null,[left,top,width,height],upperBody);
-   if(bareHolger)gesture.prop?.(...gestureHand(name,gesture.row));
+   if(bareHolger||name==='Kai'||name==='Raymundo')gesture.prop?.(...gestureHand(name,gesture.row));
    return;
  }
  const row=gesture.row;

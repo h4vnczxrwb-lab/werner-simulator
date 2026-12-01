@@ -11,16 +11,16 @@ const kaiLines=[
 const kaiStairLines=['Heidi heido, heidi heida!', 'Auf der Trepp singt’s sich am besten!', 'Holger! Wo bleibste denn?'];
 let kai;
 function resetKai(){
- kai={nextBeer:0,sipAt:-Infinity,beerCount:0,nextSmoke:0,smokeAt:-Infinity,nextStairs:0,stairGag:null,talk:0};
+ kai={nextBeer:0,sipAt:-Infinity,beerCount:0,nextSmoke:0,smokeAt:-Infinity,nextStairs:0,stairGag:null,talk:0,playerStairsUntil:0};
 }
 function kaiVisible(){
- return state.room==='ground'&&evening.minutes<closingTimeFor()&&!kai?.stairGag;
+ return playerName()!=='Kai'&&onlineGuest()?.role!=='Kai'&&state.room==='ground'&&evening.minutes<closingTimeFor()&&!kai?.stairGag;
 }
 function kaiAlcohol(){
  return Math.min(sleepLevel-25,45+(kai?.beerCount??0)*23);
 }
 function kaiStairActive(){
- return state.room==='basement'&&kai?.stairGag&&performance.now()/1000>=kai.stairGag.downAt;
+ return playerName()!=='Kai'&&state.room==='basement'&&kai?.stairGag&&performance.now()/1000>=kai.stairGag.downAt;
 }
 function startKaiStairGag(t,alreadyDown=false){
  const routeToStairs=walkPlan([kaiBench,nodes.aisle2,...route('aisle2','stairs').map(id=>nodes[id])],78);
@@ -29,6 +29,7 @@ function startKaiStairGag(t,alreadyDown=false){
  kai.nextStairs=downAt+86;
 }
 function advanceKai(t){
+ if(playerName()==='Kai'||onlineGuest()?.role==='Kai')return;
  if(kai.stairGag&&t>=kai.stairGag.until)kai.stairGag=null;
  if(state.room==='street'||evening.minutes>=closingTimeFor())return;
  kai.nextStairs||=t+(kerb.active?43:67);
@@ -76,7 +77,23 @@ function openKai(){
    talkKai();
  });
 }
+function kaiPlayerStairGag(){
+ if(playerName()!=='Kai'||state.room!=='basement'||playerAsleep()||mustUseWc())return;
+ walkOnFloor(205,240,'landing',()=>{
+   kai.playerStairsUntil=performance.now()/1000+8;
+   speak('Kai','Auf der Trepp singt’s sich am besten!',restroomActions());
+   actionsMenu.open=true;
+ });
+}
+function drawKaiPlayerGag(t){
+ if(state.room!=='basement'||playerAsleep()||state.trail.length||state.freeTarget||t>=kai.playerStairsUntil)return false;
+ const age=t-(kai.playerStairsUntil-8);
+ sprite(state.x+Math.sin(age*3)*2,state.y-Math.abs(Math.sin(age*4))*2.5,'Kai',t,false,kaiBriefArt,1);
+ if(age>=5)queueSceneSpeech('Kai','Heidi heido, heidi heida!',state.x,state.y-spriteHeight('Kai')-3);
+ return true;
+}
 function drawKai(t){
+ if(playerName()==='Kai'||onlineGuest()?.role==='Kai')return;
  const scene=kai.stairGag;
  if(state.room==='basement'){
    if(!scene||t<scene.downAt)return;

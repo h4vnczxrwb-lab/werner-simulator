@@ -17,10 +17,10 @@ const raymundoKerbLines=[
 let raymundo;
 function resetRaymundo(){
  raymundo={...raymundoHome,path:null,face:1,listen:null,nextStop:0,nextBeer:0,
-   turn:0,rounds:0,drinks:0,sipAt:-Infinity,talkLine:0,holdUntil:0};
+   turn:0,rounds:0,drinks:0,sipAt:-Infinity,talkLine:0,holdUntil:0,cassetteUntil:0};
 }
 function raymundoVisible(){
- return state.room==='ground'&&evening.minutes<closingTimeFor();
+ return playerName()!=='Raymundo'&&onlineGuest()?.role!=='Raymundo'&&state.room==='ground'&&evening.minutes<closingTimeFor();
 }
 function raymundoAlcohol(){
  return Math.min(sleepLevel-15,(raymundo?.drinks??0)*24);
@@ -84,7 +84,7 @@ function raymundoRoundRemark(t){
 function talkRaymundo(){
  const words=raymundoLines[raymundo.talkLine++%raymundoLines.length];
  speak('Raymundo',words,[
-   ['Weiter mit Raymundo quatschen',talkRaymundo],
+   ['Weiter mit Mundi quatschen',talkRaymundo],
    ['Gespräch beenden',()=>setActionMenu(locationActions)],
  ]);
  actionsMenu.open=true;
@@ -100,6 +100,13 @@ function openRaymundo(){
    inspectPromille('Raymundo');
    talkRaymundo();
  });
+}
+function mundiPlayerTalk(){
+ if(playerName()!=='Raymundo'||!kerb.active||state.room!=='ground'||playerAsleep()||mustUseWc())return;
+ raymundo.cassetteUntil=performance.now()/1000+5;
+ const words=raymundoKerbLines[raymundo.talkLine++%raymundoKerbLines.length];
+ speak('Raymundo',words,locationActions);
+ actionsMenu.open=true;
 }
 function drawRaymundoCassette(x,y,face){
  box(x-4,y-2,8,5,'#2c252c');
@@ -137,6 +144,6 @@ function drawRaymundo(t){
      if(lift>.08)line([[x+face*4,y-height*.62],[x+face*7,y-height*.41],[handX,handY]],'#b77956',2);
      drinkSprite('beer',handX,handY,age<1.5?.96:age<sipDuration?.18:.86);
    }
-   label('Raymundo',x,y-height-5,'#f1c890',7);
+   label('Mundi',x,y-height-5,'#f1c890',7);
  });
 }

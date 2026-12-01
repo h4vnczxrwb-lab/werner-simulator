@@ -34,7 +34,7 @@ function showUrinalRecords(){
  if(urinalRecords.open)return;
  const rows=urinalRecordRows().map(([name,score],index)=>{
    const row=document.createElement('tr');
-   for(const value of [index+1,name,score]){
+   for(const value of [index+1,displayGuestName(name),score]){
      row.insertCell().textContent=value;
    }
    return row;

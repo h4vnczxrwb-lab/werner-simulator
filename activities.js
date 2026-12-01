@@ -252,7 +252,7 @@ function shuffleCards(){
 }
 function refreshClothes(){
  const button=document.querySelector('#clothes');
- button.hidden=state.room!=='ground';
+ button.hidden=state.room!=='ground'||!shirtlessArt[playerName()];
  button.textContent=state.shirtOn?'T-Shirt ausziehen':'T-Shirt anziehen';
 }
 function toggleShirt(){

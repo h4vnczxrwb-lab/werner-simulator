@@ -43,7 +43,7 @@ function openHoganDuel(kind){
  hoganDuel={kind,config,phase:'ready',player:0,rival:0,turn:0,playedTurn:-1,feedback:''};
  document.querySelector('#hogan-duel-heading').textContent=config.title;
  document.querySelector('#hogan-duel-hint').textContent=config.hint;
- document.querySelector('#hogan-duel-player').textContent=playerName();
+ document.querySelector('#hogan-duel-player').textContent=displayGuestName(playerName());
  document.querySelector('#hogan-duel-player-face').src='./'+playerName().toLowerCase()+'-portrait.png';
  for(const side of hoganDuelSides)side.glass.hidden=kind!=='beer';
  hoganArmTable.hidden=kind!=='arm';

@@ -50,12 +50,28 @@ function drawWernerMask(art,cell,bounds){
  box(x-w*.18,y+h*.22,1,1,'#7b4b5e');
  box(x+w*.15,y+h*.22,1,1,'#7b4b5e');
 }
+const wernerBriefArt=new Image();
+wernerBriefArt.src='./werner-slip.png';
+wernerBriefArt.wernerPose='sprite';
+const fittedWernerBriefs=new WeakMap();
 function wernerInBriefs(art,cell=null){
- const rows=cell?.[3]??art.naturalHeight;
- const columns=cell?[cell[0],cell[0]+cell[2]]:null;
- const standing=art.wernerPose==='sprite';
- return briefSprite(wernerWithoutShirt(art),standing?42:Math.round(rows*.51),
-   standing?55:Math.round(rows*.645),rows,columns,'Werner');
+ if(!wernerBriefArt.complete||!wernerBriefArt.naturalWidth)return wernerWithoutShirt(art);
+ if(art===characterArt.Werner&&!cell)return wernerBriefArt;
+ const [x,y,width,height]=cell??[0,0,art.naturalWidth,art.naturalHeight];
+ const key=[x,y,width,height].join('/');
+ const frames=fittedWernerBriefs.get(art)??new Map();
+ if(frames.has(key))return frames.get(key);
+ const copy=document.createElement('canvas');
+ copy.width=art.naturalWidth;copy.height=art.naturalHeight;
+ const paint=copy.getContext('2d');
+ if(!paint||!width||!height)return art;
+ const fittedWidth=Math.min(width,Math.round(height*wernerBriefArt.naturalWidth/wernerBriefArt.naturalHeight));
+ paint.imageSmoothingEnabled=false;
+ paint.drawImage(wernerBriefArt,x+Math.round((width-fittedWidth)/2),y,fittedWidth,height);
+ copy.wernerPose=art.wernerPose;
+ frames.set(key,copy);
+ fittedWernerBriefs.set(art,frames);
+ return copy;
 }
 function wernerWithoutShirt(art){
  if(!art.wernerPose)return art;

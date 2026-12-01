@@ -67,7 +67,7 @@ function updateMenu(){
  savedGameList.replaceChildren();
  for(const game of games){
    const label=game.id==='legacy'?'Bisheriger Spielstand':'Spielstand';
-   addButton(savedGameList,label+' · '+game.role+' · Abend '+game.day,()=>enterGame(game));
+   addButton(savedGameList,label+' · '+displayGuestName(game.role)+' · Abend '+game.day,()=>enterGame(game));
  }
  savedGameList.hidden=true;
  loadButton.setAttribute('aria-expanded','false');

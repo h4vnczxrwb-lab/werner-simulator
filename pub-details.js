@@ -5,6 +5,9 @@ const registerPoses=Object.fromEntries(['schein','muenze'].map(type=>{
 }));
 const cashEffects=[];
 const tillBatches=[];
+const holgerBriefArt=new Image();
+holgerBriefArt.src='./holger-slip.png';
+const holgerBriefFrames=new Map();
 const holgerSmoking=new Image();
 holgerSmoking.src='./holger-rauchen.png';
 const holgerSeat=seating.regulars[2].pos;
@@ -272,7 +275,7 @@ function drawSockHolgerTurn(t,x,feet){
  const height=spriteHeight('Holger');
  const scale=height/108;
  const width=art.naturalWidth*scale;
- const shorts=briefSprite(art,52,67,108);
+ const dressedArt=holgerInBriefs(art,null)??briefSprite(art,52,67,108);
  const waist=51;
  oval(x,feet,9,3,'#2b252999');
  registerPerson('Holger',x,feet,width,height);
@@ -284,24 +287,9 @@ function drawSockHolgerTurn(t,x,feet){
    const column=seatedRoles.indexOf('Holger')*verticalSeatTileWidth;
    ctx.drawImage(verticalBareSeatArt,column,108,verticalSeatTileWidth,61,-width*.69,0,width*1.38,waist*scale+.2);
  }else ctx.drawImage(art,0,0,art.naturalWidth,waist,-width/2,0,width,waist*scale+.2);
- drawSockHolgerLegs(waist*scale,height);
- // Keep the briefs visible throughout the sock gag.
- ctx.drawImage(shorts,0,waist,art.naturalWidth,20,-width/2,waist*scale,width,20*scale);
+ ctx.drawImage(dressedArt,0,waist,art.naturalWidth,108-waist,
+   -width/2,waist*scale,width,(108-waist)*scale);
  ctx.restore();
-}
-function drawSockHolgerLegs(waist,height){
- const legLength=height-waist,skin=readActorSkin('Holger');
- if(!skin)return;
- const tone=(u,v,level)=>'rgb('+actorSkinPixel(skin,u,v,level).join(',')+')';
- box(-6,waist,12,legLength*.24,tone(.4,.2,.52));
- box(-6,waist,3,legLength*.22,tone(.25,.2,.74));
- for(const x of [-5,2]){
-   const u=x<0?.3:.73;
-   box(x,waist+legLength*.19,4,legLength*.48,tone(u,.43,.69));
-   box(x+3,waist+legLength*.23,1,legLength*.43,tone(u,.49,.19));
-   box(x,waist+legLength*.62,3,legLength*.29,tone(u,.75,.55));
-   box(x-1,height-2,5,2,tone(u,.92,.62));
- }
 }
 function drawSockProp(t,x,feet,height){
  const p=smooth((t-sockScene.pull)/.48);
@@ -426,6 +414,22 @@ function actorSkinPixel(skin,u,v,light){
  const row=skin.rows[Math.round(limit(v)*(skin.rows.length-1))];
  const texture=row[Math.round(limit(u)*(row.length-1))];
  return shade.map((channel,i)=>Math.round(channel*.78+texture[i]*.22));
+}
+function holgerInBriefs(art,cell){
+ if(!holgerBriefArt.complete||!holgerBriefArt.naturalWidth)return null;
+ if(art===shirtlessArt.Holger&&!cell)return holgerBriefArt;
+ if(art!==holgerSmoking||!cell)return null;
+ const [x,y,width,height]=cell;
+ const key=x+'/'+y;
+ if(holgerBriefFrames.has(key))return holgerBriefFrames.get(key);
+ const copy=document.createElement('canvas');
+ copy.width=art.naturalWidth;copy.height=art.naturalHeight;
+ const paint=copy.getContext('2d');
+ if(!paint)return null;
+ paint.drawImage(art,x,y,width,52,x,y,width,52);
+ paint.drawImage(holgerBriefArt,0,52,40,height-52,x+Math.round((width-40)/2),y+52,40,height-52);
+ holgerBriefFrames.set(key,copy);
+ return copy;
 }
 const briefSpriteCache=new WeakMap();
 function briefSprite(art,start,hem,tileHeight,columns=null,name='Holger'){

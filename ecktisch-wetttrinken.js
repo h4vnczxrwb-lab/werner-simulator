@@ -46,7 +46,7 @@ function startCornerRace(name){
  const t=performance.now()/1000;
  focusCornerFlirt(name,t);
  cornerRace={name,round:0,player:0,opponent:0,start:t+.85,locked:null,feedback:'Wer nach sechs Runden mehr Punkte hat, gewinnt.'};
- document.querySelector('#race-player').textContent=playerName();
+ document.querySelector('#race-player').textContent=displayGuestName(playerName());
  document.querySelector('#race-opponent').textContent=cornerNames[name];
  racePanel.hidden=false;
  raceSip.focus?.();

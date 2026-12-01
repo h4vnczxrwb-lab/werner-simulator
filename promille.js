@@ -3,7 +3,7 @@
 // Spielwerte in Hundertstel Promille.
 const slurLevel=80,singLevel=135,shirtLevel=185,sleepLevel=300;
 const holgerShirtLevel=85,holgerPantsLevel=135,pantsLevel=260;
-const npcArrivalAlcohol={Elleg:50,Idde:20,Holger:45};
+const npcArrivalAlcohol={Elleg:50,Idde:20,Holger:45,Kai:45};
 const npcDrinkUnits={Elleg:25,Idde:13,Holger:23,Toady:12,Patrick:15,Manu:13,Tim:8,GastBraun:21,GastPflaume:22};
 const drinkPace={Elleg:19,Holger:23,Idde:28,Toady:30,Patrick:31,Manu:33,Tim:39,GastBraun:24,GastPflaume:25};
 const guestPromille=new Map();
@@ -97,8 +97,8 @@ function advancePromille(t){
    return;
  }
  if(playerAsleep())return;
- const holger=playerName()==='Holger';
- if(ledger.alcohol>=(holger?holgerShirtLevel:shirtLevel)&&!evening.autoShirt&&!evening.sip){
+ const holger=playerName()==='Holger'||playerName()==='Kai';
+ if(shirtlessArt[playerName()]&&ledger.alcohol>=(holger?holgerShirtLevel:shirtLevel)&&!evening.autoShirt&&!evening.sip){
    evening.autoShirt=true;
    if(state.shirtOn){
      state.shirtOn=false;
@@ -107,7 +107,7 @@ function advancePromille(t){
      reactFromTheBar(t);
    }
  }
- if(ledger.alcohol>=(holger?holgerPantsLevel:pantsLevel)&&!evening.autoBoxers&&!evening.sip&&
+ if(shirtlessArt[playerName()]&&ledger.alcohol>=(holger?holgerPantsLevel:pantsLevel)&&!evening.autoBoxers&&!evening.sip&&
    !(holger&&tableTalk.active?.shirtProtest))evening.autoBoxers=true;
  if(state.room!=='ground'||dartFocus()||!pubRemark.hidden)return;
  if(evening.minutes>=(kerb.active?closingTimeFor()-55:tvTime)&&evening.minutes<lastCallFor()&&t>=lissyNext&&!phoneActor('Lissy')){

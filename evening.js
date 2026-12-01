@@ -27,7 +27,7 @@ const schnitzelChoices=['jagerschnitzel','zigeunerschnitzel','rahmschnitzel'];
 const startingCash=2000;
 const apprenticePay=20000;
 const tvTime=23*60;
-const roles=['Tim','Idde','Manu','Toady','Patrick','Holger'];
+const roles=['Tim','Idde','Manu','Toady','Patrick','Holger','Kai','Raymundo'];
 let selectedRole='Tim';
 function playerName(){return selectedRole;}
 function ledgerKey(){return gameLedgerKey(activeRun,selectedRole);}
@@ -233,10 +233,12 @@ function switchRole(role){
    speak(playerName(),'Ich warte noch auf meine Bestellung.',locationActions);
    return;
  }
+ const wasKerb=kerb.active;
  selectedRole=role;
  if(activeRun==='legacy')saveWrite(oldRoleKey,role);
  ledger=readLedger();
  resetRoom();
+ if(wasKerb)startKerbDay();
  eveningGreeting();
 }
 function nameOf(at){return roomNames[at]??'Vierertisch '+at.slice(-1);}
@@ -251,8 +253,11 @@ function tableVisit(at){
 function regulars(){tableVisit('regulars');}
 function locationActions(){
  const at=state.seat;
- if(!Object.hasOwn(seats,at)||!readyAt(at))return [];
- return at==='stools'?counterActions():tableActions(at);
+ const actions=Object.hasOwn(seats,at)&&readyAt(at)?(at==='stools'?counterActions():tableActions(at)):[];
+ if(playerName()==='Raymundo'&&kerb.active&&state.room==='ground'&&!state.trail.length&&!state.freeTarget&&!dartFocus()&&!playerAsleep()){
+   actions.unshift(['Jemandem ’ne Kassette ins Ohr drücken',mundiPlayerTalk]);
+ }
+ return actions;
 }
 function bar(){
  state.seat='stools';
@@ -717,7 +722,7 @@ function advanceEllegAside(t){
  evening.ellegAside||=t+6.5;
  if(t<evening.ellegAside)return;
  const sleeping=personAsleep('Elleg',t);
- const lines=sleeping?['Mmh … ja ja …','Los … chicos … mmm …']:['Los chicos!','Ich hab nirgends reingespritzt.','Na, ihr seid ja immer noch da.','Los chicos!','Geht mich nix an.'];
+ const lines=sleeping?['Mmh … ja ja …','Los … chicos … mmm …']:['Los chicos!','Ich hab nirgends reingespritzt.','Raymundo! Komm, erzähl noch eine.','Los chicos!','Geht mich nix an.'];
  showPubRemark('Elleg',lines[evening.ellegLine++%lines.length],t,4.5);
  evening.ellegAside=t+(sleeping?36:28)+evening.ellegLine%3*5;
 }
@@ -743,7 +748,7 @@ function visitGuest(name){
 }
 function guestButtons(holder){
  addButton(holder,'Hogan',openHogan);
- if(raymundoVisible())addButton(holder,'Raymundo',openRaymundo);
+ if(raymundoVisible())addButton(holder,'Mundi',openRaymundo);
  if(kaiVisible())addButton(holder,'Kai',openKai);
  if(evening.arrived.includes('Elleg')&&!evening.ellegLeaving)addButton(holder,'Elleg',()=>visitGuest('Elleg'));
  if(evening.arrived.includes('Toady'))addButton(holder,'Toady',()=>visitGuest('Toady'));
@@ -1228,6 +1233,7 @@ function drawEvening(t){
  drawHolgerRound(t);
 }
 function drawTim(t){
+ if(playerName()==='Kai'&&drawKaiPlayerGag(t))return;
  const seat=state.node==='chair'&&eveningScenes.tvSeated?tvViewerSeat:
    state.seat&&state.room==='ground'?playerSeatAt(state.seat,t):null;
  const [x,y]=seat?.pos??[state.x,state.y];
@@ -1253,6 +1259,10 @@ function drawTim(t){
    drawHolgerSmoking(t,evening.smoke.begin,!state.shirtOn,face,seat);
  if(!holgerSmoking){
    sprite(0,0,playerName(),t,moving,null,throwArm?-1:face,gesture,seat);
+ }
+ if(playerName()==='Raymundo'&&t<raymundo.cassetteUntil){
+   const h=spriteHeight('Raymundo');
+   atActorDepth(0,()=>drawRaymundoCassette(face*11,-h*.62,face));
  }
  const preparation=toadyStory.player;
  if(preparation?.at===state.seat)atActorDepth(seat?seatedFootOffset(spriteHeight(playerName())):0,()=>{

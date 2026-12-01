@@ -32,6 +32,7 @@ function showRestroomRemark(){
  showPubRemark(name,toiletLines[index%toiletLines.length],performance.now()/1000,8);
 }
 function showPubRemark(name,words,t,duration){
+ words=sceneNameWords(name,words);
  pubRemark.textContent=displayGuestName(name)+' · '+words;
  pubRemark.hidden=false;
  remarkUntil=t+duration;
