@@ -13,7 +13,7 @@
 <body>
 <main>
 <h1>Werner Simulator</h1>
-<p id="release-status" role="status">Aktuelle Version 129</p>
+<p id="release-status" role="status">Aktuelle Version 131</p>
 <nav aria-label="Download und Spiel">
 <a href="./download/Werner-Simulator.html" download="Werner-Simulator.html">HTML-Datei laden</a>
 <a href="./">Im Browser spielen</a>
@@ -22,7 +22,7 @@
 </main>
 <script>
 'use strict';
-const build=129;
+const build=131;
 const params=new URLSearchParams(location.search);
 if(window.parent!==window){
  window.parent.postMessage({type:'werner-simulator-release',build},'*');

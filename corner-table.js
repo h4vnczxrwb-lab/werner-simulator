@@ -7,7 +7,8 @@ const cornerBarSpots=[[193,85],[204,112]];
 const cornerSipTimes=[2,8.4,15.8,24,33.4,40.2];
 let cornerGuests,cornerRoute;
 const cornerSeats=[seating.table5[1].pos,seating.table5[3].pos];
-const cornerGlasses=[glassFromSeat(seating.table5[1]),[343,glassFromSeat(seating.table5[3])[1]]];
+const cornerGlassSeats=[1,3];
+const cornerGlasses=cornerGlassSeats.map(index=>glassFromSeat(seating.table5[index]));
 const cornerPoseArt=new Image();
 cornerPoseArt.src='./ecktisch-posen.png';
 const cornerHands=[
@@ -54,6 +55,14 @@ function advanceCornerTable(t){
  }
  cornerAside.hidden=dartFocus()||state.room!=='ground'||t>=corner.asideUntil;
  if(!corner.seated)return;
+ if(!corner.barVisit&&corner.kegs){
+   for(const [i,key] of corner.kegs.entries()){
+     if(!key||cornerDrink(t,i).level>0)continue;
+     queueDirtyDish('table5',key,cornerGlassSeats[i]);
+     corner.kegs[i]=null;
+     storeLedger();
+   }
+ }
  if(eggFeast?.members.has('GastBraun')){
    corner.nextOrder+=dt;
    corner.nextVisit+=dt;
@@ -127,6 +136,7 @@ function drawCornerTable(t){
  const elapsed=t-evening.guestStart;
  if(corner.kegs){
    for(let i=0;i<cornerGuests.length;i++){
+     if(!corner.kegs[i])continue;
      const {level,sip}=cornerDrink(t,i);
      if(corner.barVisit||!glassIsHeld(sip)){
        const remaining=sip>=glassOnTable&&sip<sipDuration?1/cornerSipTimes.length:0;
@@ -142,13 +152,13 @@ function drawCornerTable(t){
    if(elapsed<delay)continue;
    const progress=(elapsed-delay)/guest.path.duration;
    const pos=along(guest.path,progress);
-   if(progress<1){sprite(...pos,guest.name,t,true);continue;}
+   if(progress<1){sprite(...pos,guest.name,t,true,null,-1,cornerGesture(i,0));continue;}
    const pose=cornerGuestPose(guest,i,t);
    const [x,y]=pose.pos;
    const {level,sip}=cornerDrink(t,i);
-   const drinking=pose.seated&&!corner.barVisit&&sip>=0&&sip<sipDuration;
+   const drinking=pose.seated&&!corner.barVisit&&corner.kegs?.[i]&&sip>=0&&sip<sipDuration;
    if(pose.walking){
-     sprite(x,y,guest.name,t,true);
+     sprite(x,y,guest.name,t,true,null,-1,cornerGesture(i,0));
      continue;
    }
    const smokeClock=(elapsed+i*4.4)%9.8;
@@ -156,7 +166,7 @@ function drawCornerTable(t){
    const sway=corner.round>=3?Math.sin(t*3.6+i)*Math.min(2.1,(corner.round-2)*.6):0;
    const seat=pose.seated?seatAt('table5',x,y):null;
    ctx.translate(x+sway,y);
-   let gesture=null;
+   let gesture=seat?null:cornerGesture(i,0);
    if(drinking){
      const [gx,gy]=cornerGlasses[i];
      gesture=glassSip(corner.kegs[i],sip,[gx-x-sway,gy-y],level,Math.max(0,level-1/cornerSipTimes.length));

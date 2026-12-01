@@ -4,7 +4,9 @@ const bladderLimit=850;
 const bladderStatus=document.querySelector('#bladder-status');
 const bladderValue=document.querySelector('#bladder-value');
 const bladderButton=document.querySelector('#bladder-wc');
-const urinalLine='Aaaahh, das tut gut!';
+const urinalLines=['Muss ich schiffen …','Gott, muss ich saasche!','Das Bier treibt ganz schön heute.','Aaaah, das tut gut!'];
+let nextUrinalLine=0;
+function urinalBanter(){return urinalLines[nextUrinalLine++%urinalLines.length];}
 const wcFixtures={
  urinalLeft:{room:'wc1',pos:[113,136],hit:[104,91,18,35],kind:'urinal'},
  urinalRight:{room:'wc1',pos:[133,136],hit:[124,91,18,35],kind:'urinal'},
@@ -107,18 +109,18 @@ function useWcFixture(fixture,play=false){
      ledger.wcWarned=false;
      storeLedger();
    }
-   const words=fixture.kind==='wash'?'Ich wasche mir kurz die Hände.':fixture.kind==='urinal'?urinalLine:'Ich mach mal die Kabinentür zu.';
+   const words=fixture.kind==='wash'?'Ich wasche mir kurz die Hände.':fixture.kind==='urinal'?urinalBanter():'Ich mach mal die Kabinentür zu.';
    speak(playerName(),words);
    if(fixture.kind==='urinal'){
-     playUrinalLine();
-     if(play)openUrinalGame();
+     playUrinalLine(words);
+     if(play)openUrinalGame(words);
    }
  });
 }
-function playUrinalLine(){
+function playUrinalLine(words){
  const {speechSynthesis:synth,SpeechSynthesisUtterance:Voice}=window;
  if(!synth||!Voice||!canPlayAlongsideSpotify())return;
- const line=new Voice('Aaaah … das tut gut!');
+ const line=new Voice(words);
  line.lang='de-DE';
  line.pitch=.76;
  line.rate=.87;
@@ -189,8 +191,10 @@ function advanceGuestRestroom(t){
    if(t>=trip.end){guestWcTrips.delete(name);continue;}
    if(state.room==='basement'&&restroomGuestUsing(trip,t)&&!trip.remarked&&pubRemark.hidden){
      trip.remarked=true;
-     showPubRemark(cornerNames[name]??name,trip.fixture.kind==='urinal'?urinalLine:'Bin gleich fertig hier.',t,3);
-     if(trip.fixture.kind==='urinal')playUrinalLine();
+     const atUrinal=trip.fixture.kind==='urinal';
+     const words=atUrinal?urinalBanter():'Bin gleich fertig hier.';
+     showPubRemark(cornerNames[name]??name,words,t,3);
+     if(atUrinal)playUrinalLine(words);
    }
  }
  const limit=kerb.active?3:1;
