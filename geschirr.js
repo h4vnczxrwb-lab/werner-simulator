@@ -95,7 +95,7 @@ function advanceCleanup(t){
    storeLedger();
    refreshLocationMenu();
  }
- if(barDutyOffer||tapGame?.type==='shift'||wernerStory)return;
+ if(tapGame?.type==='shift'||wernerStory)return;
  if(brokenGlass){
    if(selfServiceOpen())return;
    if(t>=brokenGlass.begin+glassFallTime&&!brokenGlass.remarked){

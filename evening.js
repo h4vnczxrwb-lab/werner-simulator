@@ -204,8 +204,7 @@ function resetRoom(startOutside=true){
  evening.leaving=null;
  evening.reminderDay=0;
  evening.ellegLeaving=null;
- evening.ellegAside=0;
- evening.ellegLine=0;
+ evening.ellegGreetingRole=null;
  clearActivities();
  state.room=startOutside?'street':'ground';state.seat=null;state.seatChoice=null;state.shirtOn=true;state.maskUntil=0;state.facing=1;
  resetFront();
@@ -409,10 +408,11 @@ function counterActions(){
  if(!ledger.servings.stools&&(!evening.order&&(selfServiceOpen()||ledger.selfTapPending))){
    actions.unshift([ledger.selfTapPending?'Über den Strich entscheiden':'Selbst ein Bier zapfen',openSelfTap]);
  }
- if(barDutyAvailable())actions.unshift(['Werner um die Theke ablösen',askBarDuty]);
+ actions.unshift(['Werner an der Theke ablösen',askBarDuty]);
+ actions.push(['Mit Werner unterhalten',talkToWerner]);
  const pay=tabButton();
  if(pay)actions.push(pay);
- if(host()==='Werner')actions.push(['Mit Werner unterhalten',talkToWerner],['Schweinsmaske zeigen',showMask],['Werner, mach die Anlage an',()=>{speak('Werner','Jawohl, ich mache alles. Die Anlage läuft.',locationActions);turnOnGameMusic();}],['Barbie Girl wünschen',()=>songRequest.click()],...wernerVolumeActions());
+ if(host()==='Werner')actions.push(['Schweinsmaske zeigen',showMask],['Werner, mach die Anlage an',()=>{speak('Werner','Jawohl, ich mache alles. Die Anlage läuft.',locationActions);turnOnGameMusic();}],['Barbie Girl wünschen',()=>songRequest.click()],...wernerVolumeActions());
  const slip=deckSlipAction();
  if(slip)actions.unshift(slip);
  else if(ledger.day%3===1&&!ledger.stories.deckSlip&&ledger.stories.deck?.day!==ledger.day&&playerName()!=='Toady'&&host()==='Werner')actions.push(['Bierdeckel ansehen',offerWrongCoaster]);
@@ -893,14 +893,16 @@ function drawEllegDrink(t,x,y){
  sprite(x,y,'Elleg',t,false,null,-1,gesture,seat);
 }
 function advanceEllegAside(t){
- if(!evening.arrived.includes('Elleg')||evening.ellegLeaving!==null||state.room!=='ground'||dartFocus()||
-   !pubRemark.hidden||Math.hypot(state.x-ellegSeat[0],state.y-ellegSeat[1])>95)return;
- evening.ellegAside||=t+6.5;
- if(t<evening.ellegAside)return;
- const sleeping=personAsleep('Elleg',t);
- const lines=sleeping?['Mmh … ja ja …','Los … chicos … mmm …']:['Los chicos!','Ich hab nirgends reingespritzt.','Raymundo! Komm, erzähl noch eine.','Los chicos!','Geht mich nix an.'];
- showPubRemark('Elleg',lines[evening.ellegLine++%lines.length],t,4.5);
- evening.ellegAside=t+(sleeping?36:28)+evening.ellegLine%3*5;
+ const role=playerName();
+ const canGreet=()=>state.room==='ground'&&!dartFocus()&&!playerAsleep()&&role===playerName()&&
+   role!=='Elleg'&&evening.ellegLeaving===null&&!personAsleep('Elleg',t);
+ const distance=sceneSpeechDistance({name:'Elleg'});
+ if(!canGreet()||distance>51)evening.ellegGreetingRole=null;
+ if(evening.ellegGreetingRole===role||!canGreet()||distance>38)return;
+ showSceneSpeech('Elleg',role==='Tim'?'Timmi!!!':role+'!',4.5,{
+   nearby:()=>canGreet()&&!personAsleep('Elleg',performance.now()/1000)&&sceneSpeechDistance({name:'Elleg'})<=45,
+   onStart:()=>{evening.ellegGreetingRole=role;},
+ });
 }
 function ellegTalk(){
  const greeting=playerName()==='Tim'&&!tableConversationTurns.has('Elleg')?'Timmi! Bist du mit de Maschine da?':null;
@@ -1048,7 +1050,6 @@ function advanceEvening(t){
  advanceMetzger(t);
  advanceHogan(t);
  advanceRaymundo(t);
- advanceEllegAside(t);
  advanceMichaelFilm(t);
  advanceMichaelBeer(t);
  advanceWhisper(t);

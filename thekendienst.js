@@ -11,7 +11,7 @@ const tapTime=document.querySelector('#bar-tap-time');
 const tapButtons=document.querySelector('#bar-tap-actions');
 const tapExit=document.querySelector('#bar-tap-close');
 let tapGame=null;
-let selfAnnounced=false,selfReturned=false,shiftOffered=false,barDutyOffer=null;
+let selfAnnounced=false,selfReturned=false,shiftOffered=false;
 
 function selfServiceOpen(){
  const since=evening.selfServiceFrom??tvTime;
@@ -19,10 +19,9 @@ function selfServiceOpen(){
 }
 function resetBarDuty(){
  closeTapGame();
- selfAnnounced=false;selfReturned=false;shiftOffered=false;barDutyOffer=null;
+ selfAnnounced=false;selfReturned=false;shiftOffered=false;
 }
 function advanceBarDuty(t){
- if(barDutyOffer&&(t>=barDutyOffer.until||!readyAt('stools')))barDutyOffer=null;
  if(selfServiceOpen()&&state.room==='ground'&&!selfAnnounced){
    selfAnnounced=true;
    showPubRemark('Werner','Ich geh nach hinten. Macht ihr euch eure Striche selbst!',t,8);
@@ -33,52 +32,35 @@ function advanceBarDuty(t){
    if(selfAnnounced)showPubRemark('Lissy','So, ich bin wieder da. Habt ihr euch auch eure Striche gemacht?',t,7);
    refreshLocationMenu();
  }
- if(!shiftOffered&&barDutyAvailable()&&readyAt('stools')){
+ if(!shiftOffered&&!state.late&&!tapGame&&readyAt('stools')){
    shiftOffered=true;
    showPubRemark('Werner','Kannst du mal für mich kurz die Stellung übernehmen?',t,7);
    refreshLocationMenu();
  }
 }
-function barDutyAvailable(){
- return !state.late&&evening.minutes>=20*60+24&&evening.minutes<tvTime-3&&ledger.barDutyDay!==ledger.day&&
-   !evening.order&&!cleanupJob&&!wernerCopyScene&&!sockScene&&!corner.delivery&&nightProgress.beerStart===null&&
-   currentTill(performance.now()/1000)===null&&!phoneActor('Lissy')&&!tapGame&&!wernerStory&&barDutyCustomers().length>=2;
-}
 function barDutyCustomers(){
- return roles.filter(name=>name!==playerName()&&(name==='Holger'?holgerAtTable(performance.now()/1000):canJoinTable(name)));
+ const regulars=roles.filter(name=>name!==playerName()&&(name==='Holger'?holgerAtTable(performance.now()/1000):canJoinTable(name)));
+ return regulars.length>=2?regulars:[...regulars,'Gast am Tresen','Gast am Fenster'];
 }
 function askBarDuty(){
  if(!readyAt('stools')){
    if(state.room==='ground'&&!mustUseWc()&&!playerAsleep())travel('stools',askBarDuty);
    return;
  }
- if(!barDutyAvailable()){
-   speak('Werner','Grad geht’s nicht. Frag mich gleich noch mal.',locationActions);
-   return;
- }
- barDutyOffer={until:performance.now()/1000+25};
- speak('Werner','Kannst du mal für mich kurz die Stellung übernehmen? Nimm die Bestellungen an, zapf und schreib’s auf den richtigen Deckel.',[
-   ['Ja, ich übernehme die Theke',()=>startBarDuty(performance.now()/1000)],
-   ['Nein, ich bleib auf meiner Seite',()=>{
-     barDutyOffer=null;
-     ledger.barDutyDay=ledger.day;storeLedger();
-     speak('Werner','Na gut, dann mach ich’s selber.',locationActions);
-   }],
- ]);
- actionsMenu.open=true;
+ if(tapGame?.type==='shift')return;
+ startBarDuty(performance.now()/1000);
 }
 function startBarDuty(t){
- barDutyOffer=null;
- if(!readyAt('stools')||!barDutyAvailable()){
-   speak('Werner','Grad geht’s nicht. Frag mich gleich noch mal.',locationActions);
-   return;
- }
+ if(!readyAt('stools')||tapGame?.type==='shift')return;
  const customers=barDutyCustomers();
  const start=(ledger.day-1)%customers.length;
  const queue=Array.from({length:4},(_,i)=>customers[(i+start)%customers.length]);
- ledger.barDutyDay=ledger.day;storeLedger();
+ ledger.barDutyDay=ledger.day;
  tapGame={type:'shift',phase:'order',deadline:t+shiftSeconds,queue,customers,done:0,correct:0,pourStart:null,level:0};
+ storeLedger();
  showTapGame();
+ tapPanel.scrollIntoView?.({block:'nearest'});
+ tapButtons.querySelector('button')?.focus({preventScroll:true});
 }
 function openSelfTap(){
  if(!readyAt('stools')||tapGame||ledger.servings.stools||evening.order)return;

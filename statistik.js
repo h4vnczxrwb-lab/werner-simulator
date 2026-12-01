@@ -57,12 +57,13 @@ function wernerPortraitName(){
  return wernerLine('werner','werner-gut-drauf','werner-sauer');
 }
 function talkToWerner(){
- if(wernerSleepAtTv(performance.now()/1000)){
+ const atCounter=readyAt('stools');
+ if(!atCounter&&wernerSleepAtTv(performance.now()/1000)){
    speak(playerName(),'Werner schläft vorm Fernseher.');
    return;
  }
- if(!(readyAt('stools')&&!state.late||readyAt('chair')&&wernerAtTv(performance.now()/1000)))return;
- const options=state.node==='stools'?locationActions:tvActions;
+ if(!atCounter&&!(readyAt('chair')&&wernerAtTv(performance.now()/1000)))return;
+ const options=atCounter?counterActions:tvActions;
  if(ledger.wernerTalkDay!==ledger.day){
    ledger.wernerTalkDay=ledger.day;
    adjustWerner('talk');

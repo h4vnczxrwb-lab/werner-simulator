@@ -6,7 +6,7 @@ const hoganSpill=[177,134];
 const hoganLastBeer=[24,28,21,26,23,30,20,25,22,27,29];
 const hoganLissySpot=[139,143];
 const hoganFallbackTopics=['Dart','Die Musik','Die Runde Bier','Die Zapfanlage'];
-const hogan={drank:0,sipAt:null,sceneAt:null,sceneStep:0,replyAt:null,nextAside:0,aside:0,recallAt:null,reminded:false};
+const hogan={drank:0,sipAt:null,sceneAt:null,sceneStep:0,replyAt:null,nextAside:0,aside:0,recallAt:null,reminded:false,challenged:false};
 
 function hoganStart(){
  return kerb.active?kerbStartTime:firstEveningMinute;
@@ -65,30 +65,32 @@ function checkedHoganMemory(saved,day){
  return {day:saved.day,topic:saved.topic,replied:saved.replied===true};
 }
 function rememberHoganTopic(active,t){
- if(!hoganVisible()||state.room!=='ground'||!active.topic||active.topic.length>60)return;
+ if(!hoganVisible()||state.room!=='ground'||!active.topic||active.topic.length>60||!nodes[active.table])return;
  const [x,y]=nodes[active.table];
  if(Math.hypot(x-hoganSpot[0],y-hoganSpot[1])>120)return;
  const heard=ledger.hoganMemory;
  if(heard?.day===ledger.day&&(heard.topic===active.topic||!heard.replied))return;
  if(heard?.day===ledger.day-1&&!hogan.reminded)return;
  ledger.hoganMemory={day:ledger.day,topic:active.topic,replied:false};
- hogan.recallAt=t+29;
+ hogan.recallAt=t+8;
  storeLedger();
 }
-function hoganRecall(t){
+function hoganRecall(t,consume=true){
  const memory=ledger.hoganMemory;
  if(!memory)return null;
  if(memory.day===ledger.day-1){
    if(hogan.reminded)return null;
-   hogan.reminded=true;
+   if(consume)hogan.reminded=true;
    return 'Gestern am Stammtisch, '+hoganRetort(memory.topic);
  }
  if(memory.day!==ledger.day||memory.replied)return null;
  hogan.recallAt??=t+20;
  if(t<hogan.recallAt)return null;
- memory.replied=true;
- hogan.recallAt=null;
- storeLedger();
+ if(consume){
+   memory.replied=true;
+   hogan.recallAt=null;
+   storeLedger();
+ }
  return 'Vorhin am Tisch, '+hoganRetort(memory.topic);
 }
 function hoganLissyBusy(){
@@ -98,6 +100,30 @@ function hoganLissyBusy(){
 function hoganNear(){
  return state.room==='ground'&&!dartFocus()&&(state.wide||
    Math.hypot(state.x-hoganSpot[0],state.y-hoganSpot[1])<91);
+}
+function advanceHoganBanter(t){
+ const nearby=range=>state.room==='ground'&&!dartFocus()&&!playerAsleep()&&hoganVisible()&&
+   hoganSceneAge(performance.now()/1000)>=12&&sceneSpeechDistance({name:'Hogan'})<=range;
+ if(!nearby(62))return;
+ if(!hogan.challenged&&nearby(42)){
+   showSceneSpeech('Hogan','Was will donn du? Du Labbing.',5,{
+     nearby:()=>nearby(49),
+     onStart:()=>{hogan.challenged=true;hogan.nextAside=performance.now()/1000+6;},
+   });
+   return;
+ }
+ hogan.nextAside||=t+6;
+ if(t<hogan.nextAside)return;
+ const recall=hoganRecall(t,false);
+ const topic=hoganFallbackTopics[hogan.aside%hoganFallbackTopics.length];
+ showSceneSpeech('Hogan',recall??hoganRetort(topic),5.5,{
+   nearby:()=>nearby(68),
+   onStart:()=>{
+     if(recall)hoganRecall(performance.now()/1000);
+     hogan.aside++;
+     hogan.nextAside=performance.now()/1000+26+hogan.aside%3*5;
+   },
+ });
 }
 function advanceHogan(t){
  const count=hoganBeerCountAt(evening.minutes);
@@ -133,14 +159,7 @@ function advanceHogan(t){
    }
    return;
  }
- if(!hoganNear()||hoganSceneAge(t)<12||!pubRemark.hidden)return;
- hogan.nextAside||=t+8;
- if(t<hogan.nextAside)return;
- const recall=hoganRecall(t);
- const topic=hoganFallbackTopics[hogan.aside%hoganFallbackTopics.length];
- showPubRemark('Hogan',recall??(hogan.aside%3===2?'Labbing …':hoganRetort(topic)),t,5.5);
- hogan.aside++;
- hogan.nextAside=t+38+hogan.aside%3*7;
+
 }
 
 function hoganSceneAge(t){

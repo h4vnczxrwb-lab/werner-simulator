@@ -1371,6 +1371,8 @@ function tick(now){
    if(playerWcAction)drawUsingWc(playerName(),playerWcAction.fixture,t-playerWcAction.begin);else drawTim(t);
    drawOnlineGuest(t);
  }
+ advanceEllegAside(t);
+ advanceHoganBanter(t);
  advanceLissyGreeting(t);
  positionSceneSpeech(t);
  drawClickTarget(t);
@@ -1430,9 +1432,9 @@ function startSceneSpeech(entry,t){
 function showSceneSpeech(name,words,duration=5,options={}){
  if(!name||!words)return;
  const t=performance.now()/1000;
- const {ambient=false,onStart=null,x,y}=options;
+ const {ambient=false,onStart=null,nearby=null,x,y}=options;
  const entry={name,words,room:state.room,duration:speechReadTime(words,duration),
-   ambient,onStart,x,y,expires:t+(ambient?11:35)};
+   ambient,onStart,nearby,x,y,expires:t+(ambient?11:35)};
  if(speechFromClick&&!ambient){
    startSceneSpeech(entry,t);
    return;
@@ -1482,10 +1484,12 @@ function positionSceneSpeech(t){
    lastSpeechEnd=t;
  }
  for(let i=pendingSpeech.length-1;i>=0;i--){
-   if(pendingSpeech[i].room!==state.room||t>=pendingSpeech[i].expires)pendingSpeech.splice(i,1);
+   const entry=pendingSpeech[i];
+   if(entry.room!==state.room||t>=entry.expires||entry.nearby&&!entry.nearby())pendingSpeech.splice(i,1);
  }
  if(!timedSpeech&&!document.querySelector('dialog[open]')){
-   let next=pendingSpeech.findIndex(entry=>!entry.ambient);
+   let next=pendingSpeech.findIndex(entry=>entry.nearby);
+   if(next<0)next=pendingSpeech.findIndex(entry=>!entry.ambient);
    if(next<0)next=pendingSpeech.findIndex(entry=>sceneSpeechDistance(entry)<=88);
    if(next<0&&t-lastSpeechEnd>=2.2){
      next=pendingSpeech.findIndex(entry=>sceneSpeechDistance(entry)<=235);
@@ -1746,7 +1750,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./tablett.js?v=181"></script>
 <script src="./laughter.js?v=172"></script>
 <script src="./table-scenes.js?v=181"></script>
-<script src="./geschirr.js?v=189"></script>
+<script src="./geschirr.js?v=191"></script>
 <script src="./abräumrunde.js?v=172"></script>
 <script src="./phone.js?v=172"></script>
 <script src="./pub-details.js?v=172"></script>
@@ -1757,7 +1761,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./save-transfer.js?v=172"></script>
 <script src="./front.js?v=189"></script>
 <script src="./kneipensprueche.js?v=184"></script>
-<script src="./statistik.js?v=172"></script>
+<script src="./statistik.js?v=191"></script>
 <script src="./promille.js?v=189"></script>
 <script src="./werner-outfit.js?v=172"></script>
 <script src="./saufmaschine.js?v=184"></script>
@@ -1767,11 +1771,11 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kneipen-ausstattung.js?v=179"></script>
 <script src="./urinal-game.js?v=172"></script>
 <script src="./toiletten.js?v=172"></script>
-<script src="./bildaktionen.js?v=184"></script>
+<script src="./bildaktionen.js?v=191"></script>
 <script src="./nachtverlauf.js?v=185"></script>
 <script src="./abendgeschichten.js?v=189"></script>
 <script src="./kerb-dartturnier.js?v=172"></script>
-<script src="./thekendienst.js?v=189"></script>
+<script src="./thekendienst.js?v=191"></script>
 <script src="./werner-geschichten.js?v=184"></script>
 <script src="./spaet-in-der-kneipe.js?v=172"></script>
 <script src="./kleine-alltagsszenen.js?v=189"></script>
@@ -1784,7 +1788,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kerb-zugabe.js?v=172"></script>
 <script src="./kerb-notizen.js?v=172"></script>
 <script src="./bananenweizen.js?v=172"></script>
-<script src="./hogan.js?v=175"></script>
+<script src="./hogan.js?v=191"></script>
 <script src="./hogan-duelle.js?v=172"></script>
 <script src="./fruehschoppen.js?v=172"></script>
 <script src="./kerbgeruechte.js?v=172"></script>
@@ -1795,8 +1799,8 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kai.js?v=172"></script>
 <script src="./flipper.js?v=172"></script>
 <script src="./waldlicht.js?v=172"></script>
-<script src="./retro-automat.js?v=189"></script>
-<script src="./kneipen-abend.js?v=189"></script>
+<script src="./retro-automat.js?v=191"></script>
+<script src="./kneipen-abend.js?v=191"></script>
 <script src="./freunde-bewegung.js?v=172"></script>
 <script src="./kneipenbetrieb.js?v=179"></script>
 <script src="./michael.js?v=184"></script>
@@ -1805,7 +1809,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./verstecke.js?v=175"></script>
 <script src="./kondomautomat.js?v=179"></script>
 <script src="./heimtraum.js?v=189"></script>
-<script src="./evening.js?v=189"></script>
+<script src="./evening.js?v=191"></script>
 <script src="./update-check.js?v=172"></script>
 </body>
 </html>
