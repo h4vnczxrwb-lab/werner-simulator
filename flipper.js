@@ -64,8 +64,8 @@ function closePinball(){
 function launchPinball(){
  if(!pinball||pinball.ball)return;
  if(!pinball.balls)pinball=newPinballGame();
- const variation=[-40,-76,-113][3-pinball.balls];
- pinball.ball={x:186,y:320,vx:variation,vy:-650};
+ const variation=[-8,-42,-98][3-pinball.balls];
+ pinball.ball={x:186,y:292,vx:variation,vy:-650};
  updatePinballHud('Halte die Kugel mit den beiden Flippern im Spiel.');
 }
 
@@ -161,7 +161,7 @@ function paintPinball(){
    g.beginPath();g.moveTo(ax,ay);g.lineTo(bx,by);
    g.strokeStyle=game.pressed[side]?'#ffcf88':'#e78062';g.lineWidth=7;g.stroke();
  }
- const {x,y}=game.ball??{x:186,y:320};
+ const {x,y}=game.ball??{x:186,y:292};
  if(game.balls){
    g.beginPath();g.arc(x,y,pinballRadius,0,2*Math.PI);g.fillStyle='#dae5e7';g.fill();
    g.fillStyle='#fff';g.fillRect(x-2,y-2,2,2);

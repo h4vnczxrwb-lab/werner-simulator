@@ -13,7 +13,7 @@
 <body>
 <main>
 <h1>Werner Simulator</h1>
-<p id="release-status" role="status">Aktuelle Browserversion 142</p>
+<p id="release-status" role="status">Aktuelle Browserversion 143</p>
 <nav aria-label="Download und Spiel">
 <a href="https://beim-werner-pixelkneipe.cleartune34.chatgpt.site/updates">HTML-Datei (Version 133) laden</a>
 <a href="./?v=133">Im Browser spielen</a>
@@ -22,7 +22,7 @@
 </main>
 <script>
 'use strict';
-const build=142;
+const build=143;
 const params=new URLSearchParams(location.search);
 if(window.parent!==window){
  window.parent.postMessage({type:'werner-simulator-release',build},'*');
