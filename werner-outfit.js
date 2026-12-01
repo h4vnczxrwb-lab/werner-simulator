@@ -21,7 +21,7 @@ function advanceWernerOutfit(t){
  if(t<wernerNextShirt||state.room!=='ground'||state.late||evening.order||cleanupJob||brokenGlass||corner.delivery||dartFocus())return;
  wernerShirtUntil=t+19;
  wernerNextShirt=t+150;
- if(pubRemark.hidden)showPubRemark('Werner','Ist das warm hier. Weg mit dem Hemd.',t,5);
+ if(pubRemark.hidden)showPubRemark('Werner','Ist das warm hier. Weg mit Hemd und Hose.',t,5);
 }
 function wernerFrameIndex(key,cell){
  return key==='tablett'?Math.floor((cell?.[1]??0)/108):key==='kehren'?Math.floor((cell?.[0]??0)/128):0;
@@ -50,29 +50,65 @@ function drawWernerMask(art,cell,bounds){
  box(x-w*.18,y+h*.22,1,1,'#7b4b5e');
  box(x+w*.15,y+h*.22,1,1,'#7b4b5e');
 }
+function wernerInBriefs(art,cell=null){
+ const rows=cell?.[3]??art.naturalHeight;
+ const columns=cell?[cell[0],cell[0]+cell[2]]:null;
+ const standing=art.wernerPose==='sprite';
+ return briefSprite(wernerWithoutShirt(art),standing?42:Math.round(rows*.51),
+   standing?55:Math.round(rows*.645),rows,columns);
+}
 function wernerWithoutShirt(art){
  if(!art.wernerPose)return art;
  if(bareWernerCache.has(art))return bareWernerCache.get(art);
  const copy=document.createElement('canvas');
  copy.width=art.naturalWidth;copy.height=art.naturalHeight;
- const paint=copy.getContext?.('2d',{willReadFrequently:true});
- if(!paint)return art;
+ const paint=copy.getContext('2d',{willReadFrequently:true});
+ if(!paint||!copy.width||!copy.height)return art;
  paint.drawImage(art,0,0);
- const pixels=paint.getImageData(0,0,copy.width,copy.height);
- const {data}=pixels;
+ const image=paint.getImageData(0,0,copy.width,copy.height);
+ const {data}=image;
  const poseHeight=art.wernerPose==='tablett'?108:copy.height;
+ const poseWidth=art.wernerPose==='kehren'?128:copy.width;
+ const marked=(x,y)=>{
+   if(x<0||x>=copy.width||y<0||y>=copy.height)return false;
+   const i=(y*copy.width+x)*4;
+   const [r,g,b]=[data[i],data[i+1],data[i+2]];
+   return data[i+3]&&r>=65&&r-g>=24&&g-b<=30;
+ };
+ const shirt=new Uint8Array(copy.width*copy.height);
  for(let y=0;y<copy.height;y++){
    const row=(y%poseHeight)/poseHeight;
-   if(row<.235||row>.64)continue;
-   for(let x=0;x<copy.width;x++){
-     const i=(y*copy.width+x)*4,r=data[i],g=data[i+1],b=data[i+2];
-     if(!data[i+3]||r<71||r-g<28||g-b<1||g-b>27)continue;
-     data[i]=Math.max(0,r-4);
-     data[i+1]=Math.min(255,g+Math.round((r-g)*.30));
-     data[i+2]=Math.min(255,b+5);
+   if(row<.19||row>.55)continue;
+   for(let x=0;x<copy.width;x++)shirt[y*copy.width+x]=Number(marked(x,y));
+ }
+ for(let y=0;y<copy.height;y++){
+   const row=(y%poseHeight)/poseHeight;
+   for(let left=0;left<copy.width;left+=poseWidth){
+     let start=-1,end=-1;
+     for(let x=left;x<Math.min(left+poseWidth,copy.width);x++){
+       if(!shirt[y*copy.width+x])continue;
+       if(start<0)start=x;
+       end=x;
+     }
+     if(start<0)continue;
+     for(let x=start;x<=end;x++){
+       const at=y*copy.width+x;
+       if(!shirt[at])continue;
+       const u=(x-start)/Math.max(1,end-start);
+       const belly=Math.max(0,1-Math.abs(row-.43)*8);
+       const chest=Math.max(0,1-Math.abs(row-.305)*15);
+       const outline=Number(!shirt[at-1]||!shirt[at+1]);
+       const shade=Math.round((Math.sin(Math.PI*u)*(.58+belly*.16+chest*.17)-outline*.38)*7)*7;
+       data.set([210+shade,112+shade,76+shade],at*4);
+     }
    }
  }
- paint.putImageData(pixels,0,0);
+ if(art.wernerPose==='sprite'){
+   for(const [x,y,color] of [[15,27,[152,74,51]],[25,28,[164,81,54]],[22,36,[150,73,53]]]){
+     if(shirt[y*copy.width+x])data.set(color,(y*copy.width+x)*4);
+   }
+ }
+ paint.putImageData(image,0,0);
  copy.wernerPose=art.wernerPose;
  bareWernerCache.set(art,copy);
  return copy;

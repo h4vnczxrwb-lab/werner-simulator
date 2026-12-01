@@ -58,7 +58,8 @@ function gestureHand(name,row){
 }
 function verticalBoxerArt(art,name){
  const start=seatedRoles.indexOf(name)*verticalSeatTileWidth;
- return boxerSprite(art,61,78,94,poseTileHeight,[start,start+verticalSeatTileWidth]);
+ const columns=[start,start+verticalSeatTileWidth];
+ return name==='Holger'?briefSprite(art,66,77,poseTileHeight,columns):boxerSprite(art,61,78,94,poseTileHeight,columns);
 }
 function drawVerticalSeat(name,height,seat,gesture,bare,boxers=false){
  const index=seatedRoles.indexOf(name);
@@ -108,7 +109,10 @@ function drawSeatedLegs(name,height,boxers=false){
  const hip=height*(1-torsoFraction);
  const width=height*seatedTileWidth/poseTileHeight;
  const column=index*seatedTileWidth;
- const legs=boxers?boxerSprite(seatedArt,0,12,33,seatedTileHeight,[column,column+seatedTileWidth]):seatedArt;
+ const columns=[column,column+seatedTileWidth];
+ let legs=seatedArt;
+ if(boxers)legs=name==='Holger'?briefSprite(seatedArt,0,10,seatedTileHeight,columns):
+   boxerSprite(seatedArt,0,12,33,seatedTileHeight,columns);
  ctx.drawImage(legs,column,0,seatedTileWidth,seatedTileHeight,
    -width/2,-hip,width,hip);
  return true;
@@ -123,22 +127,23 @@ function drawPoseFrame(art,cell,[x,y,w,h],upperBody){
  const rows=Math.round(sh*torsoFraction);
  ctx.drawImage(art,sx,sy,sw,rows,x,y,w,h*torsoFraction);
 }
-function drawGesturingSprite(art,[left,top,width,height],name,gesture,upperBody,bareWerner=false){
+function drawGesturingSprite(art,[left,top,width,height],name,gesture,upperBody,bareWerner=false,bareHolger=false){
  if(gesture.art?.complete&&gesture.art.naturalWidth){
    const [,,sw,sh]=gesture.cell;
    const scale=height/sh;
-   drawPoseFrame(bareWerner?wernerWithoutShirt(gesture.art):gesture.art,gesture.cell,[-sw*scale/2,top,sw*scale,height],upperBody);
+   drawPoseFrame(bareWerner?wernerInBriefs(gesture.art,gesture.cell):gesture.art,gesture.cell,[-sw*scale/2,top,sw*scale,height],upperBody);
    if(gesture.prop)gesture.prop(gesture.hand[0]*scale,gesture.hand[1]*scale);
    return;
  }
  const column=poseRoles.indexOf(name);
- if(column<0||gesture.shirtless||!poseArt.complete||!poseArt.naturalWidth){
+ if(column<0||gesture.shirtless||bareHolger||!poseArt.complete||!poseArt.naturalWidth){
    const torso=upperBody&&gesture.shirtless?bareSideTorso(name,art,[left,top,width,height]):null;
    if(torso){
      const [x,y,w,h]=torso.bounds;
      const sourceHeight=art.naturalHeight??art.height;
      ctx.drawImage(art,0,0,art.naturalWidth??art.width,torso.rows,x,y,w,h*torso.rows/sourceHeight);
    }else drawPoseFrame(art,null,[left,top,width,height],upperBody);
+   if(bareHolger)gesture.prop?.(...gestureHand(name,gesture.row));
    return;
  }
  const row=gesture.row;

@@ -272,8 +272,7 @@ function drawSockHolgerTurn(t,x,feet){
  const height=spriteHeight('Holger');
  const scale=height/108;
  const width=art.naturalWidth*scale;
- const shorts=boxerSprite(art,51,71,98,108);
- const dressing=smooth((t-pull-.44)/.66);
+ const shorts=briefSprite(art,52,67,108);
  const waist=51;
  oval(x,feet,9,3,'#2b252999');
  registerPerson('Holger',x,feet,width,height);
@@ -286,10 +285,8 @@ function drawSockHolgerTurn(t,x,feet){
    ctx.drawImage(verticalBareSeatArt,column,108,verticalSeatTileWidth,61,-width*.69,0,width*1.38,waist*scale+.2);
  }else ctx.drawImage(art,0,0,art.naturalWidth,waist,-width/2,0,width,waist*scale+.2);
  drawSockHolgerLegs(waist*scale,height);
- if(dressing>0){
-   const y=waist+(1-dressing)*17;
-   ctx.drawImage(shorts,0,waist,art.naturalWidth,20,-width/2,y*scale,width,20*scale);
- }
+ // Keep the briefs visible throughout the sock gag.
+ ctx.drawImage(shorts,0,waist,art.naturalWidth,20,-width/2,waist*scale,width,20*scale);
  ctx.restore();
 }
 function drawSockHolgerLegs(waist,height){
@@ -389,6 +386,70 @@ function drawWernerCopy(t){
  sprite(...pos,'Werner',t,walking,null,face);
  return true;
 }
+const briefSpriteCache=new WeakMap();
+function briefSprite(art,start,hem,tileHeight,columns=null){
+ const [left,right]=columns??[0,art.naturalWidth??art.width];
+ const key=[start,hem,tileHeight,left,right].join('/');
+ const variants=briefSpriteCache.get(art)??new Map();
+ if(variants.has(key))return variants.get(key);
+ const copy=document.createElement('canvas');
+ copy.width=art.naturalWidth??art.width;
+ copy.height=art.naturalHeight??art.height;
+ const paint=copy.getContext('2d',{willReadFrequently:true});
+ if(!paint||!copy.width||!copy.height)return art;
+ paint.drawImage(art,0,0);
+ const image=paint.getImageData(0,0,copy.width,copy.height);
+ const pixels=image.data;
+ const original=new Uint8ClampedArray(pixels);
+ const garment=(x,y)=>{
+   if(x<left||x>=right)return false;
+   const i=(y*copy.width+x)*4;
+   return original[i+3]&&!(original[i]-original[i+2]>36&&original[i]-original[i+1]>24&&original[i+1]-original[i+2]>18);
+ };
+ for(let y=0;y<copy.height;y++){
+   const row=y%tileHeight;
+   if(row<start)continue;
+   const fabric=[];
+   for(let x=left;x<right;x++)if(garment(x,y))fabric.push(x);
+   if(!fabric.length)continue;
+   const first=fabric[0],last=fabric.at(-1),center=(first+last)/2;
+   const width=Math.max(1,(last-first)/2);
+   const rise=(row-start)/Math.max(1,hem-start);
+   const runs=[];
+   for(const x of fabric){
+     if(!runs.length||x>runs.at(-1).at(-1)+1)runs.push([]);
+     runs.at(-1).push(x);
+   }
+   for(const run of runs){
+     const length=run.length;
+     for(const [offset,x] of run.entries()){
+       const i=(y*copy.width+x)*4;
+       const shade=Math.round((pixels[i]+pixels[i+1]+pixels[i+2])/18)*6;
+       const side=Math.abs(x-center)/width;
+       if(rise<1&&side<=Math.min(1,1.43-rise*1.22)){
+         const white=rise<.18?242:Math.min(249,202+Math.round(shade*.44)+(x%3===0?0:8));
+         pixels.set([white,white-3,white-10],i);
+       }else{
+         const edge=Math.min(offset,length-1-offset);
+         const lowerLeg=start>20&&row>=tileHeight*.72&&row<tileHeight*.96;
+         const inset=lowerLeg&&length>=8?Math.min(2,Math.floor(length*.15)):0;
+         if(edge<inset){
+           pixels[i+3]=0;
+           continue;
+         }
+         const profile=Math.sin(Math.PI*(offset+.5)/length);
+         const skin=Math.round(profile*24+Math.min(18,shade*.18));
+         pixels.set([185+skin,105+skin,76+skin],i);
+       }
+     }
+   }
+ }
+ paint.putImageData(image,0,0);
+ copy.wernerPose=art.wernerPose;
+ variants.set(key,copy);
+ briefSpriteCache.set(art,variants);
+ return copy;
+}
 const boxerSpriteCache=new WeakMap();
 function boxerSprite(art,start,hem,shoes,tileHeight,columns=null){
  const paints=boxerSpriteCache.get(art)??new Map();
@@ -426,7 +487,7 @@ function drawHolgerSmoking(t,begin,shirtless,face,seat=null){
  const age=t-begin;
  if(age<0||age>5.8||!holgerSmoking.complete||!holgerSmoking.naturalWidth)return false;
  const atMouth=age>=.38&&age<1.48||age>=3.12&&age<4.14;
- const cell=[atMouth?48:0,shirtless?108:0,48,108];
+ const cell=[atMouth?48:0,shirtless||wearsBoxers('Holger',t)?108:0,48,108];
  drawCharacter(holgerSmoking,0,0,spriteHeight('Holger'),t,false,face,cell,false,'Holger',null,seat);
  if(atMouth)return true;
  const exhale=age>=4.14?age-4.14:age>=1.48?age-1.48:-1;
