@@ -170,7 +170,7 @@ function sipArmPose({key,age,spot,held,transfer=false},height,view,lips=null,ges
  const side=face==='rear'?-1:1;
  const scale=seat?seatedScale:1;
  const gripX=spot[0]*facing+(facing<0?-4:0)+(side>0?4:0);
- const tall=Boolean(drinks[key]?.weizen);
+ const tall=Boolean(drinks[key]?.weizen||drinks[key]?.mass);
  const grip=[gripX,(spot[1]-footOffset)/scale+(tall?0:3)];
  const raised=transfer?0:smooth((age-glassGripAt)/(glassAtMouth-glassGripAt))*
    (1-smooth((age-glassLowerAt)/(glassOnTable-glassLowerAt)));
@@ -187,7 +187,7 @@ function sipArmPose({key,age,spot,held,transfer=false},height,view,lips=null,ges
    [side*height*(face==='profile'?.085:.124)+(bareHip?.dx??0),-height*(face==='rear'?.698:.735)+(bareHip?.dy??0)]);
  const gripped=held||glassIsHeld(age);
  const low=held?rest:grip;
- const endpoint=gesture?.target==='lap'?[side*height*.056,-height*.405]:
+ const endpoint=gesture?.target==='head'?[armSide*height*.11,-height*.955]:gesture?.target==='lap'?[side*height*.056,-height*.405]:
    gesture?.target==='out'?[side*height*.27,-height*.57]:[mouth[0]+(face==='profile'?-1:side)*1.6,mouth[1]+1.5];
  const target=gesture?[mix(rest[0],endpoint[0],gesture.lift),mix(rest[1],endpoint[1],gesture.lift)]:transfer?grip:gripped?[mix(low[0],mouthGrip[0],raised),mix(low[1],mouthGrip[1],raised)]:
    [mix(rest[0],grip[0],reach),mix(rest[1],grip[1],reach)];
@@ -249,7 +249,7 @@ function seatedArmArtwork(name,bare,shirt){
  const skin=friendRig[name]?.skin??['#a26248','#da946c'];
  const sleeve=bare||name==='Hogan'?null:shirt?[shirt,shirt]:seatedSleeves[name];
  return {skin,jointed:true,armScale:name==='Raymundo'?.083:name==='Hogan'?.077:.071,
-   sleeve,sleeveLength:({Manu:.96,Idde:.92,GastBraun:.94,GastPflaume:.98,Elleg:.95})[name]??.57};
+   sleeve,sleeveLength:({Manu:1.75,Idde:1.88,Michael:1.88,GastBraun:1.86,GastPflaume:1.92,Elleg:1.8})[name]??.57};
 }
 function drawSippingArm(artwork,height,drink,pose,gesture=null){
  const {side,hand,shoulder,elbow,tilt,gripped}=pose;
@@ -259,9 +259,12 @@ function drawSippingArm(artwork,height,drink,pose,gesture=null){
    const width=height*artwork.armScale;
    paintFriendArmContour(shoulder,elbow,hand,width,[skin[0],skin[1],skin[2]??'#edaa83']);
    if(sleeve){
-     const cuff=[mix(shoulder[0],elbow[0],sleeveLength),mix(shoulder[1],elbow[1],sleeveLength)];
-     line([shoulder,cuff],sleeve[0],width);
-     line([shoulder,cuff],sleeve[1],width*.66);
+     const cuffs=sleeveLength>1?[shoulder,elbow,elbow.map((point,i)=>mix(point,hand[i],sleeveLength-1))]:
+       [shoulder,shoulder.map((point,i)=>mix(point,elbow[i],sleeveLength))];
+     ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
+     line(cuffs,sleeve[0],width*.92);
+     line(cuffs,sleeve[1],width*.64);
+     ctx.restore();
    }
  }else if(artwork){
    const [start,bend,wrist]=artwork.points;
@@ -286,15 +289,16 @@ function drawSippingArm(artwork,height,drink,pose,gesture=null){
    ctx.translate(hx,hy);
    ctx.rotate(tilt);
    const glassX=side>0?-4:0;
-   const weizen=drinks[drink.key]?.weizen;
-   drinkSprite(drink.key,glassX,weizen?0:-3,glassLevel(drink));
+   const {weizen,mass}=drinks[drink.key];
+   const large=weizen||mass;
+   drinkSprite(drink.key,glassX,large?0:-3,glassLevel(drink));
    if(Math.abs(tilt)>.25){
-     const beer=['beer','pepperbeer'].includes(drink.key);
+     const beer=mass||['beer','pepperbeer'].includes(drink.key);
      const small=drink.key==='himbi';
-     const rimY=weizen?-4.8:small?-1.8:-2.8;
-     const rimX=glassX+(weizen?3:2);
-     oval(rimX,rimY,weizen?3:small?1.45:2,.69,beer||weizen?'#e6d7ac':'#d0c8bd');
-     oval(rimX,rimY,weizen?2:small?.82:1.3,.34,weizen??(beer?'#a26c31':small?'#e9d9c1':'#624b40'));
+     const rimY=mass?-4:weizen?-4.8:small?-1.8:-2.8;
+     const rimX=glassX+(mass?4:weizen?3:2);
+     oval(rimX,rimY,mass?4:weizen?3:small?1.45:2,.69,beer||weizen?'#e6d7ac':'#d0c8bd');
+     oval(rimX,rimY,mass?3:weizen?2:small?.82:1.3,.34,weizen??(beer?'#a26c31':small?'#e9d9c1':'#624b40'));
    }
    ctx.restore();
  }

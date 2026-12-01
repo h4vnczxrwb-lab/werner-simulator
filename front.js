@@ -61,7 +61,7 @@ function hitFrontDoor(x,y){
 }
 function leavePub(after,companion=null){
  if(state.room!=='ground'||mustUseWc())return;
- if(evening.order&&evening.order.payment!=='gift'&&evening.order.phase!=='return'){
+ if(evening.order&&!evening.order.guest&&evening.order.payment!=='gift'&&evening.order.phase!=='return'){
    speak(playerName(),'Ich warte noch auf meine Bestellung.',locationActions);
    return;
  }
@@ -108,7 +108,20 @@ function streetOptions(){
  const rumor=kerbRumorStreetAction();
  if(rumor)chitChat.unshift(rumor);
  if(ledger.cigarettes)chitChat.unshift(['Zigarette rauchen · '+ledger.cigarettes,startSmoke]);
+ if(streetReturn)chitChat.push(['Heimgehen',walkHomeFromStreet]);
  return chitChat;
+}
+function walkHomeFromStreet(){
+ if(state.room!=='street'||playerAsleep()||mustUseWc()||frontEntry.disabled)return;
+ walkOnFloor(16,288,'frontStreet',()=>{
+   ledger.stories.home={day:ledger.day,name:null,mentioned:false};
+   eveningScenes.homeward=true;
+   stopStereo();
+   storeLedger();
+   const next=onlineSession?['Zum Hauptmenü',returnToTitle]:['Nächster Abend',nextEvening];
+   speak(playerName(),'Daheim. Bis zum nächsten Abend beim Werner.',[next]);
+   actionsMenu.open=true;
+ });
 }
 function speakStreet(name,words){
  speak(name,words,streetOptions);
@@ -266,6 +279,10 @@ function drawFront(t){
  }
  if(kerb.active)drawStreetKerb(t);
  drawPubRain(t);
+ if(streetReturn){
+   box(10,297,62,12,'#30252d');
+   label('← HEIM',41,306,'#f3d9a8',7);
+ }
  for(const guest of streetActors){
    if(guest.name===onlineGuest()?.role||t<guest.begin||t>=guest.end)continue;
    const standing=guest.pause&&t>=guest.pauseAt&&t<guest.resumeAt;
@@ -349,3 +366,5 @@ function drawStreetWalker(x,y,name,t,moving,face,gesture=null){
 }
 frontEntry.addEventListener('click',enterPub);
 kerbSickButton?.addEventListener('click',startKerbSick);
+
+document.querySelector('#front-home').addEventListener('click',walkHomeFromStreet);

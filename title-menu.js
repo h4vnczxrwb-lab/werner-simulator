@@ -19,7 +19,7 @@ let musicWanted=saveRead(titleMusicKey)!=='aus';
 let gameMusicWanted=saveRead(gameMusicKey)!=='aus';
 let titleMusicRunning=false;
 let titleMusicAttempt=0;
-let activeRun=null;
+let activeRun=null,activeRunSeed=null;
 
 function saveRead(key){
  try{return localStorage.getItem(key)??temporarySaves.get(key)??null;}
@@ -53,21 +53,39 @@ function gameCheckpoints(){
  }
  return games.sort((a,b)=>b.updated-a.updated);
 }
-function saveGameCheckpoint(){
- if(!activeRun)return;
- const all=savedRuns();
- const checkpoint={id:activeRun,role:playerName(),day:ledger.day,updated:Date.now(),leaderboardName:rankingProfile?.name??null,
-   room:state.room,node:state.node,seat:state.seat,returnNode:state.returnNode,
+function currentCheckpoint(id){
+ return {id,seed:activeRunSeed,role:playerName(),day:ledger.day,updated:Date.now(),leaderboardName:rankingProfile?.name??null,
+   room:state.room,node:state.node,seat:state.seat,seatIndex:seating[state.seat]?.indexOf(state.seatChoice)??-1,
+   x:state.x,y:state.y,facing:state.facing,returnNode:state.returnNode,
    minutes:evening.minutes,late:state.late,selfServiceFrom:evening.selfServiceFrom,shirtOn:state.shirtOn,streetReturn:returningFromPub(),kerb:kerb.active};
- saveWrite(saveIndexKey,JSON.stringify([checkpoint,...all.filter(game=>game.id!==activeRun)]));
+}
+function writeCheckpoint(checkpoint){
+ saveWrite(saveIndexKey,JSON.stringify([checkpoint,...savedRuns().filter(game=>game.id!==checkpoint.id)]));
+}
+function saveGameCheckpoint(){
+ if(activeRun)writeCheckpoint(currentCheckpoint(activeRun));
+}
+function copyGameLedgers(from,to,current=null){
+ for(const role of roles){
+   const value=current&&role===playerName()?current:checkedLedger(saveJson(gameLedgerKey(from,role),null));
+   if(value)saveWrite(gameLedgerKey(to,role),JSON.stringify(value));
+ }
+}
+function saveGameNow(){
+ if(!gameStarted||!activeRun)return;
+ const existing=savedRuns().find(game=>game.manualOf===activeRun);
+ const id=existing?.id??newSaveId();
+ copyGameLedgers(activeRun,id,ledger);
+ writeCheckpoint({...currentCheckpoint(id),manual:true,manualOf:activeRun});
+ document.querySelector('#save-game-status').textContent='Gespeichert · Abend '+ledger.day+' · '+formatHour(evening.minutes);
 }
 function updateMenu(){
  const games=gameCheckpoints();
  loadButton.disabled=games.length===0;
  savedGameList.replaceChildren();
  for(const game of games){
-   const label=game.id==='legacy'?'Bisheriger Spielstand':'Spielstand';
-   addButton(savedGameList,label+(game.leaderboardName?' · '+game.leaderboardName:'')+' · '+displayGuestName(game.role)+' · Abend '+game.day,()=>enterGame(game));
+   const label=game.id==='legacy'?'Bisheriger Spielstand':game.manual?'Manuell gespeichert':'Automatisch gespeichert';
+   addButton(savedGameList,label+(game.leaderboardName?' · '+game.leaderboardName:'')+' · '+displayGuestName(game.role)+' · Abend '+game.day+(Number.isInteger(game.minutes)?' · '+formatHour(game.minutes):''),()=>enterGame(game));
  }
  savedGameList.hidden=true;
  loadButton.setAttribute('aria-expanded','false');
@@ -87,6 +105,12 @@ function restoreCheckpoint(game,localEvening=true){
  state.shirtOn=game.shirtOn!==false;
  state.seatChoice=null;
  state.seat=state.room==='ground'&&game.seat===game.node&&Object.hasOwn(seats,game.seat)?game.seat:null;
+ if(state.seat&&Number.isInteger(game.seatIndex))state.seatChoice=seating[state.seat][game.seatIndex]??null;
+ if(game.manual&&Number.isFinite(game.x)&&Number.isFinite(game.y)&&game.x>=0&&game.x<=440&&game.y>=0&&game.y<=330){
+   state.freePosition=Math.abs(state.x-game.x)+Math.abs(state.y-game.y)>.1;
+   state.x=game.x;state.y=game.y;
+   state.facing=game.facing===-1?-1:1;
+ }
  if(!localEvening)return;
  setLate(Boolean(game.late));
  if(state.late&&Number.isInteger(game.selfServiceFrom)&&game.selfServiceFrom>=tvTime&&game.selfServiceFrom<=game.minutes){
@@ -122,7 +146,10 @@ function enterGame(game,roomSession=null,kerbDay=false){
  stopTitleMusic();
  prepareRoomAudio();
  if(titleAudio.readyState)titleAudio.currentTime=0;
- activeRun=game?.id??newSaveId();
+ activeRun=game?.manual?newSaveId():game?.id??newSaveId();
+ activeRunSeed=game?.seed??game?.manualOf??activeRun;
+ if(game?.manual)copyGameLedgers(game.id,activeRun);
+ document.querySelector('#save-game-status').textContent='';
  const requestedRole=game?.role??rankingRoleField.value;
  selectedRole=roles.includes(requestedRole)?requestedRole:'Tim';
  const onlineAlias=roomSession?.players?.[roomSession.index]?.name;
@@ -180,6 +207,13 @@ function initTitleMenu(){
    if(musicWanted){externalGameMusic=false;startTitleMusic(true);}else stopTitleMusic();
  });
  document.querySelector('#main-menu').addEventListener('click',returnToTitle);
+ document.querySelector('#save-game-now').addEventListener('click',saveGameNow);
+ document.addEventListener('keydown',event=>{
+   if(gameStarted&&(event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='s'){
+     event.preventDefault();
+     saveGameNow();
+   }
+ });
  const startOnInteraction=event=>{
    if(gameStarted||!musicWanted||externalGameMusic||titleMusicRunning||event.target.closest('#title-music,#new-game,#new-kerb'))return;
    startTitleMusic();

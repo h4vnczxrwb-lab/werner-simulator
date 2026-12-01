@@ -1,0 +1,146 @@
+'use strict';
+
+const kitchenCabinet={bounds:[80,102,22,22],taps:0,touched:-Infinity,openAt:null};
+
+function clickKitchenCabinet(x,y){
+ const [left,top,w,h]=kitchenCabinet.bounds;
+ if(dartFocus()||x<left||x>=left+w||y<top||y>=top+h)return false;
+ if(state.node==='kitchen'&&!state.trail.length)inspectKitchenCabinet();
+ else travel('kitchen',inspectKitchenCabinet);
+ return true;
+}
+
+function inspectKitchenCabinet(){
+ if(state.room!=='ground'||state.node!=='kitchen'||mustUseWc()||playerAsleep())return;
+ const t=performance.now()/1000;
+ kitchenCabinet.touched=t;
+ if(++kitchenCabinet.taps<3){
+   speak(playerName(),kitchenCabinet.taps===1?'Der Schrank klemmt.':'Die Tür gibt ein bisschen nach.',
+     [['Küchenschrank noch mal versuchen',inspectKitchenCabinet],['Zurück',kitchen]]);
+   return;
+ }
+ kitchenCabinet.openAt??=t;
+ const newlyFound=unlockSecret('gewuerz');
+ speak(playerName(),newlyFound?'Da ist es ja! Lissys geheimes Hähnchengewürz von der Metro.':
+   'Lissys Hähnchengewürz steht noch hinten im Schrank.',[
+   ['Geheime Errungenschaften',()=>openRanking('secret')],['Zurück',kitchen],
+ ]);
+}
+
+function drawKitchenCabinet(t){
+ const [x,y,w,h]=kitchenCabinet.bounds;
+ const opened=kitchenCabinet.openAt!==null;
+ const swing=opened?smooth((t-kitchenCabinet.openAt)/.35):0;
+ const age=t-kitchenCabinet.touched;
+ const rattle=opened||age>.25?0:Math.sin(age*39)*(1-age*4);
+ box(x,y,w,h,'#4e3535');
+ box(x+2,y+2,w-4,h-4,'#37292b');
+ box(x+2,y+12,w-4,2,'#744837');
+ box(x+13,y+6,5,6,'#a84433');
+ box(x+13,y+5,5,2,'#cdb57f');
+ box(x+14,y+8,3,2,'#eadcb1');
+ const panel=Math.round((w-3)*(1-swing*.82));
+ box(x+1+rattle,y+1,panel,h-2,'#946345');
+ box(x+2+rattle,y+2,Math.max(1,panel-2),2,'#bb895c');
+ box(x+rattle+panel-3,y+11,2,2,'#dfb47b');
+}
+
+const outsideSoil=[164,273,33,12];
+const restroomBin=[178,117,10,14];
+const vendingReturn=[225,288,6,9];
+const secretSearches={schein:0,muenzfach:0};
+
+function resetSecretSearches(){
+ Object.assign(kitchenCabinet,{taps:0,touched:-Infinity,openAt:null});
+ secretSearches.schein=0;
+ secretSearches.muenzfach=0;
+}
+function hitSecret([left,top,w,h],x,y){
+ return x>=left&&x<left+w&&y>=top&&y<top+h;
+}
+function hasSecretItem(id){
+ const {key,found}=foundSecrets();
+ return found.includes(id)&&saveRead(key+':verkauft:'+id)!=='ja';
+}
+function paySecret(amount,at){
+ changeCash(amount,at);
+ storeLedger();
+}
+function sellSecret(id,amount,at){
+ if(!hasSecretItem(id))return false;
+ saveWrite(foundSecrets().key+':verkauft:'+id,'ja');
+ paySecret(amount,at);
+ return true;
+}
+function clickOutsideSoil(x,y){
+ if(!hitSecret(outsideSoil,x,y))return false;
+ walkOnFloor(177,285,'frontSteps',()=>{
+   if(unlockSecret('kastanie')){
+     speakStreet(playerName(),'Was ist das? Die Kastanie ist ja golden!');
+     return;
+   }
+   speakStreet(playerName(),'Hier liegt nur noch Erde unter dem Baum.');
+ });
+ return true;
+}
+function clickRestroomBin(x,y){
+ if(!hitSecret(restroomBin,x,y))return false;
+ if(mustUseWc()||playerWcAction)return true;
+ const search=()=>{
+   if(++secretSearches.schein<3&&!foundSecrets().found.includes('schein')){
+     speak(playerName(),secretSearches.schein===1?'Hier ist nur Papier.':'Da unten ist noch was unter dem Papier.',restroomActions('wc1'));
+   }else if(unlockSecret('schein')){
+     paySecret(1000,'wc1');
+     speak(playerName(),'Tatsächlich, ein Zehnmarkschein! Den steck ich ein.',restroomActions('wc1'));
+   }else speak(playerName(),'Der Mülleimer gibt nichts mehr her.',restroomActions('wc1'));
+ };
+ if(Math.hypot(state.x-181,state.y-134)<4)search();
+ else walkOnFloor(181,134,'wc1',search);
+ return true;
+}
+function drawRestroomBin(){
+ const [x,y,w,h]=restroomBin;
+ oval(x+w/2,y+h,6,2,'#30303d');
+ box(x+1,y+3,w-2,h-3,'#63646a');
+ box(x+2,y+5,1,h-6,'#88838a');
+ oval(x+w/2,y+3,5,2.4,'#959095');
+ oval(x+w/2,y+3,3.8,1.5,'#3d3943');
+ box(x+4,y+2,3,2,'#b2a898');
+}
+function inspectCoinReturn(){
+ if(!readyAt('foe'))return;
+ const found=foundSecrets().found.includes('muenzfach');
+ let words;
+ if(!found&&++secretSearches.muenzfach<3)words=secretSearches.muenzfach===1?'Das Rückgabefach ist verklemmt.':'Da bewegt sich was.';
+ else if(unlockSecret('muenzfach')){
+   paySecret(500,'foe');
+   words='Klack! Ein Fünfmarkstück.';
+ }else words='Das Rückgabefach ist leer.';
+ speak(playerName(),words,vendingActions);
+ if(vendingGame)vendingStatus.textContent=words;
+}
+function clickVendingReturn(x,y){
+ if(!hitSecret(vendingReturn,x,y))return false;
+ if(readyAt('foe'))inspectCoinReturn();
+ else travel('foe',inspectCoinReturn);
+ return true;
+}
+function wernerSecretTrade(back=locationActions){
+ if(!hasSecretItem('kastanie'))return [];
+ return [['Goldene Kastanie anbieten',()=>{
+   if(!sellSecret('kastanie',1000,state.node))return;
+   speak('Werner','Ei, die ist ja wirklich golden. Hier, zehn Mark für dich.',back);
+ }]];
+}
+function hoganSecretTrade(){
+ if(!hasSecretItem('gewuerz'))return [];
+ return [['Hähnchengewürz anbieten',()=>{
+   speak('Hogan','Ich haaach dir werreb bagge! … Moment mal, ist das Lissys Gewürz?',[
+     ['Für 5 DM verkaufen',()=>{
+       if(!sellSecret('gewuerz',500,'aisle3'))return;
+       speak('Hogan','Na gut. Her damit. Fünf Mark, du Labbing.',hoganTalkActions());
+     }],
+     ['Gewürz behalten',()=>setActionMenu(hoganTalkActions())],
+   ]);
+ }]];
+}

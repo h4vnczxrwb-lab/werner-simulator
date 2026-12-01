@@ -4,8 +4,7 @@ const kerbStartTime=10*60;
 const kerbLunchTime=12*60;
 const kerbLunchEnd=15*60;
 const kerbGrillTime=18*60;
-const kerb= {active:false,begin:0,next:0,chant:0,until:0,meal:null};
-const kerbPanel=document.querySelector('#kerb-chorus');
+const kerb= {active:false,begin:0,next:0,chant:0,meal:null,chorus:null};
 const kerbButton=document.querySelector('#kerb-evening');
 const stereoButton=document.querySelector('#stereo-power');
 const gameMusicButton=document.querySelector('#game-music');
@@ -37,13 +36,24 @@ const danceTracks=[
  {artist:'Snap!',title:'Rhythm Is a Dancer',bass:44,pattern:[0,7,3,2,0,5,3,7]},
  {artist:'Aqua',title:'Barbie Girl',bass:47,pattern:[0,5,3,10,2,7,5,12]},
 ];
-const kerbChants=[
- ['Gäste am Tresen','Zur Mitte, zur Titte, zum Sack, zum Knie!'],
- ['Werner','Sauft, ihr Säcke! Sauf, du Sack!'],
- ['Alle','Die Rimhorner Kerb, die Rimhorner Kerb, die Rimhorner Kerb ist da! Heidi heido, heidi heida!'],
- ['Gäste im Schankraum','Zur Mitte, zur Titte, zum Sack, zum Knie!'],
- ['Alle','Die Rimhorner Kerb, die Rimhorner Kerb, die Rimhorner Kerb ist da! Heidi heido, heidi heida!'],
+const kerbCalls=[
+ ['Wem is die Kerb?','Unser!','Vom Nawwel bis zum?','Brunser!','Un der is a noch?','Unser!'],
+ ['Prost, ihr Säcke!','Prost, du Sack!','Sauft, ihr Säcke!','Sauf, du Sack!'],
 ];
+const kerbChantButton=document.querySelector('#kerb-chant');
+const kerbSong='Die Rimhorner Kerb, die Rimhorner Kerb, die Rimhorner Kerb ist da! Heidi heido, heidi heida!';
+function startKerbCall(index,speaker,t){
+ kerb.chorus={lines:kerbCalls[index],speaker,index:0,next:t,room:state.room};
+}
+function openKerbCalls(){
+ if(!kerbTalkAvailable()||hallwayVisible()||dartFocus())return;
+ speak(playerName(),'Was ruf ich?',kerbCalls.map((lines,index)=>[lines[0],()=>{
+   startKerbCall(index,playerName(),performance.now()/1000);
+   setActionMenu(state.room==='street'?streetOptions:locationActions);
+ }]));
+ actionsMenu.open=true;
+}
+kerbChantButton.addEventListener('click',openKerbCalls);
 const kerbGuestArt=new Image();
 kerbGuestArt.src='./kerb-gaeste.png';
 const kerbPoseArt=new Image();
@@ -84,8 +94,7 @@ function initKerb(){
 function resetKerb(){
  kerbMusicMuted=false;
  closeKerbCup();
- kerbPanel.hidden=true;
- Object.assign(kerb,{active:false,begin:0,next:0,chant:0,until:0,meal:null});
+ Object.assign(kerb,{active:false,begin:0,next:0,chant:0,meal:null,chorus:null});
  kerbButton.setAttribute('aria-pressed','false');
  kerbButton.textContent='Rimhorner Kerb';
  document.querySelector('#evening-year').textContent='1995';
@@ -107,7 +116,7 @@ function startKerbDay(){
  jumpTo(kerbStartTime);
 }
 function startKerb(withMusic,t=performance.now()/1000,begin=t){
- Object.assign(kerb,{active:true,begin,next:t+9,chant:0,until:0,meal:null});
+ Object.assign(kerb,{active:true,begin,next:t+9,chant:0,meal:null,chorus:null});
  document.querySelector('#evening-year').textContent='Kerb · 1997';
  kerbButton.setAttribute('aria-pressed','true');
  kerbButton.textContent='Kerb beenden';
@@ -350,16 +359,36 @@ function advanceKerbDay(t){
 function advanceKerb(t){
  maybeStartEveningStereo(t);
  advanceStereo(t);
- const inRoom=state.room==='ground'&&!dartFocus();
- if(kerb.active&&evening.minutes<closingTimeFor()&&inRoom&&t>=kerb.next){
-   const [speaker,words]=kerbChants[kerb.chant++%kerbChants.length];
-   kerbPanel.textContent=speaker+' · '+words;
-   showSceneAside(speaker,words,6);
-   kerb.until=t+7.5;
-   kerb.next=t+17+(kerb.chant%3)*3;
+ const inRoom=state.room==='ground'&&!hallwayVisible()&&!dartFocus();
+ const on=kerb.active&&evening.minutes<closingTimeFor();
+ if(!on||kerb.chorus?.room!==state.room)kerb.chorus=null;
+ if(on&&inRoom&&!kerb.chorus&&t>=kerb.next&&!evening.order&&(!timedSpeech||t>=timedSpeech.until)){
+   const turn=kerb.chant++%4;
+   if(turn===0||turn===2){
+     const guests=kerbGuests.filter(guest=>!hasGuestWcTrip(guest.name)&&!kerbGuestPosition(guest,t)?.walking&&
+       t>=kerb.begin+guest.delay&&!personAsleep(guest.name,t));
+     startKerbCall(turn/2,guests.length?guests[Math.floor(kerb.chant/2)%guests.length].name:host(),t);
+   }else{
+     const words=turn===1?'Zur Mitte, zur Titte, zum Sack, zum Knie!':kerbSong;
+     showSceneAside('Alle',words,5);
+     kerb.next=t+24;
+   }
  }
- kerbPanel.hidden=!kerb.active||evening.minutes>=closingTimeFor()||!inRoom||t>=kerb.until;
+ const chorus=kerb.chorus;
+ if(chorus&&t>=chorus.next){
+   const words=chorus.lines[chorus.index];
+   if(words){
+     const speaker=chorus.index%2?'Alle':chorus.speaker;
+     showSceneSpeech(speaker,words,2.1);
+     chorus.index++;
+     chorus.next=t+2.18;
+   }else{
+     kerb.chorus=null;
+     kerb.next=t+23+Math.random()*9;
+   }
+ }
 }
+
 function drawStereo(t){
  box(125,52,24,12,'#26242e');
  for(const x of [125,143]){

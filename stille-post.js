@@ -86,7 +86,10 @@ function deliverWhisper(order){
  else queuePubReaction(order.name,words,t);
 }
 function drawWhisperGlasses(){
- whisperGlasses?.items.forEach((key,i)=>drinkSprite(key,...roundGlassSpot(whisperTable,i)));
+ whisperGlasses?.items.forEach((key,i)=>{
+   const [x,y]=serviceItemSpot(whisperTable,key,i);
+   atTableDepth(whisperTable,y,()=>drinkSprite(key,x,y));
+ });
 }
 function sendWhisperChoice(session,choice){
  const game=session.game;

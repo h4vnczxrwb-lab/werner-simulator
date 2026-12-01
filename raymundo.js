@@ -53,8 +53,11 @@ function raymundoTarget(t){
  const index=raymundo.turn++;
  const guest=choices[index%choices.length];
  const [x,y]=guest.pos;
- const side=x>260?-1:1;
- return {...guest,pos:[x+side*16,y+5],guestPos:guest.pos,side,index};
+ const regulars=guest.at==='regulars';
+ const windowSeat=guest.at.startsWith('table');
+ const side=regulars?(x<regularsTable.left?-1:1):windowSeat?-1:1;
+ const nextX=regulars?(side<0?137:204):windowSeat?Math.min(windowTableX-12,x-16):x+16;
+ return {...guest,pos:[nextX,y+5],guestPos:guest.pos,side,index};
 }
 function mundiTalking(t){
  const arrived=raymundo.listen?.arrived;
@@ -91,7 +94,12 @@ function advanceRaymundo(t){
 }
 function moveRaymundo(target,t){
  const ray=raymundo;
- const path=[ray.pos,nodes[ray.at],...route(ray.at,target.at).map(id=>nodes[id]),target.pos];
+ const viaEnd=([x,y])=>[[x,y<221?177:271],[203,y<221?177:271]];
+ const leaveLeft=ray.at==='regulars'&&ray.pos[0]<regularsTable.left;
+ const approachLeft=target.at==='regulars'&&target.pos[0]<regularsTable.left;
+ const path=ray.at===target.at&&leaveLeft&&approachLeft?[ray.pos,target.pos]:
+   [ray.pos,...(leaveLeft?viaEnd(ray.pos):[]),nodes[ray.at],...route(ray.at,target.at).map(id=>nodes[id]),
+     ...(approachLeft?viaEnd(target.pos).reverse():[]),target.pos];
  const plan=walkPlan(path,68);
  ray.path={plan,begin:t};
  ray.at=target.at;

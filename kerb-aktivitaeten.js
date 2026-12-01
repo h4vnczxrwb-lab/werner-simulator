@@ -332,6 +332,7 @@ function advanceKerbActivities(t){
  const street=state.room==='street';
  kerbActivityBar.hidden=!(kerbTalkAvailable()||street&&kerb.active&&!playerAsleep());
  meetButton.hidden=!kerbTalkAvailable();
+ kerbChantButton.hidden=meetButton.hidden||hallwayVisible()||dartFocus();
  treeOpen.hidden=!street;
  danceOpen.hidden=!kerbDanceAvailable();
  if(!treePanel.hidden&&(!street||!kerb.active))treePanel.hidden=true;

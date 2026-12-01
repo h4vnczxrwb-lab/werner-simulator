@@ -35,8 +35,10 @@ function dishOffset(at,index,dishIndex){
    const fullGlass=ledger.glassSeats[at]===glassSeat;
    return [gx+(earlier+Number(fullGlass))*5,gy+3];
  }
- const [,,x,y]=seats[at];
- return at==='regulars'?[x,y+index*9]:[x-index*6,y];
+ const [x,y]=serviceItemSpot(at,ledger.dirty[at]?.[dishIndex]);
+ if(at==='regulars')return [x+index%2*4,y+11+Math.floor(index/2)%3*8];
+ if(at.startsWith('table'))return [x+index%4*7,y+6+Math.floor(index/4)%2*4];
+ return [x-index%3*5,y+5];
 }
 function drawUsedDish(key,x,y){
  if(dishIsGlass(key)||key==='eggs')drinkSprite(key,x,y-3,0);
@@ -54,7 +56,8 @@ function drawDishesOnTables(t){
    const collected=collectedGlassCount(at,t);
    for(let i=collected;i<keys.length;i++){
      if(i===heldDish||hideMachine&&i===keys.length-1&&keys[i]==='machine')continue;
-     drawUsedDish(keys[i],...dishOffset(at,(ledger.servings[at]?1:0)+i,i));
+     const [x,y]=dishOffset(at,(ledger.servings[at]?1:0)+i,i);
+     atTableDepth(at,y,()=>drawUsedDish(keys[i],x,y));
    }
  }
 }
@@ -121,7 +124,7 @@ function advanceCleanup(t){
    refreshLocationMenu();
    return;
  }
- const handoff=wernerCollects?trayFootFor(spot,face):[dishX-face*10,dishY+12];
+ const handoff=trayFootFor(spot,face,name);
  const path=[toBar?serviceShop:nodes[workstation],...route(workstation,at).map(id=>nodes[id]),handoff];
  const approach=walkPlan(path,83);
  const retreat=walkPlan([...path].reverse(),83);
@@ -158,8 +161,15 @@ function drawCleanup(t){
    sprite(x,y,'Werner',t,progress<1,null,reaching?job.face:face,pose);
    return;
  }
- sprite(x,y,job.name,t,progress<1,null,face);
- if(holding)atActorDepth(y,()=>drawUsedDish(job.key,x+face*6,y-16));
+ const reaching=!holding&&progress>=1;
+ const reach=reaching?smooth((t-(job.pickup-.28))/.28):0;
+ const pose=holding||reaching?servicePose(job.name,t,progress<1,reaching,reach):null;
+ if(holding)pose.prop=(hx,hy)=>{
+   oval(hx,hy-1,7,2.4,'#42303a');
+   oval(hx,hy-2,6,1.5,'#8e8284');
+   drawUsedDish(job.key,hx-4,hy-4);
+ };
+ sprite(x,y,job.name,t,progress<1,null,reaching?job.face:face,pose);
 }
 
 const glassFallTime=.56;

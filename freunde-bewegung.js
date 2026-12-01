@@ -150,6 +150,7 @@ function paintFriendArm(rig,shoulder,target,side,sleeve){
 }
 
 function friendGlass(key){
+ if(drinks[key]?.mass)return {origin:[-4,0],rim:[-3,-4],center:[0,-4],radius:3.4};
  if(drinks[key]?.weizen)return {origin:[-2.7,2],rim:[-2.25,-3],center:[.3,-3],radius:2.55};
  if(key==='himbi')return {origin:[-2.5,-2.4],rim:[-1.25,-1.4],center:[0,-1.4],radius:1.28};
  return {origin:[-2,-3],rim:[-1.68,-3],center:[0,-3],radius:1.82};
@@ -229,7 +230,9 @@ function friendMotionPose(name,t,walking,arm){
 
 function paintFriendMotion(art,bounds,name,pose,bare,seat,facing){
  const [left,top,width,height]=bounds;
- const rig=friendRig[name], {drink,friendType,age,phase}=pose;
+ const originalRig=friendRig[name];
+ const rig=name==='Michael'&&bare?{...originalRig,sleeveColors:null}:originalRig;
+ const {drink,friendType,age,phase}=pose;
  const shirt=friendType==='shirt';
  const w=art.naturalWidth;
  const sx=width/w,sy=height/108;

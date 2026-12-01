@@ -115,6 +115,7 @@ function drawForgottenItem(){
  if(!item||!at)return;
  const [,,left,top]=seats[at];
  const x=left-8,y=top-5;
+ atTableDepth(at,y,()=>{
  if(item.item==='jacket'){
    box(x,y,11,6,'#3f465d');box(x+2,y,7,5,'#606b7e');box(x+4,y,2,4,'#aaa095');
  }else if(item.item==='cd'){
@@ -122,4 +123,5 @@ function drawForgottenItem(){
  }else{
    box(x+1,y,5,7,'#e6d3aa');box(x+1,y,5,2,'#ac6555');box(x+2,y+2,3,1,'#65524f');
  }
+ });
 }

@@ -15,13 +15,22 @@ const waldlichtCtx=waldlichtBoard.getContext('2d');
 const waldlichtStatus=document.querySelector('#waldlicht-status');
 const waldlichtStart=document.querySelector('#waldlicht-start');
 const waldlichtControls=[...waldlichtPanel.querySelectorAll('[data-waldlicht]')];
-const waldlichtPlatforms=[
- [0,184,174],[224,204,174],[469,147,174],[660,218,174],
- [98,60,130],[300,83,130],[521,75,129],[690,70,131],
+const heimwegLevels=[
+ {name:'Beim Werner',sign:'WERNER',road:[[0,188],[228,197],[473,178],[702,166]],dogs:[[286,389]],
+   checkpoints:[28,248,494],lamps:[58,255,484,735],goal:836},
+ {name:'Die dunkle Dorfstraße',sign:'RIMHORN',road:[[0,167],[222,210],[492,146],[706,219]],dogs:[[262,393],[744,862]],
+   checkpoints:[28,245,518,727],lamps:[50,269,541,756],goal:895},
+ {name:'Hinter den Gärten',sign:'GÄRTEN',road:[[0,156],[220,162],[455,193],[720,170],[960,128]],dogs:[[259,339],[498,621],[754,862]],
+   checkpoints:[28,245,480,745,985],lamps:[63,238,473,740,990],goal:1060},
+ {name:'Am Ortsrand',sign:'ORTSRAND',road:[[0,142],[218,181],[477,150],[708,206],[997,157]],dogs:[[234,326],[496,605],[737,822],[1032,1118]],
+   checkpoints:[28,244,499,732,1023],lamps:[36,268,523,756,1102],goal:1128},
+ {name:'Bis zur Haustür',sign:'ZU HAUSE',road:[[0,136],[222,165],[475,161],[722,178],[985,193],[1268,126]],
+   dogs:[[260,365],[512,602],[750,869],[1017,1118],[1289,1358]],checkpoints:[28,247,500,746,1011,1291],
+   lamps:[72,290,555,799,1070,1364],goal:1370},
 ];
-const waldlichtEmbers=[[134,116],[354,116],[569,115]];
-const waldlichtPatrols=[[71,164],[248,410],[489,608],[692,811]];
-const waldlichtCheckpoints=[28,234,480,671];
+const heimwegScoreBase=10000;
+function heimwegScore(level){return heimwegScoreBase+level;}
+
 const waldlichtKeys={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Space:'jump',ArrowUp:'jump',KeyX:'light'};
 let waldlicht=null;
 
@@ -36,185 +45,220 @@ function drawWaldlichtCabinet(t){
  box(x-11,280,22,4,'#4e324b');box(x-9,280,18,1,'#b47677');
  box(x-5,278,1,3,'#9b9091');box(x-6,277,3,2,'#cb6d72');box(x+4,281,3,1,'#edc586');
  box(x-5,287,8,7,'#332832');box(x-3,288,4,1,'#bb9181');
- label('WALDLICHT',x,254,'#eac48b',5.5);
+ label('RIMHORNER HEIMWEG',x,254,'#eac48b',4.4);
 }
 
 function showWaldlichtStatus(message){
- const stateText=waldlicht ? 'Herzen '+waldlicht.hearts+'/3 · Funken '+waldlicht.embers.size+'/3' : '';
- waldlichtStatus.textContent=message?(stateText?stateText+' · '+message:message):stateText;
+ const game=waldlicht;
+ const title=game?'Level '+(game.level+1)+' · '+heimwegLevels[game.level].name+' · Herzen '+game.hearts+'/3':'';
+ waldlichtStatus.textContent=title&&message?title+' · '+message:title||message;
 }
-
 function openWaldlicht(){
  if(state.room!=='ground'||state.node!=='waldlicht'||mustUseWc()||playerAsleep()||waldlichtPanel.open)return;
  waldlichtStart.hidden=false;
- showWaldlichtStatus('Sammle drei Funken und öffne das Waldtor.');
+ showWaldlichtStatus('Finde von Werner heim. Spring über die Löcher und leuchte, wenn ein Hund kommt.');
  paintWaldlicht();
  waldlichtPanel.showModal();
 }
-
 function clearWaldlichtControls(){
- if(waldlicht)waldlicht.input=new Set();
+ if(waldlicht)waldlicht.input.clear();
  for(const button of waldlichtControls)button.setAttribute('aria-pressed','false');
 }
-
 function closeWaldlicht(){
  clearWaldlichtControls();
  waldlicht=null;
  if(waldlichtPanel.open)waldlichtPanel.close();
 }
-
+function setHeimwegLevel(game,level){
+ const stage=heimwegLevels[level];
+ Object.assign(game,{level,x:28,y:174,vx:0,vy:0,face:1,grounded:true,checkpoint:28,light:0,
+   invincible:.8,intro:level===0?.35:.85,
+   dogs:stage.dogs.map(([left,right],i)=>({left,right,x:i%2?left+18:right-15,face:i%2?1:-1,stunned:0}))});
+ showWaldlichtStatus();
+}
 function startWaldlicht(){
  if(!waldlichtPanel.open||waldlicht?.running)return;
  if(!payArcadeCredit('waldlicht')){showWaldlichtStatus('Du brauchst 1 DM Bargeld.');return;}
- const monsters=waldlichtPatrols.map(([left,right],i)=>({left,right,x:left+18,face:i%2?-1:1,stunned:0}));
- waldlicht={x:28,y:174,vx:0,vy:0,face:1,grounded:true,hearts:3,
-   embers:new Set(),input:new Set(),monsters,running:true,invincible:0,light:0,clock:0,remainder:0};
+ waldlicht={hearts:3,input:new Set(),running:true,clock:0,remainder:0,completed:0};
+ setHeimwegLevel(waldlicht,0);
  waldlichtStart.hidden=true;
- showWaldlichtStatus();
- waldlichtBoard.focus();
+ waldlichtBoard.focus({preventScroll:true});
 }
-
 function finishWaldlicht(message){
  waldlicht.running=false;
  clearWaldlichtControls();
  showWaldlichtStatus(message);
  waldlichtStart.hidden=false;
- waldlichtStart.focus();
+ waldlichtStart.focus({preventScroll:true});
 }
-
 function waldlichtAction(action,active){
  const game=waldlicht;
  if(!game?.running)return;
  if(active&&!game.input.has(action)){
-   if(action==='jump'&&game.grounded){game.vy=-315;game.grounded=false;}
-   if(action==='light'&&!game.light){
-     game.light=.32;
-     for(const monster of game.monsters){
-       const dx=(monster.x-game.x)*game.face;
-       if(dx>=-4&&dx<=37&&Math.abs(game.y-174)<29)monster.stunned=2.2;
-     }
-   }
+   if(action==='jump'&&game.grounded&&!game.intro){game.vy=-329;game.grounded=false;}
+   if(action==='light'&&!game.light)game.light=.78;
  }
  if(active)game.input.add(action);
  else game.input.delete(action);
 }
-
 function hurtWaldlicht(game,fallen){
  game.hearts--;
- if(!game.hearts){finishWaldlicht('Spiel vorbei.');return;}
- game.invincible=1.15;
+ if(!game.hearts){
+   finishWaldlicht(game.completed?'Level '+game.completed+' geschafft.':'Spiel vorbei. Du bist bis Level 1 gekommen.');
+   return;
+ }
+ game.invincible=1.25;
  if(fallen){
-   game.x=waldlichtCheckpoints.findLast(x=>x<=game.x)??28;
-   game.y=174;game.vx=0;game.vy=0;
+   game.x=game.checkpoint;
+   game.y=174;game.vx=0;game.vy=0;game.grounded=true;
  }else{
    game.vx=-game.face*120;
-   game.vy=-158;
+   game.vy=-147;
  }
- showWaldlichtStatus();
+ showWaldlichtStatus(fallen?'Loch erwischt. Weiter ab der letzten Laterne.':'Der Hund hat dich erwischt. Spring drüber oder leuchte.');
 }
-
 function stepWaldlicht(game,dt){
  game.clock+=dt;
+ game.intro=Math.max(0,game.intro-dt);
  game.light=Math.max(0,game.light-dt);
  game.invincible=Math.max(0,game.invincible-dt);
+ if(game.intro>0)return;
+ const stage=heimwegLevels[game.level];
  const direction=Number(game.input.has('right'))-Number(game.input.has('left'));
  if(direction)game.face=direction;
- game.vx+=(direction*126-game.vx)*Math.min(1,dt*15);
- game.x=Math.max(9,Math.min(869,game.x+game.vx*dt));
+ game.vx+=(direction*132-game.vx)*Math.min(1,dt*17);
+ game.x=Math.max(9,Math.min(stage.goal+12,game.x+game.vx*dt));
  const before=game.y;
  game.vy+=780*dt;
  game.y+=game.vy*dt;
  game.grounded=false;
- for(const [x,width,y] of waldlichtPlatforms){
-   if(game.x+5<=x||game.x-5>=x+width||before>y||game.y<y)continue;
-   game.y=y;game.vy=0;game.grounded=true;
+ for(const [x,width] of stage.road){
+   if(game.x+4<=x||game.x-4>=x+width||before>174||game.y<174)continue;
+   game.y=174;game.vy=0;game.grounded=true;
    break;
  }
- if(game.y>212){hurtWaldlicht(game,true);return;}
- for(const [i,[x,y]] of waldlichtEmbers.entries()){
-   if(!game.embers.has(i)&&Math.abs(game.x-x)<12&&Math.abs(game.y-10-y)<13){
-     game.embers.add(i);
-     showWaldlichtStatus();
+ if(game.y>208){hurtWaldlicht(game,true);return;}
+ if(game.grounded)game.checkpoint=stage.checkpoints.findLast(position=>position<=game.x)??28;
+ for(const dog of game.dogs){
+   dog.stunned=Math.max(0,dog.stunned-dt);
+   const beam=(dog.x-game.x)*game.face;
+   if(game.light>.12&&beam>=-5&&beam<=69&&Math.abs(game.y-174)<48)dog.stunned=Math.max(dog.stunned,1.10);
+   if(dog.stunned)continue;
+   const near=Math.abs(game.x-dog.x);
+   const spotting=near<43&&game.y>151&&(game.x-dog.x)*dog.face>0;
+   dog.x+=dog.face*(32+game.level*8+(spotting?26:0))*dt;
+   if(dog.x<=dog.left||dog.x>=dog.right){
+     dog.x=Math.max(dog.left,Math.min(dog.right,dog.x));
+     dog.face*=-1;
+   }
+   if(!game.invincible&&Math.abs(game.x-dog.x)<12&&game.y>161){
+     hurtWaldlicht(game,false);
+     if(!game.running)return;
    }
  }
- for(const monster of game.monsters){
-   monster.stunned=Math.max(0,monster.stunned-dt);
-   if(monster.stunned)continue;
-   monster.x+=monster.face*33*dt;
-   if(monster.x<monster.left||monster.x>monster.right)monster.face*=-1;
-   if(!game.invincible&&Math.abs(game.x-monster.x)<13&&game.y>163)hurtWaldlicht(game,false);
-   if(!game.running)return;
- }
- if(game.x>837&&game.y>=153){
-   if(game.embers.size===3){
-     rankVictory('waldlicht');
-     finishWaldlicht('Geschafft! Das Waldtor leuchtet wieder.');
+ if(game.x>=stage.goal&&game.grounded){
+   game.completed=game.level+1;
+   noteHighScore('waldlicht',heimwegScore(game.completed));
+   if(game.completed<heimwegLevels.length){
+     game.hearts=Math.min(3,game.hearts+1);
+     setHeimwegLevel(game,game.completed);
    }
-   else if(game.x<=840)showWaldlichtStatus('Das Tor braucht alle drei Funken.');
+   else{
+     rankVictory();
+     finishWaldlicht('Zu Hause! Alle '+game.completed+' Level geschafft.');
+   }
  }
 }
 
 function paintWaldlicht(){
  const g=waldlichtCtx,game=waldlicht;
- const camera=game?Math.max(0,Math.min(518,game.x-135)):0;
+ const level=game?.level??0,stage=heimwegLevels[level];
+ const camera=Math.max(0,Math.min(stage.goal-307,(game?.x??28)-132));
  const rect=(x,y,w,h,color)=>{g.fillStyle=color;g.fillRect(Math.round(x),Math.round(y),w,h);};
- const sky=g.createLinearGradient(0,0,0,170);
- sky.addColorStop(0,'#1c203b');sky.addColorStop(1,'#51435d');
+ const sky=g.createLinearGradient(0,0,0,173);
+ sky.addColorStop(0,'#141a32');sky.addColorStop(1,'#4e4256');
  rect(0,0,360,200,sky);
- for(const [x,y] of [[32,22],[69,43],[127,19],[152,37],[267,29],[314,51],[337,26]]){
-   rect(x,y,1,1,'#d7c09a');
- }
- pinballDisc(g,235-camera*.08,43,15,'#edc996');
+ for(const [x,y] of [[32,22],[69,43],[127,19],[152,37],[267,29],[314,51],[337,26]])rect(x,y,1,1,'#dfc9a7');
+ pinballDisc(g,278-camera*.05,39,12,'#e4c78d');
  for(let i=0;i<17;i++){
-   const x=i*39-48-camera*.28;
-   const height=26+(i*19)%72;
-   pinballPath(g,[[x-31,175],[x,154-height],[x+33,175]],i%2?'#2d3e50':'#34465b');
+   const x=i*45-55-camera*.18;
+   const height=26+(i*19+level*13)%65;
+   pinballPath(g,[[x-46,155],[x,143-height],[x+52,155]],i%2?'#283449':'#35374b');
  }
- for(let i=0;i<21;i++){
-   const x=i*37-54-camera*.50;
-   const y=151-(i*17)%65;
-   rect(x-2,y+22,4,35,'#253349');
-   for(let j=0;j<3;j++)pinballPath(g,[[x-11-j*3,y+22+j*11],[x,y+j*10],[x+11+j*3,y+22+j*11]],'#253349');
+ for(let i=0;i<29;i++){
+   const x=i*46-70-camera*.48;
+   if(x<-54||x>410)continue;
+   const y=114-((i*19+level*11)%23),width=31+i%3*9;
+   const house=level<2||((i+level)%4)<2;
+   if(house){
+     rect(x,y,width,58,i%2?'#333347':'#393244');
+     pinballPath(g,[[x-5,y+2],[x+width*.48,y-18],[x+width+4,y+2]],'#23283b');
+     rect(x+8,y+13,5,7,i%3?'#6c534a':'#d7a262');
+     rect(x+width-12,y+13,5,7,i%2?'#62504c':'#9e7c56');
+     rect(x+width*.50,y+30,8,19,'#222337');
+   }else{
+     rect(x+12,y+14,6,54,'#26293b');
+     pinballPath(g,[[x-4,y+33],[x+14,y-11],[x+33,y+33]],'#292e40');
+   }
  }
  g.save();g.translate(-Math.round(camera),0);
- for(const [x,width,y] of waldlichtPlatforms){
+ for(const [x,width] of stage.road){
    if(x+width<camera||x>camera+360)continue;
-   rect(x,y,width,y===174?27:13,'#504657');rect(x,y,width,4,'#86a390');
-   rect(x,y+4,width,3,'#5b756e');
-   for(let j=3;j<width-3;j+=12)rect(x+j,y+8+(j%3)*3,7,2,'#68596c');
+   rect(x,173,width,27,'#373447');
+   rect(x,173,width,3,'#807170');
+   rect(x,177,width,2,'#514c5d');
+   for(let j=12;j<width-10;j+=24)rect(x+j,184,9,1,'#79716a');
+   rect(x,177,3,23,'#262436');
+   rect(x+width-3,177,3,23,'#262436');
  }
- for(const [i,[x,y]] of waldlichtEmbers.entries()){
-   if(game?.embers.has(i))continue;
-   const pulse=game?Math.sin(game.clock*5+i)*2:0;
-   pinballDisc(g,x,y+pulse,9,'#f8b45730');
-   pinballPath(g,[[x,y-6+pulse],[x+4,y+pulse],[x,y+5+pulse],[x-4,y+pulse]],'#f7b762');
-   rect(x-1,y-2+pulse,2,4,'#fff0ae');
+ for(const x of stage.lamps){
+   if(x<camera-45||x>camera+405)continue;
+   const glow=g.createRadialGradient(x,135,2,x,135,53);
+   glow.addColorStop(0,'#e1ab592b');glow.addColorStop(1,'#d58d4300');
+   rect(x-53,82,106,108,glow);
+   rect(x-1,132,2,41,'#282638');rect(x-4,171,8,2,'#282638');
+   rect(x-6,130,12,3,'#342b35');
+   rect(x-3,133,6,3,'#e8b871');
  }
- rect(834,142,24,32,'#332c42');rect(837,136,18,4,'#ba9274');
- rect(834,141,3,32,'#b28574');rect(855,141,3,32,'#b28574');
- rect(840,146,12,25,game?.embers.size===3?'#dca969':'#5f485d');
- for(const monster of game?.monsters??[]){
-   const x=monster.x,bob=monster.stunned?0:Math.sin(game.clock*8+x)*1.5;
-   rect(x-6,164+bob,12,9,monster.stunned?'#6d8797':'#9a697e');
-   rect(x-4,161+bob,8,4,monster.stunned?'#aab8bf':'#c89291');
-   rect(x-3,165+bob,2,2,'#ffe8b1');rect(x+2,165+bob,2,2,'#ffe8b1');
+ g.font='bold 6px monospace';g.textAlign='center';g.fillStyle='#ddc49b';
+ g.fillText(stage.sign,49,121);
+ const end=stage.goal+3;
+ rect(end-10,149,20,24,'#514050');
+ rect(end-13,147,26,3,'#996c56');
+ rect(end-5,153,10,20,'#a67144');
+ rect(end+2,162,2,2,'#f1cd86');
+ for(const dog of game?.dogs??[]){
+   const {x,face,stunned}=dog;
+   const stride=stunned?0:Math.round(Math.sin(game.clock*16+x)*3);
+   const coat=stunned?'#66647a':'#96664d';
+   rect(x-8,161,13,7,coat);
+   rect(x+face*5-3,158,8,6,coat);
+   rect(x+face*4-1,155,3,4,'#65464b');
+   rect(x-face*9-1,158,4,2,coat);
+   rect(x-6+stride,167,2,5,'#5f4550');rect(x+3-stride,166,2,6,'#5f4550');
+   rect(x+face*8,159,1,1,'#edc28a');
  }
  const {x,y,face}=game??{x:28,y:174,face:1};
- if(!game?.invincible||Math.floor(game.clock*12)%2===0){
-   const stride=game?.grounded&&Math.abs(game.vx)>10?Math.round(Math.sin(game.clock*18)*2):0;
-   rect(x-5,y-3-stride,4,3,'#272638');rect(x+1,y-3+stride,4,3,'#272638');
-   rect(x-5,y-13,10,10,'#cc775d');rect(x-face*4,y-15,7,4,'#ebb07c');
-   rect(x-5,y-19,9,5,'#435593');rect(x-6,y-16,12,2,'#7182af');
-   rect(x+face*4,y-11,2,7,'#bd9869');rect(x+face*6-1,y-13,3,4,'#f7cd79');
- }
  if(game?.light){
-   const glow=g.createRadialGradient(x+face*10,y-12,1,x+face*15,y-12,31);
-   glow.addColorStop(0,'#fff4a8cc');glow.addColorStop(1,'#eab85500');
-   rect(x-22,y-45,54,55,glow);
+   const beam=g.createLinearGradient(x,y-11,x+face*105,y-11);
+   beam.addColorStop(0,'#ffe1a477');beam.addColorStop(1,'#ffe1a400');
+   pinballPath(g,[[x+face*5,y-10],[x+face*106,y-34],[x+face*106,y+16]],beam);
+ }
+ if(!game?.invincible||Math.floor(game.clock*13)%2===0){
+   const stride=game?.grounded&&Math.abs(game.vx)>10?Math.round(Math.sin(game.clock*18)*2):0;
+   rect(x-5,y-3-stride,4,3,'#202338');rect(x+1,y-3+stride,4,3,'#202338');
+   rect(x-5,y-13,10,10,'#a6645a');rect(x-face*4,y-15,7,4,'#ebb07c');
+   rect(x-5,y-19,9,5,'#46578d');rect(x-6,y-16,12,2,'#7182af');
+   rect(x+face*4,y-11,2,7,'#c89b68');rect(x+face*6-1,y-13,3,4,'#f7cd79');
  }
  g.restore();
+ if(game?.intro>0&&level>0){
+   rect(85,57,190,42,'#17192ae8');
+   g.textAlign='center';g.font='bold 12px monospace';g.fillStyle='#f6d79d';
+   g.fillText('LEVEL '+(level+1),180,74);
+   g.font='8px monospace';g.fillText(stage.name,180,90);
+ }
 }
-
 function advanceWaldlicht(dt){
  const game=waldlicht;
  if(!waldlichtPanel.open||!game?.running)return;

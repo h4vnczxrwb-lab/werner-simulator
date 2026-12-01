@@ -151,7 +151,7 @@ function drawOtherWeizen(t){
  const scene=wrongWeizen;
  if(!scene||scene.resolvedAt!==undefined&&t-scene.resolvedAt>=6)return;
  const [x,y]=servingGlassSpot(scene.at,ledger.glassSeats[scene.at]);
- drinkSprite(scene.resolvedAt===undefined?scene.key:scene.other,x+9,y-2,scene.resolvedAt===undefined?.82:1);
+ atTableDepth(scene.at,y,()=>drinkSprite(scene.resolvedAt===undefined?scene.key:scene.other,x+9,y-2,scene.resolvedAt===undefined?.82:1));
 }
 function greetFromIdde(){
  const home=ledger.stories.home;

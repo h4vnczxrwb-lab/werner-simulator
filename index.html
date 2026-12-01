@@ -6,7 +6,7 @@
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
 <meta name="apple-mobile-web-app-title" content="Werner">
-<link rel="icon" href="./favicon.ico?v=167" sizes="16x16 32x32 48x48">
+<link rel="icon" href="./favicon.ico?v=168" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="robots" content="noindex,nofollow">
@@ -75,6 +75,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
  .portrait{width:56px;height:61px}.game-fold > summary{min-height:44px;padding:11px 9px}
  #table-talk-lines{max-height:11rem}
 }
+#front-home{min-height:44px;margin-top:8px}
 #front-entry{min-height:44px;margin-top:8px;background:#e5b572;border-color:#f3d29a;color:#291924;font-weight:bold}
 #front-entry:hover,#front-entry:focus-visible{background:#ffda91}
 .at-front #overview,.at-front #stereo-playlist,.at-front #stereo-power,.at-front #stereo-request,.at-front .own-music,.at-front #order-status,.at-front #phone-call,.at-front #corner-aside,.at-front #table-scene,.at-front #table-talk,.at-front #egg-feast,.at-front #room-reaction,.at-front #stereo-track,.at-front #barbie-now{display:none}
@@ -254,7 +255,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 </details>
 <button id="title-music" type="button" aria-pressed="false">Titelmusik an</button>
 <span id="title-audio-status" class="hint" role="status"></span>
-<a id="game-updates" class="game-button" href="./updates.html?v=167">Datei und Updates</a>
+<a id="game-updates" class="game-button" href="./updates.html?v=168">Datei und Updates</a>
 <p id="game-version" class="hint" role="status" hidden></p>
 <details class="save-transfer">
 <summary>Spielstände sichern oder importieren</summary>
@@ -275,6 +276,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <div class="ledger" aria-label="Geld und Zustand"><label class="role-picker">Spielen als <select id="role"><option>Tim</option><option>Idde</option><option>Manu</option><option>Toady</option><option>Patrick</option><option>Holger</option><option>Kai</option><option value="Raymundo">Mundi</option></select></label><span>Abend <strong id="day">1</strong></span><span>Bargeld <strong id="cash">20,00 DM</strong></span><span>Deckel <strong id="debt">0,00 DM</strong></span><span id="drunkenness">0,00 ‰ · Nüchtern</span><span id="bladder-status">Blase <strong id="bladder-value">0 %</strong></span></div>
 <div id="kerb-side-actions" hidden>
 <button type="button" id="kerb-meet">Kerbgäste ansprechen</button>
+<button type="button" id="kerb-chant">Kerbruf anstimmen</button>
 <button type="button" id="kerb-guess-open" hidden>Kerbbaum schätzen</button>
 <button type="button" id="kerb-dance-open" hidden>Tanzfläche</button>
 <button type="button" id="kerb-grill-open" hidden>Am Bratwurstgrill spielen</button>
@@ -286,6 +288,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 </section>
 <button id="kerb-sick" type="button" class="game-button" hidden>Mich draußen übergeben</button>
 <button type="button" id="bladder-wc" hidden>Blase voll · Jetzt aufs WC</button>
+<div class="game-audio"><button type="button" id="save-game-now">Spiel speichern</button><span id="save-game-status" role="status"></span></div>
 <div id="online-room" hidden><span id="online-presence" role="status"></span> <button type="button" id="online-copy">Einladung kopieren</button><input id="online-invite" aria-label="Einladungslink" readonly hidden></div>
 <div class="layout">
 <div class="scene-column">
@@ -323,9 +326,9 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 </div>
 </dialog>
 <dialog id="waldlicht" aria-labelledby="waldlicht-title">
-<h2 id="waldlicht-title">Waldlicht</h2>
-<canvas id="waldlicht-board" width="360" height="200" tabindex="0" aria-label="Waldlicht. Mit Pfeiltasten laufen, mit Leertaste springen und mit X leuchten."></canvas>
-<div class="arcade-inputs" role="group" aria-label="Waldlicht-Tasten">
+<h2 id="waldlicht-title">Rimhorner Heimweg</h2>
+<canvas id="waldlicht-board" width="360" height="200" tabindex="0" aria-label="Rimhorner Heimweg. Mit Pfeiltasten laufen, mit Leertaste springen und mit X leuchten."></canvas>
+<div class="arcade-inputs" role="group" aria-label="Heimweg-Tasten">
 <button type="button" data-waldlicht="left" aria-pressed="false">← Links</button>
 <button type="button" data-waldlicht="right" aria-pressed="false">Rechts →</button>
 <button type="button" data-waldlicht="jump" aria-pressed="false">Springen</button>
@@ -503,6 +506,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <div id="deck-slip" hidden></div>
 <button type="button" id="smoke-game-launch" hidden>Rauchkringel formen</button>
 <button type="button" id="front-entry" hidden>Kneipe betreten</button>
+<button type="button" id="front-home" hidden>Heimgehen</button>
 <button id="after-kerb" type="button" hidden>Am nächsten Morgen zum Frühschoppen</button>
 <details class="game-fold" id="places-menu">
 <summary>Orte</summary>
@@ -528,7 +532,6 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <h2 id="table-talk-place"></h2><div id="table-talk-lines" aria-live="polite" tabindex="0" aria-label="Stammtischgespräch"></div>
 <button type="button" id="table-talk-next">Nächstes Gespräch</button>
 </section>
-<div id="kerb-chorus" class="phone-call" role="status" hidden></div>
 <div id="stereo-track" class="order-status" role="status" hidden></div>
 <details class="game-fold" id="stereo-embed" hidden>
 <summary>90er-Playlist</summary>
@@ -585,10 +588,17 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <div class="ranking-controls">
 <button type="button" data-ranking-mode="overall" aria-pressed="true">Ewige Bestenliste</button>
 <button type="button" data-ranking-mode="personal" aria-pressed="false">Meine Rekorde</button>
+<button type="button" data-ranking-mode="secret" aria-pressed="false">Geheime Errungenschaften</button>
 </div>
+<div id="leaderboard-scores">
 <label>Kategorie <select id="leaderboard-category"></select></label>
 <p id="leaderboard-status" role="status"></p>
 <table><thead><tr><th>Platz</th><th>Spielername</th><th>Figur</th><th>Bestwert</th></tr></thead><tbody id="leaderboard-rows"></tbody></table>
+</div>
+<section id="leaderboard-secrets" aria-label="Geheime Errungenschaften" hidden>
+<p>Du hast noch keine geheime Errungenschaft entdeckt.</p>
+<ul></ul>
+</section>
 <button type="button" id="leaderboard-close">Schließen</button>
 </dialog>
 <script>
@@ -643,14 +653,14 @@ const places=[
  {id:'side',title:'WC über die Seitentür',hit:[94,176,27,21],act:()=>restroom('side')},
  {id:'foe',title:'Zigarettenautomat',hit:[202,274,32,28],act:()=>vending()},
  {id:'pinball',title:'Flipper im Gang',hit:[97,244,45,56],act:()=>openPinball()},
- {id:'waldlicht',title:'Waldlicht-Automat im Gang',hit:[143,248,44,52],act:()=>openWaldlicht()},
+ {id:'waldlicht',title:'Rimhorner Heimweg im Gang',hit:[143,248,44,52],act:()=>openWaldlicht()},
  {id:'retro',title:'Wonder Boy im Gang',hit:[46,244,50,56],act:()=>openRetroCabinet()},
  {id:'foyer',title:'WC über den Außengang',hit:[12,272,30,31],act:()=>restroom('foyer')},
  {id:'entry',title:'Eingang',hit:[235,267,31,24]},
  ...[1,2,3,4,5].map((n,i)=>({id:'table'+n,title:'Vierertisch '+n,hit:[295+windowTableShift,[239,201,159,117,76][i],67,35],act:()=>tableVisit('table'+n)}))
 ];
 const wcStairs={hit:[10,125,30,43]};
-const foyerExit={hit:[234,320,39,10]};
+const foyerExit={hit:[206,305,68,25]};
 const basementStairs={hit:[173,213,94,83]};
 const lowerPlaces=[
  {id:'wc1',title:'Herren-WC',hit:[96,76,118,95],act:()=>{speak(playerName(),'Hier unten ist links das Herren-WC.',restroomActions());actionsMenu.open=true;}},
@@ -678,7 +688,7 @@ const camera={scale:zoom,x:0,y:0};
 const characterArt=Object.fromEntries(['Tim','Werner','Lissy','Toady','Idde','Manu','Elleg','Patrick','Holger','Hogan','Raymundo','Kai','Michael','GastBraun','GastPflaume'].map(name=>{
  const art=new Image();if(name==='GastBraun')art.src='./ecktisch-braun.png';
  else if(name==='GastPflaume')art.src='./ecktisch-pflaume.png';
- else if(name==='Michael')art.src='./michael-sprite.png?v=167';
+ else if(name==='Michael')art.src='./michael-sprite.png?v=168';
  else art.src='./'+name.toLowerCase()+'-sprite.png';
  if(name==='Werner')art.wernerPose='sprite';
  return [name,art];
@@ -838,14 +848,32 @@ function light(x,y,rx,ry){
  for(let i=4;i>=1;i--)oval(x,y,rx*i/4,ry*i/4,'rgba(255,176,83,.052)');
 }
 function lamp(x,y){light(x,y+4,32,16);box(x-10,y-3,20,4,'#6b4132');box(x-8,y-4,16,4,'#e6a454');box(x-5,y-1,10,2,'#ffd688');}
-function pint(x,y){box(x,y,4,5,'#c88a3b');box(x,y,4,2,'#f0d59f');box(x+4,y+1,1,3,'#f4bb71');}
-function table(x,y,long=false,topOnly=false){
- const w=long?74:43;
- if(!topOnly)oval(x+w/2,y+10,w*.60,14,'#4a312b');
- box(x,y,w,15,'#432b29');box(x,y-1,w,13,long?'#a56a46':'#905a41');box(x+1,y-1,w-2,2,'#d08e5e');box(x+2,y+8,w-4,1,'#754637');
- ashtray(x+(long?53:22),y+6);
- if(long){for(let j=0;j<4;j++){box(x+29+j*3,y+3+j%2,3,4,'#e9d8b6');box(x+30+j*3,y+4+j%2,1,1,'#844944');}pint(x+9,y+3);pint(x+60,y+4);}
- else if(y%2){pint(x+9,y+3);box(x+31,y+6,3,2,'#e2bda1');}
+const regularsTable={left:161,right:181,top:184,bottom:258};
+function drawTableShadow(x,y){
+ oval(x+21.5,y+10,25.8,14,'#4a312b');
+}
+function drawWindowTable(y){
+ const x=windowTableX;
+ box(x,y,43,15,'#432b29');
+ box(x,y-1,43,13,'#905a41');
+ box(x+1,y-1,41,2,'#d08e5e');
+ box(x+2,y+8,39,1,'#754637');
+ ashtray(x+22,y+6);
+}
+function drawRegularsTable(){
+ const {left,right,top,bottom}=regularsTable;
+ for(let y=top;y<bottom;y+=3){
+   const rows=Math.min(3,bottom-y);
+   atActorDepth(y+7,()=>{
+     box(left,y,right-left,rows,'#a56a46');
+     box(left,y,2,rows,'#d08e5e');
+     box(right-3,y,3,rows,'#754637');
+   });
+ }
+ atTableDepth('regulars',241,()=>ashtray(171,241));
+ atTableDepth('regulars',217,()=>{
+   for(let i=0;i<3;i++)box(164+i,212+i*3,3,4,'#e9d8b6');
+ });
 }
 function steps(x,y,w,h){
  box(x,y,w,h,'#252537');
@@ -874,8 +902,9 @@ function sprite(x,y,name,t,walking=false,pose=null,face=null,arm=null,seat=null)
  const showBare=motion?.friendType==='shirt'?motion.phase>=.49:mundi&&name!==playerName()?raymundo.npcShirtOff:bare;
  const mundiBriefs=mundi&&wearsBoxers(name,t)&&mundiBriefArt.complete&&mundiBriefArt.naturalWidth;
  const alt=pose??(kaiStripped?kaiBriefArt:mundiBriefs?mundiBriefArt:showBare?shirtlessArt[name]:null);
- const art=alt?.complete&&alt.naturalWidth?alt:characterArt[name];
+ let art=alt?.complete&&alt.naturalWidth?alt:characterArt[name];
  if(!art?.complete||!art.naturalWidth)return;
+ if(name==='Michael'&&!seat&&!pose)art=michaelStandingArt(art,t);
  drawCharacter(art,x,y,spriteHeight(name),t,walking,face??(name===playerName()?state.facing:1),null,false,name,arm,seat,motion);
 }
 let taproomActors=null;
@@ -945,14 +974,17 @@ function paintCharacter(art,x,y,height,t,walking,face,cell,masked,name,arm,seat,
  if(slumps){
    if(!sleepSeatStarts.has(name))sleepSeatStarts.set(name,t);
    const slump=Math.max(.001,smooth((t-sleepSeatStarts.get(name))/.65));
-   if(!drawKerbSeated(body,cell,name,height,seat,null,t,slump,bare,boxers))
+   if(name==='Michael')drawMichaelSeat(art,height,seat,null,t,facing,slump);
+   else if(!drawKerbSeated(body,cell,name,height,seat,null,t,slump,bare,boxers))
      drawSlumpedSeat(body,cell,bounds,name,height,seat,bare,boxers,slump);
+ }else if(seat&&name==='Michael'){
+   drawMichaelSeat(art,height,seat,arm,t,facing);
  }else if(seat&&motion?.friendType!=='shirt'&&drawKerbSeated(body,cell,name,height,seat,arm,t,0,bare,boxers)){
    // Visitors and characters without a directional atlas use the same seated joints.
  }else if(seat&&(arm?.drink||seatGesture)){
    drawGlassSip(body,cell,bounds,name,height,arm.drink,sipView(seat,height,facing),bare,masked,boxers,seatGesture);
  }else if(motion&&!asleep){
-   paintFriendMotion(body,bounds,name,motion,body===shirtlessArt[name]||body===kaiBriefArt||body===mundiBriefArt,seat,facing);
+   paintFriendMotion(body,bounds,name,motion,body===shirtlessArt[name]||body===kaiBriefArt||body===mundiBriefArt||body===michaelUndershirtArt,seat,facing);
  }else if(arm?.drink){
    const view=sipView(seat,height,facing);
    drawGlassSip(body,cell,bounds,name,height,arm.drink,view,bareHolger||art===shirtlessArt[name],masked,boxers);
@@ -1024,14 +1056,15 @@ function ground(t){
  door(109,140,true);door(109,186,true);drawDraftDoor(t);door(275,50);
  steps(12,141,20,23);label('WC ↓',26,131,'#bec5d1');
  if(hallwayVisible()){
-   box(238,320,31,9,'#332935');
-   label('RAUS ↓',253,327,'#f3ca8e',7);
+   box(206,306,68,23,'#332935');
+   outline(206,306,68,23,'#93634d');
+   label('RAUS ↓',240,321,'#f3ca8e',8);
  }
  label('FESTSAAL',355,22,'#e8b884');
  box(261,18,20,13,'#342b31');box(264,20,13,8,'#41434e');box(261,33,20,3,'#5c4034');
  drawWernerLateTv(t);
  drawTvArmchair();
- fridge(53,108);box(72,107,29,9,'#898787');box(74,108,10,4,'#b9b6a0');box(74,119,20,4,'#55616a');
+ fridge(53,108);box(69,114,10,9,'#898787');drawKitchenCabinet(t);
  label('KÜCHE',78,135,'#dfb988');
  drawBackBarShelf();
  box(149,56,21,89,'#472c29');box(149,58,19,82,'#9a5a3e');
@@ -1051,11 +1084,7 @@ function ground(t){
  drawRegister(t);
  drawDartCabinet(t);
  label('DART',149,160,'#e9cc97');
- ctx.save();
- ctx.translate(170,221);
- ctx.rotate(Math.PI/2);
- table(-37,-6,true);
- ctx.restore();
+ oval(171,221,17,44,'#4a312b');
  label('STAMMTISCH',169,269,'#f3ca8e');
  for(const y of tableRows){
    box(382,y-14,9,29,'#4e3431');
@@ -1063,7 +1092,7 @@ function ground(t){
    box(384,y-12,1,25,'#798398');
    box(384,y-1,5,2,'#352f3c');
    box(381,y+13,10,2,'#896955');
-   table(windowTableX,y);
+   drawTableShadow(windowTableX,y);
  }
  drawSeating();
  for(let j=0;j<grounds.length;j++){const x=410+(j%2)*9,y=22+j*33;oval(x,y,8,8,'#30364a');box(x-3,y,6,2,'#43465a');}
@@ -1259,7 +1288,7 @@ function speak(name,words,options=[]){
  document.querySelector('#speaker').textContent=displayGuestName(name);
  const portrait=document.querySelector('#portrait');
  portrait.hidden=!(name in characterArt);
- if(!portrait.hidden)portrait.src=name==='Michael'?'./michael-portrait.png?v=167':
+ if(!portrait.hidden)portrait.src=name==='Michael'?'./michael-portrait.png?v=168':
    './'+(name==='Werner'?wernerPortraitName():name.toLowerCase())+'-portrait.png';
  const line=slurLine(name,sceneNameWords(name,words));
  document.querySelector('#line').textContent=line;
@@ -1287,6 +1316,7 @@ function showMask(){
 }
 function kitchen(){
  speak('Lissy',state.late?'Ich bin vorn am Tresen. Der Werner ist schon hinten.':'Hier macht Lissy die Schnitzel. Zwischendurch bringt sie auch was zu den Tischen.',[
+ ['Küchenschrank ansehen',inspectKitchenCabinet],
  ['Am Tresen bestellen',()=>travel('stools',bar)],
  ['Werners Durchgang ansehen',()=>travel('server',()=>speak(playerName(),'Gleich neben der Küche geht Werner durch die L-Theke zu Zapfhahn und Spüle.'))]
  ]);
@@ -1329,6 +1359,7 @@ function refresh(){
  frontEntry.hidden=!street;
  refreshAfterKerb();
  refreshKerbSick();
+ document.querySelector('#front-home').hidden=!street||!returningFromPub();
  canvas.setAttribute('aria-label',street?'Kneipenfront mit anklickbarer Eingangstür':'Pixelansicht der Kneipe mit anklickbaren Orten');
  const menuPlaces=state.room==='ground'?places.slice(0,12):street?[]:lowerPlaces;
  for(const p of menuPlaces){
@@ -1395,7 +1426,9 @@ canvas.addEventListener('click',event=>{
  const person=visiblePeople.findLast(({left,right,top,bottom})=>sx>=left&&sx<=right&&sy>=top&&sy<=bottom);
  if(state.room==='street'){
    if(playerAsleep())return;
+   if(returningFromPub()&&x>=10&&x<73&&y>=297&&y<=317&&!mustUseWc()){walkHomeFromStreet();return;}
    if(mustUseWc()){hitFrontDoor(x,y);return;}
+   if(clickOutsideSoil(x,y))return;
    if(person)showPersonActions(person);
    else if(kerb.active&&x>=332&&x<=380&&y>=75&&y<=278)openKerbGuess();
    else hitFrontDoor(x,y);
@@ -1410,11 +1443,14 @@ canvas.addEventListener('click',event=>{
  }
  if(state.room==='basement'){
    if(hit(basementStairs)){if(!mustUseWc())travel('landing',upstairs);return;}
+   if(clickRestroomBin(x,y))return;
    const fixture=restroomFixtureAt(x,y);
    if(fixture){useWcFixture(fixture,fixture.kind==='urinal');return;}
    if(person&&!mustUseWc()){showPersonActions(person);return;}
  }
  if(state.room==='ground'&&mustUseWc())return;
+ if(state.room==='ground'&&clickKitchenCabinet(x,y))return;
+ if(hallwayVisible()&&clickVendingReturn(x,y))return;
  if(state.room==='ground'&&clickLamp(x,y))return;
  if(state.room==='ground'&&doorDraft&&hit({hit:draftDoorHit})){closeDraftDoor();return;}
  if(hallwayVisible()&&hit(foyerExit)){
@@ -1428,12 +1464,13 @@ canvas.addEventListener('click',event=>{
    items.find(o=>(hallwayVisible()||!hallwayPlaces.has(o.id))&&hit(o));
  if(state.room==='ground'){
    const serving=Object.keys(ledger.servings).find(at=>{
-     if(drinks[ledger.servings[at]].drink){
+     const item=ledger.servings[at];
+     if(drinks[item].drink){
        const [left,top]=servingGlassSpot(at,ledger.glassSeats[at]);
-       return x>=left-2&&x<=left+6&&y>=top-2&&y<=top+10;
+       return x>=left-2&&x<=left+(drinks[item].mass?12:6)&&y>=top-6&&y<=top+10;
      }
-     const [,,left,top]=seats[at];
-     return x>=left-4&&x<=left+20&&y>=top-13&&y<=top+12;
+     const [left,top]=serviceItemSpot(at,item);
+     return x>=left-5&&x<=left+(item==='eggs'?24:16)&&y>=top-6&&y<=top+10;
    });
    if(serving&&!dartFocus()){clickServing(serving);return;}
    if(hitsRoundGuestGlass(x,y))return;
@@ -1471,72 +1508,73 @@ document.querySelector('#advance').addEventListener('click',()=>{
  else speak('Werner','Na, da seid ihr ja.');
 });
 </script>
-<script src="./activities.js?v=167"></script>
-<script src="./kartenblasen.js?v=167"></script>
-<script src="./dart-3d.js?v=167"></script>
-<script src="./gestures.js?v=167"></script>
-<script src="./seating.js?v=167"></script>
-<script src="./trinken.js?v=167"></script>
-<script src="./tablett.js?v=167"></script>
-<script src="./laughter.js?v=167"></script>
-<script src="./table-scenes.js?v=167"></script>
-<script src="./geschirr.js?v=167"></script>
-<script src="./abräumrunde.js?v=167"></script>
-<script src="./phone.js?v=167"></script>
-<script src="./pub-details.js?v=167"></script>
-<script src="./corner-table.js?v=167"></script>
-<script src="./stammtisch-95.js?v=167"></script>
-<script src="./kerb.js?v=167"></script>
-<script src="./title-menu.js?v=167"></script>
-<script src="./save-transfer.js?v=167"></script>
-<script src="./front.js?v=167"></script>
-<script src="./kneipensprueche.js?v=167"></script>
-<script src="./statistik.js?v=167"></script>
-<script src="./promille.js?v=167"></script>
-<script src="./werner-outfit.js?v=167"></script>
-<script src="./saufmaschine.js?v=167"></script>
-<script src="./kneipenspiele.js?v=167"></script>
-<script src="./ecktisch-wetttrinken.js?v=167"></script>
-<script src="./zigarettenautomat.js?v=167"></script>
-<script src="./kneipen-ausstattung.js?v=167"></script>
-<script src="./urinal-game.js?v=167"></script>
-<script src="./toiletten.js?v=167"></script>
-<script src="./bildaktionen.js?v=167"></script>
-<script src="./nachtverlauf.js?v=167"></script>
-<script src="./abendgeschichten.js?v=167"></script>
-<script src="./kerb-dartturnier.js?v=167"></script>
-<script src="./thekendienst.js?v=167"></script>
-<script src="./werner-geschichten.js?v=167"></script>
-<script src="./spaet-in-der-kneipe.js?v=167"></script>
-<script src="./kleine-alltagsszenen.js?v=167"></script>
-<script src="./wuerfel-und-muenze.js?v=167"></script>
-<script src="./regen-und-cds.js?v=167"></script>
-<script src="./stammtisch-andenken.js?v=167"></script>
-<script src="./fasswechsel.js?v=167"></script>
-<script src="./mehrspieler.js?v=167"></script>
-<script src="./kerb-aktivitaeten.js?v=167"></script>
-<script src="./kerb-zugabe.js?v=167"></script>
-<script src="./kerb-notizen.js?v=167"></script>
-<script src="./bananenweizen.js?v=167"></script>
-<script src="./hogan.js?v=167"></script>
-<script src="./hogan-duelle.js?v=167"></script>
-<script src="./fruehschoppen.js?v=167"></script>
-<script src="./kerbgeruechte.js?v=167"></script>
-<script src="./dart-doppel.js?v=167"></script>
-<script src="./stille-post.js?v=167"></script>
-<script src="./deckelstrich.js?v=167"></script>
-<script src="./raymundo.js?v=167"></script>
-<script src="./kai.js?v=167"></script>
-<script src="./flipper.js?v=167"></script>
-<script src="./waldlicht.js?v=167"></script>
-<script src="./retro-automat.js?v=167"></script>
-<script src="./kneipen-abend.js?v=167"></script>
-<script src="./freunde-bewegung.js?v=167"></script>
-<script src="./kneipenbetrieb.js?v=167"></script>
-<script src="./michael.js?v=167"></script>
-<script src="./kneipen-anekdoten.js?v=167"></script>
-<script src="./bestenliste.js?v=167"></script>
-<script src="./evening.js?v=167"></script>
-<script src="./update-check.js?v=167"></script>
+<script src="./activities.js?v=168"></script>
+<script src="./kartenblasen.js?v=168"></script>
+<script src="./dart-3d.js?v=168"></script>
+<script src="./gestures.js?v=168"></script>
+<script src="./seating.js?v=168"></script>
+<script src="./trinken.js?v=168"></script>
+<script src="./tablett.js?v=168"></script>
+<script src="./laughter.js?v=168"></script>
+<script src="./table-scenes.js?v=168"></script>
+<script src="./geschirr.js?v=168"></script>
+<script src="./abräumrunde.js?v=168"></script>
+<script src="./phone.js?v=168"></script>
+<script src="./pub-details.js?v=168"></script>
+<script src="./corner-table.js?v=168"></script>
+<script src="./stammtisch-95.js?v=168"></script>
+<script src="./kerb.js?v=168"></script>
+<script src="./title-menu.js?v=168"></script>
+<script src="./save-transfer.js?v=168"></script>
+<script src="./front.js?v=168"></script>
+<script src="./kneipensprueche.js?v=168"></script>
+<script src="./statistik.js?v=168"></script>
+<script src="./promille.js?v=168"></script>
+<script src="./werner-outfit.js?v=168"></script>
+<script src="./saufmaschine.js?v=168"></script>
+<script src="./kneipenspiele.js?v=168"></script>
+<script src="./ecktisch-wetttrinken.js?v=168"></script>
+<script src="./zigarettenautomat.js?v=168"></script>
+<script src="./kneipen-ausstattung.js?v=168"></script>
+<script src="./urinal-game.js?v=168"></script>
+<script src="./toiletten.js?v=168"></script>
+<script src="./bildaktionen.js?v=168"></script>
+<script src="./nachtverlauf.js?v=168"></script>
+<script src="./abendgeschichten.js?v=168"></script>
+<script src="./kerb-dartturnier.js?v=168"></script>
+<script src="./thekendienst.js?v=168"></script>
+<script src="./werner-geschichten.js?v=168"></script>
+<script src="./spaet-in-der-kneipe.js?v=168"></script>
+<script src="./kleine-alltagsszenen.js?v=168"></script>
+<script src="./wuerfel-und-muenze.js?v=168"></script>
+<script src="./regen-und-cds.js?v=168"></script>
+<script src="./stammtisch-andenken.js?v=168"></script>
+<script src="./fasswechsel.js?v=168"></script>
+<script src="./mehrspieler.js?v=168"></script>
+<script src="./kerb-aktivitaeten.js?v=168"></script>
+<script src="./kerb-zugabe.js?v=168"></script>
+<script src="./kerb-notizen.js?v=168"></script>
+<script src="./bananenweizen.js?v=168"></script>
+<script src="./hogan.js?v=168"></script>
+<script src="./hogan-duelle.js?v=168"></script>
+<script src="./fruehschoppen.js?v=168"></script>
+<script src="./kerbgeruechte.js?v=168"></script>
+<script src="./dart-doppel.js?v=168"></script>
+<script src="./stille-post.js?v=168"></script>
+<script src="./deckelstrich.js?v=168"></script>
+<script src="./raymundo.js?v=168"></script>
+<script src="./kai.js?v=168"></script>
+<script src="./flipper.js?v=168"></script>
+<script src="./waldlicht.js?v=168"></script>
+<script src="./retro-automat.js?v=168"></script>
+<script src="./kneipen-abend.js?v=168"></script>
+<script src="./freunde-bewegung.js?v=168"></script>
+<script src="./kneipenbetrieb.js?v=168"></script>
+<script src="./michael.js?v=168"></script>
+<script src="./kneipen-anekdoten.js?v=168"></script>
+<script src="./bestenliste.js?v=168"></script>
+<script src="./verstecke.js?v=168"></script>
+<script src="./evening.js?v=168"></script>
+<script src="./update-check.js?v=168"></script>
 </body>
 </html>

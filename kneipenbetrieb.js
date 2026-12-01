@@ -198,8 +198,8 @@ function advanceGuestActivities(t,dt){
    const role=scene.actors[0].name;
    const won=Math.random()<.28;
    if(won){
-     const previous=readHouseScores().find(row=>row.category==='waldlicht'&&row.role===role)?.score??0;
-     recordHouseScore('waldlicht',role,previous+1);
+     const result=1+Math.floor(Math.random()*3);
+     recordHouseScore('waldlicht',role,heimwegScore(result));
    }
    scene.words=won?'Tor auf! Alle drei Funken.':'Mist, kurz vorm Tor erwischt.';
    scene.doneAt=t+3;

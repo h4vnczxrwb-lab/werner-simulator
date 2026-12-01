@@ -198,6 +198,10 @@ function drawPoseFrame(art,cell,[x,y,w,h],upperBody){
  ctx.drawImage(art,sx,sy,sw,rows,x,y,w,h*torsoFraction);
 }
 function drawGesturingSprite(art,[left,top,width,height],name,gesture,upperBody,bareWerner=false,bareHolger=false){
+ if(gesture.service){
+   drawStaffServicePose(art,[left,top,width,height],name,gesture);
+   return;
+ }
  if(gesture.art?.complete&&gesture.art.naturalWidth){
    const [,,sw,sh]=gesture.cell;
    const scale=height/sh;
@@ -277,18 +281,17 @@ function reachForServing(sip,t,name,x,y,face){
  return [mix(x,x+Math.max(-3,Math.min(3,goalX-x)),reach),mix(y,y+Math.max(-3,Math.min(3,goalY-y)),reach)];
 }
 function drawFinishedServing(sip,t){
- const [,,x,y]=seats[sip.at];
  const age=t-sip.begin;
- if(drinks[sip.key].drink){
-   if(age<glassGripAt)drinkSprite(sip.key,...servingGlassSpot(sip.at,sip.glassSeat));
- }else if(age<.54)drinkSprite(sip.key,x,y-3);
+ const drink=drinks[sip.key].drink;
+ const [x,y]=drink?servingGlassSpot(sip.at,sip.glassSeat):serviceItemSpot(sip.at,sip.key);
+ if(age<(drink?glassGripAt:.54))atTableDepth(sip.at,y,()=>drinkSprite(sip.key,x,y));
 }
 function machineSipProgress(t,pulse){
  const age=t-pulse.begin;
  return smooth(age/.54)*(1-smooth((age-1.15)/.5));
 }
 function drawMachineSip(x,y,name,t,at,pulse,index){
- const [,,jarX,jarY]=seats[at];
+ const [jarX,jarY]=serviceItemSpot(at,'machine');
  const amount=machineSipProgress(t,pulse);
  const playerSide=Math.sign(jarX+4-(playerSeatAt(at,t)?.pos[0]??seats[at][0]))||-1;
  const face=index===0||index===3?playerSide:-playerSide;
@@ -306,7 +309,7 @@ function drawMachineSip(x,y,name,t,at,pulse,index){
  const width=Math.round(art.naturalWidth*scale);
  const mouth=[x+face*(-Math.round(width/2)+mx*width/art.naturalWidth),y-height+my*scale];
  const hole=strawHoles[index];
- const feed=[jarX+hole*2,jarY-5];
+ const feed=[jarX+hole*2,jarY-2];
  const pull=Math.sin((t-pulse.begin)*20)*.7;
  const elbow=[mix(feed[0],mouth[0],.62)-face*(4+pull),mouth[1]+4];
  machineStraws.push({points:[feed,elbow,mouth],color:strawColors[hole]});

@@ -7,7 +7,7 @@ const rankingMetrics={
  werner:'Werners Zuneigung',deckel:'Größter Deckel',bier:'Bier und Biermix an einem Abend',
  siege:'Gewonnene Herausforderungen',flipper:'Flipper · Punkte',pissoir:'Pissoir-Elfmeter · Punkte',
  wonderboy:'Wonder Boy · Punkte',dart:'Dart · Beste Aufnahme',karten:'Kartenspiele · Siege',arm:'Armdrücken · Siege',
- exen:'Wetttrinken · Siege',waldlicht:'Waldlicht · Siege',kerbtanz:'Kerbtanz · Treffer',
+ exen:'Wetttrinken · Siege',waldlicht:'Rimhorner Heimweg · Geschafftes Level',kerbtanz:'Kerbtanz · Treffer',
  rauchringe:'Rauchkringel · Punkte',grill:'Bratwurstgrill · Erfolge',kartenblasen:'Kartenblasen · Siege',
  wuerfel:'Würfeln · Siege',deckelschnippen:'Bierdeckelschnippen · Gefangene Deckel',
  maschine:'Saufmaschine · Beste Serie',theke:'Thekendienst · Richtige Bestellungen',
@@ -21,6 +21,29 @@ const rankingRows=document.querySelector('#leaderboard-rows');
 const rankingStatus=document.querySelector('#leaderboard-status');
 let rankingProfile=null,rankingMode='overall',rankingRemote=null,rankingLoading=false;
 let rankingSyncTimer=null,rankingSyncActive=false,rankingSyncAgain=false;
+
+const secretAchievementKey='werner-geheime-errungenschaften-v1';
+const secretAchievements={
+ kastanie:{title:'Die goldene Kastanie',description:'Draußen unter dem Baum aus der Erde geholt.'},
+ schein:{title:'Zehner im Papierkorb',description:'Im Mülleimer am Herren-Waschbecken gefunden.'},
+ muenzfach:{title:'Fünf Mark im Münzfach',description:'Im Rückgabefach des Zigarettenautomaten gefunden.'},
+ gewuerz:{title:'Lissys geheimes Hähnchengewürz',description:'Das Gewürz von der Metro im Küchenschrank entdeckt.'},
+};
+
+function foundSecrets(){
+ const profile=gameStarted?rankingProfile:findRankingProfile(rankingName(rankingNameField.value));
+ const key=secretAchievementKey+':'+(profile?.id??'gast');
+ const saved=saveJson(key,[]);
+ return {key,found:Array.isArray(saved)?saved.filter(id=>Object.hasOwn(secretAchievements,id)):[]};
+}
+
+function unlockSecret(id){
+ if(!Object.hasOwn(secretAchievements,id))return false;
+ const {key,found}=foundSecrets();
+ if(found.includes(id))return false;
+ saveWrite(key,JSON.stringify([...found,id]));
+ return true;
+}
 
 function rankingName(raw){
  if(typeof raw!=='string'||/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/u.test(raw))return '';
@@ -110,20 +133,43 @@ async function syncRanking(){
  }
 }
 
+function isCurrentRank(category,score){
+ return category!=='waldlicht'||score>heimwegScoreBase&&score<=heimwegScore(heimwegLevels.length);
+}
 function formattedRankingValue(category,score){
+ if(category==='waldlicht')return 'Level '+(score-heimwegScoreBase)+' geschafft';
  if(category==='deckel')return mark(score);
  if(category==='bier')return (score/1000).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' l';
  return score.toLocaleString('de-DE');
 }
 
 function drawRanking(){
+ const secret=rankingMode==='secret';
+ document.querySelector('#leaderboard-scores').hidden=secret;
+ const achievements=document.querySelector('#leaderboard-secrets');
+ achievements.hidden=!secret;
+ if(secret){
+   const {found}=foundSecrets();
+   const list=achievements.querySelector('ul');
+   list.replaceChildren(...found.map(id=>{
+     const {title,description}=secretAchievements[id];
+     const item=document.createElement('li');
+     const heading=document.createElement('strong');
+     heading.textContent=title;
+     item.append(heading,document.createElement('br'),description);
+     return item;
+   }));
+   achievements.querySelector('p').hidden=found.length>0;
+   return;
+ }
  const personal=rankingMode==='personal';
  const category=rankingCategory.value;
  const profile=gameStarted?rankingProfile:findRankingProfile(rankingName(rankingNameField.value));
- const local=profile?.scores[category];
- const house=readHouseScores().filter(row=>row.category===category).sort((a,b)=>b.score-a.score).slice(0,3);
+ const saved=profile?.scores[category];
+ const local=saved&&isCurrentRank(category,saved.score)?saved:null;
+ const house=readHouseScores().filter(row=>row.category===category&&isCurrentRank(category,row.score)).sort((a,b)=>b.score-a.score).slice(0,3);
  const entries=personal?(local?[{...local,name:profile.name,rank:1}]:[]):[
-   ...(rankingRemote??[]).filter(row=>row.category===category),
+   ...(rankingRemote??[]).filter(row=>row.category===category&&isCurrentRank(category,row.score)),
    ...house.map(row=>({...row,name:displayGuestName(row.role)+' · Kneipe'})),
  ].sort((a,b)=>b.score-a.score).slice(0,10).map((row,i)=>({...row,rank:i+1}));
  rankingRows.replaceChildren(...entries.map(({rank,name,role,score})=>{

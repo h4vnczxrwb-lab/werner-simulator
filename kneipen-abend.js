@@ -15,6 +15,7 @@ let guestServing=null;
 let asbachServed=0;
 
 function resetPubEveningExtras(){
+ resetSecretSearches();
  pepperPortions=0;
  guestOrderCounts.clear();
  nextGuestOrder=0;
@@ -96,10 +97,10 @@ function chooseGuestOrder(t,random=Math.random){
  const pots=new Map(tables.map(at=>[at,guestOrderDiners(at,t,true)]));
  const candidates=[];
  for(const [key,item] of Object.entries(drinks)){
-   if(key==='eggs'||(kerbSpecial(key)?meal!==key:kitchenOrder(key)&&kitchenIsClosed())||
+   if(key==='eggs'||item.mass&&!kerb.active||(kerbSpecial(key)?meal!==key:kitchenOrder(key)&&kitchenIsClosed())||
      key==='pepperbeer'&&minute<22*60||key==='asbach'&&stockOut||
      key==='mariacron'&&host()==='Werner'&&!stockOut||
-     (key==='beer'||key==='pepperbeer')&&host()==='Werner'&&keg?.phase==='empty')continue;
+     (key==='beer'||key==='pepperbeer'||item.mass)&&host()==='Werner'&&keg?.phase==='empty')continue;
    const people=diners.filter(({name,at,seat})=>{
      if(key==='machine')return pots.get(at).length>=2&&pots.get(at).some(guest=>guest.name===name);
      return !item.drink||canReachServing(seat,spriteHeight(name),glassFromSeat(seat),key);
@@ -196,8 +197,12 @@ function drawGuestOrderServing(t){
  if(drinks[key].drink){
    const age=t-begin;
    const present=guestOrderDiners(at,t).some(guest=>guest.name===name&&guest.seat===seating[at][glassSeat]);
-   if(!present||!glassIsHeld(age))drinkSprite(key,...servingGlassSpot(at,glassSeat),!present||age<glassOnTable?1:0);
- }else drinkSprite(key,...roundGlassSpot(at,0));
+   const [x,y]=servingGlassSpot(at,glassSeat);
+   if(!present||!glassIsHeld(age))atTableDepth(at,y,()=>drinkSprite(key,x,y,!present||age<glassOnTable?1:0));
+ }else{
+   const [x,y]=serviceItemSpot(at,key);
+   atTableDepth(at,y,()=>drinkSprite(key,x,y));
+ }
 }
 
 function asbachSoldOut(){

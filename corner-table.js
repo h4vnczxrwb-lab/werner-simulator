@@ -89,7 +89,7 @@ function advanceCornerTable(t){
  const order=corner.delivery;
  if(!order)return;
  const age=t-order.begin;
- const setDown=order.host==='Werner'?trayStep*order.items.length+.13:.20;
+ const setDown=trayStep*order.items.length+.13;
  if(!order.served&&age>=1.65+cornerRoute.duration+setDown){
    order.served=true;
    corner.round++;
@@ -143,7 +143,8 @@ function drawCornerDrinks(t){
    if(corner.barVisit||personAsleep(cornerGuests[i].name,t)||!glassIsHeld(sip)||
      guestOrderPose(cornerGuests[i].name,t,seating.table5[cornerGlassSeats[i]],...cornerSeats[i])){
      const remaining=sip>=glassOnTable&&sip<sipDuration?1/cornerSipTimes.length:0;
-     drinkSprite(key,...cornerGlasses[i],Math.max(0,level-remaining));
+     const [x,y]=cornerGlasses[i];
+     atTableDepth('table5',y,()=>drinkSprite(key,x,y,Math.max(0,level-remaining)));
    }
  }
 }
@@ -199,13 +200,13 @@ function drawCornerService(t){
  if(!order||!cornerCanServe(t))return false;
  const age=t-order.begin;
  const move=age-1.65;
- const setDown=order.host==='Werner'?trayStep*order.items.length+.13:.20;
+ const setDown=trayStep*order.items.length+.13;
  const returning=move>=cornerRoute.duration+setDown;
  const progress=returning?1-(move-cornerRoute.duration-setDown)/cornerRoute.duration:Math.max(0,move/cornerRoute.duration);
  const [x,y]=along(cornerRoute,progress);
  const host=order.host;
  const walking=progress>0&&progress<1;
- if(host==='Werner'&&!returning&&move>=0)drawWernerTray({x,y,t,walking,face:1,items:order.items,spots:cornerGlasses,
+ if(!returning&&move>=0)drawServiceTray({name:host,at:'table5',x,y,t,walking,face:1,items:order.items,spots:cornerGlasses,
    unloading:move>=cornerRoute.duration?move-cornerRoute.duration:null});
  else sprite(x,y,host,t,walking,null,returning?-1:1);
  return true;

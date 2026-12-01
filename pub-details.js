@@ -209,7 +209,8 @@ function roundGuestSip(name,at,t,x,y){
 function drawHolgerRound(t){
  if(dartFocus())return;
  for(const glass of servedHolgerRound){
-   if(!glass.name||!glassIsHeld(t-glass.begin))drinkSprite('beer',...glass.spot);
+   const [x,y]=glass.spot;
+   if(!glass.name||!glassIsHeld(t-glass.begin))atTableDepth(glass.at??'regulars',y,()=>drinkSprite('beer',x,y));
  }
 }
 function hitsRoundGuestGlass(x,y){

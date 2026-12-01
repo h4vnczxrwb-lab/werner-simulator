@@ -121,23 +121,8 @@ function useWcFixture(fixture,play=false){
    }
    const words=fixture.kind==='wash'?'Ich wasche mir kurz die Hände.':fixture.kind==='urinal'?takeUrinalLine():'Ich mach mal die Kabinentür zu.';
    speak(playerName(),words);
-   if(fixture.kind==='urinal'){
-     playUrinalLine(words);
-     if(play)openUrinalGame(words);
-   }
+   if(fixture.kind==='urinal'&&play)openUrinalGame(words);
  });
-}
-function playUrinalLine(words){
- const {speechSynthesis:synth,SpeechSynthesisUtterance:Voice}=window;
- if(!synth||!Voice)return;
- const line=new Voice(words);
- line.lang='de-DE';
- line.pitch=.76;
- line.rate=.87;
- line.volume=.68;
- const voice=synth.getVoices().find(item=>/^de[-_]/i.test(item.lang)&&/Markus|Hans|Stefan|Conrad|Male/i.test(item.name));
- if(voice)line.voice=voice;
- synth.speak(line);
 }
 function shouldWarnDirtyHands(){
  return ledger.dirtyHands&&!ledger.wcWarned;
@@ -179,7 +164,9 @@ function advanceRestroomActions(t){
  if(bladderPercent()>=75&&!playerAsleep()&&!playerWcAction&&!urinalGame&&t>=nextBladderWarning){
    nextBladderWarning=t+13;
    const words=['Ich muss so aufs Klo.','Ich muss so schiffen.'];
-   showPubRemark(playerName(),words[bladderWarningIndex++%words.length],t,4);
+   const line=words[bladderWarningIndex++%words.length];
+   if(state.room==='basement')showSceneSpeech(playerName(),line,4);
+   else showPubRemark(playerName(),line,t,4);
  }
  advanceGuestRestroom(t);
 }
@@ -199,12 +186,11 @@ function talkToRestroomGuest(name,t=performance.now()/1000){
 function advanceGuestRestroom(t){
  for(const [name,trip] of guestWcTrips){
    if(t>=trip.end){guestWcTrips.delete(name);continue;}
-   if(state.room==='basement'&&restroomGuestUsing(trip,t)&&!trip.remarked&&pubRemark.hidden){
+   if(state.room==='basement'&&restroomGuestUsing(trip,t)&&!trip.remarked&&(!timedSpeech||t>=timedSpeech.until)){
      trip.remarked=true;
      const atUrinal=trip.fixture.kind==='urinal';
      const words=atUrinal?takeUrinalLine():'Bin gleich fertig hier.';
-     showPubRemark(cornerNames[name]??name,words,t,3);
-     if(atUrinal)playUrinalLine(words);
+     showSceneSpeech(name,slurLine(name,words),3);
    }
  }
  const limit=kerb.active?3:1;
