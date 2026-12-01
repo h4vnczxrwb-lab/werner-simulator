@@ -271,7 +271,7 @@ function tvActions(){
    options.push(['Auf den Fernseher klopfen',()=>{
      eveningScenes.tvClearUntil=performance.now()/1000+16;
      speak(wernerSleepAtTv(performance.now()/1000)?playerName():'Werner',
-       wernerSleepAtTv(performance.now()/1000)?'Das Bild ist besser. Werner schnarcht weiter.':'Na also. Jetzt sieht man wenigstens, wer den Ball hat.',tvActions);
+       wernerSleepAtTv(performance.now()/1000)?'Das Bild ist besser. Werner schnarcht weiter.':'Na also. Jetzt sieht man den Schmuddelkanal wieder.',tvActions);
    }]);
    if(!wernerSleepAtTv(t))options.push(['Mit Werner unterhalten',talkToWerner]);
  }
