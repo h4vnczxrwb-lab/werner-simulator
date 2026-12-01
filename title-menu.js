@@ -186,6 +186,12 @@ function startGame(game,roomSession,kerbDay){
  if(gameMusicWanted&&!stereo.on&&!externalGameMusic)startStereo(performance.now()/1000,0);
  refresh();
  storeLedger();
+ if(game&&state.room==='street'&&ledger.stories.home?.day===ledger.day){
+   eveningScenes.homeward=true;
+   stopStereo();
+   startHomeDream();
+   return;
+ }
  if(state.room==='street')eveningGreeting();
  else if(state.node==='foyer')speakFoyer();
  else if(oldTab())tabReminder();
@@ -196,6 +202,7 @@ function startGame(game,roomSession,kerbDay){
  document.querySelector('#game-heading').focus();
 }
 function returnToTitle(){
+ closeHomeDream();
  leaveOnline();
  storeLedger();
  gameStarted=false;

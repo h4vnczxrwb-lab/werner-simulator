@@ -112,15 +112,13 @@ function streetOptions(){
  return [...outsideSoilActions(),...chitChat];
 }
 function walkHomeFromStreet(){
- if(state.room!=='street'||playerAsleep()||mustUseWc()||frontEntry.disabled)return;
+ if(state.room!=='street'||playerAsleep()||mustUseWc()||frontEntry.disabled||eveningScenes.homeward)return;
  walkOnFloor(16,288,'frontStreet',()=>{
    ledger.stories.home={day:ledger.day,name:null,mentioned:false};
    eveningScenes.homeward=true;
    stopStereo();
    storeLedger();
-   const next=onlineSession?['Zum Hauptmenü',returnToTitle]:['Nächster Abend',nextEvening];
-   speak(playerName(),'Daheim. Bis zum nächsten Abend beim Werner.',[next]);
-   actionsMenu.open=true;
+   startHomeDream();
  });
 }
 function speakStreet(name,words){

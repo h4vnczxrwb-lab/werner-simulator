@@ -231,7 +231,7 @@ function nextEvening(morning=false){
    return;
  }
  if(mustUseWc()&&!morning)return;
- if(evening.order&&evening.order.phase!=='return'){speak(playerName(),'Ich warte noch auf meine Bestellung.',locationActions);return;}
+ if(evening.order&&evening.order.phase!=='return'&&!(eveningScenes.homeward&&evening.order.payment==='gift')){speak(playerName(),'Ich warte noch auf meine Bestellung.',locationActions);return;}
  if(!ledger.stories.kerbDate){
    const last=kerbActivityState();
    const partner=Object.keys(last.talks).find(name=>last.talks[name].danced);

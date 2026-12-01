@@ -225,6 +225,28 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 .player-start label,#leaderboard label{display:grid;gap:4px;font-size:.86rem}
 .player-start input,.player-start select,#leaderboard select{width:100%;min-height:44px;background:#1f1822;color:#f8dfb5;border:1px solid #9a6b55;padding:.45rem;font:inherit}
 .player-start small{font-size:.72rem;color:#e3ba94}
+#home-dream{width:min(calc(100vw - 22px),550px);padding:10px;border:2px solid #9a706d;color:#f5d6ac;background:#281d28}
+#home-dream::backdrop{background:#100c19eb}
+#home-dream h2{font-size:1.04rem;margin:5px 5px 9px}
+.dream-stage{height:min(64vw,300px);min-height:180px;position:relative;overflow:hidden;background:radial-gradient(ellipse at 42% 52%,#62435a,#191425 74%);isolation:isolate}
+.dream-stage img{position:absolute;height:106%;width:100%;object-fit:contain;inset:0;filter:blur(3px) saturate(.8);opacity:0}
+#home-dream[open] .dream-stage img{animation:dream-frame 2.8s both}
+#home-dream[open] .dream-stage img:nth-child(2){animation-delay:2.1s}
+#home-dream[open] .dream-stage img:nth-child(3){animation-delay:4.2s}
+@keyframes dream-frame{0%,100%{opacity:0;transform:scale(.92)}26%,70%{opacity:.83;transform:scale(1.09)}}
+.dream-runner{position:absolute;top:43%;left:-90px;display:grid;justify-items:center;gap:8px;opacity:0;white-space:nowrap;color:#ffe0e8;text-shadow:1px 2px #4c243a;filter:drop-shadow(0 0 6px #f082b8)}
+#home-dream[open] .dream-runner{animation:dream-cross 3.75s linear 5.5s both}
+.dream-runner svg{width:63px;height:80px;overflow:visible}
+#home-dream[open] .dream-runner .leg{transform-box:fill-box;transform-origin:center top;animation:dream-step .34s ease-in-out infinite alternate}
+#home-dream[open] .dream-runner .leg:last-child{animation-direction:alternate-reverse}
+@keyframes dream-cross{0%{opacity:0;left:-90px}12%,87%{opacity:1}100%{opacity:0;left:100%}}
+@keyframes dream-step{from{transform:rotate(-26deg)}to{transform:rotate(26deg)}}
+#dream-continue{display:block;margin:10px 0 0 auto}
+@media (prefers-reduced-motion:reduce){
+ @keyframes dream-frame{0%,100%{opacity:0}26%,70%{opacity:.83}}
+ @keyframes dream-cross{0%,100%{opacity:0;left:calc(50% - 35px)}12%,87%{opacity:1;left:calc(50% - 35px)}}
+ #home-dream[open] .dream-runner .leg{animation:none}
+}
 #simone-tile{width:min(86vw,350px);padding:14px;border:3px solid #6c555a;background:#2c252d;color:#f5dcad}
 #simone-tile::backdrop{background:#15101cc9}
 #simone-script{display:grid;place-items:center;min-height:180px;margin:0 0 12px;border:4px solid #ae9997;background:linear-gradient(140deg,#f9ede2,#ddccc1);color:#ab244e;box-shadow:inset 0 0 0 2px #f7eae1}
@@ -277,7 +299,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 </details>
 <button id="title-music" type="button" aria-pressed="false">Titelmusik an</button>
 <span id="title-audio-status" class="hint" role="status"></span>
-<a id="game-updates" class="game-button" href="./updates.html?v=176">Datei und Updates</a>
+<a id="game-updates" class="game-button" href="./updates.html?v=177">Datei und Updates</a>
 <p id="game-version" class="hint" role="status" hidden></p>
 <details class="save-transfer">
 <summary>Spielstände sichern oder importieren</summary>
@@ -511,6 +533,25 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <button type="button" id="hogan-duel-start">Los!</button>
 <button type="button" id="hogan-duel-hit" hidden></button>
 <button type="button" id="hogan-duel-back">Zurück in die Kneipe</button>
+</dialog>
+<dialog id="home-dream" aria-labelledby="dream-heading">
+<h2 id="dream-heading">Daheim · Im Traum</h2>
+<div class="dream-stage" role="img" aria-label="Werner, Hogan und Elleg verschwimmen im Traum. Barbie Girl huscht durchs Bild.">
+<img src="./werner-portrait.png" alt="">
+<img src="./hogan-portrait.png" alt="">
+<img src="./elleg-portrait.png" alt="">
+<div class="dream-runner" aria-hidden="true">
+<svg viewBox="0 0 36 49">
+<path d="M12 14V8h3V5h10v3h3v7h-3v4h-5v-3h-5l-4 4H5v-5h7Z" fill="#eac16e"/>
+<path d="M19 11h7v7h-3v4h-5v-8h1Z" fill="#edb58f"/>
+<path d="M18 20h6l4 4 5-4 2 3-7 6-4-3 5 8H12l5-11Z" fill="#df5894"/>
+<path d="M16 28h10l3 4H14Z" fill="#fa8cb0"/>
+<path class="leg" d="M18 33h5l-2 12h-2v3h-5v-3h2Z" fill="#edb58f"/>
+<path class="leg" d="M23 33h4l4 11h4v4h-7v-2Z" fill="#ec91bc"/>
+</svg><strong>Barbie Girl</strong>
+</div>
+</div>
+<button id="dream-continue" type="button" autofocus>Zum nächsten Abend</button>
 </dialog>
 <dialog id="simone-tile" aria-label="Fliese im Damen-WC">
 <p id="simone-script"><span>simone<br>was here</span></p>
@@ -1583,9 +1624,9 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./corner-table.js?v=172"></script>
 <script src="./stammtisch-95.js?v=172"></script>
 <script src="./kerb.js?v=172"></script>
-<script src="./title-menu.js?v=173"></script>
+<script src="./title-menu.js?v=177"></script>
 <script src="./save-transfer.js?v=172"></script>
-<script src="./front.js?v=172"></script>
+<script src="./front.js?v=177"></script>
 <script src="./kneipensprueche.js?v=172"></script>
 <script src="./statistik.js?v=172"></script>
 <script src="./promille.js?v=172"></script>
@@ -1634,7 +1675,8 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./bestenliste.js?v=175"></script>
 <script src="./verstecke.js?v=175"></script>
 <script src="./kondomautomat.js?v=176"></script>
-<script src="./evening.js?v=176"></script>
+<script src="./heimtraum.js?v=177"></script>
+<script src="./evening.js?v=177"></script>
 <script src="./update-check.js?v=172"></script>
 </body>
 </html>
