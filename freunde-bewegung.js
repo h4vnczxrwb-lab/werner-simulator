@@ -4,35 +4,55 @@ const mundiBriefArt=new Image();
 mundiBriefArt.src='./raymundo-slip.png';
 const friendShirtDuration=1.65;
 const friendRig={
- Kai:{shoulder:[6,37],bareShoulder:[6,33],rest:[7,63],mouth:[22,17],width:6.7,upper:17,lower:20,
-   cut:[[34,10],[44,10],[50,8],[66,10],[69,10]],skin:['#8e4d32','#c08055','#e1a071']},
- Raymundo:{shoulder:[7,39],bareShoulder:[6,33],rest:[9,64],mouth:[26,17],width:8.2,upper:19,lower:21,
-   cut:[[36,12],[44,12],[55,11],[65,13],[70,13]],skin:['#8e472d','#c2754c','#e49a6d']},
+ Kai:{shoulder:[8,29],bareShoulder:[7,30],rest:[7,63],mouth:[22,17],width:6.7,upper:18,lower:20,sleeveEnd:39,
+   cut:[[26,10],[31,11],[39,11],[44,10],[50,8],[66,10],[69,10]],skin:['#8e4d32','#c08055','#e1a071']},
+ Raymundo:{shoulder:[9,30],bareShoulder:[8,30],rest:[9,64],mouth:[26,17],width:8.2,upper:20,lower:21,sleeveEnd:42,
+   cut:[[26,12],[32,14],[42,13],[50,11],[55,11],[65,13],[70,13]],skin:['#8e472d','#c2754c','#e49a6d']},
 };
 const friendBodyCache=new WeakMap();
+const farArmEdge=[[28,6],[37,7],[43,8],[56,7],[69,7]];
+const bareArmEdge=[[29,8],[33,10],[41,11],[48,9],[54,8],[66,9],[70,9]];
 
-function friendUpperBody(art,rig,bare,both){
+function traceFriendArmEdge(g,edge,width,far){
+ g.beginPath();
+ g.moveTo(far?width:0,edge[0][0]);
+ for(const [y,x] of edge)g.lineTo(far?width-x:x,y);
+ g.lineTo(far?width:0,edge.at(-1)[0]);
+ g.closePath();
+}
+
+function friendSleeve(art,edge,cuff,far){
+ const sleeve=document.createElement('canvas');
+ sleeve.width=art.naturalWidth;
+ sleeve.height=cuff;
+ const g=sleeve.getContext('2d');
+ traceFriendArmEdge(g,edge,sleeve.width,far);
+ g.clip();
+ g.drawImage(art,0,0);
+ return sleeve;
+}
+
+function friendBodyLayers(art,rig,bare,both){
  const key=Number(bare)+2*Number(both);
  let variants=friendBodyCache.get(art);
  if(!variants){variants=new Map();friendBodyCache.set(art,variants);}
  if(variants.has(key))return variants.get(key);
- const layer=document.createElement('canvas');
- layer.width=art.naturalWidth;layer.height=art.naturalHeight;
- const g=layer.getContext('2d');
+ const base=document.createElement('canvas');
+ base.width=art.naturalWidth;base.height=art.naturalHeight;
+ const g=base.getContext('2d');
  g.drawImage(art,0,0);
- const edge=bare?[[30,9],[41,11],[48,9],[54,8],[66,9],[70,9]]:rig.cut;
+ const edge=bare?bareArmEdge:rig.cut;
  g.globalCompositeOperation='destination-out';
- g.beginPath();
- g.moveTo(0,edge[0][0]);
- for(const [y,x] of edge)g.lineTo(x,y);
- g.lineTo(0,edge.at(-1)[0]);g.closePath();g.fill();
+ traceFriendArmEdge(g,edge,base.width,false);
+ g.fill();
  if(both){
-   const w=layer.width;
-   g.beginPath();g.moveTo(w,36);g.lineTo(w-7,37);g.lineTo(w-8,43);
-   g.lineTo(w-7,56);g.lineTo(w-7,69);g.lineTo(w,69);g.closePath();g.fill();
+   traceFriendArmEdge(g,farArmEdge,base.width,true);
+   g.fill();
  }
- variants.set(key,layer);
- return layer;
+ const layers={base,sleeve:bare?null:friendSleeve(art,edge,rig.sleeveEnd,false),
+   farSleeve:both&&!bare?friendSleeve(art,farArmEdge,rig.sleeveEnd,true):null};
+ variants.set(key,layers);
+ return layers;
 }
 
 function paintFriendArmContour(shoulder,elbow,hand,width,colors){
@@ -103,10 +123,18 @@ function friendArmJoints(rig,shoulder,target,side){
  return {hand,elbow};
 }
 
-function paintFriendArm(rig,shoulder,target,side){
+function paintFriendArm(rig,shoulder,target,side,sleeve){
  const {hand,elbow}=friendArmJoints(rig,shoulder,target,side);
  const [shade,skin,light]=rig.skin,w=rig.width;
  paintFriendArmContour(shoulder,elbow,hand,w,rig.skin);
+ if(sleeve){
+   const [x,y]=shoulder;
+   ctx.save();
+   ctx.translate(x,y);
+   ctx.rotate(Math.atan2(x-elbow[0],elbow[1]-y));
+   ctx.drawImage(sleeve,-x,-y);
+   ctx.restore();
+ }
  ctx.save();
  ctx.translate(...hand);
  ctx.rotate(Math.atan2(hand[1]-elbow[1],hand[0]-elbow[0]));
@@ -201,7 +229,7 @@ function paintFriendMotion(art,bounds,name,pose,bare,seat,facing){
  const shirt=friendType==='shirt';
  const w=art.naturalWidth;
  const sx=width/w,sy=height/108;
- const base=friendUpperBody(art,rig,bare,shirt);
+ const {base,sleeve,farSleeve}=friendBodyLayers(art,rig,bare,shirt);
  const shoulder=bare?rig.bareShoulder:rig.shoulder;
  let target=rig.rest,tilt=0,glass=null;
  if(drink){
@@ -248,8 +276,8 @@ function paintFriendMotion(art,bounds,name,pose,bare,seat,facing){
    ctx.drawImage(base,half,76,w-half,32,half-step*2,76,w-half,32+Math.min(0,step)*3);
  }else ctx.drawImage(base,0,0);
  let farHand=null;
- if(shirt)farHand=paintFriendArm(rig,[w-7,39],[w-target[0]-2,target[1]+2],1);
- const hand=paintFriendArm(rig,shoulder,target,-1);
+ if(shirt)farHand=paintFriendArm(rig,[w-7,31],[w-target[0]-2,target[1]+2],1,farSleeve);
+ const hand=paintFriendArm(rig,shoulder,target,-1,sleeve);
  if(friendType==='talk'&&target[1]<53){
    const [x,y]=hand;
    const [shade,skin,light]=rig.skin;
