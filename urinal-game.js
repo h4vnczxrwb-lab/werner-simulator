@@ -16,10 +16,10 @@ const urinalRecordKey='werner-urinal-best-v1';
 const startingUrinalRecords={Patrick:100,Toady:80,Tim:40};
 
 function positionWcRecordSlip(){
- wcRecordSlip.hidden=state.room!=='basement';
+ const x=142*camera.scale-Math.round(camera.x*camera.scale);
+ const y=91*camera.scale-Math.round(camera.y*camera.scale);
+ wcRecordSlip.hidden=state.room!=='basement'||x<0||x>canvas.width||y<0||y>canvas.height;
  if(wcRecordSlip.hidden)return;
- const x=150*camera.scale-Math.round(camera.x*camera.scale);
- const y=85*camera.scale-Math.round(camera.y*camera.scale);
  wcRecordSlip.style.left=(x/canvas.width*100)+'%';
  wcRecordSlip.style.top=(y/canvas.height*100)+'%';
 }

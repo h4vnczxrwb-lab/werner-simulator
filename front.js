@@ -277,6 +277,7 @@ function drawFront(t){
      box(104-gap,194,1,37,'#efb557');
    }
  }
+ drawOutsideSoil();
  if(kerb.active)drawStreetKerb(t);
  drawPubRain(t);
  if(streetReturn){

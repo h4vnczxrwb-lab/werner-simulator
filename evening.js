@@ -531,12 +531,14 @@ const chickenSecret='Die Gewürzmischung ist aus der Metro.';
 function showChickenRecipe(){
  speak('Lissy',chickenSecret,locationActions);
 }
-function planFor(at, key){
+function planFor(at,key,dispenser=null){
  const from=kitchenOrder(key)?'kitchen':'server';
- if(at==='stools'&&from==='server')return walkPlan([serviceShop,[147,110]],62);
+ if(at==='stools'&&from==='server')return walkPlan([dispenser??serviceShop,[147,110]],62);
  const stops=route(from,at).map(id=>nodes[id]);
  if(at==='regulars')stops.push([196,225]);
- return walkPlan([nodes[from],...stops],75);
+ if(dispenser)stops.unshift(dispenser,nodes[from]);
+ else stops.unshift(nodes[from]);
+ return walkPlan(stops,75);
 }
 function startOrder(key,at,payment,call,round=0,fill='asbach',roundBy=null,kitchenFinale=false,whisper=null,guest=null){
  const item=drinks[key];
@@ -566,7 +568,8 @@ function startOrder(key,at,payment,call,round=0,fill='asbach',roundBy=null,kitch
  const glassSeat=item.drink?seating[at].indexOf(guest?.seat??playerSeatAt(at,t)):null;
  const begin=name==='Werner'?Math.max(nightProgress.beerStart!==null?wernerDrinkEnds():t,wernerCopyScene?.end??0):
    Math.max(t,sockScene?.end??0);
- evening.order={key,at,payment,name,cost,round,roundBy,fill,glassSeat,begin,kitchenFinale,guest:guest?.name,phase:'call',waitingForCleanup:Boolean(cleanupJob),prep:kitchenOrder(key)?3.1:2.2,plan:planFor(at,key)};
+ const dispensesAsbach=key==='asbach'||Boolean(whisper&&whisperOrders[whisper.heard].items.includes('asbach'));
+ evening.order={key,at,payment,name,cost,round,roundBy,fill,glassSeat,begin,kitchenFinale,guest:guest?.name,phase:'call',waitingForCleanup:Boolean(cleanupJob),prep:kitchenOrder(key)?3.1:2.2,dispensesAsbach,plan:planFor(at,key,dispensesAsbach?asbachStaffPosition(name):null)};
  if(round){
    evening.order.roundDrinks=planRoundGlasses(at,round,t);
    raymundoRoundRemark(t);
@@ -1282,7 +1285,8 @@ function drawStaff(t){
      });
      return;
    }
-   const fill=Math.max(0,Math.min(1,(elapsed-.62)/order.prep));
+   const fill=limit((elapsed-.62)/order.prep);
+   if(order.dispensesAsbach){drawAsbachPour(order.name,t,fill);return;}
    const [x,y]=serviceShop;
    sprite(x,y,order.name,t,false,order.name==='Werner'&&order.key==='beer'?elapsePose(fill<.75?'set-down':'carry-a'):null);
    if(order.key==='beer'&&elapsed>=.62&&fill<1){

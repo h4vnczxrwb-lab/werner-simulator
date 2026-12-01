@@ -45,18 +45,16 @@ function drawKitchenCabinet(t){
  box(x+rattle+panel-3,y+11,2,2,'#dfb47b');
 }
 
-const outsideSoil=[164,273,33,12];
+const outsideSoil={x:180,y:278,rx:46,ry:20};
 const restroomBin=[178,117,10,14];
 const vendingReturn=[225,288,6,9];
-const secretSearches={schein:0,muenzfach:0};
+const secretSearches={schein:0,muenzfach:0,stuhlmuenze:0};
 
 function resetSecretSearches(){
  Object.assign(kitchenCabinet,{taps:0,touched:-Infinity,openAt:null});
  secretSearches.schein=0;
  secretSearches.muenzfach=0;
-}
-function hitSecret([left,top,w,h],x,y){
- return x>=left&&x<left+w&&y>=top&&y<top+h;
+ secretSearches.stuhlmuenze=0;
 }
 function hasSecretItem(id){
  const {key,found}=foundSecrets();
@@ -72,8 +70,16 @@ function sellSecret(id,amount,at){
  paySecret(amount,at);
  return true;
 }
+function drawOutsideSoil(){
+ const {x,y}=outsideSoil;
+ oval(x+2,y,16,2.4,'#563c29');
+ line([[x-12,y],[x-8,y-1],[x-3,y],[x+3,y-1],[x+8,y]],'#967248');
+ box(x-5,y+1,2,1,'#74553b');
+ box(x+6,y+.5,2,1,'#99744d');
+}
 function clickOutsideSoil(x,y){
- if(!hitSecret(outsideSoil,x,y))return false;
+ const soil=outsideSoil;
+ if(((x-soil.x)/soil.rx)**2+((y-soil.y)/soil.ry)**2>1||frontDoorAt!==null||frontEntry.disabled)return false;
  walkOnFloor(177,285,'frontSteps',()=>{
    if(unlockSecret('kastanie')){
      speakStreet(playerName(),'Was ist das? Die Kastanie ist ja golden!');
@@ -84,7 +90,7 @@ function clickOutsideSoil(x,y){
  return true;
 }
 function clickRestroomBin(x,y){
- if(!hitSecret(restroomBin,x,y))return false;
+ if(!hitRegion(restroomBin,x,y))return false;
  if(mustUseWc()||playerWcAction)return true;
  const search=()=>{
    if(++secretSearches.schein<3&&!foundSecrets().found.includes('schein')){
@@ -120,7 +126,7 @@ function inspectCoinReturn(){
  if(vendingGame)vendingStatus.textContent=words;
 }
 function clickVendingReturn(x,y){
- if(!hitSecret(vendingReturn,x,y))return false;
+ if(!hitRegion(vendingReturn,x,y))return false;
  if(readyAt('foe'))inspectCoinReturn();
  else travel('foe',inspectCoinReturn);
  return true;
@@ -132,10 +138,11 @@ function wernerSecretTrade(back=locationActions){
    speak('Werner','Ei, die ist ja wirklich golden. Hier, zehn Mark für dich.',back);
  }]];
 }
+const hoganSpiceThreat='Ich haach dir werren bagge!';
 function hoganSecretTrade(){
  if(!hasSecretItem('gewuerz'))return [];
  return [['Hähnchengewürz anbieten',()=>{
-   speak('Hogan','Ich haaach dir werreb bagge! … Moment mal, ist das Lissys Gewürz?',[
+   speak('Hogan',hoganSpiceThreat+' … Moment mal, ist das Lissys Gewürz?',[
      ['Für 5 DM verkaufen',()=>{
        if(!sellSecret('gewuerz',500,'aisle3'))return;
        speak('Hogan','Na gut. Her damit. Fünf Mark, du Labbing.',hoganTalkActions());
@@ -143,4 +150,17 @@ function hoganSecretTrade(){
      ['Gewürz behalten',()=>setActionMenu(hoganTalkActions())],
    ]);
  }]];
+}
+
+function clickTableCoin(x,y){
+ if(state.node!=='table3'||state.seat!=='table3'||state.trail.length||state.freeTarget||playerAsleep())return false;
+ const seat=playerSeatAt('table3',performance.now()/1000);
+ if(!seat||!hitRegion([seat.pos[0]-9,seat.pos[1]-7,19,21],x,y)||foundSecrets().found.includes('stuhlmuenze'))return false;
+ if(++secretSearches.stuhlmuenze===1){
+   speak(playerName(),'Moment mal, da liegt was unten am Stuhl.',locationActions);
+ }else if(unlockSecret('stuhlmuenze')){
+   paySecret(500,'table3');
+   speak(playerName(),'Ein Fünfmarkstück! Das steck ich ein.',locationActions);
+ }
+ return true;
 }

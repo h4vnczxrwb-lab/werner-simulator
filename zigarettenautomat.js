@@ -144,7 +144,7 @@ vendingView.addEventListener('pointerdown',event=>{
  const game=vendingGame;
  if(!game||!event.isPrimary)return;
  const [x,y]=vendingPoint(event);
- if(hitSecret([240,294,24,27],x,y)){inspectCoinReturn();return;}
+ if(hitRegion([240,294,24,27],x,y)){inspectCoinReturn();return;}
  if(game.phase==='coin'&&x>=96&&x<221&&y>=151&&y<=210){
    vendingBrand.selectedIndex=Math.floor((x-96)/25);
    game.brand=vendingBrand.selectedIndex;

@@ -26,6 +26,7 @@ const secretAchievementKey='werner-geheime-errungenschaften-v1';
 const secretAchievements={
  kastanie:{title:'Die goldene Kastanie',description:'Draußen unter dem Baum aus der Erde geholt.'},
  schein:{title:'Zehner im Papierkorb',description:'Im Mülleimer am Herren-Waschbecken gefunden.'},
+ stuhlmuenze:{title:'Fünfer unterm Stuhl',description:'Ein Fünfmarkstück am Vierertisch gefunden.'},
  muenzfach:{title:'Fünf Mark im Münzfach',description:'Im Rückgabefach des Zigarettenautomaten gefunden.'},
  gewuerz:{title:'Lissys geheimes Hähnchengewürz',description:'Das Gewürz von der Metro im Küchenschrank entdeckt.'},
 };

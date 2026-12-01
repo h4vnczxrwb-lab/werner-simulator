@@ -44,7 +44,7 @@ function recordGuestDrink(name,value){guestPromille.set(name,(guestPromille.get(
 function slurLine(name,words){
  const alcohol=personAlcohol(name);
  if(alcohol<slurLevel||alcohol>=sleepLevel||typeof words!=='string'||words.includes(' DM')||
-   name==='Idde'&&words.startsWith(iddeHomeLine))return words;
+   name==='Idde'&&words.startsWith(iddeHomeLine)||name==='Hogan'&&words.startsWith(hoganSpiceThreat))return words;
  return words.replace(/\b(also|noch|nein|schon|komm|ich)\b/i,part=>part+' … '+part.toLowerCase());
 }
 function reflectPromille(){

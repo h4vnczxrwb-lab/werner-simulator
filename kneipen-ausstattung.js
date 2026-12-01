@@ -2,6 +2,61 @@
 
 const glassRinseSpot=[158,95];
 const beerTapOutlet=[148,113];
+const asbachOutlet=[158,77];
+
+function drawAsbachDispenser(){
+ const [x,y]=asbachOutlet;
+ // Upside-down bottle with a wall clamp, the neck and its measured optic beneath it.
+ box(x-8,y-28,16,24,'#553c36');
+ box(x-6,y-29,12,16,'#3e3830');
+ box(x-5,y-28,10,14,'#91623e');
+ box(x-5,y-28,2,13,'#c38d51');
+ box(x-3,y-14,6,3,'#765033');
+ box(x-2,y-11,4,5,'#936437');
+ box(x-4,y-22,8,6,'#dfca89');
+ box(x-4,y-22,8,1,'#813f35');box(x-3,y-18,6,1,'#813f35');
+ box(x-6,y-15,12,2,'#645a58');box(x-6,y-15,12,1,'#a69b86');
+ box(x-4,y-7,8,5,'#676167');box(x-3,y-7,6,1,'#b8aba0');
+ box(x-1,y-2,2,2,'#d7c5ad');
+ label('3 L',x,y-24,'#f3d09a',4);
+}
+function asbachStaffPosition(name){
+ const height=spriteHeight(name);
+ const [hx,hy]=name==='Werner'?trayReach.map(value=>value*height/108):lissyServiceHand(height,0,true);
+ return [asbachOutlet[0]-hx-5,asbachOutlet[1]+9-hy];
+}
+function drawAsbachPour(name,t,progress){
+ const extension=smooth(progress/.22)*(1-smooth((progress-.48)/.16));
+ const [x,y]=asbachStaffPosition(name);
+ const position=[x+5*extension,y-2*extension];
+ const pose=servicePose(name,t,false,true);
+ const asbach=.22*limit((progress-.23)/.25);
+ const cola=.78*limit((progress-.67)/.23);
+ pose.prop=(hx,hy)=>{
+   if(progress>.23&&progress<.48){
+     const x=asbachOutlet[0]-position[0],y=asbachOutlet[1]-position[1];
+     line([[x,y],[hx,hy-4]],'#d79a5b',.8);
+   }
+   if(progress>.63&&progress<.96){
+     const height=spriteHeight(name);
+     const shoulder=[height*.094,-height*.71],elbow=[hx-7,hy-2],wrist=[hx-4,hy-9];
+     paintFriendArmContour(shoulder,elbow,wrist,height*.061,['#875039','#b67c5d','#db9a74']);
+     ctx.save();
+     ctx.translate(hx-4,hy-10);
+     ctx.rotate(-.97);
+     box(-2,-3,4,8,'#5b3734');
+     box(-1,-5,2,3,'#765148');
+     box(-2,-1,4,3,'#a74438');
+     box(-2,-.5,4,1,'#e1c4a4');
+     ctx.restore();
+     oval(wrist[0],wrist[1]+1,1.3,1,'#c28662');
+     if(progress>.67&&progress<.9)line([[hx-.4,hy-8],[hx,hy-4]],'#986348',.8);
+   }
+   drinkSprite('asbach',hx-2,hy-4,asbach+cola);
+   oval(hx+1,hy-.5,1.25,1,'#ca906e');
+ };
+ sprite(...position,name,t,false,null,1,pose);
+}
 
 function drawBackBarShelf(){
  const x=110,y=64;

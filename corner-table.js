@@ -6,6 +6,7 @@ const cornerOrderWait=[49,61,43,54];
 const cornerBarSpots=[[193,85],[204,112]];
 const cornerSipTimes=[2,8.4,15.8,24,33.4,40.2];
 let cornerGuests,cornerRoute;
+const cornerDispenserRoutes={};
 const cornerSeats=[seating.table5[1].pos,seating.table5[3].pos];
 const cornerGlassSeats=[1,3];
 const cornerGlasses=cornerGlassSeats.map(index=>glassFromSeat(seating.table5[index]));
@@ -24,7 +25,12 @@ function initCornerTable(){
    return {name:i===0?'GastBraun':'GastPflaume',delay:17+i*1.25,path:walkPlan(path,66),seat,
      toBar:walkPlan(toBar,60),fromBar:walkPlan(toBar.slice().reverse(),60)};
  });
- cornerRoute=walkPlan([serviceShop,...route('server','table5').map(id=>nodes[id]),[302+windowTableShift,91]],74);
+ const stops=[...route('server','table5').map(id=>nodes[id]),[302+windowTableShift,91]];
+ cornerRoute=walkPlan([serviceShop,...stops],74);
+ for(const name of ['Werner','Lissy'])cornerDispenserRoutes[name]=walkPlan([asbachStaffPosition(name),serviceShop,...stops],74);
+}
+function cornerRouteFor(order){
+ return order.items.includes('asbach')?cornerDispenserRoutes[order.host]:cornerRoute;
 }
 function resetCornerTable(){
  Object.assign(corner,freshCorner());
@@ -90,7 +96,8 @@ function advanceCornerTable(t){
  if(!order)return;
  const age=t-order.begin;
  const setDown=trayStep*order.items.length+.13;
- if(!order.served&&age>=1.65+cornerRoute.duration+setDown){
+ const duration=cornerRouteFor(order).duration;
+ if(!order.served&&age>=1.65+duration+setDown){
    order.served=true;
    corner.round++;
    corner.kegs=[...order.items];
@@ -101,7 +108,7 @@ function advanceCornerTable(t){
      cornerAside.hidden=false;
    }
  }
- if(age>1.65+setDown+cornerRoute.duration*2){
+ if(age>1.65+setDown+duration*2){
    corner.delivery=null;
    corner.nextOrder=t+cornerOrderWait[(corner.round-1)%cornerOrderWait.length];
  }
@@ -200,14 +207,19 @@ function drawCornerService(t){
  if(!order||!cornerCanServe(t))return false;
  const age=t-order.begin;
  const move=age-1.65;
+ const route=cornerRouteFor(order);
+ if(move<0&&order.items.includes('asbach')){
+   drawAsbachPour(order.host,t,limit(age/1.65));
+   return true;
+ }
  const setDown=trayStep*order.items.length+.13;
- const returning=move>=cornerRoute.duration+setDown;
- const progress=returning?1-(move-cornerRoute.duration-setDown)/cornerRoute.duration:Math.max(0,move/cornerRoute.duration);
- const [x,y]=along(cornerRoute,progress);
+ const returning=move>=route.duration+setDown;
+ const progress=returning?1-(move-route.duration-setDown)/route.duration:Math.max(0,move/route.duration);
+ const [x,y]=along(route,progress);
  const host=order.host;
  const walking=progress>0&&progress<1;
  if(!returning&&move>=0)drawServiceTray({name:host,at:'table5',x,y,t,walking,face:1,items:order.items,spots:cornerGlasses,
-   unloading:move>=cornerRoute.duration?move-cornerRoute.duration:null});
+   unloading:move>=route.duration?move-route.duration:null});
  else sprite(x,y,host,t,walking,null,returning?-1:1);
  return true;
 }
