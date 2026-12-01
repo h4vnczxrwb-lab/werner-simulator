@@ -5,6 +5,7 @@ const retroContext=retroScreen.getContext('2d',{alpha:false});
 const retroImage=retroContext.createImageData(256,192);
 const retroKeys={ArrowUp:1,ArrowDown:2,ArrowLeft:4,ArrowRight:8,KeyX:16,KeyZ:32};
 const retroTouch=[...document.querySelectorAll('[data-bit]')];
+const directionPad=document.querySelector('.direction-pad');
 const heldKeys=new Set();
 const heldPointers=new Map();
 const actionFrames=new Map();
@@ -104,6 +105,17 @@ for(const button of retroTouch){
    heldPointers.set(event.pointerId,button);
    const bit=Number(button.dataset.bit);
    if(bit>=16)actionFrames.set(bit,8);
+   reflectRetroControls();
+ });
+ if(directionPad.contains(button))button.addEventListener('pointermove',event=>{
+   if(!button.hasPointerCapture(event.pointerId))return;
+   const next=document.elementFromPoint(event.clientX,event.clientY)?.closest('[data-bit]');
+   if(next&&directionPad.contains(next))heldPointers.set(event.pointerId,next);
+   else{
+     const {left,right,top,bottom}=directionPad.getBoundingClientRect();
+     if(event.clientX>=left&&event.clientX<=right&&event.clientY>=top&&event.clientY<=bottom)return;
+     heldPointers.delete(event.pointerId);
+   }
    reflectRetroControls();
  });
  button.addEventListener('click',event=>{

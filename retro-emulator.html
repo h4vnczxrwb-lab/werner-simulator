@@ -5,13 +5,28 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'unsafe-inline';">
 <title>Master-System-Automat</title>
 <style>
-*{box-sizing:border-box} body{margin:0;background:#162135;color:#f4d395;font:14px monospace}canvas{width:100%;height:calc(100dvh - 112px);object-fit:contain;display:block;background:#090e18;image-rendering:pixelated;outline:none}
-.controls{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;padding:8px}button{font:inherit;min-width:42px;min-height:43px;background:#233e61;color:#ffe4aa;border:1px solid #bd9757;touch-action:none;user-select:none}button[aria-pressed=true]{background:#be8b50;color:#151c2a}
+*{box-sizing:border-box}
+body{margin:0;height:100dvh;display:grid;grid-template-rows:minmax(0,1fr) auto;background:#162135;color:#f4d395;font:14px monospace}
+canvas{width:100%;height:100%;object-fit:contain;display:block;background:#090e18;image-rendering:pixelated;outline:none}
+.controls{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px;max-width:440px;width:100%;margin:auto;touch-action:none}
+.direction-pad{display:grid;grid-template-columns:repeat(3,clamp(44px,16vw,59px));gap:4px;grid-template-areas:". up ." "left down right"}
+.direction-pad [data-bit="1"]{grid-area:up}.direction-pad [data-bit="2"]{grid-area:down}.direction-pad [data-bit="4"]{grid-area:left}.direction-pad [data-bit="8"]{grid-area:right}
+.action-pad{display:grid;grid-template-columns:repeat(2,clamp(46px,18vw,68px));gap:4px}
+button{font:inherit;min-height:clamp(48px,17vw,56px);background:#233e61;color:#ffe4aa;border:1px solid #bd9757;border-radius:6px;touch-action:none;user-select:none;-webkit-user-select:none}
+button[data-bit]{font-size:23px;font-weight:bold}
+.action-pad button[data-bit]{border-radius:50%;background:#67433f}
+button[aria-pressed=true],.action-pad button[aria-pressed=true]{background:#be8b50;color:#151c2a}
+#retro-sound{grid-column:span 2}
 </style>
 <canvas id="retro-screen" width="256" height="192" tabindex="0" aria-label="Master-System-Bildschirm"></canvas>
-<div class="controls" aria-label="Spielsteuerung">
-<button data-bit="4" aria-label="Links">←</button><button data-bit="1" aria-label="Oben">↑</button><button data-bit="2" aria-label="Unten">↓</button><button data-bit="8" aria-label="Rechts">→</button><button data-bit="16">1</button><button data-bit="32">2</button><button id="retro-sound">Ton an</button>
+<div class="controls" role="group" aria-label="Spielsteuerung">
+<div class="direction-pad" role="group" aria-label="Steuerkreuz">
+<button data-bit="1" aria-label="Oben">↑</button><button data-bit="4" aria-label="Links">←</button><button data-bit="2" aria-label="Unten">↓</button><button data-bit="8" aria-label="Rechts">→</button>
+</div>
+<div class="action-pad" role="group" aria-label="Spieltasten">
+<button id="retro-sound">Ton an</button><button data-bit="16">1</button><button data-bit="32">2</button>
+</div>
 </div>
 <script src="https://cdn.jsdelivr.net/gh/gmarty/jsSMS@5a85c08296ae404ef472158d43a5be5a421b95c0/min/jssms.concat.js" integrity="sha384-matYUxzAJRI8AsT/vPNjw3fO2VxXqYFUTx9xHGlQlEj7Q7nMvVhQmO46EELrj3+S" crossorigin="anonymous"></script>
-<script src="./retro-emulator.js?v=155"></script>
+<script src="./retro-emulator.js?v=156"></script>
 </html>
