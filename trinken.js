@@ -90,7 +90,7 @@ function reachTransform(height,face,direction,lean){
  const angle=direction*lean*(face==='profile'?.66:face==='rear'?.17:.055);
  const a=Math.cos(angle),b=Math.sin(angle),c=-b;
  // Foreshorten a face-on reach around the same hip joint used for profile and rear.
- const d=a*(face==='front'?1-.64*lean:1);
+ const d=a*(face==='front'?1-.54*lean:1);
  return [a,b,c,d,-pivot*c,pivot*(1-d)];
 }
 function transformReachPoint([x,y],[a,b,c,d,e,f]){
@@ -114,6 +114,9 @@ function boundedElbow(shoulder,hand,height,side,werner=false){
  const upper=height*upperArmRatio,lower=height*forearmRatio;
  const preferred=[mix(shoulder[0],hand[0],.43)+side*height*(werner?.19:.045),
    Math.max(shoulder[1],mix(shoulder[1],hand[1],.40))+height*(werner?.09:.115)];
+ return fitElbow(shoulder,hand,preferred,upper,lower);
+}
+function fitElbow(shoulder,hand,preferred,upper,lower){
  if(pointDistance(shoulder,preferred)<=upper&&pointDistance(hand,preferred)<=lower)return preferred;
  const upperEdge=withinReach(shoulder,preferred,upper);
  if(pointDistance(hand,upperEdge)<=lower)return upperEdge;
@@ -140,6 +143,16 @@ function fixedArmJoints(shoulder,target,height,side){
    hand:[shoulder[0]+x*reach,shoulder[1]+y*reach],
    elbow:[shoulder[0]+x*along-side*y*bend,shoulder[1]+y*along+side*x*bend],
  };
+}
+const frontUpperArmRatio=.17;
+const frontForearmRatio=.19;
+function frontArmJoints(shoulder,target,height,side){
+ const upper=height*frontUpperArmRatio,lower=height*frontForearmRatio;
+ const hand=withinReach(shoulder,target,upper+lower-.01);
+ // In the front view the bones can point into the scene and appear shorter.
+ // Keep the elbow low and on its own side as the hand comes up to the face.
+ const preferred=[shoulder[0]+side*height*.042,shoulder[1]+height*.133];
+ return {hand,elbow:fitElbow(shoulder,hand,preferred,upper,lower)};
 }
 function sipView(seat,height,facing){
  const direction=seat?.direction;
@@ -175,15 +188,20 @@ function mouthForSip(art,cell,[left,top,width],name,height,face,bare){
  return [left+x*width/sourceWidth,top+y*height/sourceHeight];
 }
 
-function glassLipOffset(side,angle,werner,tall=false){
- const lipX=tall?(side>0?-4:6):-side*(werner?4:3.2);
- const lipY=tall?-4.8:-2.8;
- return [lipX*Math.cos(angle)-lipY*Math.sin(angle),lipX*Math.sin(angle)+lipY*Math.cos(angle)];
+function heldGlassRim(key,side){
+ const {mass,weizen}=drinks[key];
+ return [(side>0?-4:0)+(mass?4:weizen?3:2),mass?-4:weizen?-4.8:key==='himbi'?-1.8:-2.8];
+}
+function glassLipOffset(side,angle,werner,tall=false,frontKey=null){
+ const [x,y]=frontKey?heldGlassRim(frontKey,side):
+   [tall?(side>0?-4:6):-side*(werner?4:3.2),tall?-4.8:-2.8];
+ return [x*Math.cos(angle)-y*Math.sin(angle),x*Math.sin(angle)+y*Math.cos(angle)];
 }
 
 function sipArmPose({key,age,spot,held,transfer=false},height,view,lips=null,gesture=null){
  const {seat,footOffset,facing,face,werner,hogan,bareHip}=view;
  const side=face==='rear'?-1:1;
+ const front=view.fixedJoints&&face==='front';
  const scale=seat?seatedScale:1;
  const gripX=spot[0]*facing+(facing<0?-4:0)+(side>0?4:0);
  const tall=Boolean(drinks[key]?.weizen||drinks[key]?.mass);
@@ -196,27 +214,31 @@ function sipArmPose({key,age,spot,held,transfer=false},height,view,lips=null,ges
    hogan?[height*.23,-height*.35]:[armSide*height*.16,-height*.43]);
  const mouth=lips??[side*height*(face==='rear'?.095:.06),-height*.82];
  const drinkingAngle=-side*.91;
- const lipOffset=glassLipOffset(side,drinkingAngle,werner,tall);
+ const lipOffset=glassLipOffset(side,drinkingAngle,werner,tall,front?key:null);
  const mouthGrip=[mouth[0]-lipOffset[0],mouth[1]-lipOffset[1]];
  const tilt=drinkingAngle*smooth((raised-.60)/.40);
  const shoulder=view.shoulder??(hogan?[height*.195,-height*.66]:werner?[height*.125,-height*.76]:
    [side*height*(face==='profile'?.085:.124)+(bareHip?.dx??0),-height*(face==='rear'?.698:.735)+(bareHip?.dy??0)]);
  const gripped=held||glassIsHeld(age);
  const low=held?rest:grip;
- const endpoint=gesture?.target==='head'?[armSide*height*.11,-height*.955]:gesture?.target==='lap'?[side*height*.056,-height*.405]:
-   gesture?.target==='out'?[side*height*.27,-height*.57]:[mouth[0]+(face==='profile'?-1:side)*1.6,mouth[1]+1.5];
+ const frontHandSide=view.active===0?-1:1;
+ const endpoint=gesture?.target==='head'?[(front?frontHandSide:armSide)*height*.11,-height*.955]:
+   gesture?.target==='lap'?front?[frontHandSide*height*.13,-height*.34]:[side*height*.056,-height*.405]:
+   gesture?.target==='out'?[side*height*.27,-height*.57]:
+   front?[mouth[0]+2.5*frontHandSide,mouth[1]+2.4]:[mouth[0]+(face==='profile'?-1:side)*1.6,mouth[1]+1.5];
  const pickup=gesture?.pickup?
    [gesture.pickup[0]*facing,(gesture.pickup[1]-footOffset)/scale]:rest;
  const gestureRest=gesture?.pickup?rest.map((point,i)=>mix(point,pickup[i],gesture.reach)):rest;
  const target=gesture?gestureRest.map((point,i)=>mix(point,endpoint[i],gesture.lift)):transfer?grip:gripped?[mix(low[0],mouthGrip[0],raised),mix(low[1],mouthGrip[1],raised)]:
    [mix(rest[0],grip[0],reach),mix(rest[1],grip[1],reach)];
- const armLength=height*(upperArmRatio+forearmRatio);
+ const armLength=height*(front?frontUpperArmRatio+frontForearmRatio:upperArmRatio+forearmRatio);
  const lean=leanToReach(shoulder,target,height,face,armLength*.96);
  const joint=transformReachPoint(shoulder,lean);
  const hand=withinReach(joint,target,armLength);
- const joints=view.fixedJoints?fixedArmJoints(joint,target,height,armSide):
-   {hand,elbow:boundedElbow(joint,hand,height,armSide,werner)};
- return {side,...joints,shoulder:joint,raised,tilt,gripped,lean,inReach:pointDistance(joints.hand,target)<.05};
+ const joints=front?frontArmJoints(joint,target,height,frontHandSide):
+   view.fixedJoints?fixedArmJoints(joint,target,height,armSide):{hand,elbow:boundedElbow(joint,hand,height,armSide,werner)};
+ const propSide=front&&gesture&&!gesture.target?-frontHandSide:side;
+ return {side,propSide,...joints,shoulder:joint,raised,tilt,gripped,lean,inReach:pointDistance(joints.hand,target)<.05};
 }
 function armArtwork(art,cell,name,bare){
  if(name==='Hogan')return {art,points:[[51,37],[54,48],[55,59],[55,65]],width:2,skin:['#934c2f','#d57b4e'],armScale:.077,opaqueSkin:true};
@@ -301,7 +323,7 @@ function drawSippingArm(artwork,height,drink,pose,gesture=null){
  if(gesture?.prop){
    ctx.save();
    ctx.translate(hx,hy);
-   if(pose.side<0)ctx.scale(-1,1);
+   if((pose.propSide??pose.side)<0)ctx.scale(-1,1);
    gesture.prop(0,0);
    ctx.restore();
  }
@@ -316,8 +338,7 @@ function drawSippingArm(artwork,height,drink,pose,gesture=null){
    if(Math.abs(tilt)>.25){
      const beer=mass||['beer','pepperbeer'].includes(drink.key);
      const small=drink.key==='himbi';
-     const rimY=mass?-4:weizen?-4.8:small?-1.8:-2.8;
-     const rimX=glassX+(mass?4:weizen?3:2);
+     const [rimX,rimY]=heldGlassRim(drink.key,side);
      oval(rimX,rimY,mass?4:weizen?3:small?1.45:2,.69,beer||weizen?'#e6d7ac':'#d0c8bd');
      oval(rimX,rimY,mass?3:weizen?2:small?.82:1.3,.34,weizen??(beer?'#a26c31':small?'#e9d9c1':'#624b40'));
    }

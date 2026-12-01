@@ -168,7 +168,7 @@ function seatedFigureView(name,seat,height,facing,forwardReach=false){
  const unit=height/108;
  const shoulderX=build*(profile?.56:.69);
  const shoulders=[[-shoulderX,-74],[shoulderX,-74]];
- const wrists=profile?[[9,-44],[16,-45]]:[[-build*.42,-41],[build*.42,-41]];
+ const wrists=profile?[[9,-44],[16,-45]]:rear?[[-build*.42,-41],[build*.42,-41]]:[[-build*.54,-40],[build*.54,-40]];
  const active=rear||profile&&!forwardReach?0:1;
  const bend=profile||rear?1:-1;
  return {...view,shoulders,wrists,active,armSide:bend,fixedJoints:true,
@@ -225,12 +225,13 @@ function paintSeatedFigure(art,cell,name,height,seat,arm,t,facing,slump,wantedBa
  armArt.skin=skin;
  armArt.armScale=build*.0052;
  const drawArm=(i,far,wardrobeLift=0)=>{
-   const shoulder=scaled(shoulders[i]);
+   const attachment=scaled(shoulders[i]);
+   const shoulder=front&&posing?transformReachPoint(attachment,posing.lean):attachment;
    const side=i===0?-1:1;
    const rest=wrists[i];
    const hand=scaled([mix(rest[0],side*8,wardrobeLift),mix(rest[1],-102,wardrobeLift)]);
    const bend=profile?1:-side;
-   const joints=fixedArmJoints(shoulder,hand,height,bend);
+   const joints=front?frontArmJoints(shoulder,hand,height,side):fixedArmJoints(shoulder,hand,height,bend);
    const sleeve=armArt.sleeve;
    const colors=far?{...armArt,sleeve:sleeve?.map(color=>figureColor(color,.81))}:armArt;
    drawSippingArm(colors,height,null,{shoulder,...joints});
@@ -249,26 +250,44 @@ function paintSeatedFigure(art,cell,name,height,seat,arm,t,facing,slump,wantedBa
  oval(0,hip,build*.67,4.2,figureColor(pants,.85));
  ctx.restore();
 
- if(rear&&posing)drawSippingArm(armArt,height,drink,posing,gesture);
- const upper=()=>{
-   ctx.save();
-   if(posing)ctx.transform(...posing.lean);
-   const passive=1-active;
-   if(!front&&(!profile||passive===1))drawArm(passive,true,undressing?lift:0);
-   if(!posing&&(rear||profile&&active===1))drawArm(active,true);
-   ctx.save();
-   ctx.scale(unit,unit);
-   paintSeatedTorso(neck,hip,build,profile,!rear,skin,outfitShirt,detail,!hasShirt);
+ const head=()=>{
    seatedHead(art,cell,name,index,view.face,neck,hair,headRows);
    if(maskVisible){
      oval(neck,-96,11,11,'#d58d83');
      oval(neck+4,-92,8,5,'#b76d67');
      box(neck+3,-93,1.3,1.3,'#693b40');
    }
+ };
+ if(rear&&posing)drawSippingArm(armArt,height,drink,posing,gesture);
+ const passive=1-active;
+ const upper=()=>{
+   ctx.save();
+   if(posing)ctx.transform(...posing.lean);
+   if(!front&&(!profile||passive===1))drawArm(passive,true,undressing?lift:0);
+   if(!posing&&(rear||profile&&active===1))drawArm(active,true);
+   ctx.save();
+   ctx.scale(unit,unit);
+   paintSeatedTorso(neck,hip,build,profile,!rear,skin,outfitShirt,detail,!hasShirt);
+   if(!front||!posing)head();
    ctx.restore();
-   if(front||profile&&passive===0)drawArm(passive,false,undressing?lift:0);
-   if(!posing&&(front||profile&&active===0))drawArm(active,false);
+   if(profile&&passive===0)drawArm(passive,false,undressing?lift:0);
+   if(!posing&&profile&&active===0)drawArm(active,false);
    ctx.restore();
+   if(front){
+     if(posing){
+       // The head follows the neck through the lean and keeps its proportions.
+       const [x,y]=transformReachPoint(scaled([neck,-86]),posing.lean);
+       ctx.save();
+       ctx.translate(x,y);
+       ctx.rotate(Math.atan2(posing.lean[1],posing.lean[0]));
+       ctx.scale(unit,unit);
+       ctx.translate(-neck,86);
+       head();
+       ctx.restore();
+     }
+     drawArm(passive,false,undressing?lift:0);
+     if(!posing)drawArm(active,false);
+   }
  };
  if(slump)slumpUpperBody(height,hip*unit,slump,upper);
  else upper();

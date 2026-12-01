@@ -216,7 +216,6 @@ function resetRoom(startOutside=true){
  setLate(false);
  jumpTo(20*60+15);
  status('');
- storeLedger();
 }
 function eveningGreeting(){
  if(isAfterKerbMorning()&&state.room==='street'){speakStreet(playerName(),'Morsche. Mal sehen, wer sich nach der Kerb schon wieder blicken lässt.');return;}
@@ -238,9 +237,11 @@ function nextEvening(morning=false,openingLine=null){
    const partner=Object.keys(last.talks).find(name=>last.talks[name].danced);
    if(partner)ledger.stories.kerbDate={name:partner,day:ledger.day,hits:last.danceBest,met:false};
  }
- ledger={...ledger,day:ledger.day+1,condomPack:null,cash:startingCash,alcohol:playerArrivalAlcohol(playerName()),bladder:0,rankingBeer:0,dirtyHands:false,wcWarned:false,servings:{},glassSeats:{},jars:{},jarFills:{},dirty:{},dirtyGlassSeats:{},holgerSpent:0,kerbCup:null,selfTapPending:false,hoganSceneDay:0,kerbMorningDay:morning?ledger.day+1:0};
+ const day=ledger.day+1;
+ ledger={...ledger,day,social:checkedSocial(ledger.social,day),condomPack:null,cash:startingCash,alcohol:playerArrivalAlcohol(playerName()),bladder:0,rankingBeer:0,dirtyHands:false,wcWarned:false,servings:{},glassSeats:{},jars:{},jarFills:{},dirty:{},dirtyGlassSeats:{},holgerSpent:0,kerbCup:null,selfTapPending:false,hoganSceneDay:0,kerbMorningDay:morning?day:0};
  resetRoom();
- if(morning){jumpTo(afterKerbStart);refresh();storeLedger();}
+ if(morning){jumpTo(afterKerbStart);refresh();}
+ storeLedger();
  if(openingLine)speakStreet(playerName(),openingLine);
  else eveningGreeting();
 }

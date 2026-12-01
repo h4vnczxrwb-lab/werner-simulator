@@ -281,11 +281,13 @@ const defaultConversationChoices=[
  ['„Du redest auch immer nur dasselbe.“','Ei, dann erzähl du doch mal was Neues.'],
 ];
 function checkedSocial(saved,day){
+ const lastUsed=value=>Number.isSafeInteger(value)&&value>=1&&value<=day?value:0;
  return Object.fromEntries([...socialNames].flatMap(name=>{
    const record=saved?.[name];
-   return Number.isInteger(record?.score)&&record.score>=-10&&record.score<=10&&
-     Number.isInteger(record.day)&&record.day>=1&&record.day<=day?[[name,{score:record.score,day:record.day,
-       beerDay:Number.isSafeInteger(record.beerDay)&&record.beerDay<=day?Math.max(0,record.beerDay):0}]]:[];
+   const score=typeof record==='number'?record:record?.score;
+   if(!Number.isInteger(score)||score<-10||score>10)return [];
+   // Activity dates gate daily interactions, independently of the relationship.
+   return [[name,{score,day:lastUsed(record?.day),beerDay:lastUsed(record?.beerDay)}]];
  }));
 }
 function conversationScore(name){
