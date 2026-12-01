@@ -187,7 +187,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 </details>
 <button id="title-music" type="button" aria-pressed="false">Titelmusik an</button>
 <span id="title-audio-status" class="hint" role="status"></span>
-<a id="game-updates" class="game-button" href="./updates.html?v=139">Datei und Updates</a>
+<a id="game-updates" class="game-button" href="./updates.html?v=140">Datei und Updates</a>
 <p id="game-version" class="hint" role="status" hidden></p>
 <details class="save-transfer">
 <summary>Spielstände sichern oder importieren</summary>
@@ -533,7 +533,7 @@ const floorZones={
 const grounds=[0,1,2,3,4,5,6,7,8], tableRows=[84,125,167,209,248];
 const zoom=1.84;
 const camera={scale:zoom,x:0,y:0};
-const characterArt=Object.fromEntries(['Tim','Werner','Lissy','Toady','Idde','Manu','Elleg','Patrick','Holger','Hogan','Raymundo','GastBraun','GastPflaume'].map(name=>{
+const characterArt=Object.fromEntries(['Tim','Werner','Lissy','Toady','Idde','Manu','Elleg','Patrick','Holger','Hogan','Raymundo','Kai','GastBraun','GastPflaume'].map(name=>{
  const art=new Image();if(name==='GastBraun')art.src='./ecktisch-braun.png';
  else if(name==='GastPflaume')art.src='./ecktisch-pflaume.png';
  else art.src='./'+name.toLowerCase()+'-sprite.png';
@@ -709,7 +709,7 @@ function steps(x,y,w,h){
  outline(x,y,w,h,'#a39076');
 }
 function fridge(x,y){box(x,y,15,19,'#b5b5a6');box(x+1,y+2,13,6,'#81908c');box(x+11,y+10,2,5,'#695f62');}
-const heightCm=Object.freeze({Elleg:150,Lissy:160,Werner:165,Tim:165,Idde:179,Patrick:180,Manu:180,Toady:190,Holger:165,Hogan:205,Raymundo:174,GastBraun:164,GastPflaume:169});
+const heightCm=Object.freeze({Elleg:150,Lissy:160,Werner:165,Tim:165,Idde:179,Patrick:180,Manu:180,Toady:190,Holger:165,Hogan:205,Raymundo:173,GastBraun:164,GastPflaume:169});
 const seatedScale=.86;
 const visiblePeople=[];
 function registerPerson(name,x,y,width,height){
@@ -963,6 +963,7 @@ function tick(now){
  }
  advanceWcEscort(t);
  advanceRestroomActions(t);
+ advanceKai(t);
  paintUrinalGame(t);
  advanceHoganDuel(t);
  paintCardBlow(t);
@@ -1003,7 +1004,7 @@ function tick(now){
  updateCamera(dt,first);
  positionWcRecordSlip();
  ctx.setTransform(camera.scale,0,0,camera.scale,-Math.round(camera.x*camera.scale),-Math.round(camera.y*camera.scale));
- if(state.room==='ground')ground(t);else{basement();drawWcEscort(t);drawGuestRestroomTrip(t);
+ if(state.room==='ground')ground(t);else{basement();drawWcEscort(t);drawGuestRestroomTrip(t);drawKai(t);
    if(playerWcAction)drawUsingWc(playerName(),playerWcAction.fixture,t-playerWcAction.begin);else drawTim(t);
    drawOnlineGuest(t);
  }
@@ -1146,6 +1147,7 @@ function clickPerson(name){
  inspectPromille(name);
  if(playerAsleep())return;
  if(talkToRestroomGuest(name))return;
+ if(name==='Kai'){openKai();return;}
  if(kerbReunionName()===name){openKerbReunion();return;}
  if(kerbGuests.some(guest=>guest.name===name)){
    if(kerbFlirts[name]&&kerb.active){openKerbFlirt(name);return;}
@@ -1261,62 +1263,63 @@ document.querySelector('#advance').addEventListener('click',()=>{
  else speak('Werner','Na, da seid ihr ja.');
 });
 </script>
-<script src="./activities.js?v=139"></script>
-<script src="./kartenblasen.js?v=139"></script>
-<script src="./dart-3d.js?v=139"></script>
-<script src="./gestures.js?v=139"></script>
-<script src="./seating.js?v=139"></script>
-<script src="./trinken.js?v=139"></script>
-<script src="./tablett.js?v=139"></script>
-<script src="./laughter.js?v=139"></script>
-<script src="./table-scenes.js?v=139"></script>
-<script src="./geschirr.js?v=139"></script>
-<script src="./abräumrunde.js?v=139"></script>
-<script src="./phone.js?v=139"></script>
-<script src="./pub-details.js?v=139"></script>
-<script src="./corner-table.js?v=139"></script>
-<script src="./stammtisch-95.js?v=139"></script>
-<script src="./kerb.js?v=139"></script>
-<script src="./title-menu.js?v=139"></script>
-<script src="./save-transfer.js?v=139"></script>
-<script src="./front.js?v=139"></script>
-<script src="./kneipensprueche.js?v=139"></script>
-<script src="./statistik.js?v=139"></script>
-<script src="./promille.js?v=139"></script>
-<script src="./werner-outfit.js?v=139"></script>
-<script src="./saufmaschine.js?v=139"></script>
-<script src="./kneipenspiele.js?v=139"></script>
-<script src="./ecktisch-wetttrinken.js?v=139"></script>
-<script src="./zigarettenautomat.js?v=139"></script>
-<script src="./kneipen-ausstattung.js?v=139"></script>
-<script src="./urinal-game.js?v=139"></script>
-<script src="./toiletten.js?v=139"></script>
-<script src="./bildaktionen.js?v=139"></script>
-<script src="./nachtverlauf.js?v=139"></script>
-<script src="./abendgeschichten.js?v=139"></script>
-<script src="./kerb-dartturnier.js?v=139"></script>
-<script src="./thekendienst.js?v=139"></script>
-<script src="./werner-geschichten.js?v=139"></script>
-<script src="./spaet-in-der-kneipe.js?v=139"></script>
-<script src="./kleine-alltagsszenen.js?v=139"></script>
-<script src="./wuerfel-und-muenze.js?v=139"></script>
-<script src="./regen-und-cds.js?v=139"></script>
-<script src="./stammtisch-andenken.js?v=139"></script>
-<script src="./fasswechsel.js?v=139"></script>
-<script src="./mehrspieler.js?v=139"></script>
-<script src="./kerb-aktivitaeten.js?v=139"></script>
-<script src="./kerb-zugabe.js?v=139"></script>
-<script src="./kerb-notizen.js?v=139"></script>
-<script src="./bananenweizen.js?v=139"></script>
-<script src="./hogan.js?v=139"></script>
-<script src="./hogan-duelle.js?v=139"></script>
-<script src="./fruehschoppen.js?v=139"></script>
-<script src="./kerbgeruechte.js?v=139"></script>
-<script src="./dart-doppel.js?v=139"></script>
-<script src="./stille-post.js?v=139"></script>
-<script src="./deckelstrich.js?v=139"></script>
-<script src="./raymundo.js?v=139"></script>
-<script src="./evening.js?v=139"></script>
-<script src="./update-check.js?v=139"></script>
+<script src="./activities.js?v=140"></script>
+<script src="./kartenblasen.js?v=140"></script>
+<script src="./dart-3d.js?v=140"></script>
+<script src="./gestures.js?v=140"></script>
+<script src="./seating.js?v=140"></script>
+<script src="./trinken.js?v=140"></script>
+<script src="./tablett.js?v=140"></script>
+<script src="./laughter.js?v=140"></script>
+<script src="./table-scenes.js?v=140"></script>
+<script src="./geschirr.js?v=140"></script>
+<script src="./abräumrunde.js?v=140"></script>
+<script src="./phone.js?v=140"></script>
+<script src="./pub-details.js?v=140"></script>
+<script src="./corner-table.js?v=140"></script>
+<script src="./stammtisch-95.js?v=140"></script>
+<script src="./kerb.js?v=140"></script>
+<script src="./title-menu.js?v=140"></script>
+<script src="./save-transfer.js?v=140"></script>
+<script src="./front.js?v=140"></script>
+<script src="./kneipensprueche.js?v=140"></script>
+<script src="./statistik.js?v=140"></script>
+<script src="./promille.js?v=140"></script>
+<script src="./werner-outfit.js?v=140"></script>
+<script src="./saufmaschine.js?v=140"></script>
+<script src="./kneipenspiele.js?v=140"></script>
+<script src="./ecktisch-wetttrinken.js?v=140"></script>
+<script src="./zigarettenautomat.js?v=140"></script>
+<script src="./kneipen-ausstattung.js?v=140"></script>
+<script src="./urinal-game.js?v=140"></script>
+<script src="./toiletten.js?v=140"></script>
+<script src="./bildaktionen.js?v=140"></script>
+<script src="./nachtverlauf.js?v=140"></script>
+<script src="./abendgeschichten.js?v=140"></script>
+<script src="./kerb-dartturnier.js?v=140"></script>
+<script src="./thekendienst.js?v=140"></script>
+<script src="./werner-geschichten.js?v=140"></script>
+<script src="./spaet-in-der-kneipe.js?v=140"></script>
+<script src="./kleine-alltagsszenen.js?v=140"></script>
+<script src="./wuerfel-und-muenze.js?v=140"></script>
+<script src="./regen-und-cds.js?v=140"></script>
+<script src="./stammtisch-andenken.js?v=140"></script>
+<script src="./fasswechsel.js?v=140"></script>
+<script src="./mehrspieler.js?v=140"></script>
+<script src="./kerb-aktivitaeten.js?v=140"></script>
+<script src="./kerb-zugabe.js?v=140"></script>
+<script src="./kerb-notizen.js?v=140"></script>
+<script src="./bananenweizen.js?v=140"></script>
+<script src="./hogan.js?v=140"></script>
+<script src="./hogan-duelle.js?v=140"></script>
+<script src="./fruehschoppen.js?v=140"></script>
+<script src="./kerbgeruechte.js?v=140"></script>
+<script src="./dart-doppel.js?v=140"></script>
+<script src="./stille-post.js?v=140"></script>
+<script src="./deckelstrich.js?v=140"></script>
+<script src="./raymundo.js?v=140"></script>
+<script src="./kai.js?v=140"></script>
+<script src="./evening.js?v=140"></script>
+<script src="./update-check.js?v=140"></script>
 </body>
 </html>

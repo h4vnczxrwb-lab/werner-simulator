@@ -17,6 +17,7 @@ function personAlcohol(name,t=performance.now()/1000){
  if(name==='Werner')return wernerAlcohol();
  if(name==='Hogan')return hoganAlcohol();
  if(name==='Raymundo')return raymundoAlcohol();
+ if(name==='Kai')return kaiAlcohol();
  const fest=kerbGuests.find(guest=>guest.name===name);
  const arrival=guestRoutes.find(guest=>guest.name===name);
  const since=Math.max(0,t-(fest?kerb.begin+fest.delay:evening.guestStart+(arrival?arrivalDelay(arrival)+arrival.plan.duration:0)));
@@ -72,8 +73,10 @@ function refreshGuestPromille(t){
    names.push('Werner');
    if(hoganVisible())names.push('Hogan');
    if(raymundoVisible())names.push('Raymundo');
+   if(kaiVisible())names.push('Kai');
  }
  if(holgerAtTable(t))names.push('Holger');
+ if(kaiStairActive())names.push('Kai');
  if(corner.seated)names.push('GastBraun','GastPflaume');
  if(kerb.active)names.push(...kerbGuests.filter(guest=>t>=kerb.begin+guest.delay).map(guest=>guest.name));
  presentPromille.replaceChildren(...names.map(name=>{

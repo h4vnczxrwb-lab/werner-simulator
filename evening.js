@@ -175,6 +175,7 @@ function resetRoom(startOutside=true){
  resetBananaWeizen();
  resetHogan();
  resetRaymundo();
+ resetKai();
  resetWhisper();
  rumorOfferDay=0;
  morningRemarkAt=0;
@@ -743,6 +744,7 @@ function visitGuest(name){
 function guestButtons(holder){
  addButton(holder,'Hogan',openHogan);
  if(raymundoVisible())addButton(holder,'Raymundo',openRaymundo);
+ if(kaiVisible())addButton(holder,'Kai',openKai);
  if(evening.arrived.includes('Elleg')&&!evening.ellegLeaving)addButton(holder,'Elleg',()=>visitGuest('Elleg'));
  if(evening.arrived.includes('Toady'))addButton(holder,'Toady',()=>visitGuest('Toady'));
  if(evening.arrived.includes('Idde')&&!evening.leaving)addButton(holder,'Idde',()=>visitGuest('Idde'));
@@ -1186,6 +1188,7 @@ function drawEvening(t){
    drawCornerTable(t);
    drawKerbCrowd(t);
    drawRaymundo(t);
+   drawKai(t);
    drawKerbReunion(t);
    if(onlineGuest()?.role!=='Holger'&&!doubleSceneHides('Holger',t))drawHolger(t);
    drawOnlineGuest(t);
