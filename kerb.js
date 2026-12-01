@@ -19,7 +19,12 @@ let stereoInput=null,lateStereoAt=null,lateStereoStarted=false;
 let kerbMusicMuted=false;
 const danceFloorSpots=[[218,81],[245,79],[270,87],[217,112],[247,115],[272,119]];
 const uploadedTracks=[];
-const stereo={volume:1,on:false,track:0,step:0,beatAt:0,songUntil:0,generation:0,voices:new Set()};
+const spotifyPanel=document.querySelector('#stereo-embed');
+const spotifyStatus=document.querySelector('#spotify-status');
+const spotifyPlaylist=document.querySelector('#spotify-open').href;
+let spotifyController=null,spotifyLoading=false,spotifyReady=false,spotifyTarget=null,spotifyRoom=false,spotifyPlayPending=false;
+
+const stereo={volume:.62,on:false,source:null,track:0,step:0,beatAt:0,songUntil:0,generation:0,voices:new Set()};
 const danceTracks=[
  {artist:'Haddaway',title:'What Is Love',bass:45,pattern:[0,0,7,3,0,0,5,7]},
  {artist:'Corona',title:'The Rhythm of the Night',bass:43,pattern:[0,3,5,3,0,7,10,5]},
@@ -135,41 +140,99 @@ function clearStereoPlayback(){
  for(const oscillator of stereo.voices)oscillator.stop();
  stereo.voices.clear();
 }
-function stereoStatus(track,withFile){
- const song=track.title+' – '+track.artist;
- stereoPanel.textContent=withFile?song:'Auf der Anlage: '+song+' · Eurodance-Spielmusik';
- if(track===danceTracks[4]&&!withFile)stereoPanel.textContent='Auf der Anlage läuft Eurodance-Spielmusik.';
- barbieNow.hidden=track!==danceTracks[4]||withFile||state.room!=='ground';
- stereoPanel.hidden=state.room!=='ground';
+function syncSpotifySelection(){
+ if(!spotifyPlayPending||!spotifyReady||!stereo.on||stereo.source!=='spotify')return;
+ spotifyPlayPending=false;
+ if(spotifyTarget!==stereo.spotifyUrl){
+   spotifyController.loadEntity(stereo.spotifyUrl);
+   spotifyTarget=stereo.spotifyUrl;
+ }
+ spotifyController.play();
 }
-function startStereo(t,number){
+
+function loadSpotifyPlayer(){
+ if(spotifyLoading||spotifyController)return;
+ spotifyLoading=true;
+ window.onSpotifyIframeApiReady=api=>{
+   api.createController(document.querySelector('#spotify-player'),{
+     url:stereo.spotifyUrl??spotifyPlaylist,width:'100%',height:352
+   },controller=>{
+     spotifyController=controller;
+     spotifyTarget=stereo.spotifyUrl??spotifyPlaylist;
+     controller.addListener('ready',()=>{
+       spotifyReady=true;
+       if(state.room==='ground')syncSpotifySelection();
+     });
+     controller.addListener('playback_started',()=>{
+       if(!stereo.on||stereo.source!=='spotify'){
+         controller.pause();
+         return;
+       }
+       spotifyStatus.hidden=true;
+     });
+   });
+ };
+ const script=document.createElement('script');
+ script.src='https://open.spotify.com/embed/iframe-api/v1';
+ script.async=true;
+ script.onerror=()=>{
+   spotifyLoading=false;
+   script.remove();
+   spotifyStatus.textContent='Der Spotify-Player konnte nicht geladen werden. Öffne die Playlist über den Link.';
+   spotifyStatus.hidden=false;
+ };
+ document.head.append(script);
+}
+
+function showSpotifyPlaylist(){
+ spotifyRoom=true;
+ spotifyPanel.hidden=false;
+ spotifyPanel.open=true;
+ spotifyStatus.textContent='Falls Spotify stumm bleibt, tippe im Player auf Play.';
+ spotifyStatus.hidden=false;
+ loadSpotifyPlayer();
+ syncSpotifySelection();
+}
+
+function startStereo(t,number,fileIndex=null,spotifyUrl=spotifyPlaylist){
  if(evening.minutes>=closingTimeFor())return;
  cdSkip=null;
  const generation=++stereo.generation;
  clearStereoPlayback();
- prepareRoomAudio();
- const track=danceTracks[number];
- const custom=uploadedTracks.find(file=>file.name.toLowerCase().includes(track.title.toLowerCase()));
- Object.assign(stereo,{on:true,track:number,step:0,beatAt:0,songUntil:custom?Infinity:t+18});
- stereoButton.textContent='Spielmusik ausmachen';
+ const requested=uploadedTracks.findIndex(file=>file.name.toLowerCase().includes(danceTracks[number].title.toLowerCase()));
+ const index=fileIndex??Math.max(0,requested);
+ const custom=uploadedTracks[index];
+ Object.assign(stereo,{on:true,source:custom?'files':'spotify',spotifyUrl,track:number,step:0,beatAt:0,songUntil:Infinity});
+ stereoButton.textContent='Anlage ausmachen';
  stereoButton.setAttribute('aria-pressed','true');
  gameMusicButton.textContent='Musik aus';
  gameMusicButton.setAttribute('aria-pressed','true');
- stereoStatus(track,Boolean(custom));
- if(!custom)return;
+ barbieNow.hidden=true;
+ if(!custom){
+   spotifyPlayPending=true;
+   if(state.room==='ground')showSpotifyPlaylist();
+   return;
+ }
+ spotifyController?.pause();
+ spotifyPanel.hidden=true;
+ spotifyRoom=false;
+ prepareRoomAudio();
+ stereoPanel.textContent='Auf der Anlage: '+custom.name;
  if(!stereoInput&&roomAudio?.createMediaElementSource){
    try{
      stereoInput=roomAudio.createMediaElementSource(player);
      stereoInput.connect(stereoOutput());
    }catch{/* The element can play directly in browsers without media routing. */}
  }
- const next=()=>{if(stereo.generation===generation)startStereo(performance.now()/1000,(number+1)%danceTracks.length);};
+ const next=()=>{
+   if(stereo.generation===generation)startStereo(performance.now()/1000,number,(index+1)%uploadedTracks.length);
+ };
  const fallback=()=>{
    if(stereo.generation!==generation)return;
-   stereo.songUntil=performance.now()/1000+18;
-   stereoStatus(track,false);
+   stopStereo();
+   gameAudioStatus.textContent='Datei konnte nicht abgespielt werden. Tippe auf „Musik an“, um es erneut zu versuchen.';
  };
- player.volume=stereoRoomGain?1:Math.min(1,stereo.volume*stereoRoomProfile()[0]);
+ player.volume=stereoInput?1:Math.min(1,stereo.volume*stereoRoomProfile()[0]);
  updateStereoRoom();
  player.src=custom.url;
  player.onended=next;
@@ -178,7 +241,7 @@ function startStereo(t,number){
 }
 function resetEveningStereo(){
  if(lateStereoAt!==null)stopStereo();
- lateStereoAt=null;lateStereoStarted=false;stereo.volume=1;player.volume=1;
+ lateStereoAt=null;lateStereoStarted=false;stereo.volume=.62;updateStereoRoom();
 }
 function maybeStartEveningStereo(t){
  const startTime=kerb.active?kerbDanceFrom:22*60;
@@ -195,36 +258,39 @@ function stopStereo(){
  ++stereo.generation;
  clearStereoPlayback();
  stereo.on=false;
+ stereo.source=null;
+ spotifyPlayPending=false;
+ spotifyController?.pause();
+ spotifyPanel.hidden=true;
+ spotifyRoom=false;
  stereoPanel.hidden=true;
  barbieNow.hidden=true;
  stereoButton.setAttribute('aria-pressed','false');
- stereoButton.textContent='Spielmusik anmachen';
+ stereoButton.textContent='Anlage anmachen';
  gameMusicButton.textContent='Musik an';
  gameMusicButton.setAttribute('aria-pressed','false');
 }
 function kerbPlaybackLevel(){
- return evening.minutes<kerbDanceFrom?.72:1.75+.32*smooth((evening.minutes-kerbDanceFrom)/(closingTimeFor()-kerbDanceFrom));
+ return evening.minutes<kerbDanceFrom?.80:1.04+.16*smooth((evening.minutes-kerbDanceFrom)/(closingTimeFor()-kerbDanceFrom));
 }
 function advanceStereo(t){
  if(!stereo.on)return;
  const inRoom=state.room==='ground';
- if(kerb.active)stereo.volume=kerbPlaybackLevel();
- else if(evening.minutes>=22*60){
-   const part=smooth((evening.minutes-22*60)/(closingTimeFor()-22*60));
-   const fade=lateStereoAt===null?1:.30+.70*smooth((t-lateStereoAt)/18);
-   stereo.volume=(.55+.95*part)*fade;
+ if(stereo.source==='spotify'){
+   if(inRoom&&!spotifyRoom)showSpotifyPlaylist();
+   if(!inRoom&&spotifyRoom){
+     spotifyPanel.hidden=true;
+     spotifyPanel.open=false;
+   }
+   spotifyRoom=inRoom;
+   stereoPanel.hidden=true;
+   return;
  }
+ const part=smooth((evening.minutes-22*60)/(closingTimeFor()-22*60));
+ const fade=lateStereoAt===null?1:.30+.70*smooth((t-lateStereoAt)/18);
+ stereo.volume=kerb.active?kerbPlaybackLevel():(.62+.38*part)*fade;
  updateStereoRoom();
  stereoPanel.hidden=!inRoom;
- barbieNow.hidden=!inRoom||stereo.track!==4||stereo.songUntil===Infinity;
- if(!cdSkip&&t>=stereo.songUntil){startStereo(t,(stereo.track+1)%danceTracks.length);return;}
- if(!roomAudio||roomAudio.state!=='running'||stereo.songUntil===Infinity)return;
- const now=roomAudio.currentTime;
- if(stereo.beatAt<now)stereo.beatAt=now+.025;
- while(stereo.beatAt<now+.15){
-   playDanceStep(stereo.beatAt,cdSkip?.step??stereo.step++,danceTracks[stereo.track]);
-   stereo.beatAt+=.119;
- }
 }
 function kerbMealAt(minutes=evening.minutes){
  if(!kerb.active||minutes>=closingTimeFor())return null;
@@ -473,8 +539,15 @@ function turnOnGameMusic(){
  externalGameMusic=false;
  setGameMusicPreference(true);
  gameAudioStatus.textContent='';
- if(stereo.on){prepareRoomAudio();return;}
- stereo.volume=1;
+ if(stereo.on){
+   if(stereo.source==='spotify'&&state.room==='ground'){
+     stereo.spotifyUrl=spotifyPlaylist;
+     spotifyPlayPending=true;
+     showSpotifyPlaylist();
+   }else prepareRoomAudio();
+   return;
+ }
+ stereo.volume=.62;
  startStereo(performance.now()/1000,0);
 }
 function toggleGameMusic(){
@@ -497,7 +570,7 @@ songRequest.addEventListener('click',()=>{
  externalGameMusic=false;
  setGameMusicPreference(true);
  speak(host(),host()==='Werner'?'Jawohl, ich mache alles. Die Anlage läuft.':'Ich leg Musik auf.',locationActions);
- startStereo(performance.now()/1000,4);
+ startStereo(performance.now()/1000,4,null,barbieNow.href);
 });
 for(const link of document.querySelectorAll('[data-external-music]')){
  link.addEventListener('click',()=>{
@@ -508,6 +581,6 @@ for(const link of document.querySelectorAll('[data-external-music]')){
 }
 ownMusic.addEventListener('change',()=>{
  for(const file of ownMusic.files)uploadedTracks.push({name:file.name,url:URL.createObjectURL(file)});
- if(stereo.on)startStereo(performance.now()/1000,stereo.track);
+ if(stereo.on&&ownMusic.files.length)startStereo(performance.now()/1000,stereo.track);
  ownMusic.value='';
 });

@@ -207,6 +207,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 #retro-automat h2{margin:.25rem 0 .65rem}
 #retro-view iframe{display:block;width:100%;height:min(calc(min(75vw - 51px,22.5rem) + 128px),max(215px,72dvh));border:1px solid #bb9459}
 #retro-automat button{min-height:44px}
+#stereo-embed iframe{display:block;width:100%;border:0;border-radius:10px}
 #game-screen:not(.in-hallway) .hallway-place,#game-screen.in-hallway .to-hallway{display:none}
 </style>
 </head>
@@ -239,7 +240,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 </details>
 <button id="title-music" type="button" aria-pressed="false">Titelmusik an</button>
 <span id="title-audio-status" class="hint" role="status"></span>
-<a id="game-updates" class="game-button" href="./updates.html?v=157">Datei und Updates</a>
+<a id="game-updates" class="game-button" href="./updates.html?v=158">Datei und Updates</a>
 <p id="game-version" class="hint" role="status" hidden></p>
 <details class="save-transfer">
 <summary>Spielstände sichern oder importieren</summary>
@@ -513,6 +514,12 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 </section>
 <div id="kerb-chorus" class="phone-call" role="status" hidden></div>
 <div id="stereo-track" class="order-status" role="status" hidden></div>
+<details class="game-fold" id="stereo-embed" hidden>
+<summary>90er-Playlist</summary>
+<div id="spotify-player"></div>
+<p id="spotify-status" class="hint" role="status">Falls Spotify stumm bleibt, tippe im Player auf Play.</p>
+<a class="game-button" id="spotify-open" href="https://open.spotify.com/playlist/4hCvYwf3wBBBJlKqnPCtiw" target="_blank" rel="noopener noreferrer" data-external-music>In Spotify öffnen</a>
+</details>
 <a id="barbie-now" class="game-button" data-external-music href="https://open.spotify.com/track/5ZrDlcxIDZyjOzHdYW1ydr" target="_blank" rel="noopener noreferrer" hidden>Barbie Girl auf Spotify hören</a>
 <details class="game-fold" id="actions-menu" hidden>
 <summary>Aktionen <span id="actions-count"></span></summary>
@@ -535,7 +542,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <div class="setup">
 <button id="kerb-evening" type="button" aria-pressed="false">Rimhorner Kerb</button>
 <a class="game-button" id="stereo-playlist" data-external-music href="https://open.spotify.com/playlist/4hCvYwf3wBBBJlKqnPCtiw" target="_blank" rel="noopener noreferrer">Playlist auf Spotify öffnen</a>
-<button id="stereo-power" type="button" aria-pressed="false">Spielmusik anmachen</button>
+<button id="stereo-power" type="button" aria-pressed="false">Anlage anmachen</button>
 <button id="stereo-request" type="button">Werner um Barbie Girl bitten</button>
 <label class="own-music">Eigene MP3s für die Anlage <input id="stereo-files" type="file" accept="audio/*" multiple></label>
 <button id="main-menu" type="button">Hauptmenü</button>
@@ -1415,70 +1422,70 @@ document.querySelector('#advance').addEventListener('click',()=>{
  else speak('Werner','Na, da seid ihr ja.');
 });
 </script>
-<script src="./activities.js?v=157"></script>
-<script src="./kartenblasen.js?v=157"></script>
-<script src="./dart-3d.js?v=157"></script>
-<script src="./gestures.js?v=157"></script>
-<script src="./seating.js?v=157"></script>
-<script src="./trinken.js?v=157"></script>
-<script src="./tablett.js?v=157"></script>
-<script src="./laughter.js?v=157"></script>
-<script src="./table-scenes.js?v=157"></script>
-<script src="./geschirr.js?v=157"></script>
-<script src="./abräumrunde.js?v=157"></script>
-<script src="./phone.js?v=157"></script>
-<script src="./pub-details.js?v=157"></script>
-<script src="./corner-table.js?v=157"></script>
-<script src="./stammtisch-95.js?v=157"></script>
-<script src="./kerb.js?v=157"></script>
-<script src="./title-menu.js?v=157"></script>
-<script src="./save-transfer.js?v=157"></script>
-<script src="./front.js?v=157"></script>
-<script src="./kneipensprueche.js?v=157"></script>
-<script src="./statistik.js?v=157"></script>
-<script src="./promille.js?v=157"></script>
-<script src="./werner-outfit.js?v=157"></script>
-<script src="./saufmaschine.js?v=157"></script>
-<script src="./kneipenspiele.js?v=157"></script>
-<script src="./ecktisch-wetttrinken.js?v=157"></script>
-<script src="./zigarettenautomat.js?v=157"></script>
-<script src="./kneipen-ausstattung.js?v=157"></script>
-<script src="./urinal-game.js?v=157"></script>
-<script src="./toiletten.js?v=157"></script>
-<script src="./bildaktionen.js?v=157"></script>
-<script src="./nachtverlauf.js?v=157"></script>
-<script src="./abendgeschichten.js?v=157"></script>
-<script src="./kerb-dartturnier.js?v=157"></script>
-<script src="./thekendienst.js?v=157"></script>
-<script src="./werner-geschichten.js?v=157"></script>
-<script src="./spaet-in-der-kneipe.js?v=157"></script>
-<script src="./kleine-alltagsszenen.js?v=157"></script>
-<script src="./wuerfel-und-muenze.js?v=157"></script>
-<script src="./regen-und-cds.js?v=157"></script>
-<script src="./stammtisch-andenken.js?v=157"></script>
-<script src="./fasswechsel.js?v=157"></script>
-<script src="./mehrspieler.js?v=157"></script>
-<script src="./kerb-aktivitaeten.js?v=157"></script>
-<script src="./kerb-zugabe.js?v=157"></script>
-<script src="./kerb-notizen.js?v=157"></script>
-<script src="./bananenweizen.js?v=157"></script>
-<script src="./hogan.js?v=157"></script>
-<script src="./hogan-duelle.js?v=157"></script>
-<script src="./fruehschoppen.js?v=157"></script>
-<script src="./kerbgeruechte.js?v=157"></script>
-<script src="./dart-doppel.js?v=157"></script>
-<script src="./stille-post.js?v=157"></script>
-<script src="./deckelstrich.js?v=157"></script>
-<script src="./raymundo.js?v=157"></script>
-<script src="./kai.js?v=157"></script>
-<script src="./flipper.js?v=157"></script>
-<script src="./waldlicht.js?v=157"></script>
-<script src="./retro-automat.js?v=157"></script>
-<script src="./kneipen-abend.js?v=157"></script>
-<script src="./freunde-bewegung.js?v=157"></script>
-<script src="./kneipenbetrieb.js?v=157"></script>
-<script src="./bestenliste.js?v=157"></script>
-<script src="./evening.js?v=157"></script>
-<script src="./update-check.js?v=157"></script>
+<script src="./activities.js?v=158"></script>
+<script src="./kartenblasen.js?v=158"></script>
+<script src="./dart-3d.js?v=158"></script>
+<script src="./gestures.js?v=158"></script>
+<script src="./seating.js?v=158"></script>
+<script src="./trinken.js?v=158"></script>
+<script src="./tablett.js?v=158"></script>
+<script src="./laughter.js?v=158"></script>
+<script src="./table-scenes.js?v=158"></script>
+<script src="./geschirr.js?v=158"></script>
+<script src="./abräumrunde.js?v=158"></script>
+<script src="./phone.js?v=158"></script>
+<script src="./pub-details.js?v=158"></script>
+<script src="./corner-table.js?v=158"></script>
+<script src="./stammtisch-95.js?v=158"></script>
+<script src="./kerb.js?v=158"></script>
+<script src="./title-menu.js?v=158"></script>
+<script src="./save-transfer.js?v=158"></script>
+<script src="./front.js?v=158"></script>
+<script src="./kneipensprueche.js?v=158"></script>
+<script src="./statistik.js?v=158"></script>
+<script src="./promille.js?v=158"></script>
+<script src="./werner-outfit.js?v=158"></script>
+<script src="./saufmaschine.js?v=158"></script>
+<script src="./kneipenspiele.js?v=158"></script>
+<script src="./ecktisch-wetttrinken.js?v=158"></script>
+<script src="./zigarettenautomat.js?v=158"></script>
+<script src="./kneipen-ausstattung.js?v=158"></script>
+<script src="./urinal-game.js?v=158"></script>
+<script src="./toiletten.js?v=158"></script>
+<script src="./bildaktionen.js?v=158"></script>
+<script src="./nachtverlauf.js?v=158"></script>
+<script src="./abendgeschichten.js?v=158"></script>
+<script src="./kerb-dartturnier.js?v=158"></script>
+<script src="./thekendienst.js?v=158"></script>
+<script src="./werner-geschichten.js?v=158"></script>
+<script src="./spaet-in-der-kneipe.js?v=158"></script>
+<script src="./kleine-alltagsszenen.js?v=158"></script>
+<script src="./wuerfel-und-muenze.js?v=158"></script>
+<script src="./regen-und-cds.js?v=158"></script>
+<script src="./stammtisch-andenken.js?v=158"></script>
+<script src="./fasswechsel.js?v=158"></script>
+<script src="./mehrspieler.js?v=158"></script>
+<script src="./kerb-aktivitaeten.js?v=158"></script>
+<script src="./kerb-zugabe.js?v=158"></script>
+<script src="./kerb-notizen.js?v=158"></script>
+<script src="./bananenweizen.js?v=158"></script>
+<script src="./hogan.js?v=158"></script>
+<script src="./hogan-duelle.js?v=158"></script>
+<script src="./fruehschoppen.js?v=158"></script>
+<script src="./kerbgeruechte.js?v=158"></script>
+<script src="./dart-doppel.js?v=158"></script>
+<script src="./stille-post.js?v=158"></script>
+<script src="./deckelstrich.js?v=158"></script>
+<script src="./raymundo.js?v=158"></script>
+<script src="./kai.js?v=158"></script>
+<script src="./flipper.js?v=158"></script>
+<script src="./waldlicht.js?v=158"></script>
+<script src="./retro-automat.js?v=158"></script>
+<script src="./kneipen-abend.js?v=158"></script>
+<script src="./freunde-bewegung.js?v=158"></script>
+<script src="./kneipenbetrieb.js?v=158"></script>
+<script src="./bestenliste.js?v=158"></script>
+<script src="./evening.js?v=158"></script>
+<script src="./update-check.js?v=158"></script>
 </body>
 </html>

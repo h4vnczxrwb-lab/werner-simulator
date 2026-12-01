@@ -117,7 +117,7 @@ let roomMixProfile=null;
 function stereoRoomProfile(){
  if(state.room==='basement')return [.13,340];
  if(state.room==='street')return kerbDanceFloorOpen()?[.32,890]:[.21,620];
- if(['foyer','foe','outside','bend','turn','outer','stairs'].includes(state.node))return [.27,740];
+ if(hallwayVisible()||['outside','bend','turn','outer','stairs'].includes(state.node))return [.27,740];
  const distance=Math.hypot(state.x-138,state.y-57);
  return [Math.max(.44,1-distance/420),Math.max(2500,6000-distance*15)];
 }
@@ -136,9 +136,8 @@ function stereoOutput(){
 }
 function updateStereoRoom(){
  const [gain,cutoff]=stereoRoomProfile();
- const volume=kerb.active&&stereo.songUntil===Infinity?Math.min(stereo.volume,1.05):stereo.volume;
- const level=gain*volume;
- if(!stereoRoomGain||!stereoRoomFilter){
+ const level=gain*stereo.volume;
+ if(!stereoInput||!stereoRoomGain||!stereoRoomFilter){
    player.volume=Math.min(1,level);
    return;
  }
