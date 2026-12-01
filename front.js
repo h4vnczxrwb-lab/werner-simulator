@@ -104,7 +104,7 @@ function outdoorChatters(t){
  return streetActors.filter(guest=>guest.pause&&t>=guest.pauseAt&&t<guest.resumeAt);
 }
 function streetOptions(){
- const chitChat=outdoorChatters(performance.now()/1000).map(guest=>['Mit '+(guest.name.startsWith('Gast')?'dem Gast':guest.name)+' quatschen',()=>talkOutside(guest.name)]);
+ const chitChat=outdoorChatters(performance.now()/1000).map(guest=>['Mit '+(displayGuestName(guest.name))+' quatschen',()=>talkOutside(guest.name)]);
  const rumor=kerbRumorStreetAction();
  if(rumor)chitChat.unshift(rumor);
  if(ledger.cigarettes)chitChat.unshift(['Zigarette rauchen · '+ledger.cigarettes,startSmoke]);

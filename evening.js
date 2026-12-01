@@ -174,6 +174,7 @@ function resetRoom(startOutside=true){
  resetKerbNote();
  resetBananaWeizen();
  resetHogan();
+ resetRaymundo();
  resetWhisper();
  rumorOfferDay=0;
  morningRemarkAt=0;
@@ -482,7 +483,10 @@ function startOrder(key,at,payment,call,round=0,fill='asbach',roundBy=null,kitch
  const begin=name==='Werner'?Math.max(nightProgress.beerStart!==null?wernerDrinkEnds():t,wernerCopyScene?.end??0):
    Math.max(t,sockScene?.end??0);
  evening.order={key,at,payment,name,cost,round,roundBy,fill,glassSeat,begin,kitchenFinale,phase:'call',waitingForCleanup:Boolean(cleanupJob),prep:kitchenOrder(key)?3.1:2.2,plan:planFor(at,key)};
- if(round)evening.order.roundDrinks=planRoundGlasses(at,round,t);
+ if(round){
+   evening.order.roundDrinks=planRoundGlasses(at,round,t);
+   raymundoRoundRemark(t);
+ }
  if(whisper){
    evening.order.whisper=whisper;
    evening.order.whisperItems=whisperOrders[whisper.heard].items;
@@ -738,6 +742,7 @@ function visitGuest(name){
 }
 function guestButtons(holder){
  addButton(holder,'Hogan',openHogan);
+ if(raymundoVisible())addButton(holder,'Raymundo',openRaymundo);
  if(evening.arrived.includes('Elleg')&&!evening.ellegLeaving)addButton(holder,'Elleg',()=>visitGuest('Elleg'));
  if(evening.arrived.includes('Toady'))addButton(holder,'Toady',()=>visitGuest('Toady'));
  if(evening.arrived.includes('Idde')&&!evening.leaving)addButton(holder,'Idde',()=>visitGuest('Idde'));
@@ -855,6 +860,7 @@ function advanceEvening(t){
  serveCardBlowRound();
  advanceMetzger(t);
  advanceHogan(t);
+ advanceRaymundo(t);
  advanceEllegAside(t);
  advanceWhisper(t);
  const order=evening.order;
@@ -1179,6 +1185,7 @@ function drawEvening(t){
    drawGuestRestroomTrip(t);
    drawCornerTable(t);
    drawKerbCrowd(t);
+   drawRaymundo(t);
    drawKerbReunion(t);
    if(onlineGuest()?.role!=='Holger'&&!doubleSceneHides('Holger',t))drawHolger(t);
    drawOnlineGuest(t);

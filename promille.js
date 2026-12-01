@@ -16,6 +16,7 @@ function personAlcohol(name,t=performance.now()/1000){
  if(name===playerName())return ledger.alcohol;
  if(name==='Werner')return wernerAlcohol();
  if(name==='Hogan')return hoganAlcohol();
+ if(name==='Raymundo')return raymundoAlcohol();
  const fest=kerbGuests.find(guest=>guest.name===name);
  const arrival=guestRoutes.find(guest=>guest.name===name);
  const since=Math.max(0,t-(fest?kerb.begin+fest.delay:evening.guestStart+(arrival?arrivalDelay(arrival)+arrival.plan.duration:0)));
@@ -52,7 +53,7 @@ function reflectPromille(){
 }
 function inspectPromille(name){
  const node=document.querySelector('#guest-promille');
- node.textContent=name+' · '+formatPromille(personAlcohol(name));
+ node.textContent=displayGuestName(name)+' · '+formatPromille(personAlcohol(name));
  node.hidden=false;
 }
 function resetPromille(){
@@ -70,13 +71,14 @@ function refreshGuestPromille(t){
  if(state.room==='ground'){
    names.push('Werner');
    if(hoganVisible())names.push('Hogan');
+   if(raymundoVisible())names.push('Raymundo');
  }
  if(holgerAtTable(t))names.push('Holger');
  if(corner.seated)names.push('GastBraun','GastPflaume');
  if(kerb.active)names.push(...kerbGuests.filter(guest=>t>=kerb.begin+guest.delay).map(guest=>guest.name));
  presentPromille.replaceChildren(...names.map(name=>{
    const row=document.createElement('li');
-   row.textContent=name+' · '+formatPromille(personAlcohol(name,t));
+   row.textContent=displayGuestName(name)+' · '+formatPromille(personAlcohol(name,t));
    return row;
  }));
 }
