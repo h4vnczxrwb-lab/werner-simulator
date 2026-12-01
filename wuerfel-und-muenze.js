@@ -160,6 +160,7 @@ function paintTableSideGame(t){
  if(!readyAt(game.at)||state.seat!==game.at){closeTableSideGame();return;}
  if(game.kind==='dice'&&game.showAt!==null&&t>=game.showAt&&!game.result){
    const diff=diceRank(game.hand)-diceRank(game.other);
+   if(diff>0)rankVictory('wuerfel');
    game.result=game.opponent+': '+game.other.join(' · ')+'. '+(diff>0?
      (game.opponent==='Holger'?'„Ich hab doch bloß gegrinst!“ Du gewinnst.':'Du gewinnst.'):
      diff<0?game.opponent+' gewinnt.':'Gleichstand.');

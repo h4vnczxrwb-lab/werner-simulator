@@ -87,6 +87,7 @@ function duelBeerSip(run,amount){
  run.player=Math.min(beer.ml,old+amount);
  const alcohol=volume=>Math.round(volume/beer.ml*beer.alcohol);
  recordPlayerFluid(run.player-old);
+ recordRankingBeer(run.player-old);
  recordPlayerDrink(alcohol(run.player)-alcohol(old));
  reflectPromille();
  reflectBladder();
@@ -97,6 +98,7 @@ function finishHoganDuel(won,forfeit,t){
  if(run?.phase!=='playing')return;
  run.phase='done';
  run.won=won;
+ if(won)rankVictory(run.kind==='beer'?'exen':'arm');
  hoganDuelHit.hidden=true;
  hoganDuelTrack.hidden=true;
  hoganDuelStatus.textContent=won?'Du hast Hogan knapp geschlagen!':forfeit?'Du hast aufgegeben. Hogan gewinnt.':

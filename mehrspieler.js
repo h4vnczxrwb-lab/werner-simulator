@@ -290,6 +290,12 @@ function updateOnlineMatch(session,prior){
      at:t+.04*i,x:200+prior.offset,y:start,sign:game.offset<prior.offset?-1:1,
    }));
  }
+ const firstFinish=game.winner!==null&&(prior?.start!==game.start||prior?.winner==null);
+ if(firstFinish&&game.loss!=='forfeit'){
+   if(game.kind==='cards'&&game.winner===session.index)rankVictory('kartenblasen');
+   if(game.kind==='dart'&&game.winner===session.index||game.kind==='doubles'&&game.winner===0)rankVictory();
+   if(game.kind==='grill'&&game.result==='success')rankVictory('grill');
+ }
  if(game.kind==='cards'&&game.winner!==null&&game.loss!=='forfeit'&&ledger.stories.onlineCardResult<game.rev){
    ledger.stories.onlineCardResult=game.rev;
    settleCardBlow({names:session.players.map(player=>player.role),at:session.players[session.index].seat??'regulars'},

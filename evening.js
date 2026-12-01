@@ -47,7 +47,7 @@ const seats={
  table5:[316,102,318,88]
 };
 const roomNames={regulars:'Stammtisch',stools:'Tresen'};
-const emptyLedger=()=>({day:1,cash:playerName()==='Holger'?apprenticePay:startingCash,tab:0,tabSince:0,alcohol:playerArrivalAlcohol(playerName()),promilleVersion:1,bladder:0,dirtyHands:false,wcWarned:false,wernerMood:0,wernerTalkDay:0,parentTalkDay:0,dartResults:{},servings:{},glassSeats:{},jars:{},jarFills:{},dirty:{},dirtyGlassSeats:{},cigarettes:0,holgerSpent:0,blowRounds:[],stories:checkedEveningStories(null,1),kerbCup:null,barDutyDay:0,selfTapPending:false,chickenRecipe:false,hoganSceneDay:0,hoganMemory:null,kerbMorningDay:0});
+const emptyLedger=()=>({day:1,cash:playerName()==='Holger'?apprenticePay:startingCash,tab:0,tabSince:0,alcohol:playerArrivalAlcohol(playerName()),promilleVersion:1,rankingBeer:0,bladder:0,dirtyHands:false,wcWarned:false,wernerMood:0,wernerTalkDay:0,parentTalkDay:0,dartResults:{},servings:{},glassSeats:{},jars:{},jarFills:{},dirty:{},dirtyGlassSeats:{},cigarettes:0,holgerSpent:0,blowRounds:[],stories:checkedEveningStories(null,1),kerbCup:null,barDutyDay:0,selfTapPending:false,chickenRecipe:false,hoganSceneDay:0,hoganMemory:null,kerbMorningDay:0});
 function checkedLedger(saved){
  if(!saved||!['day','cash','tab','tabSince','alcohol'].every(key=>Number.isSafeInteger(saved[key])&&saved[key]>=0)||
    saved.day<1||saved.alcohol>(saved.promilleVersion===1?sleepLevel:100))return null;
@@ -87,7 +87,7 @@ function checkedLedger(saved){
  const bladder=Number.isSafeInteger(saved.bladder)&&saved.bladder>=0?Math.min(bladderLimit,saved.bladder):0;
  const dirtyHands=saved.dirtyHands===true,wcWarned=saved.wcWarned===true;
  const alcohol=saved.promilleVersion===1?saved.alcohol:saved.alcohol*3;
- return {day,cash,tab,tabSince,alcohol,promilleVersion:1,bladder,dirtyHands,wcWarned,wernerMood,wernerTalkDay,parentTalkDay,dartResults,servings,glassSeats,jars,jarFills,dirty,dirtyGlassSeats,cigarettes,holgerSpent,blowRounds,stories,kerbCup,barDutyDay,selfTapPending,chickenRecipe,hoganSceneDay,hoganMemory,kerbMorningDay};
+ return {day,cash,tab,tabSince,alcohol,promilleVersion:1,rankingBeer:Number.isSafeInteger(saved.rankingBeer)&&saved.rankingBeer>=0?saved.rankingBeer:0,bladder,dirtyHands,wcWarned,wernerMood,wernerTalkDay,parentTalkDay,dartResults,servings,glassSeats,jars,jarFills,dirty,dirtyGlassSeats,cigarettes,holgerSpent,blowRounds,stories,kerbCup,barDutyDay,selfTapPending,chickenRecipe,hoganSceneDay,hoganMemory,kerbMorningDay};
 }
 function readLedger(){
  return checkedLedger(saveJson(ledgerKey(),null))??emptyLedger();
@@ -96,6 +96,9 @@ let ledger=readLedger();
 const evening={order:null,sip:null,arrived:[],guestStart:performance.now()/1000,leaving:null,reminderDay:0,lateStart:null,clockStart:performance.now()/1000,clockBase:20*60+15,minutes:20*60+15,ellegLeaving:null,smoke:null,group:null,laughAt:null};
 function storeLedger(){
  if(activeRun){
+   noteHighScore('werner',ledger.wernerMood);
+   noteHighScore('deckel',ledger.tab);
+   noteHighScore('bier',ledger.rankingBeer);
    saveWrite(ledgerKey(),JSON.stringify(ledger));
    saveGameCheckpoint();
  }
@@ -223,7 +226,7 @@ function nextEvening(morning=false){
    const partner=Object.keys(last.talks).find(name=>last.talks[name].danced);
    if(partner)ledger.stories.kerbDate={name:partner,day:ledger.day,hits:last.danceBest,met:false};
  }
- ledger={...ledger,day:ledger.day+1,cash:startingCash,alcohol:playerArrivalAlcohol(playerName()),bladder:0,dirtyHands:false,wcWarned:false,servings:{},glassSeats:{},jars:{},jarFills:{},dirty:{},dirtyGlassSeats:{},holgerSpent:0,kerbCup:null,selfTapPending:false,hoganSceneDay:0,kerbMorningDay:morning?ledger.day+1:0};
+ ledger={...ledger,day:ledger.day+1,cash:startingCash,alcohol:playerArrivalAlcohol(playerName()),bladder:0,rankingBeer:0,dirtyHands:false,wcWarned:false,servings:{},glassSeats:{},jars:{},jarFills:{},dirty:{},dirtyGlassSeats:{},holgerSpent:0,kerbCup:null,selfTapPending:false,hoganSceneDay:0,kerbMorningDay:morning?ledger.day+1:0};
  resetRoom();
  if(morning){jumpTo(afterKerbStart);refresh();storeLedger();}
  eveningGreeting();
@@ -601,6 +604,7 @@ function consume(at){
  clearServingPreparation(at);
  if(item.drink){
    recordPlayerFluid(item.ml);
+   if(key==='beer'||key==='pepperbeer'||item.weizen)recordRankingBeer(item.ml);
    if(item.alcohol)recordPlayerDrink(item.alcohol);
  }
  evening.smoke=null;
@@ -670,6 +674,7 @@ function advanceGroup(t){
  recordPlayerDrink(gain);
  const portion=Math.ceil(pull/(1+pulse.guests.length));
  recordPlayerFluid(portion);
+ if(group.fill==='beer')recordRankingBeer(portion);
  for(const name of pulse.guests){recordGuestDrink(name,gain);recordGuestFluid(name,portion);}
  const rest=ledger.jars[group.at];
  if(!rest){

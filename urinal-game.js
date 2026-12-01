@@ -57,6 +57,7 @@ urinalRecords.addEventListener('close',()=>{
  game.pausedAt=null;
 });
 function saveUrinalRecord(score){
+ noteHighScore('pissoir',score);
  const name=playerName();
  const stored=saveJson(urinalRecordKey,{});
  const previous=urinalRecordRows(stored);

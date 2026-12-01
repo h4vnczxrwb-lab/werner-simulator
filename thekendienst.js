@@ -144,6 +144,7 @@ function bookShiftTap(name){
 function finishBarDuty(left){
  const game=tapGame;
  if(game?.type!=='shift')return;
+ noteHighScore('theke',game.correct);
  closeTapGame();
  if(!readyAt('stools'))return;
  const line=left?'Ich übernehm wieder.':game.correct===game.queue.length?'Sauber! Ich könnt dich öfter hinter die Theke stellen.':

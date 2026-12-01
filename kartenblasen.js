@@ -95,6 +95,7 @@ function settleCardBlow(game,loser,reason){
  }
  game.loser=loser;
  ledger.blowRounds.push({at:game.at,count:game.names.length,loser});
+ if(!charge)rankVictory('kartenblasen');
  rememberRematch('blasen',charge?game.names[1]:loser,!charge);
  storeLedger();
  const excuse=game.rematch===loser?' „Die Flasche stand schief!“':'';

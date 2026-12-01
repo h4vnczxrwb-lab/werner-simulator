@@ -89,6 +89,7 @@ function finishCupMatch(game,t){
    if(cup.semifinal!==playerName())cup.winner=cupAiWinner([cup.semifinal,cup.other],t);
  }else if(game.cupRound==='final'&&cup.semifinal===playerName()&&!cup.winner){
    cup.winner=game.winner;
+   if(cup.winner===playerName())countRankingSuccess('kerbdart');
  }
  storeLedger();
 }

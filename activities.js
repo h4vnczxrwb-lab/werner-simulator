@@ -304,6 +304,7 @@ function finishCards(game,totals){
  finishCardGame(game,delta,game.mode==='Heb ab'?game.last:score);
 }
 function finishCardGame(game,delta,summary){
+ if(delta>0)rankVictory('karten');
  changeCash(cardStake*(1+delta),game.at);
  storeLedger();
  activities.cards=null;

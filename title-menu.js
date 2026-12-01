@@ -56,7 +56,7 @@ function gameCheckpoints(){
 function saveGameCheckpoint(){
  if(!activeRun)return;
  const all=savedRuns();
- const checkpoint={id:activeRun,role:playerName(),day:ledger.day,updated:Date.now(),
+ const checkpoint={id:activeRun,role:playerName(),day:ledger.day,updated:Date.now(),leaderboardName:rankingProfile?.name??null,
    room:state.room,node:state.node,seat:state.seat,returnNode:state.returnNode,
    minutes:evening.minutes,late:state.late,selfServiceFrom:evening.selfServiceFrom,shirtOn:state.shirtOn,streetReturn:returningFromPub(),kerb:kerb.active};
  saveWrite(saveIndexKey,JSON.stringify([checkpoint,...all.filter(game=>game.id!==activeRun)]));
@@ -67,7 +67,7 @@ function updateMenu(){
  savedGameList.replaceChildren();
  for(const game of games){
    const label=game.id==='legacy'?'Bisheriger Spielstand':'Spielstand';
-   addButton(savedGameList,label+' · '+displayGuestName(game.role)+' · Abend '+game.day,()=>enterGame(game));
+   addButton(savedGameList,label+(game.leaderboardName?' · '+game.leaderboardName:'')+' · '+displayGuestName(game.role)+' · Abend '+game.day,()=>enterGame(game));
  }
  savedGameList.hidden=true;
  loadButton.setAttribute('aria-expanded','false');
@@ -123,7 +123,10 @@ function enterGame(game,roomSession=null,kerbDay=false){
  prepareRoomAudio();
  if(titleAudio.readyState)titleAudio.currentTime=0;
  activeRun=game?.id??newSaveId();
- selectedRole=roles.includes(game?.role)?game.role:'Tim';
+ const requestedRole=game?.role??rankingRoleField.value;
+ selectedRole=roles.includes(requestedRole)?requestedRole:'Tim';
+ const onlineAlias=roomSession?.players?.[roomSession.index]?.name;
+ beginRankingProfile(onlineAlias??(Object.hasOwn(game??{},'leaderboardName')?game.leaderboardName:rankingNameField.value));
  rolePicker.value=selectedRole;
  ledger=readLedger();
  gameStarted=true;
@@ -160,6 +163,7 @@ function returnToTitle(){
  document.querySelector('#new-game').focus();
 }
 function initTitleMenu(){
+ initRanking();
  updateMenu();
  document.querySelector('#new-game').addEventListener('click',()=>enterGame(null));
  document.querySelector('#new-kerb').addEventListener('click',()=>enterGame(null,null,true));

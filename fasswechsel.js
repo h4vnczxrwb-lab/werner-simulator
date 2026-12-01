@@ -46,6 +46,7 @@ function finishKeg(helped){
  refreshLocationMenu();
 }
 function stopKegPour(){
+ if(keg.level>=.72&&keg.level<=1)countRankingSuccess('fass');
  keg.result=keg.level>=.72&&keg.level<=1
    ?'Werner probiert: „So muss das aussehen!“'
    :keg.level>1?'Werner lacht: „Der Tresen wollte auch eins.“':'Werner: „Da ist noch Platz für Bier!“';

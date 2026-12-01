@@ -92,6 +92,7 @@ smokeView.addEventListener('pointerup',event=>{
  if(!smokeSession?.drawing||!event.isPrimary)return;
  smokeSession.points.push(smokePoint(event));
  const score=smokeRingScore(smokeSession.points);
+ noteHighScore('rauchringe',score);
  smokeSession.drawing=false;
  smokeSession.ring={at:performance.now()/1000,score};
  smokeStatus.textContent=score>=75?'Sauberer Ring! '+score+' von 100.':score>=40?'Der Kringel hält kurz. '+score+' von 100.':'Nur eine Wolke. '+score+' von 100.';

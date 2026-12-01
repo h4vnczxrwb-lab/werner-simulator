@@ -40,6 +40,7 @@ function attemptMachinePull(t){
  const phase=machineTiming(t,group);
  const hit=phase>=pullWindow[0]&&phase<=pullWindow[1];
  group.streak=hit?group.streak+1:0;
+ if(hit)noteHighScore('maschine',group.streak);
  group.pulse={begin:t,guests:clubAt(group.at).map(member=>member.name),sipped:false,ml:hit?70:25};
  group.next=t+machineSipDuration;
  machineGame.feedback=hit?'Im Takt! Serie: '+group.streak:'Knapp daneben. Nur ein kleiner Schluck.';

@@ -72,6 +72,7 @@ function paintPinballHighscores(records=readPinballHighscores()){
 }
 
 function finishPinballRound(game){
+ noteHighScore('flipper',game.score);
  const records=readPinballHighscores();
  const record=game.score>0&&game.score>(records[0]?.score??0);
  if(game.score>0){

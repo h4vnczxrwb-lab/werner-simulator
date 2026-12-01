@@ -146,7 +146,10 @@ function stepWaldlicht(game,dt){
    if(!game.running)return;
  }
  if(game.x>837&&game.y>=153){
-   if(game.embers.size===3)finishWaldlicht('Geschafft! Das Waldtor leuchtet wieder.');
+   if(game.embers.size===3){
+     rankVictory('waldlicht');
+     finishWaldlicht('Geschafft! Das Waldtor leuchtet wieder.');
+   }
    else if(game.x<=840)showWaldlichtStatus('Das Tor braucht alle drei Funken.');
  }
 }

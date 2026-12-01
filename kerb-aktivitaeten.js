@@ -264,6 +264,7 @@ function paintKerbDance(t,game){
  if(t-game.pulse<.16){rect(12,130,328,3,'#fff1c6');}
 }
 function finishKerbDance(game){
+ noteHighScore('kerbtanz',game.hits);
  game.done=true;
  game.lastNote='';
  danceClose.textContent='Zurück zur Kerb';

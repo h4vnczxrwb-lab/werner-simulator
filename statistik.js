@@ -16,6 +16,9 @@ function checkedDartResults(value){
  }));
 }
 function recordDartMatch(game){
+ const player=game.players.indexOf(playerName());
+ if(player>=0)noteHighScore('dart',game.bestVisit?.[player]??0);
+ if(game.winner===playerName())rankVictory();
  for(const [i,name] of game.players.entries()){
    const result=ledger.dartResults[name]??={wins:0,losses:0,best:0};
    result[name===game.winner?'wins':'losses']++;

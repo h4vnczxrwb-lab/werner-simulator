@@ -82,6 +82,7 @@ function finishCornerRace(){
    speak(cornerNames[name],'Netter Versuch. Aber für heute bleiben wir unter uns.'+total,locationActions);
    return;
  }
+ rankVictory('exen');
  if(ledger.alcohol>=slurLevel){
    speak(cornerNames[name],'Gewonnen hast du.'+total+' Setz dich erst mal wieder zu uns.',locationActions);
    return;

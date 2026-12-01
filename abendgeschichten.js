@@ -332,6 +332,7 @@ function useCoasterButton(t){
 function finishCoasterCatch(caught){
  const game=flips;
  if(caught){
+   noteHighScore('deckelschnippen',game.count);
    if(game.count>ledger.stories.flipBest){ledger.stories.flipBest=game.count;storeLedger();}
    if(game.count<5){
      const count=['','Einer','Zwei','Drei','Vier'][game.count];

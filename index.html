@@ -189,6 +189,19 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 #waldlicht-board{width:100%;height:auto;max-height:54dvh;object-fit:contain;cursor:default;background:#192035;border:2px solid #70505c}
 #waldlicht [data-waldlicht]{touch-action:none;user-select:none;-webkit-user-select:none}
 #waldlicht .flipper-controls{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin:.55rem 0}
+ .player-start{grid-column:1/-1;display:grid;gap:6px;margin-bottom:4px}
+.player-start label,#leaderboard label{display:grid;gap:4px;font-size:.86rem}
+.player-start input,.player-start select,#leaderboard select{width:100%;min-height:44px;background:#1f1822;color:#f8dfb5;border:1px solid #9a6b55;padding:.45rem;font:inherit}
+.player-start small{font-size:.72rem;color:#e3ba94}
+#leaderboard{width:min(calc(100% - 20px),33rem);max-height:calc(100dvh - 20px);overflow:auto;background:#261d28;color:#f9deb0;border:2px solid #ad7a56;padding:clamp(12px,4vw,25px)}
+#leaderboard::backdrop{background:#15121ddb}
+#leaderboard h2{margin:0 0 .75rem;color:#ffde9e;font:700 1.8rem Georgia,serif}
+.ranking-controls{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:.75rem}
+#leaderboard button{min-height:44px}
+#leaderboard p{font-size:.85rem}
+#leaderboard table{width:100%;border-collapse:collapse;font-size:.83rem;margin-bottom:.65rem}
+#leaderboard th,#leaderboard td{padding:.32rem .25rem;border-bottom:1px solid #644754;text-align:left;overflow-wrap:anywhere}
+#leaderboard th:last-child,#leaderboard td:last-child{text-align:right;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -198,8 +211,15 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <p class="title-setting">Rimhorn · 1995</p>
 <h1 id="title-heading">Werner<span>Simulator</span></h1>
 <div class="title-actions">
+<div class="player-start">
+<label>Spielername <input id="player-alias" maxlength="24" autocomplete="nickname" aria-describedby="player-alias-hint"></label>
+<small id="player-alias-hint">Optional. Dein Name steht dann in der öffentlichen Bestenliste.</small>
+<label>Figur <select id="start-role"><option>Tim</option><option>Idde</option><option>Manu</option><option>Toady</option><option>Patrick</option><option>Holger</option><option>Kai</option><option value="Raymundo">Mundi</option></select></label>
+</div>
 <button id="new-game" type="button">Neues Spiel</button>
 <button id="new-kerb" type="button">Rimhorner Kerb starten</button>
+<button type="button" data-ranking-mode="overall">Ewige Bestenliste</button>
+<button type="button" data-ranking-mode="personal">Meine Rekorde</button>
 <button id="load-game" type="button" aria-expanded="false" aria-controls="saved-games">Spiel laden</button>
 <div id="saved-games" class="saved-games" hidden></div>
 <details id="online-title" class="online-title">
@@ -213,7 +233,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 </details>
 <button id="title-music" type="button" aria-pressed="false">Titelmusik an</button>
 <span id="title-audio-status" class="hint" role="status"></span>
-<a id="game-updates" class="game-button" href="./updates.html?v=152">Datei und Updates</a>
+<a id="game-updates" class="game-button" href="./updates.html?v=153">Datei und Updates</a>
 <p id="game-version" class="hint" role="status" hidden></p>
 <details class="save-transfer">
 <summary>Spielstände sichern oder importieren</summary>
@@ -483,6 +503,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <div class="actions" id="actions"></div>
 </details>
 <details class="game-fold" id="promille-panel"><summary>Promillewerte der Gäste</summary><p class="hint">Spielwerte</p><ul id="promille-guests" class="hint"></ul></details>
+<button type="button" data-ranking-mode="personal">Bestenliste</button>
 <details class="game-fold" id="scoreboard">
 <summary>Statistik und Dart-Rangliste</summary>
 <div class="stats">
@@ -516,6 +537,17 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 </div>
 <div id="play-share-note" class="hint" hidden><span id="play-share-message">Diesen Link können eingeladene Personen öffnen.</span> <input id="play-share-address" type="text" aria-label="Spiellink" readonly hidden></div>
 </main>
+<dialog id="leaderboard" aria-labelledby="leaderboard-title">
+<h2 id="leaderboard-title">Bestenliste</h2>
+<div class="ranking-controls">
+<button type="button" data-ranking-mode="overall" aria-pressed="true">Ewige Bestenliste</button>
+<button type="button" data-ranking-mode="personal" aria-pressed="false">Meine Rekorde</button>
+</div>
+<label>Kategorie <select id="leaderboard-category"></select></label>
+<p id="leaderboard-status" role="status"></p>
+<table><thead><tr><th>Platz</th><th>Spielername</th><th>Figur</th><th>Bestwert</th></tr></thead><tbody id="leaderboard-rows"></tbody></table>
+<button type="button" id="leaderboard-close">Schließen</button>
+</dialog>
 <script>
 'use strict';
 const canvas=document.querySelector('#world');
@@ -1350,67 +1382,68 @@ document.querySelector('#advance').addEventListener('click',()=>{
  else speak('Werner','Na, da seid ihr ja.');
 });
 </script>
-<script src="./activities.js?v=152"></script>
-<script src="./kartenblasen.js?v=152"></script>
-<script src="./dart-3d.js?v=152"></script>
-<script src="./gestures.js?v=152"></script>
-<script src="./seating.js?v=152"></script>
-<script src="./trinken.js?v=152"></script>
-<script src="./tablett.js?v=152"></script>
-<script src="./laughter.js?v=152"></script>
-<script src="./table-scenes.js?v=152"></script>
-<script src="./geschirr.js?v=152"></script>
-<script src="./abräumrunde.js?v=152"></script>
-<script src="./phone.js?v=152"></script>
-<script src="./pub-details.js?v=152"></script>
-<script src="./corner-table.js?v=152"></script>
-<script src="./stammtisch-95.js?v=152"></script>
-<script src="./kerb.js?v=152"></script>
-<script src="./title-menu.js?v=152"></script>
-<script src="./save-transfer.js?v=152"></script>
-<script src="./front.js?v=152"></script>
-<script src="./kneipensprueche.js?v=152"></script>
-<script src="./statistik.js?v=152"></script>
-<script src="./promille.js?v=152"></script>
-<script src="./werner-outfit.js?v=152"></script>
-<script src="./saufmaschine.js?v=152"></script>
-<script src="./kneipenspiele.js?v=152"></script>
-<script src="./ecktisch-wetttrinken.js?v=152"></script>
-<script src="./zigarettenautomat.js?v=152"></script>
-<script src="./kneipen-ausstattung.js?v=152"></script>
-<script src="./urinal-game.js?v=152"></script>
-<script src="./toiletten.js?v=152"></script>
-<script src="./bildaktionen.js?v=152"></script>
-<script src="./nachtverlauf.js?v=152"></script>
-<script src="./abendgeschichten.js?v=152"></script>
-<script src="./kerb-dartturnier.js?v=152"></script>
-<script src="./thekendienst.js?v=152"></script>
-<script src="./werner-geschichten.js?v=152"></script>
-<script src="./spaet-in-der-kneipe.js?v=152"></script>
-<script src="./kleine-alltagsszenen.js?v=152"></script>
-<script src="./wuerfel-und-muenze.js?v=152"></script>
-<script src="./regen-und-cds.js?v=152"></script>
-<script src="./stammtisch-andenken.js?v=152"></script>
-<script src="./fasswechsel.js?v=152"></script>
-<script src="./mehrspieler.js?v=152"></script>
-<script src="./kerb-aktivitaeten.js?v=152"></script>
-<script src="./kerb-zugabe.js?v=152"></script>
-<script src="./kerb-notizen.js?v=152"></script>
-<script src="./bananenweizen.js?v=152"></script>
-<script src="./hogan.js?v=152"></script>
-<script src="./hogan-duelle.js?v=152"></script>
-<script src="./fruehschoppen.js?v=152"></script>
-<script src="./kerbgeruechte.js?v=152"></script>
-<script src="./dart-doppel.js?v=152"></script>
-<script src="./stille-post.js?v=152"></script>
-<script src="./deckelstrich.js?v=152"></script>
-<script src="./raymundo.js?v=152"></script>
-<script src="./kai.js?v=152"></script>
-<script src="./flipper.js?v=152"></script>
-<script src="./waldlicht.js?v=152"></script>
-<script src="./kneipen-abend.js?v=152"></script>
-<script src="./freunde-bewegung.js?v=152"></script>
-<script src="./evening.js?v=152"></script>
-<script src="./update-check.js?v=152"></script>
+<script src="./activities.js?v=153"></script>
+<script src="./kartenblasen.js?v=153"></script>
+<script src="./dart-3d.js?v=153"></script>
+<script src="./gestures.js?v=153"></script>
+<script src="./seating.js?v=153"></script>
+<script src="./trinken.js?v=153"></script>
+<script src="./tablett.js?v=153"></script>
+<script src="./laughter.js?v=153"></script>
+<script src="./table-scenes.js?v=153"></script>
+<script src="./geschirr.js?v=153"></script>
+<script src="./abräumrunde.js?v=153"></script>
+<script src="./phone.js?v=153"></script>
+<script src="./pub-details.js?v=153"></script>
+<script src="./corner-table.js?v=153"></script>
+<script src="./stammtisch-95.js?v=153"></script>
+<script src="./kerb.js?v=153"></script>
+<script src="./title-menu.js?v=153"></script>
+<script src="./save-transfer.js?v=153"></script>
+<script src="./front.js?v=153"></script>
+<script src="./kneipensprueche.js?v=153"></script>
+<script src="./statistik.js?v=153"></script>
+<script src="./promille.js?v=153"></script>
+<script src="./werner-outfit.js?v=153"></script>
+<script src="./saufmaschine.js?v=153"></script>
+<script src="./kneipenspiele.js?v=153"></script>
+<script src="./ecktisch-wetttrinken.js?v=153"></script>
+<script src="./zigarettenautomat.js?v=153"></script>
+<script src="./kneipen-ausstattung.js?v=153"></script>
+<script src="./urinal-game.js?v=153"></script>
+<script src="./toiletten.js?v=153"></script>
+<script src="./bildaktionen.js?v=153"></script>
+<script src="./nachtverlauf.js?v=153"></script>
+<script src="./abendgeschichten.js?v=153"></script>
+<script src="./kerb-dartturnier.js?v=153"></script>
+<script src="./thekendienst.js?v=153"></script>
+<script src="./werner-geschichten.js?v=153"></script>
+<script src="./spaet-in-der-kneipe.js?v=153"></script>
+<script src="./kleine-alltagsszenen.js?v=153"></script>
+<script src="./wuerfel-und-muenze.js?v=153"></script>
+<script src="./regen-und-cds.js?v=153"></script>
+<script src="./stammtisch-andenken.js?v=153"></script>
+<script src="./fasswechsel.js?v=153"></script>
+<script src="./mehrspieler.js?v=153"></script>
+<script src="./kerb-aktivitaeten.js?v=153"></script>
+<script src="./kerb-zugabe.js?v=153"></script>
+<script src="./kerb-notizen.js?v=153"></script>
+<script src="./bananenweizen.js?v=153"></script>
+<script src="./hogan.js?v=153"></script>
+<script src="./hogan-duelle.js?v=153"></script>
+<script src="./fruehschoppen.js?v=153"></script>
+<script src="./kerbgeruechte.js?v=153"></script>
+<script src="./dart-doppel.js?v=153"></script>
+<script src="./stille-post.js?v=153"></script>
+<script src="./deckelstrich.js?v=153"></script>
+<script src="./raymundo.js?v=153"></script>
+<script src="./kai.js?v=153"></script>
+<script src="./flipper.js?v=153"></script>
+<script src="./waldlicht.js?v=153"></script>
+<script src="./kneipen-abend.js?v=153"></script>
+<script src="./freunde-bewegung.js?v=153"></script>
+<script src="./bestenliste.js?v=153"></script>
+<script src="./evening.js?v=153"></script>
+<script src="./update-check.js?v=153"></script>
 </body>
 </html>

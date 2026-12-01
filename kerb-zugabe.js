@@ -101,7 +101,10 @@ function grillMove(t,timeout=false){
    game.phase='catch';
    game.good=hit;
    game.start=t+.8;
- }else game.result=hit&&game.good?'success':hit?'burnt':'dropped';
+ }else{
+   game.result=hit&&game.good?'success':hit?'burnt':'dropped';
+   if(game.result==='success')rankVictory('grill');
+ }
 }
 function grillOutcome(result){
  return {
