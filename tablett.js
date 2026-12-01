@@ -5,7 +5,10 @@ wernerTrayArt.src='./werner-tablett.png';
 wernerTrayArt.wernerPose='tablett';
 const trayPalms=[[21,-62],[20,-63],[19,-63]];
 const trayReach=[22,-69];
-const traySlots=[[0,-2],[5,-2],[-3,-5],[3,-6]];
+const traySlots=[[0,-2],[5,-2],[-3,-5],[3,-6],[0,-9]];
+function traySlot(index){
+ return traySlots[index]??[index%2?-6:6,-9-Math.floor((index-5)/2)*3];
+}
 const trayStep=.33;
 function usesTray(order){
  return order.name==='Werner'&&(order.round>1||drinks[order.key].drink||order.key==='machine');
@@ -44,13 +47,13 @@ function drawWernerTray({x,y,t,walking,face,items,spots,fill,unloading=null}){
    const scale=spriteHeight('Werner')/108;
    const [palmX,palmY]=trayPalms[gesture.cell[1]/108];
    const cradleX=palmX*scale,cradleY=palmY*scale;
-   const radius=items.length>2?8:items.length>1?6:5;
+   const radius=items.length>4?10:items.length>2?8:items.length>1?6:5;
    oval(cradleX+1,cradleY-1,radius,3,'#372730');
    oval(cradleX+1,cradleY-2,radius-1,2,'#817979');
    if(index<items.length&&unload&&!handoff&&elapsed%trayStep>=.065)drinkSprite(items[index],hx-1,hy-6,1,false,fill);
    for(let i=placed;i<items.length;i++){
      if(i===index&&unload&&elapsed%trayStep>=.065)continue;
-     const [dx,dy]=items.length===1?[0,-3]:traySlots[i];
+     const [dx,dy]=items.length===1?[0,-3]:traySlot(i);
      drinkSprite(items[i],cradleX+dx-1,cradleY+dy-5,1,false,fill);
    }
  };
