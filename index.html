@@ -229,10 +229,10 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 #home-dream::backdrop{background:#100c19eb}
 #home-dream h2{font-size:1.04rem;margin:5px 5px 9px}
 .dream-stage{height:min(64vw,300px);min-height:180px;position:relative;overflow:hidden;background:radial-gradient(ellipse at 42% 52%,#62435a,#191425 74%);isolation:isolate}
-.dream-stage img{position:absolute;height:106%;width:100%;object-fit:contain;inset:0;filter:blur(3px) saturate(.8);opacity:0}
-#home-dream[open] .dream-stage img{animation:dream-frame 2.8s both}
-#home-dream[open] .dream-stage img:nth-child(2){animation-delay:2.1s}
-#home-dream[open] .dream-stage img:nth-child(3){animation-delay:4.2s}
+.dream-stage > img{position:absolute;height:106%;width:100%;object-fit:contain;inset:0;filter:blur(3px) saturate(.8);opacity:0}
+#home-dream[open] .dream-stage > img{animation:dream-frame 2.8s both}
+#home-dream[open] .dream-stage > img:nth-child(2){animation-delay:2.1s}
+#home-dream[open] .dream-stage > img:nth-child(3){animation-delay:4.2s}
 @keyframes dream-frame{0%,100%{opacity:0;transform:scale(.92)}26%,70%{opacity:.83;transform:scale(1.09)}}
 .dream-runner{position:absolute;top:43%;left:-90px;display:grid;justify-items:center;gap:8px;opacity:0;white-space:nowrap;color:#ffe0e8;text-shadow:1px 2px #4c243a;filter:drop-shadow(0 0 6px #f082b8)}
 #home-dream[open] .dream-runner{animation:dream-cross 3.75s linear 5.5s both}
@@ -241,11 +241,25 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 #home-dream[open] .dream-runner .leg:last-child{animation-direction:alternate-reverse}
 @keyframes dream-cross{0%{opacity:0;left:-90px}12%,87%{opacity:1}100%{opacity:0;left:100%}}
 @keyframes dream-step{from{transform:rotate(-26deg)}to{transform:rotate(26deg)}}
+.dream-bubbles{position:absolute;inset:0;pointer-events:none}
+.dream-bubbles i{position:absolute;left:var(--left);bottom:4%;width:var(--size);aspect-ratio:1;border-radius:50%;
+ border:1px solid #f1b3d5a0;background:radial-gradient(circle at 30% 25%,#ffe8edb8 0 8%,#cc84b724 19% 66%,#e0a6d865 100%);
+ box-shadow:0 0 7px #eca2d35c;opacity:0}
+#home-dream[open] .dream-bubbles i{animation:dream-bubble var(--speed) ease-out var(--delay) infinite}
+@keyframes dream-bubble{0%{opacity:0;transform:translate(0,12px) scale(.65)}
+ 22%{opacity:.68}82%{opacity:.44}100%{opacity:0;transform:translate(var(--drift),calc(-1 * min(56vw,270px))) scale(1.14)}}
+.dream-call{position:absolute;display:flex;align-items:center;gap:8px;top:11%;right:7%;padding:5px 9px 5px 5px;
+ color:#fbd7e8;background:#4d2a49e8;border:1px solid #cc83aa;box-shadow:2px 3px #2016269e;opacity:0}
+.dream-call img{width:37px;height:37px;object-fit:cover;image-rendering:pixelated}
+.dream-call strong{display:block;color:#ffbdda;font-size:.73rem}
+#home-dream[open] .dream-call{animation:dream-call 2.4s ease 2.2s both}
+@keyframes dream-call{0%,100%{opacity:0}10%,78%{opacity:1}}
 #dream-continue{display:block;margin:10px 0 0 auto}
 @media (prefers-reduced-motion:reduce){
  @keyframes dream-frame{0%,100%{opacity:0}26%,70%{opacity:.83}}
  @keyframes dream-cross{0%,100%{opacity:0;left:calc(50% - 35px)}12%,87%{opacity:1;left:calc(50% - 35px)}}
  #home-dream[open] .dream-runner .leg{animation:none}
+ #home-dream[open] .dream-bubbles i{animation:none;bottom:var(--rest);opacity:.25}
 }
 #simone-tile{width:min(86vw,350px);padding:14px;border:3px solid #6c555a;background:#2c252d;color:#f5dcad}
 #simone-tile::backdrop{background:#15101cc9}
@@ -299,7 +313,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 </details>
 <button id="title-music" type="button" aria-pressed="false">Titelmusik an</button>
 <span id="title-audio-status" class="hint" role="status"></span>
-<a id="game-updates" class="game-button" href="./updates.html?v=181">Datei und Updates</a>
+<a id="game-updates" class="game-button" href="./updates.html?v=182">Datei und Updates</a>
 <p id="game-version" class="hint" role="status" hidden></p>
 <details class="save-transfer">
 <summary>Spielstände sichern oder importieren</summary>
@@ -536,7 +550,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 </dialog>
 <dialog id="home-dream" aria-labelledby="dream-heading">
 <h2 id="dream-heading">Daheim · Im Traum</h2>
-<div class="dream-stage" role="img" aria-label="Werner, Hogan und Elleg verschwimmen im Traum. Barbie Girl huscht durchs Bild.">
+<div class="dream-stage" role="img" aria-label="Werner, Hogan und Elleg verschwimmen im Traum. Blasen steigen auf, Lissy ruft Wännäää und Barbie Girl huscht durchs Bild.">
 <img src="./werner-portrait.png" alt="">
 <img src="./hogan-portrait.png" alt="">
 <img src="./elleg-portrait.png" alt="">
@@ -550,6 +564,15 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <path class="leg" d="M23 33h4l4 11h4v4h-7v-2Z" fill="#ec91bc"/>
 </svg><strong>Barbie Girl</strong>
 </div>
+<div class="dream-bubbles" aria-hidden="true">
+<i style="--left:9%;--size:18px;--speed:4.8s;--delay:.3s;--drift:21px;--rest:31%"></i>
+<i style="--left:22%;--size:10px;--speed:4.1s;--delay:1.55s;--drift:-13px;--rest:56%"></i>
+<i style="--left:35%;--size:24px;--speed:5.7s;--delay:2.5s;--drift:22px;--rest:17%"></i>
+<i style="--left:57%;--size:13px;--speed:4.6s;--delay:3.3s;--drift:-14px;--rest:45%"></i>
+<i style="--left:73%;--size:21px;--speed:5.2s;--delay:.9s;--drift:18px;--rest:35%"></i>
+<i style="--left:88%;--size:14px;--speed:4.4s;--delay:2.1s;--drift:-16px;--rest:65%"></i>
+</div>
+<div class="dream-call" aria-hidden="true"><img src="./lissy-portrait.png" alt=""><span><strong>Lissy</strong>Wännäää!</span></div>
 </div>
 <button id="dream-continue" type="button" autofocus>Zum nächsten Abend</button>
 </dialog>
@@ -1670,8 +1693,8 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./bestenliste.js?v=175"></script>
 <script src="./verstecke.js?v=175"></script>
 <script src="./kondomautomat.js?v=179"></script>
-<script src="./heimtraum.js?v=177"></script>
-<script src="./evening.js?v=181"></script>
+<script src="./heimtraum.js?v=182"></script>
+<script src="./evening.js?v=182"></script>
 <script src="./update-check.js?v=172"></script>
 </body>
 </html>

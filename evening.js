@@ -224,7 +224,7 @@ function eveningGreeting(){
  else if(oldTab())tabReminder();
  else speak(playerName(),'Neuer Abend beim Werner. '+mark(ledger.cash)+' in der Tasche.');
 }
-function nextEvening(morning=false){
+function nextEvening(morning=false,openingLine=null){
  morning=morning===true;
  morning=morning===true&&afterKerbAvailable();
  if(onlineSession){
@@ -241,7 +241,8 @@ function nextEvening(morning=false){
  ledger={...ledger,day:ledger.day+1,condomPack:null,cash:startingCash,alcohol:playerArrivalAlcohol(playerName()),bladder:0,rankingBeer:0,dirtyHands:false,wcWarned:false,servings:{},glassSeats:{},jars:{},jarFills:{},dirty:{},dirtyGlassSeats:{},holgerSpent:0,kerbCup:null,selfTapPending:false,hoganSceneDay:0,kerbMorningDay:morning?ledger.day+1:0};
  resetRoom();
  if(morning){jumpTo(afterKerbStart);refresh();storeLedger();}
- eveningGreeting();
+ if(openingLine)speakStreet(playerName(),openingLine);
+ else eveningGreeting();
 }
 function switchRole(role){
  const picker=document.querySelector('#role');
