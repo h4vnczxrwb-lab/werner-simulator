@@ -90,7 +90,7 @@ function reachTransform(height,face,direction,lean){
  const angle=direction*lean*(face==='profile'?.66:face==='rear'?.17:.055);
  const a=Math.cos(angle),b=Math.sin(angle),c=-b;
  // Foreshorten a face-on reach around the same hip joint used for profile and rear.
- const d=a*(face==='front'?1-.35*lean:1);
+ const d=a*(face==='front'?1-.64*lean:1);
  return [a,b,c,d,-pivot*c,pivot*(1-d)];
 }
 function transformReachPoint([x,y],[a,b,c,d,e,f]){
@@ -127,16 +127,31 @@ function boundedElbow(shoulder,hand,height,side,werner=false){
  const sign=(preferred[0]-middle[0])*-dy+(preferred[1]-middle[1])*dx<0?-1:1;
  return [middle[0]-dy*offset*sign,middle[1]+dx*offset*sign];
 }
+// Keep both bones the same length across the entire seated motion.
+function fixedArmJoints(shoulder,target,height,side){
+ const upper=height*upperArmRatio,lower=height*forearmRatio;
+ const dx=target[0]-shoulder[0],dy=target[1]-shoulder[1];
+ const distance=Math.hypot(dx,dy);
+ const x=distance>0?dx/distance:0, y=distance>0?dy/distance:1;
+ const reach=Math.max(Math.abs(upper-lower)+.01,Math.min(distance,upper+lower-.01));
+ const along=(reach**2+upper**2-lower**2)/(2*reach);
+ const bend=Math.sqrt(Math.max(0,upper**2-along**2));
+ return {
+   hand:[shoulder[0]+x*reach,shoulder[1]+y*reach],
+   elbow:[shoulder[0]+x*along-side*y*bend,shoulder[1]+y*along+side*x*bend],
+ };
+}
 function sipView(seat,height,facing){
  const direction=seat?.direction;
  const face=direction==='north'?'rear':direction==='south'?'front':'profile';
  const footOffset=seat?Math.round(height*(1-torsoFraction)*seatedScale)-2:0;
  return {seat,footOffset,facing:face==='profile'?facing:1,face};
 }
-function canReachServing(seat,height,[x,y],key){
+function canReachServing(seat,name,[x,y],key){
  const facing=seat.direction==='west'?-1:1;
  const [sx,sy]=seat.pos;
- return sipArmPose({key,age:glassGripAt,spot:[x-sx,y-sy],held:false},height,sipView(seat,height,facing)).inReach;
+ const height=spriteHeight(name);
+ return sipArmPose({key,age:glassGripAt,spot:[x-sx,y-sy],held:false},height,seatedFigureView(name,seat,height,facing)).inReach;
 }
 const frontLipPixels=[[32,16],[32,17],[31,17],[32,20],[33,19],[33,21],[32,21],[33,18],[33,20]];
 const bareLipPixels=[[32,17],[32,17],[31,17],[32,20],[34,20],[33,23]];
@@ -195,7 +210,9 @@ function sipArmPose({key,age,spot,held,transfer=false},height,view,lips=null,ges
  const lean=leanToReach(shoulder,target,height,face,armLength*.96);
  const joint=transformReachPoint(shoulder,lean);
  const hand=withinReach(joint,target,armLength);
- return {side,hand,shoulder:joint,elbow:boundedElbow(joint,hand,height,armSide,werner),raised,tilt,gripped,lean,inReach:pointDistance(hand,target)<.001};
+ const joints=view.fixedJoints?fixedArmJoints(joint,target,height,armSide):
+   {hand,elbow:boundedElbow(joint,hand,height,armSide,werner)};
+ return {side,...joints,shoulder:joint,raised,tilt,gripped,lean,inReach:pointDistance(joints.hand,target)<.05};
 }
 function armArtwork(art,cell,name,bare){
  if(name==='Hogan')return {art,points:[[51,37],[54,48],[55,59],[55,65]],width:2,skin:['#934c2f','#d57b4e'],armScale:.077,opaqueSkin:true};

@@ -267,19 +267,6 @@ function sipPose(sip,t,x,y){
  const lift=smooth((age-.39)/.34)*(1-smooth((age-1.48)/.45));
  return {row:atMouth?1:0,shirtless:!state.shirtOn,prop,seatGesture:{lift,prop}};
 }
-function reachForServing(sip,t,name,x,y,face){
- if(!state.shirtOn)return [x,y];
- const age=t-sip.begin;
- const reach=smooth((age-.09)/.31)*(1-smooth((age-.45)/.25))+
-   smooth((age-1.58)/.35)*(1-smooth((age-2.02)/.28));
- const [,,tableX,tableY]=seats[sip.at];
- const [handX,handY]=gestureHand(name,0);
- const drink=drinks[sip.key].drink;
- const goalX=tableX+(drink?1:4-3*face)-face*handX;
- const footOffset=Math.round(spriteHeight(name)*(1-torsoFraction)*seatedScale)-2;
- const goalY=tableY+(drink?1:3)-handY*seatedScale-footOffset;
- return [mix(x,x+Math.max(-3,Math.min(3,goalX-x)),reach),mix(y,y+Math.max(-3,Math.min(3,goalY-y)),reach)];
-}
 function drawFinishedServing(sip,t){
  const age=t-sip.begin;
  const drink=drinks[sip.key].drink;

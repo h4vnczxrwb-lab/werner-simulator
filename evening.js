@@ -155,6 +155,7 @@ function resetRoom(startOutside=true){
  resetSeatSwaps();
  resetGuestActivities();
  resetMichael();
+ seatOutfits.clear();
  resetKneipenAnekdoten();
  arrangeGuestTables();
  stopMachineGame();
@@ -708,7 +709,7 @@ function consume(at){
    const occupied=occupiedSeats(at,time);
    const spot=servingGlassSpot(at,glassSeat);
    const seat=[preferred,...seating[at]].find(candidate=>
-     candidate&&!occupied.has(candidate)&&canReachServing(candidate,spriteHeight(playerName()),spot,key));
+     candidate&&!occupied.has(candidate)&&canReachServing(candidate,playerName(),spot,key));
    if(!seat){speak(playerName(),'Von hier komme ich gerade nicht ans Glas.',locationActions);return;}
    state.seat=at;
    state.seatChoice=seat;
@@ -1436,18 +1437,15 @@ function drawTim(t){
  const sway=state.trail.length&&ledger.alcohol>=slurLevel?Math.sin(t*9)*Math.min(2.8,ledger.alcohol*.012):0;
  const sip=evening.sip?.at===state.seat?evening.sip:null;
  const face=seat?.direction==='west'?-1:seat?.direction==='east'?1:state.facing;
- const side=seat&&['west','east'].includes(seat.direction);
- const isDrink=drinks[sip?.key]?.drink;
- const [px,py]=sip&&side&&!isDrink?reachForServing(sip,t,playerName(),x,y,face):[x,y];
  ctx.save();
- ctx.translate(Math.round(px+sway),Math.round(py));
+ ctx.translate(Math.round(x+sway),Math.round(y));
  const throwArm=dartThrowPose(activities.dart?.flight,0,t,!state.shirtOn);
  const smoking=evening.smoke&&!moving?smokingPose(t,evening.smoke.begin,!state.shirtOn):null;
  const bites=state.seat==='regulars'&&eggFeast?.withPlayer?eggBiteGesture(playerName(),t,0,!state.shirtOn):null;
  const specialSmoke=Object.hasOwn(friendRig,playerName())&&evening.smoke&&!moving?friendSmokeMotion(t-evening.smoke.begin):null;
  const preparation=seat&&toadyStory.player?.at===state.seat?toadySeatGesture(t-toadyStory.player.begin):null;
  const talking=playerName()==='Raymundo'&&!moving?friendTalkMotion(t-raymundo.talkUntil+4.2):null;
- const gesture=preparation??(sip?sipPose(sip,t,px+sway,py):throwArm??bites??(seat?smoking:specialSmoke??smoking)??talking);
+ const gesture=preparation??(sip?sipPose(sip,t,x+sway,y):throwArm??bites??(seat?smoking:specialSmoke??smoking)??talking);
  const holgerSmoking=playerName()==='Holger'&&evening.smoke&&!moving&&!seat&&
    drawHolgerSmoking(t,evening.smoke.begin,!state.shirtOn,face,seat);
  if(!holgerSmoking){

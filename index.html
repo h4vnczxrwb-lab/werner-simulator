@@ -698,26 +698,26 @@ document.querySelector('#destinations').addEventListener('click',event=>{
 let gameStarted=false;
 const state={room:'ground',node:'entry',x:250,y:271,trail:[],freeTarget:null,queued:null,late:false,routes:false,wide:false,facing:1,shirtOn:true,maskUntil:0,seat:null,seatChoice:null,returnNode:'stairs'};
 const windowTableShift=24,windowTableX=307+windowTableShift;
-const condomCabinet=[284,272,23,30];
+const condomCabinet=[312,151,23,30];
 const nodes={
  frontStreet:[47,286],frontSteps:[88,269],frontDoor:[99,233],
- entry:[250,271], foe:[219,313], pinball:[120,313], retro:[72,313], waldlicht:[165,313], foyer:[250,313], condoms:[295,312], frontExit:[365,317], aisle2:[250,218], aisle3:[250,164], aisle4:[250,108], rear:[250,63],
+ entry:[250,271], foe:[219,313], pinball:[120,313], retro:[72,313], waldlicht:[165,313], foyer:[250,313], frontExit:[365,317], aisle2:[250,218], aisle3:[250,164], aisle4:[250,108], rear:[250,63],
  table1:[293+windowTableShift,252],table2:[293+windowTableShift,221],table3:[293+windowTableShift,173],table4:[293+windowTableShift,128],table5:[293+windowTableShift,84],
  regulars:[217,228],stools:[194,108],niche:[163,164],dart:[183,161],kitchendoor:[110,140],phone:[120,132],kitchen:[82,140],
  hatch:[180,150],behind:[133,149],server:[133,108],
  hall:[274,37],chair:[313,37],side:[108,186],yard:[61,186],corner:[36,186],
  outside:[37,313],bend:[37,218],turn:[21,218],outer:[21,186],stairs:[21,155],
- landing:[220,256],lower:[220,169],wcDoor1:[155,149],wcDoor2:[285,149],wc1:[155,121],wc2:[285,121]
+ landing:[220,256],lower:[220,169],condoms:[324,192],wcDoor1:[155,149],wcDoor2:[285,149],wc1:[155,121],wc2:[285,121]
 };
 const links=[
  ['frontStreet','frontSteps'],['frontSteps','frontDoor'],
- ['entry','foyer'],['foyer','condoms'],['foyer','frontExit'],['foyer','foe'],['foe','waldlicht'],['waldlicht','pinball'],['pinball','retro'],['entry','aisle2'],['aisle2','aisle3'],['aisle3','aisle4'],['aisle4','rear'],
+ ['entry','foyer'],['foyer','frontExit'],['foyer','foe'],['foe','waldlicht'],['waldlicht','pinball'],['pinball','retro'],['entry','aisle2'],['aisle2','aisle3'],['aisle3','aisle4'],['aisle4','rear'],
  ['entry','table1'],['aisle2','regulars'],['aisle2','table2'],['aisle3','table3'],['aisle4','table4'],['rear','table5'],
  ['aisle4','stools'],['aisle3','niche'],['niche','dart'],['niche','kitchendoor'],['kitchendoor','kitchen'],['kitchendoor','phone'],
  ['niche','hatch'],['hatch','behind'],['behind','server'],['rear','hall'],['hall','chair'],
  ['niche','side'],['side','yard'],['yard','corner'],['corner','outer'],
  ['foyer','outside'],['outside','bend'],['bend','turn'],['turn','outer'],['outer','stairs'],
- ['landing','lower'],['lower','wcDoor1'],['lower','wcDoor2'],['wcDoor1','wc1'],['wcDoor2','wc2']
+ ['landing','lower'],['lower','condoms'],['lower','wcDoor1'],['lower','wcDoor2'],['wcDoor1','wc1'],['wcDoor2','wc2']
 ];
 const graph=Object.fromEntries(Object.keys(nodes).map(id=>[id,[]]));
 for(const [a,b] of links){graph[a].push(b);graph[b].push(a);}
@@ -733,7 +733,6 @@ const places=[
  {id:'pinball',title:'Flipper im Gang',hit:[97,244,45,56],act:()=>openPinball()},
  {id:'waldlicht',title:'Rimhorner Heimweg im Gang',hit:[143,248,44,52],act:()=>openWaldlicht()},
  {id:'retro',title:'Wonder Boy im Gang',hit:[46,244,50,56],act:()=>openRetroCabinet()},
- {id:'condoms',title:'Kondomautomat im Vorraum',hit:condomCabinet,act:()=>inspectCondomMachine()},
  {id:'foyer',title:'WC über den Außengang',hit:[12,272,30,31],act:()=>restroom('foyer')},
  {id:'entry',title:'Eingang',hit:[235,267,31,18]},
  ...[1,2,3,4,5].map((n,i)=>({id:'table'+n,title:'Vierertisch '+n,hit:[295+windowTableShift,[239,201,159,117,76][i],67,35],act:()=>tableVisit('table'+n)}))
@@ -742,7 +741,7 @@ const wcStairs={hit:[10,125,30,43]};
 const hallwayFloor=[15,286,371,43];
 const hallwayExit=[windowTableX,286,386-windowTableX,43];
 const hallwayCabinets={
- retro:[56,250,32,49],pinball:[104,248,32,51],waldlicht:[149,251,32,48],foe:[198,270,40,31],condoms:condomCabinet,
+ retro:[56,250,32,49],pinball:[104,248,32,51],waldlicht:[149,251,32,48],foe:[198,270,40,31],
 };
 function hitRegion([left,top,w,h],x,y){
  return x>=left&&x<left+w&&y>=top&&y<top+h;
@@ -752,6 +751,7 @@ function onHallwayExit(x,y){
 }
 const basementStairs={hit:[173,213,94,83]};
 const lowerPlaces=[
+ {id:'condoms',title:'Kondomautomat im WC-Vorraum',hit:condomCabinet,act:()=>inspectCondomMachine()},
  {id:'wc1',title:'Herren-WC',hit:[96,76,118,95],act:()=>{speak(playerName(),'Hier unten ist links das Herren-WC.',restroomActions());actionsMenu.open=true;}},
  {id:'wc2',title:'Damen-WC',hit:[219,76,125,95],act:()=>{speak(playerName(),'Rechts daneben das Damen-WC.',restroomActions('wc2'));actionsMenu.open=true;}},
  {id:'landing',title:'Zurück nach oben',hit:basementStairs.hit,act:upstairs}
@@ -767,7 +767,7 @@ const floorZones={
   [44,181,107,192,['yard','side']],
   [43,286,385,329,['outside','retro','pinball','waldlicht','foe','foyer','frontExit']],
  ],
- basement:[[99,77,341,141,['wc1','wc2']],[99,156,341,263,['landing','lower']]],
+ basement:[[99,77,341,141,['wc1','wc2']],[99,156,341,263,['landing','lower','condoms']]],
 };
 const grounds=[0,1,2,3,4,5,6,7,8], tableRows=[84,125,167,209,248];
 const zoom=1.84;
@@ -1060,18 +1060,11 @@ function paintCharacter(art,x,y,height,t,walking,face,cell,masked,name,arm,seat,
  const seatGesture=arm?.seatGesture;
  const slumps=asleep&&seat&&seat.kind!=='armchair';
  if(!slumps)sleepSeatStarts.delete(name);
- if(slumps){
-   if(!sleepSeatStarts.has(name))sleepSeatStarts.set(name,t);
-   const slump=Math.max(.001,smooth((t-sleepSeatStarts.get(name))/.65));
-   if(name==='Michael')drawMichaelSeat(art,height,seat,null,t,facing,slump);
-   else if(!drawKerbSeated(body,cell,name,height,seat,null,t,slump,bare,boxers))
-     drawSlumpedSeat(body,cell,bounds,name,height,seat,bare,boxers,slump);
- }else if(seat&&name==='Michael'){
-   drawMichaelSeat(art,height,seat,arm,t,facing);
- }else if(seat&&motion?.friendType!=='shirt'&&drawKerbSeated(body,cell,name,height,seat,arm,t,0,bare,boxers)){
-   // Visitors and characters without a directional atlas use the same seated joints.
- }else if(seat&&(arm?.drink||seatGesture)){
-   drawGlassSip(body,cell,bounds,name,height,arm.drink,sipView(seat,height,facing),bare,masked,boxers,seatGesture);
+ const rigged=seat&&!(seat.kind==='armchair'&&name==='Werner'&&art!==characterArt.Werner);
+ if(rigged){
+   if(slumps&&!sleepSeatStarts.has(name))sleepSeatStarts.set(name,t);
+   const slump=slumps?Math.max(.001,smooth((t-sleepSeatStarts.get(name))/.65)):0;
+   paintSeatedFigure(art,cell,name,height,seat,arm,t,facing,slump,bare,boxers,masked,motion);
  }else if(motion&&!asleep){
    paintFriendMotion(body,bounds,name,motion,body===shirtlessArt[name]||body===kaiBriefArt||body===mundiBriefArt||body===michaelBareArt,seat,facing);
  }else if(arm?.drink){
@@ -1086,7 +1079,7 @@ function paintCharacter(art,x,y,height,t,walking,face,cell,masked,name,arm,seat,
    if(arm&&(!arm.art||arm.art.complete&&arm.art.naturalWidth))drawGesturingSprite(body,bounds,name,arm,upperBody,bareWerner,bareHolger);
    else drawPoseFrame(body,cell??(bareWerner?[0,0,art.naturalWidth,art.naturalHeight]:null),bounds,upperBody);
  }
- if(masked&&!arm?.drink&&!seatGesture){
+ if(!rigged&&masked&&!arm?.drink&&!seatGesture){
    const active=arm?.art?.complete&&arm.art.naturalWidth;
    const [,,sw,sh]=active?arm.cell:[0,0,0,0];
    const poseWidth=height*sw/sh;
@@ -1168,7 +1161,6 @@ function ground(t){
  if(hallwayVisible()){
    label('WC ↑',28,286,'#d7c7b4',6);
    drawVending();
-   drawCondomMachine();
    drawPinballCabinet(t);
    drawWaldlichtCabinet(t);
    drawRetroCabinet();
@@ -1456,7 +1448,7 @@ function refresh(){
  refreshKerbSick();
  document.querySelector('#front-home').hidden=!street||!returningFromPub();
  canvas.setAttribute('aria-label',street?'Kneipenfront mit anklickbarer Eingangstür':'Pixelansicht der Kneipe mit anklickbaren Orten');
- const menuPlaces=state.room==='ground'?places.slice(0,13):street?[]:lowerPlaces;
+ const menuPlaces=state.room==='ground'?places.slice(0,places.findIndex(({id})=>id==='entry')+1):street?[]:lowerPlaces;
  for(const p of menuPlaces){
    const button=addButton(holder,p.title,()=>travel(p.id,p.act));
    if(state.room==='ground'&&hallwayPlaces.has(p.id))button.classList.add('hallway-place');
@@ -1538,6 +1530,7 @@ canvas.addEventListener('click',event=>{
  }
  if(state.room==='basement'){
    if(hit(basementStairs)){if(!mustUseWc())travel('landing',upstairs);return;}
+   if(hitRegion(condomCabinet,x,y)){travel('condoms',inspectCondomMachine);return;}
    if(clickRestroomBin(x,y)||clickSimoneTile(x,y))return;
    const fixture=restroomFixtureAt(x,y);
    if(fixture){useWcFixture(fixture,fixture.kind==='urinal');return;}
@@ -1611,9 +1604,10 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./activities.js?v=172"></script>
 <script src="./kartenblasen.js?v=172"></script>
 <script src="./dart-3d.js?v=172"></script>
-<script src="./gestures.js?v=172"></script>
+<script src="./gestures.js?v=179"></script>
 <script src="./seating.js?v=172"></script>
-<script src="./trinken.js?v=172"></script>
+<script src="./trinken.js?v=179"></script>
+<script src="./seated-figures.js?v=179"></script>
 <script src="./tablett.js?v=172"></script>
 <script src="./laughter.js?v=172"></script>
 <script src="./table-scenes.js?v=172"></script>
@@ -1623,7 +1617,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./pub-details.js?v=172"></script>
 <script src="./corner-table.js?v=172"></script>
 <script src="./stammtisch-95.js?v=172"></script>
-<script src="./kerb.js?v=172"></script>
+<script src="./kerb.js?v=179"></script>
 <script src="./title-menu.js?v=177"></script>
 <script src="./save-transfer.js?v=172"></script>
 <script src="./front.js?v=177"></script>
@@ -1635,7 +1629,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kneipenspiele.js?v=172"></script>
 <script src="./ecktisch-wetttrinken.js?v=172"></script>
 <script src="./zigarettenautomat.js?v=172"></script>
-<script src="./kneipen-ausstattung.js?v=175"></script>
+<script src="./kneipen-ausstattung.js?v=179"></script>
 <script src="./urinal-game.js?v=172"></script>
 <script src="./toiletten.js?v=172"></script>
 <script src="./bildaktionen.js?v=176"></script>
@@ -1667,16 +1661,16 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./flipper.js?v=172"></script>
 <script src="./waldlicht.js?v=172"></script>
 <script src="./retro-automat.js?v=172"></script>
-<script src="./kneipen-abend.js?v=172"></script>
+<script src="./kneipen-abend.js?v=179"></script>
 <script src="./freunde-bewegung.js?v=172"></script>
-<script src="./kneipenbetrieb.js?v=176"></script>
-<script src="./michael.js?v=178"></script>
+<script src="./kneipenbetrieb.js?v=179"></script>
+<script src="./michael.js?v=179"></script>
 <script src="./kneipen-anekdoten.js?v=175"></script>
 <script src="./bestenliste.js?v=175"></script>
 <script src="./verstecke.js?v=175"></script>
-<script src="./kondomautomat.js?v=176"></script>
+<script src="./kondomautomat.js?v=179"></script>
 <script src="./heimtraum.js?v=177"></script>
-<script src="./evening.js?v=177"></script>
+<script src="./evening.js?v=179"></script>
 <script src="./update-check.js?v=172"></script>
 </body>
 </html>

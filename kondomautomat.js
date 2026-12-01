@@ -5,16 +5,20 @@ const condomPrice=200;
 function checkedCondomPack(saved,day){
  return saved?.day===day?{day,holger:saved.holger===true,corner:saved.corner===true}:null;
 }
+function atCondomMachine(){
+ return state.room==='basement'&&state.node==='condoms'&&!state.trail.length&&!state.freeTarget&&
+   !state.freePosition&&!playerAsleep()&&!mustUseWc();
+}
 function condomMachineActions(){
- return readyAt('condoms')?[['Eine Packung ziehen · '+mark(condomPrice),buyCondomPack]]:[];
+ return atCondomMachine()?[['Eine Packung ziehen · '+mark(condomPrice),buyCondomPack]]:[];
 }
 function inspectCondomMachine(){
- if(!readyAt('condoms'))return;
+ if(!atCondomMachine())return;
  speak(playerName(),'Ein Kondomautomat. Zwei Mark für eine Packung.',condomMachineActions);
  actionsMenu.open=true;
 }
 function buyCondomPack(){
- if(!readyAt('condoms'))return;
+ if(!atCondomMachine())return;
  if(cashAvailable()<condomPrice){
    speak(playerName(),'Mir fehlen die zwei Mark für den Automaten.',condomMachineActions);
    return;

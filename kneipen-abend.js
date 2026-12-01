@@ -103,7 +103,7 @@ function chooseGuestOrder(t,random=Math.random){
      (key==='beer'||key==='pepperbeer'||item.mass)&&host()==='Werner'&&keg?.phase==='empty')continue;
    const people=diners.filter(({name,at,seat})=>{
      if(key==='machine')return pots.get(at).length>=2&&pots.get(at).some(guest=>guest.name===name);
-     return !item.drink||canReachServing(seat,spriteHeight(name),glassFromSeat(seat),key);
+     return !item.drink||canReachServing(seat,name,glassFromSeat(seat),key);
    });
    if(!people.length)continue;
    const count=guestOrderCounts.get(key)??0;
