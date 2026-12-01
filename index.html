@@ -299,7 +299,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 </details>
 <button id="title-music" type="button" aria-pressed="false">Titelmusik an</button>
 <span id="title-audio-status" class="hint" role="status"></span>
-<a id="game-updates" class="game-button" href="./updates.html?v=177">Datei und Updates</a>
+<a id="game-updates" class="game-button" href="./updates.html?v=178">Datei und Updates</a>
 <p id="game-version" class="hint" role="status" hidden></p>
 <details class="save-transfer">
 <summary>Spielstände sichern oder importieren</summary>
@@ -1073,7 +1073,7 @@ function paintCharacter(art,x,y,height,t,walking,face,cell,masked,name,arm,seat,
  }else if(seat&&(arm?.drink||seatGesture)){
    drawGlassSip(body,cell,bounds,name,height,arm.drink,sipView(seat,height,facing),bare,masked,boxers,seatGesture);
  }else if(motion&&!asleep){
-   paintFriendMotion(body,bounds,name,motion,body===shirtlessArt[name]||body===kaiBriefArt||body===mundiBriefArt||body===michaelUndershirtArt,seat,facing);
+   paintFriendMotion(body,bounds,name,motion,body===shirtlessArt[name]||body===kaiBriefArt||body===mundiBriefArt||body===michaelBareArt,seat,facing);
  }else if(arm?.drink){
    const view=sipView(seat,height,facing);
    drawGlassSip(body,cell,bounds,name,height,arm.drink,view,bareHolger||art===shirtlessArt[name],masked,boxers);
@@ -1670,7 +1670,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kneipen-abend.js?v=172"></script>
 <script src="./freunde-bewegung.js?v=172"></script>
 <script src="./kneipenbetrieb.js?v=176"></script>
-<script src="./michael.js?v=175"></script>
+<script src="./michael.js?v=178"></script>
 <script src="./kneipen-anekdoten.js?v=175"></script>
 <script src="./bestenliste.js?v=175"></script>
 <script src="./verstecke.js?v=175"></script>

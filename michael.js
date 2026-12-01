@@ -99,16 +99,13 @@ const michaelSeatLandmarks={
  front:{head:0,shoulder:[12,-75],mouth:[1,-91],rest:[14,-46],elbow:[15,-58]},
  profile:{head:-3,shoulder:[-12,-75],mouth:[0,-91],rest:[6,-46],elbow:[-10,-57]},
 };
-const michaelShirts={
- blue:['#242e4d','#3c507c','#5a719d'],
- white:['#928579','#d4cbbd','#e9dfd1'],
-};
+const michaelShirt=['#242e4d','#3c507c','#5a719d'];
 let michaelJacketAt=null;
 
-let michaelUndershirtArt=null;
+let michaelBareArt=null;
 function michaelStandingArt(art,t){
  if(michaelJacketAt===null||t-michaelJacketAt<friendShirtDuration*.53)return art;
- if(michaelUndershirtArt)return michaelUndershirtArt;
+ if(michaelBareArt)return michaelBareArt;
  const outfit=document.createElement('canvas');
  outfit.width=art.naturalWidth;
  outfit.height=art.naturalHeight;
@@ -119,13 +116,12 @@ function michaelStandingArt(art,t){
  for(let y=18;y<55;y++)for(let x=0;x<outfit.width;x++){
    const i=(y*outfit.width+x)*4;
    if(pixels[i+3]<120||pixels[i+2]<pixels[i]+10)continue;
-   const shade=Math.round((pixels[i]+pixels[i+1]+pixels[i+2])/10);
-   const sleeve=y>34&&(x<9||x>outfit.width-9);
-   pixels.set(sleeve?[124+shade,71+shade,52+shade]:[178+shade,169+shade,157+shade],i);
+   const shade=Math.round((pixels[i]+pixels[i+1]+pixels[i+2])/5);
+   pixels.set([143+shade,83+shade,53+shade],i);
  }
  paint.putImageData(frame,0,0);
  Object.assign(outfit,{complete:true,naturalWidth:outfit.width,naturalHeight:outfit.height});
- michaelUndershirtArt=outfit;
+ michaelBareArt=outfit;
  return outfit;
 }
 
@@ -139,14 +135,14 @@ function drawMichaelSeat(art,height,seat,arm,t,facing,slump=0){
  const skin=friendRig.Michael.skin;
  if(personAlcohol('Michael',t)>=shirtLevel&&michaelJacketAt===null&&!arm?.drink&&!slump)michaelJacketAt=t;
  const changing=limit((t-(michaelJacketAt??-Infinity))/friendShirtDuration);
- const undershirt=michaelJacketAt!==null&&changing>.53;
- const shirt=undershirt?michaelShirts.white:michaelShirts.blue;
+ const bare=michaelJacketAt!==null&&changing>.53;
+ const torso=bare?['#a06042','#c38a64','#dfaa80']:michaelShirt;
  const changingNow=michaelJacketAt!==null&&changing<1&&!slump;
  const drink=changingNow?null:arm?.drink;
  const gesture=changingNow?{target:'head',lift:smooth(changing/.51)*(1-smooth((changing-.58)/.42))}:arm?.seatGesture;
  const pose=drink||gesture?sipArmPose(drink??{age:0,spot:[0,0],held:false},height,
    {...view,armSide:bones.shoulder[0]<0?-1:1,shoulder:scale(bones.shoulder),rest:scale(bones.rest)},scale(bones.mouth),gesture):null;
- const artwork={skin,jointed:true,armScale:.077,sleeve:shirt,sleeveLength:undershirt?.48:1.88};
+ const artwork={skin,jointed:true,armScale:.077,sleeve:bare?null:michaelShirt,sleeveLength:1.88};
  const poly=(points,color)=>{
    ctx.fillStyle=color;
    ctx.beginPath();
@@ -179,31 +175,31 @@ function drawMichaelSeat(art,height,seat,arm,t,facing,slump=0){
    if(!pose&&rear)idleArm(bones.shoulder,bones.elbow,bones.rest);
    ctx.scale(unit,unit);
    const shift=bones.head;
-   poly([[shift-13,-76],[shift-7,-81],[shift+7,-81],[shift+13,-75],
-     [11,-60],[11,hip+2],[-11,hip+2],[-12,-59]],shirt[0]);
-   poly([[shift-10,-75],[shift-5,-79],[shift+6,-79],[shift+11,-74],
-     [9,-59],[9,hip],[-8,hip],[-10,-60]],shirt[1]);
-   line([[shift-9,-72],[-8,-59],[-8,hip-4]],shirt[2],1.4);
-   poly([[shift-4,-89],[shift+5,-89],[shift+4,-80],[shift,-77],[shift-4,-80]],skin[1]);
+   const neckTop=rear?-91:-94;
+   poly([[shift-4,neckTop],[shift+5,neckTop],[shift+5,-82],
+     [shift+8,-78],[shift-8,-78],[shift-4,-83]],skin[0]);
+   poly([[shift-2,neckTop],[shift+4,neckTop],[shift+3,-82],
+     [shift+6,-79],[shift-5,-79],[shift-2,-83]],skin[1]);
+   poly([[shift-13,-76],[shift-6,-81],[shift+6,-81],[shift+13,-75],
+     [11,-60],[11,hip+2],[-11,hip+2],[-12,-59]],torso[0]);
+   poly([[shift-10,-75],[shift-5,-80],[shift+5,-80],[shift+11,-74],
+     [9,-59],[9,hip],[-8,hip],[-10,-60]],torso[1]);
+   if(bare){
+     line([[shift-8,-75],[shift-3,-76],[shift,-74],[shift+4,-76],[shift+8,-75]],torso[2],1.2);
+     line(rear?[[shift,-73],[shift-1,-61],[shift,-52]]:[[shift-8,-68],[shift-3,-67],[shift,-69],[shift+5,-67]],torso[0],1.1);
+   }else line([[shift-9,-72],[-8,-59],[-8,hip-4]],torso[2],1.4);
    if(rear){
      poly([[-7,-87],[-9,-94],[-8,-101],[-4,-105],[2,-107],[7,-103],[8,-98],[8,-91],[6,-87],[3,-85],[-3,-85]],'#594333');
      poly([[-7,-95],[-6,-101],[-3,-104],[2,-105],[6,-101],[6,-94],[1,-96],[-3,-93]],'#80664d');
-     box(-4,-88,8,5,'#aa785a');
-     line([[-7,-80],[0,-78],[7,-80]],shirt[2],1.3);
+     if(!bare)line([[-7,-80],[0,-78],[7,-80]],torso[2],1.3);
    }else{
-     // Only sample the original face and hair. Shirt pixels stay in the clothing layer.
-     ctx.save();
-     ctx.beginPath();
-     [[shift-9,-108],[shift+10,-108],[shift+10,-93],[shift+6,-88],
-       [shift+2,-86],[shift-4,-87],[shift-8,-92]].forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
-     ctx.closePath();
-     ctx.clip();
-     ctx.drawImage(art,10,0,20,22,shift-10,-108,20,22);
-     ctx.restore();
-     if(!undershirt){
-       line([[shift,-78],[shift+2,-69],[2,hip-2]],shirt[2],1.2);
+     // The crop ends at the jaw. The neck below overlaps it and the torso.
+     ctx.drawImage(art,12,0,16,16,shift-8,-104,16,16);
+     if(!bare){
+       line([[shift-6,-80],[shift,-77],[shift+6,-80]],torso[2],1.3);
+       line([[shift,-77],[shift+2,-69],[2,hip-2]],torso[2],1.2);
        for(let row=0;row<4;row++)box(shift+1+row*.36,-68+row*5,1,1,'#8997b3');
-     }else line([[shift-6,-79],[shift,-76],[shift+6,-79]],shirt[2],1.3);
+     }
    }
    ctx.restore();
    if(!pose&&!rear)idleArm(bones.shoulder,bones.elbow,bones.rest);
@@ -218,8 +214,8 @@ function drawMichaelSeat(art,height,seat,arm,t,facing,slump=0){
    ctx.translate(x,y);
    ctx.rotate((rear?-1:1)*.45);
    const width=height*.17;
-   box(-width/2,-width*.30,width,width*.50,michaelShirts.blue[1]);
-   box(-width/2,-width*.30,width,1,michaelShirts.blue[2]);
+   box(-width/2,-width*.30,width,width*.50,michaelShirt[1]);
+   box(-width/2,-width*.30,width,1,michaelShirt[2]);
    ctx.restore();
  }
 }
