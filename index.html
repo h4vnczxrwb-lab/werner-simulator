@@ -299,7 +299,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 </details>
 <button id="title-music" type="button" aria-pressed="false">Titelmusik an</button>
 <span id="title-audio-status" class="hint" role="status"></span>
-<a id="game-updates" class="game-button" href="./updates.html?v=180">Datei und Updates</a>
+<a id="game-updates" class="game-button" href="./updates.html?v=181">Datei und Updates</a>
 <p id="game-version" class="hint" role="status" hidden></p>
 <details class="save-transfer">
 <summary>Spielstände sichern oder importieren</summary>
@@ -1280,6 +1280,7 @@ function tick(now){
  if(!cupPanel.hidden&&!readyForDart())closeKerbCup();
  if(state.room==='street')advanceFront(t);
  advancePubBanter(t);
+ advancePepperJoke(t);
  advancePubReactions(t);
  visiblePeople.length=0;
  machineStraws.length=0;
@@ -1562,7 +1563,7 @@ canvas.addEventListener('click',event=>{
        const [left,top]=servingGlassSpot(at,ledger.glassSeats[at]);
        return x>=left-2&&x<=left+(drinks[item].mass?12:6)&&y>=top-6&&y<=top+10;
      }
-     const [left,top]=serviceItemSpot(at,item);
+     const [left,top]=foodServingSpot(at,item,ledger.glassSeats[at]);
      return x>=left-5&&x<=left+(item==='eggs'?24:16)&&y>=top-6&&y<=top+10;
    });
    if(serving&&!dartFocus()){clickServing(serving);return;}
@@ -1604,20 +1605,20 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./activities.js?v=172"></script>
 <script src="./kartenblasen.js?v=172"></script>
 <script src="./dart-3d.js?v=172"></script>
-<script src="./gestures.js?v=179"></script>
+<script src="./gestures.js?v=181"></script>
 <script src="./seating.js?v=172"></script>
-<script src="./trinken.js?v=180"></script>
-<script src="./seated-figures.js?v=180"></script>
-<script src="./tablett.js?v=172"></script>
+<script src="./trinken.js?v=181"></script>
+<script src="./seated-figures.js?v=181"></script>
+<script src="./tablett.js?v=181"></script>
 <script src="./laughter.js?v=172"></script>
-<script src="./table-scenes.js?v=172"></script>
-<script src="./geschirr.js?v=172"></script>
+<script src="./table-scenes.js?v=181"></script>
+<script src="./geschirr.js?v=181"></script>
 <script src="./abräumrunde.js?v=172"></script>
 <script src="./phone.js?v=172"></script>
 <script src="./pub-details.js?v=172"></script>
 <script src="./corner-table.js?v=172"></script>
 <script src="./stammtisch-95.js?v=172"></script>
-<script src="./kerb.js?v=179"></script>
+<script src="./kerb.js?v=181"></script>
 <script src="./title-menu.js?v=177"></script>
 <script src="./save-transfer.js?v=172"></script>
 <script src="./front.js?v=177"></script>
@@ -1627,7 +1628,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./werner-outfit.js?v=172"></script>
 <script src="./saufmaschine.js?v=172"></script>
 <script src="./kneipenspiele.js?v=172"></script>
-<script src="./ecktisch-wetttrinken.js?v=172"></script>
+<script src="./ecktisch-wetttrinken.js?v=181"></script>
 <script src="./zigarettenautomat.js?v=172"></script>
 <script src="./kneipen-ausstattung.js?v=179"></script>
 <script src="./urinal-game.js?v=172"></script>
@@ -1661,7 +1662,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./flipper.js?v=172"></script>
 <script src="./waldlicht.js?v=172"></script>
 <script src="./retro-automat.js?v=172"></script>
-<script src="./kneipen-abend.js?v=179"></script>
+<script src="./kneipen-abend.js?v=181"></script>
 <script src="./freunde-bewegung.js?v=172"></script>
 <script src="./kneipenbetrieb.js?v=179"></script>
 <script src="./michael.js?v=179"></script>
@@ -1670,7 +1671,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./verstecke.js?v=175"></script>
 <script src="./kondomautomat.js?v=179"></script>
 <script src="./heimtraum.js?v=177"></script>
-<script src="./evening.js?v=179"></script>
+<script src="./evening.js?v=181"></script>
 <script src="./update-check.js?v=172"></script>
 </body>
 </html>

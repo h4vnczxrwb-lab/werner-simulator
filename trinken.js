@@ -152,7 +152,7 @@ function canReachServing(seat,name,[x,y],key){
  const [sx,sy]=seat.pos;
  const height=spriteHeight(name);
  const pickup={key,age:glassGripAt,spot:[x-sx,y-sy],held:false};
- return sipArmPose(pickup,height,seatedDrinkView(name,seat,height,facing,pickup)).inReach;
+ return sipArmPose(pickup,height,seatedActionView(name,seat,height,facing,pickup)).inReach;
 }
 const frontLipPixels=[[32,16],[32,17],[31,17],[32,20],[33,19],[33,21],[32,21],[33,18],[33,20]];
 const bareLipPixels=[[32,17],[32,17],[31,17],[32,20],[34,20],[33,23]];
@@ -205,7 +205,10 @@ function sipArmPose({key,age,spot,held,transfer=false},height,view,lips=null,ges
  const low=held?rest:grip;
  const endpoint=gesture?.target==='head'?[armSide*height*.11,-height*.955]:gesture?.target==='lap'?[side*height*.056,-height*.405]:
    gesture?.target==='out'?[side*height*.27,-height*.57]:[mouth[0]+(face==='profile'?-1:side)*1.6,mouth[1]+1.5];
- const target=gesture?[mix(rest[0],endpoint[0],gesture.lift),mix(rest[1],endpoint[1],gesture.lift)]:transfer?grip:gripped?[mix(low[0],mouthGrip[0],raised),mix(low[1],mouthGrip[1],raised)]:
+ const pickup=gesture?.pickup?
+   [gesture.pickup[0]*facing,(gesture.pickup[1]-footOffset)/scale]:rest;
+ const gestureRest=gesture?.pickup?rest.map((point,i)=>mix(point,pickup[i],gesture.reach)):rest;
+ const target=gesture?gestureRest.map((point,i)=>mix(point,endpoint[i],gesture.lift)):transfer?grip:gripped?[mix(low[0],mouthGrip[0],raised),mix(low[1],mouthGrip[1],raised)]:
    [mix(rest[0],grip[0],reach),mix(rest[1],grip[1],reach)];
  const armLength=height*(upperArmRatio+forearmRatio);
  const lean=leanToReach(shoulder,target,height,face,armLength*.96);

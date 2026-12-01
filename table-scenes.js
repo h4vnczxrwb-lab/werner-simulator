@@ -239,7 +239,7 @@ function advanceEggFeast(t){
    eggCaption.textContent=feast.key==='chicken'?(feast.chicken.mode==='gift'?feast.chicken.names[0]+' lässt sich das letzte Hähnchen schmecken.':'Das Hähnchen und die letzten Pommes gehen rum.'):
      count>1?'Zu '+count+' teilt ihr euch die 20 Eier.':'Die 20 Eier werden am Stammtisch geteilt.';
  }
- if(t-feast.eat<8)return;
+ if(t-feast.eat<(feast.key==='chicken'?servingDuration('chicken'):8))return;
  const count=feast.members.size+Number(feast.withPlayer);
  if(count&&ledger.servings.regulars===feast.key){
    delete ledger.servings.regulars;
@@ -257,16 +257,28 @@ function eggsLeft(t){
  const eat=eggFeast?.eat;
  return eat==null?eggPanSize:Math.max(0,eggPanSize-Math.floor((t-eat)*eggPanSize/8));
 }
-function eggBitePhase(t,offset){
+function sharedChickenRemaining(at,t){
+ if(at!=='regulars'||eggFeast?.key!=='chicken'||eggFeast.eat===null||
+   !eggFeast.members.size&&!eggFeast.withPlayer)return 1;
+ return foodRemaining('chicken',t-eggFeast.eat);
+}
+function eggBitePhase(t,offset,name){
  if(eggFeast?.eat==null||eggFeast.leave!==null)return null;
- const phase=(t-eggFeast.eat+offset)%2.45;
+ const age=t-eggFeast.eat;
+ if(eggFeast.key==='chicken'){
+   const diners=[...eggFeast.members.keys()];
+   if(eggFeast.withPlayer)diners.push(playerName());
+   const bite=Math.floor(age/foodBiteInterval);
+   if(name!==diners[bite%diners.length])return null;
+ }
+ const phase=eggFeast.key==='chicken'?age%foodBiteInterval:(age+offset)%2.45;
  return phase>=0&&phase<=.98?phase:null;
 }
 function eggBiteGesture(name,t,offset,shirtless=false){
- const phase=eggBitePhase(t,offset);
+ const phase=eggBitePhase(t,offset,name);
  if(phase===null)return null;
  const row=phase>=.26&&phase<.68?1:0;
- const prop=(x,y)=>drawHeldFork(x,y,phase<.50);
+ const prop=(x,y)=>drawHeldFork(x,y,eggFeast.key==='chicken'?phase>=foodPickupAt&&phase<.67:phase<.50);
  const seatGesture={lift:smooth(phase/.26)*(1-smooth((phase-.68)/.30)),prop};
  if(name==='GastBraun'||name==='GastPflaume')return {...cornerGesture(name==='GastBraun'?0:1,row,prop),seatGesture};
  if(name==='Elleg')return {...ellegGuestGesture(row,prop),seatGesture};

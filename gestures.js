@@ -253,25 +253,71 @@ function smokingPose(t,begin,shirtless){
  const prop=(x,y)=>drawHeldCigarette(x,y,age);
  return {row:raised?1:0,shirtless,prop,seatGesture:{lift,prop}};
 }
+const foodBiteInterval=1.36;
+const foodPickupAt=.27;
+const pepperPieces=[[0,1,1],[4,1,-1],[1,3,1],[5,3,1],[-1,4,0],[3,5,-1]];
+const chipPieces=[[1,2],[5,2],[9,2],[1,5],[5,5],[9,5]];
+const foodBites={
+ pepper:6,chips:6,chicken:6,schnitzel:6,jagerschnitzel:6,zigeunerschnitzel:6,rahmschnitzel:6,kochkaesschnitzel:6,
+ fries:6,eggs:6,odenwaldpizza:4,sausage:4,bratwurst:4,hering:4,
+};
+function servingDuration(key){
+ return drinks[key].drink?sipDuration:(foodBites[key]??4)*foodBiteInterval;
+}
+function foodRemaining(key,age){
+ const count=foodBites[key]??4;
+ return limit(1-Math.floor((age+foodBiteInterval-foodPickupAt)/foodBiteInterval)/count);
+}
+function drawPepper(x,y,bend){
+ line([[x,y],[x+1,y+bend],[x+3,y+bend]],'#344622',2);
+ line([[x,y-.35],[x+2,y+bend-.2],[x+4,y+bend]],'#7d9d3e',1);
+ box(x+3,y+bend,1,1,'#5e7d34');
+ box(x-1,y-1,1,1,'#476731');
+}
+function drawChip(x,y){
+ line([[x,y],[x+1,y-1],[x+3,y]],'#d79a4d',1.8);
+ box(x+1,y-1,2,1,'#f3d37e');
+}
+function foodPickupSpot(key,x,y,bite){
+ const pieces=key==='pepper'?pepperPieces:key==='chips'?chipPieces:null;
+ if(!pieces)return [x+4,y+2];
+ const [dx,dy]=pieces[pieces.length-1-bite];
+ return [x+dx+1,y+dy];
+}
+function foodBitePose(key,age,at,x,y,seatIndex){
+ if(age<0||age>=servingDuration(key))return null;
+ const bite=Math.floor(age/foodBiteInterval);
+ const phase=age-bite*foodBiteInterval;
+ const grabbed=phase>=foodPickupAt&&phase<.67;
+ const fingerFood=['pepper','chips','sausage'].includes(key);
+ const prop=fingerFood?(grabbed?(hx,hy)=>{
+   if(key==='pepper')drawPepper(hx,hy-2,-1);
+   else if(key==='chips')drawChip(hx,hy-2);
+   else line([[hx,hy-1],[hx+3,hy-2]],'#a16743',2);
+ }:null):(hx,hy)=>drawHeldFork(hx,hy,grabbed);
+ const [plateX,plateY]=foodServingSpot(at,key,seatIndex);
+ const [fx,fy]=foodPickupSpot(key,plateX,plateY,bite);
+ return {row:phase>=.54&&phase<.82?1:0,shirtless:!state.shirtOn,prop,seatGesture:{
+   pickup:[fx-x,fy-y],reach:smooth(phase/foodPickupAt)*(1-smooth((phase-.81)/.33)),
+   lift:smooth((phase-foodPickupAt)/.31)*(1-smooth((phase-.72)/.25)),prop,
+ }};
+}
 function sipPose(sip,t,x,y){
  const age=t-sip.begin;
+ if(!drinks[sip.key].drink)return foodBitePose(sip.key,age,sip.at,x,y,sip.glassSeat);
  if(age<0||age>=sipDuration)return null;
- if(drinks[sip.key].drink){
-   const [glassX,glassY]=servingGlassSpot(sip.at,sip.glassSeat);
-   return glassSip(sip.key,age,[glassX-Math.round(x),glassY-Math.round(y)]);
- }
- if(age<.20||age>=2.30)return null;
- const atMouth=age>=.70&&age<1.48;
- const holding=age>=.39&&age<1.96;
- const prop=holding?(hx,hy)=>drawHeldFork(hx,hy,age<.90):null;
- const lift=smooth((age-.39)/.34)*(1-smooth((age-1.48)/.45));
- return {row:atMouth?1:0,shirtless:!state.shirtOn,prop,seatGesture:{lift,prop}};
+ const [glassX,glassY]=servingGlassSpot(sip.at,sip.glassSeat);
+ return glassSip(sip.key,age,[glassX-Math.round(x),glassY-Math.round(y)]);
 }
 function drawFinishedServing(sip,t){
  const age=t-sip.begin;
- const drink=drinks[sip.key].drink;
- const [x,y]=drink?servingGlassSpot(sip.at,sip.glassSeat):serviceItemSpot(sip.at,sip.key);
- if(age<(drink?glassGripAt:.54))atTableDepth(sip.at,y,()=>drinkSprite(sip.key,x,y));
+ if(drinks[sip.key].drink){
+   const [x,y]=servingGlassSpot(sip.at,sip.glassSeat);
+   if(age<glassGripAt)atTableDepth(sip.at,y,()=>drinkSprite(sip.key,x,y));
+ }else{
+   const [x,y]=foodServingSpot(sip.at,sip.key,sip.glassSeat);
+   atTableDepth(sip.at,y,()=>drinkSprite(sip.key,x,y,foodRemaining(sip.key,age)));
+ }
 }
 function machineSipProgress(t,pulse){
  const age=t-pulse.begin;

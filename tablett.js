@@ -27,6 +27,12 @@ function serviceItemSpot(at,key,index=0){
  if(at.startsWith('table'))return [windowTableX+8+index%4*7,y-3+Math.floor(index/4)*6];
  return [x+index%2*6,y-3+Math.floor(index/2)*6];
 }
+function foodServingSpot(at,key,seatIndex){
+ const seat=seatIndex==null?null:seating[at]?.[seatIndex];
+ if(!seat)return serviceItemSpot(at,key);
+ const [x,y]=servingGlassSpot(at,seatIndex);
+ return [x-3,y-(seat.direction==='south'?3:0)];
+}
 function lissyServiceHand(height,t=0,reaching=false){
  return reaching?[height*.34,-height*.55]:[height*.26,-height*.61+Math.sin(t*13)*.45];
 }

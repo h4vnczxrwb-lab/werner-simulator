@@ -459,9 +459,9 @@ function kerbGesture(i,t,activity){
  if(activity==='none')return null;
  if(activity==='dance')return kerbPose(i,Math.floor(t*4+i*.7)%2);
  if(activity==='eggs'){
-   const bite=eggBitePhase(t,i*.49);
+   const bite=eggBitePhase(t,i*.49,'kerb-'+i);
    if(bite===null)return null;
-   const prop=(x,y)=>drawHeldFork(x,y,bite<.50);
+   const prop=(x,y)=>drawHeldFork(x,y,eggFeast.key==='chicken'?bite>=foodPickupAt&&bite<.67:bite<.50);
    return {...kerbPose(i,bite>=.26&&bite<.68?1:0,prop),seatGesture:{lift:smooth(bite/.26)*(1-smooth((bite-.68)/.30)),prop}};
  }
  const age=(t-kerb.begin+i*3.21)%26;

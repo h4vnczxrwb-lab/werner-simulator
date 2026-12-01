@@ -175,12 +175,14 @@ function seatedFigureView(name,seat,height,facing,forwardReach=false){
    shoulder:shoulders[active].map(value=>value*unit),rest:wrists[active].map(value=>value*unit)};
 }
 
-function seatedDrinkView(name,seat,height,facing,drink){
+function seatedActionView(name,seat,height,facing,drink,gesture=null){
  const view=seatedFigureView(name,seat,height,facing);
- if(view.face!=='profile'||!drink||drink.held)return view;
- // Choose the arm at pickup and keep it through the entire sip.
- const pickup={...drink,age:glassGripAt};
- return sipArmPose(pickup,height,view).inReach?view:seatedFigureView(name,seat,height,facing,true);
+ if(view.face!=='profile'||(!drink||drink.held)&&!gesture?.pickup)return view;
+ // Choose the arm at pickup and keep it through the entire movement.
+ const pickup={...drink,age:glassGripAt,spot:drink?.spot??[0,0]};
+ const reach=gesture?.pickup?{...gesture,lift:0,reach:1}:null;
+ const near=sipArmPose(pickup,height,view,null,reach);
+ return near.inReach?view:seatedFigureView(name,seat,height,facing,true);
 }
 
 function paintSeatedFigure(art,cell,name,height,seat,arm,t,facing,slump,wantedBare,boxers,masked,motion){
@@ -200,7 +202,7 @@ function paintSeatedFigure(art,cell,name,height,seat,arm,t,facing,slump,wantedBa
  const lift=smooth(progress/.48)*(1-smooth((progress-.58)/.42));
  const gesture=undressing?{target:'head',lift}:seatedGesture;
  const action=drink||gesture;
- const view=seatedDrinkView(name,seat,height,facing,drink);
+ const view=seatedActionView(name,seat,height,facing,drink,gesture);
  const profile=view.face==='profile',front=view.face==='front',rear=view.face==='rear';
  const unit=height/108;
  const hip=-108*(1-torsoFraction);

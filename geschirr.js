@@ -27,21 +27,22 @@ function collectedGlassCount(at,t){
 }
 function dishIsGlass(key){return drinks[key].drink||key==='machine';}
 function dishOffset(at,index,dishIndex){
+ const key=ledger.dirty[at]?.[dishIndex];
  const glassSeat=ledger.dirtyGlassSeats[at]?.[dishIndex];
  if(glassSeat!=null){
-   const [gx,gy]=servingGlassSpot(at,glassSeat);
+   const [gx,gy]=drinks[key].drink?servingGlassSpot(at,glassSeat):foodServingSpot(at,key,glassSeat);
    const slots=ledger.dirtyGlassSeats[at];
    const earlier=slots.slice(0,dishIndex).filter(seat=>seat===glassSeat).length;
    const fullGlass=ledger.glassSeats[at]===glassSeat;
    return [gx+(earlier+Number(fullGlass))*5,gy+3];
  }
- const [x,y]=serviceItemSpot(at,ledger.dirty[at]?.[dishIndex]);
+ const [x,y]=serviceItemSpot(at,key);
  if(at==='regulars')return [x+index%2*4,y+11+Math.floor(index/2)%3*8];
  if(at.startsWith('table'))return [x+index%4*7,y+6+Math.floor(index/4)%2*4];
  return [x-index%3*5,y+5];
 }
 function drawUsedDish(key,x,y){
- if(dishIsGlass(key)||key==='eggs')drinkSprite(key,x,y-3,0);
+ if(dishIsGlass(key)||key==='eggs'||key==='chips')drinkSprite(key,x,y-3,0);
  else{
    oval(x+4,y,6,4,'#bba693');
    oval(x+4,y,4,2,'#8f7e76');
@@ -51,7 +52,7 @@ function drawDishesOnTables(t){
  for(const [at,keys] of Object.entries(ledger.dirty)){
    const busy=evening.sip?.at===at?evening.sip:null;
    const age=busy?t-busy.begin:Infinity;
-   const heldDish=busy&&age<(drinks[busy.key].drink?glassOnTable:.90)?busy.dishIndex:-1;
+   const heldDish=busy&&age<(drinks[busy.key].drink?glassOnTable:servingDuration(busy.key))?busy.dishIndex:-1;
    const hideMachine=evening.group?.at===at&&evening.group.final;
    const collected=collectedGlassCount(at,t);
    for(let i=collected;i<keys.length;i++){
