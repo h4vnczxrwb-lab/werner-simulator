@@ -19,6 +19,7 @@ function resetPubEveningExtras(){
  for(const shade of pubLamps){shade.tilt=0;shade.hitAt=-Infinity;}
  closePinball();
  closeWaldlicht();
+ closeRetroCabinet();
 }
 
 function pepperStemJoke(at,t){
