@@ -50,7 +50,7 @@ function partyReadyAt(at,t){
  return invitedParty.members.filter(member=>t-member.begin>=member.plan.duration&&canJoinTable(member.name));
 }
 function canJoinTable(name){
- return evening.arrived.includes(name)&&name!==playerName()&&name!=='Elleg'&&!personAsleep(name)&&!hasGuestWcTrip(name)&&
+ return evening.arrived.includes(name)&&name!==playerName()&&name!=='Elleg'&&!personAsleep(name)&&!hasGuestWcTrip(name)&&!guestAtActivity(name)&&
    !(name==='Toady'&&phoneActor(name))&&
    !(name==='Idde'&&evening.leaving)&&
    !(activities.dart&&!activities.dart.winner&&activities.dart.players[1]===name);

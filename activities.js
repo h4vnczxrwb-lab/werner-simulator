@@ -20,7 +20,7 @@ function clearActivities(){
 function readyForDart(){return readyAt('dart');}
 function dartFocus(){return readyForDart()&&Boolean(activities.dart&&!activities.dart.winner);}
 function opponentNames(){
- return evening.arrived.filter(name=>name in dartSkills&&name!==playerName()&&name!==onlineGuest()?.role&&!personAsleep(name)&&
+ return evening.arrived.filter(name=>name in dartSkills&&name!==playerName()&&name!==onlineGuest()?.role&&!personAsleep(name)&&!guestAtActivity(name)&&
    (name!=='Idde'||!evening.leaving&&!activities.iddeDeclined)&&
    (name!=='Toady'||!phoneActor('Toady')));
 }
@@ -195,8 +195,8 @@ function armMotion(shoulderX,shoulderY,handX,handY,shirt,flesh,height){
 }
 const dartRelease=.40;
 const dartLands=.68;
-function dartThrowPose(flight,player,t,shirtless=false){
- if(!flight||flight.player!==player||!dartFocus())return null;
+function dartThrowPose(flight,player,t,shirtless=false,guestMatch=false){
+ if(!flight||flight.player!==player||!guestMatch&&!dartFocus())return null;
  const age=t-flight.begin;
  if(age<0||age>.73)return null;
  const row=age<.15?0:age<dartRelease?1:age<.56?2:0;

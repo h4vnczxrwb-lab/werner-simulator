@@ -147,6 +147,7 @@ function tabReminder(){
  speak('Werner','Hier, bezahl erst mal deinen Deckel, du Nabb.',actions);
 }
 function resetRoom(startOutside=true){
+ resetGuestActivities();
  stopMachineGame();
  resetPubMinigames();
  resetVendingGame();
@@ -753,6 +754,7 @@ function ellegTalk(){
  }
 }
 function visitGuest(name){
+ if(talkToPlayingGuest(name))return;
  inspectPromille(name);
  const guest=guestRoutes.find(p=>p.name===name);
  if(!guest)return;
@@ -1018,7 +1020,7 @@ function drawGuests(t){
  for(const guest of guestRoutes){
    if(doubleSceneHides(guest.name,t)||guest.name===playerName()||guest.name===onlineGuest()?.role||hasGuestWcTrip(guest.name)||guest.name==='Toady'&&phoneActor('Toady'))continue;
    if(guest.name==='Idde'&&drawKerbWingman(t))continue;
-   if(drawEggGuest(guest.name,t))continue;
+   if(drawEggGuest(guest.name,t)||drawGuestActivity(guest.name,t))continue;
    const elapsed=t-evening.guestStart-arrivalDelay(guest);
    if(elapsed<0)continue;
    if(dartFocus()&&guest.name===activities.dart.players[1])continue;
@@ -1033,6 +1035,7 @@ function drawGuests(t){
    const reached=elapsed>=guest.plan.duration;
    const position=reached?guestSeat(guest.name,guest.seat,t):{pos:along(guest.plan,elapsed/guest.plan.duration),walking:true};
    const [x,y]=position.pos;
+   if(y>=282&&!hallwayVisible())continue;
    const seated=reached&&!position.walking;
    const height=spriteHeight(guest.name);
    const feet=y+(seated?seatedFootOffset(height):0);

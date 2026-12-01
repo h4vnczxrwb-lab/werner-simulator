@@ -6,7 +6,7 @@ const rankingLastNameKey='werner-bestenliste-letzter-name';
 const rankingMetrics={
  werner:'Werners Zuneigung',deckel:'Größter Deckel',bier:'Bier und Biermix an einem Abend',
  siege:'Gewonnene Herausforderungen',flipper:'Flipper · Punkte',pissoir:'Pissoir-Elfmeter · Punkte',
- dart:'Dart · Beste Aufnahme',karten:'Kartenspiele · Siege',arm:'Armdrücken · Siege',
+ wonderboy:'Wonder Boy · Punkte',dart:'Dart · Beste Aufnahme',karten:'Kartenspiele · Siege',arm:'Armdrücken · Siege',
  exen:'Wetttrinken · Siege',waldlicht:'Waldlicht · Siege',kerbtanz:'Kerbtanz · Treffer',
  rauchringe:'Rauchkringel · Punkte',grill:'Bratwurstgrill · Erfolge',kartenblasen:'Kartenblasen · Siege',
  wuerfel:'Würfeln · Siege',deckelschnippen:'Bierdeckelschnippen · Gefangene Deckel',
@@ -121,7 +121,11 @@ function drawRanking(){
  const category=rankingCategory.value;
  const profile=gameStarted?rankingProfile:findRankingProfile(rankingName(rankingNameField.value));
  const local=profile?.scores[category];
- const entries=personal?(local?[{...local,name:profile.name,rank:1}]:[]):(rankingRemote??[]).filter(row=>row.category===category);
+ const house=readHouseScores().filter(row=>row.category===category).sort((a,b)=>b.score-a.score).slice(0,3);
+ const entries=personal?(local?[{...local,name:profile.name,rank:1}]:[]):[
+   ...(rankingRemote??[]).filter(row=>row.category===category),
+   ...house.map(row=>({...row,name:displayGuestName(row.role)+' · Kneipe'})),
+ ].sort((a,b)=>b.score-a.score).slice(0,10).map((row,i)=>({...row,rank:i+1}));
  rankingRows.replaceChildren(...entries.map(({rank,name,role,score})=>{
    const tr=document.createElement('tr');
    for(const value of [rank,name,displayGuestName(role),formattedRankingValue(category,score)]){
@@ -136,8 +140,8 @@ function drawRanking(){
      ?entries.length?'Dein Bestwert'+(profile.pending?' · Synchronisierung ausstehend':''):'Für diese Kategorie hast du noch keinen Bestwert.'
      :'Gib auf der Startseite einen Spielernamen ein, um deine Rekorde zu sammeln.';
  }else if(rankingLoading)rankingStatus.textContent='Bestenliste wird geladen …';
- else if(!rankingRemote)rankingStatus.textContent='Bestenliste gerade nicht erreichbar.';
- else rankingStatus.textContent=entries.length?'Die zehn besten Ergebnisse.':'In dieser Kategorie gibt es noch keinen Eintrag.';
+ else if(!rankingRemote)rankingStatus.textContent=house.length?'Kneipenrekorde auf diesem Gerät. Online-Bestenliste gerade nicht erreichbar.':'Bestenliste gerade nicht erreichbar.';
+ else rankingStatus.textContent=house.length?'Online-Rekorde und Kneipenrekorde auf diesem Gerät.':entries.length?'Die zehn besten Ergebnisse.':'In dieser Kategorie gibt es noch keinen Eintrag.';
 }
 
 async function loadRanking(){

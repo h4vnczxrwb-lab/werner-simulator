@@ -61,12 +61,14 @@ function readPinballHighscores(){
 }
 
 function paintPinballHighscores(records=readPinballHighscores()){
+ const guests=readHouseScores().filter(row=>row.category==='flipper').sort((a,b)=>b.score-a.score).slice(0,3);
+ records=[...records,...guests].sort((a,b)=>b.score-a.score).slice(0,pinballHighscoreLimit);
  pinballHighscoreEmpty.hidden=records.length>0;
- pinballHighscoreList.replaceChildren(...records.map(({role,score})=>{
+ pinballHighscoreList.replaceChildren(...records.map(({role,score,category})=>{
    const row=document.createElement('li');
    const points=document.createElement('strong');
    points.textContent=pinballFormat.format(score);
-   row.append(displayGuestName(role),points);
+   row.append(displayGuestName(role)+(category?' · Kneipe':''),points);
    return row;
  }));
 }
@@ -84,8 +86,8 @@ function finishPinballRound(game){
  updatePinballHud(record?'Neuer Highscore! '+score+' Punkte.':'Endstand: '+score+' Punkte.');
 }
 
-function newPinballGame(){
- return {role:playerName(),paid:false,score:0,balls:3,ball:null,moved:[0,0],pressed:[false,false],flash:[],clock:0,remainder:0};
+function newPinballGame(role=playerName()){
+ return {role,paid:false,score:0,balls:3,ball:null,moved:[0,0],pressed:[false,false],flash:[],clock:0,remainder:0};
 }
 
 function updatePinballHud(message){

@@ -4,6 +4,7 @@ const retroPanel=document.querySelector('#retro-automat');
 const retroView=document.querySelector('#retro-view');
 const retroStart=document.querySelector('#retro-start');
 const retroStatus=document.querySelector('#retro-status');
+const retroHouseRecords=document.querySelector('#retro-house-records');
 let retroSession=null;
 
 function drawRetroCabinet(){
@@ -25,6 +26,15 @@ async function openRetroCabinet(){
  retroSession=token;
  retroStart.disabled=true;
  retroStatus.textContent='Spiel wird geladen …';
+ const scores=readHouseScores().filter(row=>row.category==='wonderboy').sort((a,b)=>b.score-a.score).slice(0,5);
+ retroHouseRecords.hidden=!scores.length;
+ retroHouseRecords.querySelector('ol').replaceChildren(...scores.map(({role,score})=>{
+   const row=document.createElement('li');
+   const points=document.createElement('strong');
+   points.textContent=pinballFormat.format(score);
+   row.append(displayGuestName(role),points);
+   return row;
+ }));
  retroPanel.showModal();
  try{
    const response=await fetch('./retro/master-system.sms',{signal:token.controller.signal});
@@ -40,7 +50,7 @@ async function openRetroCabinet(){
    token.frame=frame;
    frame.title='Master-System-Spiel';
    frame.sandbox='allow-scripts';
-   frame.src='./retro-emulator.html?v=156';
+   frame.src='./retro-emulator.html?v=157';
    frame.addEventListener('load',()=>{
      if(retroSession!==token||!token.rom)return;
      frame.contentWindow.postMessage({type:'retro-prepare',rom:token.rom},'*',[token.rom]);
