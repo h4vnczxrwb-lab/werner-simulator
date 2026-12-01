@@ -4,7 +4,7 @@ const kaiBench=[230,242];
 const kaiBriefArt=new Image();
 kaiBriefArt.src='./kai-slip.png';
 const kaiLines=[
- 'Gude, ich bin Kai. Der Holger ist mein Cousin.',
+ 'Gude! Da biste ja. Hock dich her.',
  'Wenn der Holger noch eins nimmt, nehm ich auch noch eins.',
  'Warte, ich mach mir erst mal ’ne Zigarette an.',
 ];

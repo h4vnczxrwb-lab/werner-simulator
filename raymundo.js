@@ -2,11 +2,11 @@
 
 const raymundoHome={at:'stools',pos:[227,120]};
 const raymundoLines=[
- 'Gude! Ich bin Raymundo, Ernestos Bruder.',
- 'Halb Mexikaner bin ich. Und Koch in Ausbildung. Am Herd bin ich morgen wieder.',
+ 'Gude! Komm, hock dich her. Ich muss dir was erzählen.',
+ 'Heut in der Küche war wieder so viel los, ich hab selber nix gegessen.',
  'Ich hab noch ’ne Kassette im Kopf, die musst du hören!',
  'Setz dich her! Ich kenn hier fast jeden. Und den Rest lern ich noch kennen.',
- 'Morgen wieder Küche. Heute ist Kerb!',
+ 'Was trinkste? Ich hol mir auch noch eins.',
 ];
 const raymundoKerbLines=[
  'Warte mal, ich muss dir noch was erzählen!',
