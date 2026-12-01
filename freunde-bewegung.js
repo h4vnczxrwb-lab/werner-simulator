@@ -4,9 +4,9 @@ const mundiBriefArt=new Image();
 mundiBriefArt.src='./raymundo-slip.png';
 const friendShirtDuration=1.65;
 const friendRig={
- Kai:{shoulder:[6,37],bareShoulder:[6,33],rest:[7,63],mouth:[22,17],width:8.2,upper:17,lower:20,
+ Kai:{shoulder:[6,37],bareShoulder:[6,33],rest:[7,63],mouth:[22,17],width:6.7,upper:17,lower:20,
    cut:[[34,10],[44,10],[50,8],[66,10],[69,10]],skin:['#8e4d32','#c08055','#e1a071']},
- Raymundo:{shoulder:[7,39],bareShoulder:[6,33],rest:[9,64],mouth:[26,17],width:11,upper:19,lower:21,
+ Raymundo:{shoulder:[7,39],bareShoulder:[6,33],rest:[9,64],mouth:[26,17],width:8.2,upper:19,lower:21,
    cut:[[36,12],[44,12],[55,11],[65,13],[70,13]],skin:['#8e472d','#c2754c','#e49a6d']},
 };
 const friendBodyCache=new WeakMap();
@@ -44,8 +44,8 @@ function friendArmSegment([x,y],end,start,bulge,finish,colors){
  const [shade,skin,light]=colors;
  const tone=ctx.createLinearGradient(0,-bulge/2,0,bulge/2);
  tone.addColorStop(0,skin);
- tone.addColorStop(.30,light);
- tone.addColorStop(.54,skin);
+ tone.addColorStop(.28,light);
+ tone.addColorStop(.43,skin);
  tone.addColorStop(1,shade);
  ctx.fillStyle=tone;
  ctx.beginPath();
@@ -76,10 +76,10 @@ function friendArmJoints(rig,shoulder,target,side){
 function paintFriendArm(rig,shoulder,target,side){
  const {hand,elbow}=friendArmJoints(rig,shoulder,target,side);
  const [shade,skin,light]=rig.skin,w=rig.width;
- oval(...shoulder,w*.43,w*.40,skin);
- friendArmSegment(shoulder,elbow,w*.88,w*1.14,w*.75,rig.skin);
- oval(...elbow,w*.38,w*.35,skin);
- friendArmSegment(elbow,hand,w*.74,w*.98,w*.56,rig.skin);
+ oval(...shoulder,w*.38,w*.36,skin);
+ friendArmSegment(shoulder,elbow,w*.85,w*.96,w*.70,rig.skin);
+ oval(...elbow,w*.35,w*.32,skin);
+ friendArmSegment(elbow,hand,w*.72,w*.85,w*.53,rig.skin);
  ctx.save();
  ctx.translate(...hand);
  ctx.rotate(Math.atan2(hand[1]-elbow[1],hand[0]-elbow[0]));
