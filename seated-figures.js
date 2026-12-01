@@ -18,12 +18,17 @@ const seatedWardrobe={
  Hogan:['#44393c','#405169','#34292a','#86624c',25,27],
 };
 const seatedHeadCrops={
- Kai:[10,24,16],Raymundo:[13,31,21],Michael:[12,29,17],
+ Kai:[10,24,16],Raymundo:[13,31,21],Michael:[12,29,19],
  Werner:[13,28,15],Lissy:[6,20,13],Hogan:[18,39,22],
 };
 const kerbHeadCrops=[
  [8,17,10],[8,16,10],[6,17,11],[7,17,10],
  [6,18,10],[6,17,11],[7,18,10],[6,18,11],
+];
+const seatedProfileHeadRows=[25,26,25,24,25,25,28,24,24];
+const seatedVerticalHeadRows=[26,26,27,25,26,27,29,27,26];
+const seatedProfileLips=[
+ [34,16],[33,17],[36,17],[33,18],[36,18],[39,19],[38,16],[37,16],[38,18],
 ];
 const seatOutfits=new Map();
 
@@ -89,7 +94,7 @@ function seatedHead(art,cell,name,index,face,neck,hair,headRows){
  const atlas=face==='profile'?sideIdleArt:verticalSeatArt;
  const sheetWidth=face==='profile'?seatedTileWidth:verticalSeatTileWidth;
  if(column>=0&&atlas.complete&&atlas.naturalWidth){
-   const rows=(face==='profile'?[25,26,25,24,25,25,28,24,24]:[26,26,27,25,26,27,29,27,26])[column];
+   const rows=(face==='profile'?seatedProfileHeadRows:seatedVerticalHeadRows)[column];
    const offset=face==='profile'?34:32;
    const sourceY=face==='rear'?108:0;
    ctx.drawImage(atlas,column*sheetWidth+offset-17,sourceY,34,rows,neck-17,-82-rows,34,rows);
@@ -111,13 +116,17 @@ function seatedHead(art,cell,name,index,face,neck,hair,headRows){
 }
 
 function paintSeatedTorso(neck,hip,build,profile,front,skin,shirt,detail,bare){
- const chest=build*(profile?.69:.79),waist=chest*.76,belly=build>=20?chest*1.04:chest*.86;
+ const chest=build*(profile?.73:.79);
+ const waist=chest*(build>=20?.87:.81);
+ const belly=build>=20?chest*1.04:chest*.89;
  const center=profile?-1:0;
  const shade=bare?skin[0]:figureColor(shirt,.61);
  const middle=bare?skin[1]:shirt;
  const light=bare?(skin[2]??figureColor(middle,1.2)):figureColor(shirt,1.24);
- figurePath([[neck-4,-89],[neck+5,-89],[neck+5,-81],[neck+8,-78],[neck-9,-78],[neck-5,-82]],skin[0]);
- figurePath([[neck-2,-89],[neck+4,-89],[neck+4,-81],[neck+6,-78],[neck-7,-79],[neck-3,-82]],skin[1]);
+ figurePath([[neck-4,-92],[neck+5,-92],[neck+4,-85,neck+5,-81],
+   [neck+8,-78],[neck-9,-78],[neck-5,-82,neck-4,-86]],skin[0]);
+ figurePath([[neck-2,-91],[neck+4,-91],[neck+2,-85,neck+3,-81],
+   [neck+6,-78],[neck-6,-79],[neck-3,-84]],skin[1]);
  figurePath([[neck-6,-82],[center-chest*.89,-81,center-chest,-74],[center-belly,-65,center-belly,-57],
    [center-waist,-51,center-waist-1,hip+2],[center+waist+1,hip+2],
    [center+belly,-51,center+belly,-57],[center+chest,-68,center+chest,-75],
@@ -151,18 +160,27 @@ function paintSeatedTorso(neck,hip,build,profile,front,skin,shirt,detail,bare){
  }
 }
 
-function seatedFigureView(name,seat,height,facing){
+function seatedFigureView(name,seat,height,facing,forwardReach=false){
  const view=sipView(seat,height,facing);
  const profile=view.face==='profile';
- const side=view.face==='rear'?-1:1;
+ const rear=view.face==='rear';
  const build=seatedWardrobe[name]?.[4]??16;
  const unit=height/108;
- const shoulderX=build*(profile?.53:.66);
- const shoulders=[[-shoulderX,-73],[shoulderX,-73]];
- const wrists=profile?[[10,-42],[15,-43]]:[[-build*.62,-43],[build*.62,-43]];
- const active=side<0?0:1;
- return {...view,shoulders,wrists,active,armSide:side,fixedJoints:true,
+ const shoulderX=build*(profile?.56:.69);
+ const shoulders=[[-shoulderX,-74],[shoulderX,-74]];
+ const wrists=profile?[[9,-44],[16,-45]]:[[-build*.42,-41],[build*.42,-41]];
+ const active=rear||profile&&!forwardReach?0:1;
+ const bend=profile||rear?1:-1;
+ return {...view,shoulders,wrists,active,armSide:bend,fixedJoints:true,
    shoulder:shoulders[active].map(value=>value*unit),rest:wrists[active].map(value=>value*unit)};
+}
+
+function seatedDrinkView(name,seat,height,facing,drink){
+ const view=seatedFigureView(name,seat,height,facing);
+ if(view.face!=='profile'||!drink||drink.held)return view;
+ // Choose the arm at pickup and keep it through the entire sip.
+ const pickup={...drink,age:glassGripAt};
+ return sipArmPose(pickup,height,view).inReach?view:seatedFigureView(name,seat,height,facing,true);
 }
 
 function paintSeatedFigure(art,cell,name,height,seat,arm,t,facing,slump,wantedBare,boxers,masked,motion){
@@ -182,14 +200,21 @@ function paintSeatedFigure(art,cell,name,height,seat,arm,t,facing,slump,wantedBa
  const lift=smooth(progress/.48)*(1-smooth((progress-.58)/.42));
  const gesture=undressing?{target:'head',lift}:seatedGesture;
  const action=drink||gesture;
- const view=seatedFigureView(name,seat,height,facing);
+ const view=seatedDrinkView(name,seat,height,facing,drink);
  const profile=view.face==='profile',front=view.face==='front',rear=view.face==='rear';
  const unit=height/108;
  const hip=-108*(1-torsoFraction);
  const neck=profile?1:0;
- const {armSide:activeSide,shoulders,wrists,active}=view;
+ const {shoulders,wrists,active}=view;
+ const activeSide=active===0?-1:1;
  const scaled=point=>point.map(value=>value*unit);
- const headMouth=scaled([profile?neck+5:rear?-7:neck+1,-89]);
+ const column=seatedRoles.indexOf(name);
+ const lips=profile?seatedProfileLips[column]:front?frontLipPixels[column]:null;
+ const headRowsForView=profile?seatedProfileHeadRows:seatedVerticalHeadRows;
+ const maskVisible=masked&&!rear;
+ const headMouth=scaled(maskVisible?[neck+6,-90]:lips?
+   [neck+lips[0]-(profile?34:32),-82-headRowsForView[column]+lips[1]]:
+   [rear?-7:neck+(name==='Michael'?-1:1),-89]);
  const posing=action?sipArmPose(drink??{age:0,spot:[0,0],held:false},height,view,headMouth,gesture):null;
  const outfitShirt=outfit?'#ac9b86':shirt;
  const armArt=seatedArmArtwork(name,!hasShirt,outfitShirt);
@@ -202,13 +227,14 @@ function paintSeatedFigure(art,cell,name,height,seat,arm,t,facing,slump,wantedBa
    const side=i===0?-1:1;
    const rest=wrists[i];
    const hand=scaled([mix(rest[0],side*8,wardrobeLift),mix(rest[1],-102,wardrobeLift)]);
-   const joints=fixedArmJoints(shoulder,hand,height,front?-side:side);
+   const bend=profile?1:-side;
+   const joints=fixedArmJoints(shoulder,hand,height,bend);
    const sleeve=armArt.sleeve;
    const colors=far?{...armArt,sleeve:sleeve?.map(color=>figureColor(color,.81))}:armArt;
    drawSippingArm(colors,height,null,{shoulder,...joints});
  };
  const brief=boxers||outfit===2;
- const pants=brief?'#cebfb1':trousers;
+ const pants=brief?'#cebfb1':name==='Holger'&&!hasShirt?'#2a3146':trousers;
  ctx.save();
  ctx.scale(unit,unit);
  for(const side of [-1,1]){
@@ -226,15 +252,21 @@ function paintSeatedFigure(art,cell,name,height,seat,arm,t,facing,slump,wantedBa
    ctx.save();
    if(posing)ctx.transform(...posing.lean);
    const passive=1-active;
-   if(!front)drawArm(passive,true,undressing?lift:0);
+   if(!front&&(!profile||passive===1))drawArm(passive,true,undressing?lift:0);
+   if(!posing&&(rear||profile&&active===1))drawArm(active,true);
    ctx.save();
    ctx.scale(unit,unit);
    paintSeatedTorso(neck,hip,build,profile,!rear,skin,outfitShirt,detail,!hasShirt);
    seatedHead(art,cell,name,index,view.face,neck,hair,headRows);
+   if(maskVisible){
+     oval(neck,-96,11,11,'#d58d83');
+     oval(neck+4,-92,8,5,'#b76d67');
+     box(neck+3,-93,1.3,1.3,'#693b40');
+   }
    ctx.restore();
-   if(front)drawArm(passive,false,undressing?lift:0);
+   if(front||profile&&passive===0)drawArm(passive,false,undressing?lift:0);
+   if(!posing&&(front||profile&&active===0))drawArm(active,false);
    ctx.restore();
-   if(!posing)drawArm(active,false);
  };
  if(slump)slumpUpperBody(height,hip*unit,slump,upper);
  else upper();
@@ -248,14 +280,6 @@ function paintSeatedFigure(art,cell,name,height,seat,arm,t,facing,slump,wantedBa
    figurePath([[-fabric,-fabric*.38],[-fabric*.54,-fabric*.75],[fabric*.61,-fabric*.56],[fabric,-fabric*.18],
      [fabric*.63,fabric*.08],[fabric*.48,fabric*.56],[-fabric*.58,fabric*.45]],shadedShirt);
    figurePath([[-fabric*.51,-fabric*.57],[fabric*.59,-fabric*.42],[fabric*.41,fabric*.39],[-fabric*.49,fabric*.28]],outfitShirt);
-   ctx.restore();
- }
- if(masked&&!rear){
-   ctx.save();
-   ctx.translate(0,-height*.89);
-   oval(0,0,height*.105,height*.107,'#d58d83');
-   oval(height*.039,height*.035,height*.072,height*.046,'#b76d67');
-   box(height*.027,height*.03,1,1,'#693b40');
    ctx.restore();
  }
 }

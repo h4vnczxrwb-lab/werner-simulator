@@ -151,7 +151,8 @@ function canReachServing(seat,name,[x,y],key){
  const facing=seat.direction==='west'?-1:1;
  const [sx,sy]=seat.pos;
  const height=spriteHeight(name);
- return sipArmPose({key,age:glassGripAt,spot:[x-sx,y-sy],held:false},height,seatedFigureView(name,seat,height,facing)).inReach;
+ const pickup={key,age:glassGripAt,spot:[x-sx,y-sy],held:false};
+ return sipArmPose(pickup,height,seatedDrinkView(name,seat,height,facing,pickup)).inReach;
 }
 const frontLipPixels=[[32,16],[32,17],[31,17],[32,20],[33,19],[33,21],[32,21],[33,18],[33,20]];
 const bareLipPixels=[[32,17],[32,17],[31,17],[32,20],[34,20],[33,23]];
