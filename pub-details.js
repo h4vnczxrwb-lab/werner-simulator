@@ -593,13 +593,17 @@ function drawHolger(t){
  const seat=pos===holgerSeat?seating.regulars[2]:null;
  const strip=seat&&holgerShirtOff(t);
  const smokePhase=(seconds+6)%19;
- const sip=seat?roundGuestSip('Holger','regulars',t,x,y):null;
+ const group=evening.group;
+ const straw=seat&&group?.at==='regulars'?group.pulse?.guests.indexOf('Holger')??-1:-1;
+ if(straw>=0&&machineSipProgress(t,group.pulse)>0){
+   drawMachineSip(x,y,'Holger',t,group.at,group.pulse,straw+Number(!group.automatic));
+   return;
+ }
+ const arm=seat?roundGuestSip('Holger','regulars',t,x,y)??guestFoodPose('Holger',t)??smokingPose(smokePhase,8,strip):null;
  ctx.save();
  ctx.translate(x+(moving?Math.sin(t*6)*2.3:0),y);
  const face=seat||moving&&elapsed>=holgerOut.duration?-1:1;
- if(sip||!seat||!drawHolgerSmoking(t,t-(smokePhase-8),strip,face,seat)){
-   sprite(0,0,'Holger',t,moving,strip?shirtlessArt.Holger:null,face,sip,seat);
- }
+ sprite(0,0,'Holger',t,moving,strip?shirtlessArt.Holger:null,face,arm,seat);
  ctx.restore();
  const height=spriteHeight('Holger');
  atActorDepth(y+(seat?seatedFootOffset(height):0),()=>label('Holger',x,y-Math.round(height*(seat?.53:1))-6,'#f1c890',7));

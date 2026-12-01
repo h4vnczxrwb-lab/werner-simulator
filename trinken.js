@@ -44,30 +44,33 @@ function servingGlassSpot(at,index){
 }
 
 // Follow the sleeve contour while removing the resting arm from the base sprite.
-function drawSippingBody(art,[sx,sy,sw,sh],[x,y,w,h],side,vertical,fullHeight=sh,lean=null,werner=false,hogan=false){
+function drawSippingBody(art,[sx,sy,sw,sh],[x,y,w,h],side,vertical,fullHeight=sh,lean=null,werner=false,hogan=false,rear=false){
  const contour=hogan?[[.32,1],[.35,.85],[.44,.88],[.50,.86],[.53,.81],[.65,.82],[.67,1]]:werner?[[.18,1],[.23,.79],[.32,.86],[.46,.87],[.49,1],[.64,1]]:
+   rear?[[.26,1],[.31,.84],[.40,.74],[.52,.68],[.61,.64],[.70,.69]]:
    vertical?[[.26,1],[.33,.76],[.43,.65],[.54,.565],[.62,.565],[.68,1]]:
      [[.27,1],[.34,.80],[.44,.73],[.57,.73],[.64,1]];
  const first=Math.round(contour[0][0]*fullHeight);
- const waist=Math.min(sh,Math.round(fullHeight*(hogan?.67:vertical?.64:.61)));
+ const waist=Math.min(sh,Math.round(fullHeight*(hogan?.67:rear?.69:vertical?.64:.61)));
  const topRows=Math.min(first,sh);
  const band=h/sh;
  ctx.save();
  if(lean)ctx.transform(...lean);
  ctx.drawImage(art,sx,sy,sw,topRows,x,y,w,topRows*band+.13);
  let edge=0;
- for(let row=topRows;row<waist;row++){
-   const position=row/fullHeight;
-   if(position>=contour[edge+1][0])edge++;
+ // Group source rows so the contour still paints at room-overview zoom.
+ for(let row=topRows;row<waist;row+=3){
+   const rows=Math.min(3,waist-row);
+   const position=(row+rows*.5)/fullHeight;
+   if(edge+2<contour.length&&position>=contour[edge+1][0])edge++;
    const [from,wide]=contour[edge], [to,narrow]=contour[edge+1];
    const visible=mix(wide,narrow,limit((position-from)/(to-from)));
    const offset=side>0?0:1-visible;
-   ctx.drawImage(art,sx+sw*offset,sy+row,sw*visible,1,
-     x+w*offset,y+band*row,w*visible,band+.13);
+   ctx.drawImage(art,sx+sw*offset,sy+row,sw*visible,rows,
+     x+w*offset,y+band*row,w*visible,band*rows+.17);
    if(vertical&&side>0&&position>=.55){
      const lapWidth=Math.min(.14,1-visible);
-     ctx.drawImage(art,sx+sw*visible,sy+Math.round(fullHeight*.65)+(row%3),sw*lapWidth,1,
-       x+w*visible,y+band*row,w*lapWidth,band+.13);
+     ctx.drawImage(art,sx+sw*visible,sy+Math.round(fullHeight*.65),sw*lapWidth,rows,
+       x+w*visible,y+band*row,w*lapWidth,band*rows+.17);
    }
  }
  ctx.restore();
@@ -161,7 +164,7 @@ function glassLipOffset(side,angle,werner,tall=false){
  return [lipX*Math.cos(angle)-lipY*Math.sin(angle),lipX*Math.sin(angle)+lipY*Math.cos(angle)];
 }
 
-function sipArmPose({key,age,spot,held,transfer=false},height,view,lips=null){
+function sipArmPose({key,age,spot,held,transfer=false},height,view,lips=null,gesture=null){
  const {seat,footOffset,facing,face,werner,hogan,bareHip}=view;
  const side=face==='rear'?-1:1;
  const scale=seat?seatedScale:1;
@@ -178,11 +181,13 @@ function sipArmPose({key,age,spot,held,transfer=false},height,view,lips=null){
  const lipOffset=glassLipOffset(side,drinkingAngle,werner,tall);
  const mouthGrip=[mouth[0]-lipOffset[0],mouth[1]-lipOffset[1]];
  const tilt=drinkingAngle*smooth((raised-.60)/.40);
- const shoulder=hogan?[height*.195,-height*.66]:werner?[height*.125,-height*.76]:
-   [side*height*(face==='profile'?.075:.113)+(bareHip?.dx??0),-height*(face==='rear'?.68:.73)+(bareHip?.dy??0)];
+ const shoulder=view.shoulder??(hogan?[height*.195,-height*.66]:werner?[height*.125,-height*.76]:
+   [side*height*(face==='profile'?.085:.124)+(bareHip?.dx??0),-height*(face==='rear'?.698:.735)+(bareHip?.dy??0)]);
  const gripped=held||glassIsHeld(age);
  const low=held?rest:grip;
- const target=transfer?grip:gripped?[mix(low[0],mouthGrip[0],raised),mix(low[1],mouthGrip[1],raised)]:
+ const endpoint=gesture?.target==='lap'?[side*height*.056,-height*.405]:
+   gesture?.target==='out'?[side*height*.27,-height*.57]:[mouth[0]+(face==='profile'?-1:side)*1.6,mouth[1]+1.5];
+ const target=gesture?[mix(rest[0],endpoint[0],gesture.lift),mix(rest[1],endpoint[1],gesture.lift)]:transfer?grip:gripped?[mix(low[0],mouthGrip[0],raised),mix(low[1],mouthGrip[1],raised)]:
    [mix(rest[0],grip[0],reach),mix(rest[1],grip[1],reach)];
  const armLength=height*(upperArmRatio+forearmRatio);
  const lean=leanToReach(shoulder,target,height,face,armLength*.96);
@@ -231,12 +236,34 @@ function drawArmSegment({art,width,opaqueSkin,skin=['#af5f46','#e68f6e']},[x,y],
  }
  ctx.restore();
 }
-function drawSippingArm(artwork,height,drink,pose){
+const seatedSleeves={
+ Tim:['#262444','#3f395d'],Manu:['#b38b57','#e5bd80'],Idde:['#20263d','#364364'],
+ Toady:['#846879','#b68fa5'],Patrick:['#252951','#474c86'],Holger:['#b7a0a9','#e2cbd0'],
+ GastBraun:['#58311f','#804b33'],GastPflaume:['#322528','#514143'],Elleg:['#251e29','#454052'],
+ Kai:['#202a43','#344260'],Raymundo:['#b4a39c','#ded2c9'],Michael:['#283651','#425978'],
+ Werner:['#6a5551','#968079'],Lissy:['#703831','#a76151'],
+};
+function seatedArmArtwork(name,bare,shirt){
+ const skin=friendRig[name]?.skin??['#a26248','#da946c'];
+ const sleeve=bare||name==='Hogan'?null:shirt?[shirt,shirt]:seatedSleeves[name];
+ return {skin,jointed:true,armScale:name==='Raymundo'?.083:name==='Hogan'?.077:.071,
+   sleeve,sleeveLength:({Manu:.96,Idde:.92,GastBraun:.94,GastPflaume:.98,Elleg:.95})[name]??.57};
+}
+function drawSippingArm(artwork,height,drink,pose,gesture=null){
  const {side,hand,shoulder,elbow,tilt,gripped}=pose;
  const [hx,hy]=hand;
- if(artwork){
+ if(artwork?.jointed){
+   const {skin,sleeve,sleeveLength}=artwork;
+   const width=height*artwork.armScale;
+   paintFriendArmContour(shoulder,elbow,hand,width,[skin[0],skin[1],skin[2]??'#edaa83']);
+   if(sleeve){
+     const cuff=[mix(shoulder[0],elbow[0],sleeveLength),mix(shoulder[1],elbow[1],sleeveLength)];
+     line([shoulder,cuff],sleeve[0],width);
+     line([shoulder,cuff],sleeve[1],width*.66);
+   }
+ }else if(artwork){
    const [start,bend,wrist]=artwork.points;
-   const width=height*(artwork.armScale??(artwork.opaqueSkin?.113:.092));
+   const width=height*(artwork.opaqueSkin?.113:.092);
    const join=[mix(elbow[0],hx,.17),mix(elbow[1],hy,.17)];
    if(artwork.opaqueSkin){
      oval(...shoulder,width*.47,width*.43,artwork.skin?.[1]??'#dc825f');
@@ -245,7 +272,14 @@ function drawSippingArm(artwork,height,drink,pose){
    drawArmSegment(artwork,shoulder,join,start,bend,width,width*.83);
    drawArmSegment(artwork,elbow,hand,bend,wrist,width*.84,width*.56);
  }
- if(gripped){
+ if(gesture?.prop){
+   ctx.save();
+   ctx.translate(hx,hy);
+   if(pose.side<0)ctx.scale(-1,1);
+   gesture.prop(0,0);
+   ctx.restore();
+ }
+ if(drink&&gripped){
    ctx.save();
    ctx.translate(hx,hy);
    ctx.rotate(tilt);
@@ -262,7 +296,10 @@ function drawSippingArm(artwork,height,drink,pose){
    }
    ctx.restore();
  }
- if(artwork){
+ if(artwork?.jointed){
+   oval(hx,hy,height*.028,height*.026,artwork.skin[0]);
+   oval(hx,hy-.25,height*.022,height*.019,artwork.skin[1]);
+ }else if(artwork){
    const [, ,wrist,fingers]=artwork.points;
    const palm=[mix(elbow[0],hx,.90),mix(elbow[1],hy,.90)];
    const tips=[hx+(hx-palm[0])*.55,hy+(hy-palm[1])*.55];
@@ -270,14 +307,14 @@ function drawSippingArm(artwork,height,drink,pose){
    drawArmSegment(artwork,palm,tips,wrist,fingers,height*.052,height*.047);
  }
 }
-function drawGlassSip(art,cell,bounds,name,height,drink,view,bare,masked=false,boxers=false){
+function drawGlassSip(art,cell,bounds,name,height,drink,view,bare,masked=false,boxers=false,gesture=null){
  const {seat,face}=view;
  const bareHip=bare&&seat&&face==='profile'&&!cell?bareSideTorso(name,art,bounds):null;
  const bodyBounds=bareHip?.bounds??bounds;
  const lips=masked?wernerMaskLips(art,cell,bounds):mouthForSip(art,cell,bodyBounds,name,height,face,bare);
  const werner=name==='Werner',hogan=name==='Hogan';
- const pose=sipArmPose(drink??{age:0,spot:[0,0],held:false},height,{...view,werner,hogan,bareHip},lips);
- const artwork=armArtwork(art,cell,name,bare);
+ const pose=sipArmPose(drink??{age:0,spot:[0,0],held:false},height,{...view,werner,hogan,bareHip},lips,gesture);
+ const artwork=seat?seatedArmArtwork(name,bare||werner&&boxers):armArtwork(art,cell,name,bare);
  const [left,top,width]=bodyBounds;
  const rear=face==='rear';
  const vertical=face!=='profile';
@@ -293,13 +330,13 @@ function drawGlassSip(art,cell,bounds,name,height,drink,view,bare,masked=false,b
        const ankleRows=18;
        if(!holgerInSlip||!drawHolgerSeatLower('rear',height))
          ctx.drawImage(atlas,col*tile,2*poseTileHeight-ankleRows,tile,ankleRows,-w*.38,-11,w*.76,7);
-       drawSippingArm(artwork,height,drink,pose);
+       drawSippingArm(artwork,height,drink,pose,gesture);
        const rows=holgerInSlip?64:72;
-       drawSippingBody(atlas,[col*tile,poseTileHeight,tile,rows],[x,y,w,h*rows/poseTileHeight],pose.side,true,poseTileHeight,pose.lean);
+       drawSippingBody(atlas,[col*tile,poseTileHeight,tile,rows],[x,y,w,h*rows/poseTileHeight],pose.side,true,poseTileHeight,pose.lean,false,false,true);
      }else{
        const rows=holgerInSlip&&drawHolgerSeatLower('front',height)?64:84;
        drawSippingBody(atlas,[col*tile,0,tile,rows],[x,y,w,h*rows/poseTileHeight],pose.side,true,poseTileHeight,pose.lean);
-       drawSippingArm(artwork,height,drink,pose);
+       drawSippingArm(artwork,height,drink,pose,gesture);
      }
      return;
    }
@@ -310,5 +347,5 @@ function drawGlassSip(art,cell,bounds,name,height,drink,view,bare,masked=false,b
  drawSippingBody(art,[source[0],source[1],source[2],rows],
    [left,top,width,height*rows/source[3]],pose.side,false,source[3],pose.lean,werner,hogan);
  if(masked)drawWernerMask(art,cell,bounds);
- drawSippingArm(artwork,height,drink,pose);
+ drawSippingArm(artwork,height,drink,pose,gesture);
 }

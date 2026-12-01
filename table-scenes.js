@@ -146,24 +146,19 @@ function advanceToady(t){
  if(!act||!visible){sceneCaption('');return;}
  sceneCaption(t-act.begin<penDuration?'Toady spritzt sich Insulin.':act.key==='beer'?'Toady trinkt sein Bier.':'Toady fängt an zu essen.');
 }
-function drawToadyPen(t,begin,dir){
- const elapsed=t-begin;
- if(elapsed<0||elapsed>penDuration)return;
- const approach=Math.min(1,elapsed*3,(penDuration-elapsed)*3);
- const h=spriteHeight('Toady');
- const [x,y]=armMotion(dir*4,-h*.59,dir*(11-6*approach),-17-4*approach,'#9e8192','#c5947b',h);
- line([[x,y-2],[x-dir*4,y+2]],'#e4dcc9',2);
- box(x-dir*3,y+1,1,1,'#74a698');
-}
-function drawToadyGuestAction(t,act){
- const elapsed=t-act.begin;
- if(elapsed<penDuration){drawToadyPen(t,act.begin,1);return;}
- const used=elapsed-penDuration;
- if(used>2.45)return;
- const lift=Math.max(0,Math.min(1,used*3,(2.45-used)*2));
- const [x,y]=armMotion(4,-27,12-7*lift,-16-17*lift,'#a28398','#c5947b',spriteHeight('Toady'));
- box(x,y-4,4,1,'#c4a596');
- box(x+3,y-5,3,2,'#dbaa58');
+function toadySeatGesture(age,meal=false){
+ if(age<0)return null;
+ if(age<penDuration){
+   const lift=smooth(age/.33)*(1-smooth((age-penDuration+.33)/.33));
+   return {seatGesture:{lift,target:'lap',prop:(x,y)=>{
+     line([[x,y-2],[x-4,y+2]],'#e4dcc9',1.5);
+     box(x-3,y+1,1,1,'#74a698');
+   }}};
+ }
+ const bite=age-penDuration;
+ if(!meal||bite>=2.45)return null;
+ const lift=smooth(bite/.36)*(1-smooth((bite-1.8)/.57));
+ return {seatGesture:{lift,prop:(x,y)=>drawHeldFork(x,y,bite<.9)}};
 }
 
 const eggPanSize=20;
@@ -272,9 +267,10 @@ function eggBiteGesture(name,t,offset,shirtless=false){
  if(phase===null)return null;
  const row=phase>=.26&&phase<.68?1:0;
  const prop=(x,y)=>drawHeldFork(x,y,phase<.50);
- if(name==='GastBraun'||name==='GastPflaume')return cornerGesture(name==='GastBraun'?0:1,row,prop);
- if(name==='Elleg')return ellegGuestGesture(row,prop);
- return {row,shirtless,prop};
+ const seatGesture={lift:smooth(phase/.26)*(1-smooth((phase-.68)/.30)),prop};
+ if(name==='GastBraun'||name==='GastPflaume')return {...cornerGesture(name==='GastBraun'?0:1,row,prop),seatGesture};
+ if(name==='Elleg')return {...ellegGuestGesture(row,prop),seatGesture};
+ return {row,shirtless,prop,seatGesture};
 }
 function drawEggGuest(name,t){
  const position=eggGuestPosition(name,t);

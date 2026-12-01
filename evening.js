@@ -17,6 +17,7 @@ const drinks = {
  jagerschnitzel:{name:'Jägerschnitzel mit Pommes',call:'Ein Jägerschnitzel mit Pommes!',cost:800,sauce:'#8b6444'},
  zigeunerschnitzel:{name:'Zigeunerschnitzel mit Pommes',call:'Ein Zigeunerschnitzel mit Pommes!',cost:800,sauce:'#a8513c'},
  rahmschnitzel:{name:'Rahmschnitzel mit Pommes',call:'Ein Rahmschnitzel mit Pommes!',cost:800,sauce:'#c6a77f'},
+ kochkaesschnitzel:{name:'Kochkässchnitzel mit Pommes',call:'Ein Kochkässchnitzel mit Pommes!',cost:800,sauce:'#dab365'},
  chicken:{name:'Hähnchen mit Pommes',call:'Lissi, einmal Hähnchen mit Pommes!',cost:550},
  hering:{name:'Hering mit Pellkartoffeln',call:'Einmal Hering mit Pellkartoffeln!',cost:450},
  bratwurst:{name:'Bratwurst im Brötchen',call:'Eine Bratwurst im Brötchen!',cost:250},
@@ -25,7 +26,7 @@ const drinks = {
 };
 const drinkMenuItems=['beer','colaweizen','bananenweizen','asbach','himbi','pepperwater','machine'];
 const foodMenuItems=['schnitzel','chicken','fries','odenwaldpizza','pepper','sausage','chips','eggs'];
-const schnitzelChoices=['jagerschnitzel','zigeunerschnitzel','rahmschnitzel'];
+const schnitzelChoices=['jagerschnitzel','zigeunerschnitzel','rahmschnitzel','kochkaesschnitzel'];
 const startingCash=2000;
 const apprenticePay=20000;
 const tvTime=23*60;
@@ -40,11 +41,11 @@ const ellegSeat=seating.stools[1].pos;
 const seats={
  regulars:[188,232,174,218],
  stools:[182,110,162,110],
- table1:[316,266,318,252],
- table2:[316,227,318,213],
- table3:[316,185,318,171],
- table4:[316,143,318,129],
- table5:[316,102,318,88]
+ table1:[windowTableX+9,266,windowTableX+11,252],
+ table2:[windowTableX+9,227,windowTableX+11,213],
+ table3:[windowTableX+9,185,windowTableX+11,171],
+ table4:[windowTableX+9,143,windowTableX+11,129],
+ table5:[windowTableX+9,102,windowTableX+11,88]
 };
 const roomNames={regulars:'Stammtisch',stools:'Tresen'};
 const emptyLedger=()=>({day:1,cash:playerName()==='Holger'?apprenticePay:startingCash,tab:0,tabSince:0,alcohol:playerArrivalAlcohol(playerName()),promilleVersion:1,rankingBeer:0,bladder:0,dirtyHands:false,wcWarned:false,wernerMood:0,wernerTalkDay:0,parentTalkDay:0,dartResults:{},servings:{},glassSeats:{},jars:{},jarFills:{},dirty:{},dirtyGlassSeats:{},cigarettes:0,holgerSpent:0,blowRounds:[],stories:checkedEveningStories(null,1),kerbCup:null,barDutyDay:0,selfTapPending:false,chickenRecipe:false,hoganSceneDay:0,hoganMemory:null,kerbMorningDay:0});
@@ -453,7 +454,7 @@ function foodMenu(at,call){
 }
 function selectMenuItem(key,at,call){
  if(key==='schnitzel'){
-   const options=schnitzelChoices.map(choice=>[
+   const options=['schnitzel',...schnitzelChoices].map(choice=>[
      drinks[choice].name+' · '+mark(drinks[choice].cost),()=>choosePayment(choice,at,call)
    ]);
    options.push(['Zurück',()=>foodMenu(at,call)]);
@@ -534,10 +535,10 @@ function planFor(at, key){
  if(at==='regulars')stops.push([196,225]);
  return walkPlan([nodes[from],...stops],75);
 }
-function startOrder(key,at,payment,call,round=0,fill='asbach',roundBy=null,kitchenFinale=false,whisper=null){
+function startOrder(key,at,payment,call,round=0,fill='asbach',roundBy=null,kitchenFinale=false,whisper=null,guest=null){
  const item=drinks[key];
  const cost=whisper?0:item.cost*(round||1);
- if(selfServiceOpen()||tapGame||wernerStory||evening.order||ledger.servings[at]||!readyAt(at)||
+ if(selfServiceOpen()||tapGame||wernerStory||evening.order||ledger.servings[at]||(!guest&&!readyAt(at))||
    at==='stools'&&ledger.selfTapPending||(key==='eggs'&&at!=='regulars')||(payment==='cash'&&ledger.cash<cost))return false;
  if(kerb.active&&evening.minutes>=closingTimeFor()){
    speak('Lissy','Für heute ist Schluss. Macht euch heim!',locationActions);
@@ -557,12 +558,12 @@ function startOrder(key,at,payment,call,round=0,fill='asbach',roundBy=null,kitch
    return false;
  }
  if(key==='beer'&&!round&&!whisper&&name==='Werner'&&kegBlocksBeer(performance.now()/1000,()=>startOrder(key,at,payment,call)))return false;
- if(name==='Werner'&&(item.drink||key==='machine'))prepareRoomAudio();
- const t=performance.now()/1000;
+ if(!guest&&name==='Werner'&&(item.drink||key==='machine'))prepareRoomAudio();
+ const t=guest?.time??performance.now()/1000;
  const glassSeat=item.drink?seating[at].indexOf(playerSeatAt(at,t)):null;
  const begin=name==='Werner'?Math.max(nightProgress.beerStart!==null?wernerDrinkEnds():t,wernerCopyScene?.end??0):
    Math.max(t,sockScene?.end??0);
- evening.order={key,at,payment,name,cost,round,roundBy,fill,glassSeat,begin,kitchenFinale,phase:'call',waitingForCleanup:Boolean(cleanupJob),prep:kitchenOrder(key)?3.1:2.2,plan:planFor(at,key)};
+ evening.order={key,at,payment,name,cost,round,roundBy,fill,glassSeat,begin,kitchenFinale,guest:guest?.name,phase:'call',waitingForCleanup:Boolean(cleanupJob),prep:kitchenOrder(key)?3.1:2.2,plan:planFor(at,key)};
  if(round){
    evening.order.roundDrinks=planRoundGlasses(at,round,t);
    raymundoRoundRemark(t);
@@ -572,6 +573,11 @@ function startOrder(key,at,payment,call,round=0,fill='asbach',roundBy=null,kitch
    evening.order.whisperItems=whisperOrders[whisper.heard].items;
    speak(name,'So hab ich’s gehört. Kommt gleich.',locationActions);
    status('Stille Post · '+nameOf(at));
+   return true;
+ }
+ if(guest){
+   const line=key==='machine'?'Werner, eine Saufmaschine mit '+drinks[fill].name+'!':item.call;
+   queuePubReaction(guest.name,line,t,0);
    return true;
  }
  speak(round?roundBy??'Holger':playerName(),round?'Werner! Eine Runde!':key==='machine'?'Werner, eine Saufmaschine mit '+drinks[fill].name+'!':call?item.call:'Für mich bitte '+item.name+'.',locationActions);
@@ -620,6 +626,11 @@ function deliver(order){
  storeLedger();
  status(nameOf(order.at)+' · '+item.name+' ist da. '+order.name+' geht zurück.');
  if(order.key==='eggs')beginEggFeast();
+ if(order.guest){
+   receiveGuestOrder(order,performance.now()/1000);
+   refreshLocationMenu();
+   return;
+ }
  if(order.lastChicken&&order.lastChicken.mode!=='self')beginEggFeast('chicken',order.lastChicken);
  if(readyAt(order.at)&&actionMenuSource===locationActions){
    if(order.round){
@@ -727,17 +738,26 @@ function advanceGroup(t){
  const group=evening.group;
  if(!group)return;
  if(group.final){if(t-group.pulse.begin>machineSipDuration)evening.group=null;return;}
- if(!readyAt(group.at)||!ledger.jars[group.at]){evening.group=null;return;}
+ if((!group.automatic&&!readyAt(group.at))||!ledger.jars[group.at]){evening.group=null;return;}
+ if(group.automatic&&t>=group.next){
+   const guests=guestOrderDiners(group.at,t).map(guest=>guest.name).slice(0,4);
+   if(!guests.length){evening.group=null;return;}
+   group.pulse={begin:t,guests,sipped:false,ml:110};
+   group.next=t+2.55;
+ }
  const pulse=group.pulse;
  if(!pulse||pulse.sipped||t-pulse.begin<.68)return;
  pulse.sipped=true;
- const pull=Math.min(ledger.jars[group.at],(1+pulse.guests.length)*(pulse.ml??70));
+ const count=Number(!group.automatic)+pulse.guests.length;
+ const pull=Math.min(ledger.jars[group.at],count*(pulse.ml??70));
  ledger.jars[group.at]-=pull;
- const gain=Math.max(1,Math.round((group.fill==='beer'?8:13)*pull/((1+pulse.guests.length)*70)));
- recordPlayerDrink(gain);
- const portion=Math.ceil(pull/(1+pulse.guests.length));
- recordPlayerFluid(portion);
- if(group.fill==='beer')recordRankingBeer(portion);
+ const gain=Math.max(1,Math.round((group.fill==='beer'?8:13)*pull/(count*70)));
+ const portion=Math.ceil(pull/count);
+ if(!group.automatic){
+   recordPlayerDrink(gain);
+   recordPlayerFluid(portion);
+   if(group.fill==='beer')recordRankingBeer(portion);
+ }
  for(const name of pulse.guests){recordGuestDrink(name,gain);recordGuestFluid(name,portion);}
  const rest=ledger.jars[group.at];
  if(!rest){
@@ -745,9 +765,10 @@ function advanceGroup(t){
    clearServingPreparation(group.at);
    group.final=true;
    queueDirtyDish(group.at,'machine');
+   if(group.automatic)refreshLocationMenu();
  }
  storeLedger();
- if(actionMenuSource===locationActions)speak(playerName(),rest?'Noch '+rest+' ml in der Saufmaschine.':'Die Saufmaschine ist leer.',locationActions);
+ if(!group.automatic&&actionMenuSource===locationActions)speak(playerName(),rest?'Noch '+rest+' ml in der Saufmaschine.':'Die Saufmaschine ist leer.',locationActions);
 }
 function talkToady(){
  speak('Toady','Na, was geht?',locationActions);
@@ -950,7 +971,7 @@ function advanceEvening(t){
  }
  advancePhoneCall(t);
  advancePubDetails(t);
- advanceGuestPepper(t);
+ advanceGuestOrders(t);
  advanceCornerTable(t);
  advanceGuestSeatSwaps(t);
  advanceKneipenAnekdoten(t);
@@ -987,7 +1008,7 @@ function advanceEvening(t){
  const drop=carry+order.plan.duration;
  if(order.phase==='call'&&elapsed>=.62){
    order.phase='prep';
-   if(readyAt(order.at)&&actionMenuSource===locationActions)speak(order.name,order.name==='Werner'?'Jawohl, ich mache alles.':'Kommt gleich.',locationActions);
+   if(!order.guest&&readyAt(order.at)&&actionMenuSource===locationActions)speak(order.name,order.name==='Werner'?'Jawohl, ich mache alles.':'Kommt gleich.',locationActions);
    status(nameOf(order.at)+' · '+order.name+(order.key==='beer'?' zapft das Bier.':' macht die Bestellung fertig.'));
  }
  if(order.phase==='prep'&&elapsed>=carry){
@@ -1139,7 +1160,7 @@ function drawGuests(t){
      const pulse=evening.group?.pulse;
      const straw=pulse?.guests.indexOf(guest.name)??-1;
      if(straw>=0&&machineSipProgress(t,pulse)>0&&!(guest.name==='Toady'&&toadyStory.active)){
-       drawMachineSip(x,y,guest.name,t,evening.group.at,pulse,straw+1);
+       drawMachineSip(x,y,guest.name,t,evening.group.at,pulse,straw+Number(!evening.group.automatic));
        continue;
      }
      const at=guestTable(guest.name,guest.start);
@@ -1153,18 +1174,12 @@ function drawGuests(t){
        if(!glassIsHeld(drinkAge))drinkSprite('beer',gx,gy,drinkAge<glassGripAt?1:.2);
        gesture=glassSip('beer',drinkAge,[gx-x,gy-y],1,.2);
      }
-     gesture=roundGuestSip(guest.name,at,t,x,y)??bananaGuestSip(guest.name,t,place,x,y)??gesture??guestPepperPose(guest.name,t);
+     gesture=roundGuestSip(guest.name,at,t,x,y)??bananaGuestSip(guest.name,t,place,x,y)??gesture??guestFoodPose(guest.name,t);
      if(guest.name==='Michael'&&!gesture)gesture=michaelBeerPose(t,x,y,place);
      if(guest.name==='Michael'&&!gesture&&michaelFilm?.index&&michaelFilm.lines[michaelFilm.index-1]?.[0]==='Michael')
        gesture=friendTalkMotion(Math.max(0,4.2-michaelFilm.next+t));
-     sprite(x,y,guest.name,t,false,null,face,gesture,place);
-     if(act&&drinkAge<0)atActorDepth(feet,()=>{
-       ctx.save();
-       ctx.translate(x,y);
-       ctx.scale(1,seatedScale);
-       drawToadyGuestAction(t,act);
-       ctx.restore();
-     });
+     const preparation=place&&act?toadySeatGesture(t-act.begin,act.key==='schnitzel'):null;
+     sprite(x,y,guest.name,t,false,null,face,preparation??gesture,place);
    }else sprite(x,y,guest.name,t,position.walking);
    atActorDepth(feet,()=>label(guest.name,x,y-Math.round(height*(seated?.53:1))-6,'#f1c890',7));
  }
@@ -1302,7 +1317,7 @@ function drawWernerAtTv(t){
 function drawEvening(t){
  if(!dartFocus()){
    taproomActors=[];
-   for(const y of tableRows)atActorDepth(y+14,()=>table(307,y,false,true));
+   for(const y of tableRows)atActorDepth(y+14,()=>table(windowTableX,y,false,true));
    drawGuests(t);
    if(!doubleSceneHides('Hogan',t))drawHogan(t);
    drawDartDouble(t);
@@ -1337,14 +1352,14 @@ function drawEvening(t){
    const [,,x,y]=seats[at];
    const pulse=evening.group?.at===at?evening.group.pulse:null;
    drinkSprite(key,x,y-3,key==='machine'?ledger.jars[at]/1000:key==='eggs'?eggsLeft(t)/eggPanSize:1,
-     key==='machine'&&pulse&&machineSipProgress(t,pulse)>=1?1+pulse.guests.length:false,ledger.jarFills[at]);
+     key==='machine'&&pulse&&machineSipProgress(t,pulse)>=1?Number(!evening.group.automatic)+pulse.guests.length:false,ledger.jarFills[at]);
  }
  drawOtherWeizen(t);
  drawWhisperGlasses();
  drawForgottenItem();
  if(evening.group?.final){
    const [,,x,y]=seats[evening.group.at];
-   drinkSprite('machine',x,y-3,0,machineSipProgress(t,evening.group.pulse)>=1?1+evening.group.pulse.guests.length:false,evening.group.fill);
+   drinkSprite('machine',x,y-3,0,machineSipProgress(t,evening.group.pulse)>=1?Number(!evening.group.automatic)+evening.group.pulse.guests.length:false,evening.group.fill);
  }
  drawDishesOnTables(t);
  if(brokenGlass)drawBrokenGlass(t,brokenGlass);
@@ -1358,7 +1373,7 @@ function drawTim(t){
    state.seat&&state.room==='ground'?playerSeatAt(state.seat,t):null;
  const [x,y]=seat?.pos??[state.x,state.y];
  const group=evening.group;
- if(group?.at===state.seat&&group.pulse&&machineSipProgress(t,group.pulse)>0){
+ if(group?.at===state.seat&&!group.automatic&&group.pulse&&machineSipProgress(t,group.pulse)>0){
    drawMachineSip(x,y,playerName(),t,group.at,group.pulse,0);
    return;
  }
@@ -1374,20 +1389,14 @@ function drawTim(t){
  const smoking=evening.smoke&&!moving?smokingPose(t,evening.smoke.begin,!state.shirtOn):null;
  const bites=state.seat==='regulars'&&eggFeast?.withPlayer?eggBiteGesture(playerName(),t,0,!state.shirtOn):null;
  const specialSmoke=Object.hasOwn(friendRig,playerName())&&evening.smoke&&!moving?friendSmokeMotion(t-evening.smoke.begin):null;
+ const preparation=seat&&toadyStory.player?.at===state.seat?toadySeatGesture(t-toadyStory.player.begin):null;
  const talking=playerName()==='Raymundo'&&!moving?friendTalkMotion(t-raymundo.talkUntil+4.2):null;
- const gesture=sip?sipPose(sip,t,px+sway,py):throwArm??bites??specialSmoke??smoking??talking;
- const holgerSmoking=playerName()==='Holger'&&evening.smoke&&!moving&&(!seat||side)&&
+ const gesture=preparation??(sip?sipPose(sip,t,px+sway,py):throwArm??bites??(seat?smoking:specialSmoke??smoking)??talking);
+ const holgerSmoking=playerName()==='Holger'&&evening.smoke&&!moving&&!seat&&
    drawHolgerSmoking(t,evening.smoke.begin,!state.shirtOn,face,seat);
  if(!holgerSmoking){
    sprite(0,0,playerName(),t,moving,null,throwArm?-1:face,gesture,seat);
  }
- const preparation=toadyStory.player;
- if(preparation?.at===state.seat)atActorDepth(seat?seatedFootOffset(spriteHeight(playerName())):0,()=>{
-   ctx.save();
-   if(seat)ctx.scale(1,seatedScale);
-   drawToadyPen(t,preparation.begin,state.facing);
-   ctx.restore();
- });
  ctx.restore();
 }
 const rolePicker=document.querySelector('#role');

@@ -251,7 +251,10 @@ function smokingPose(t,begin,shirtless){
  const age=t-begin;
  if(age<0||age>5.8)return null;
  const raised=age>=.35&&age<1.2||age>=2.85&&age<3.62;
- return {row:raised?1:0,shirtless,prop:(x,y)=>drawHeldCigarette(x,y,age)};
+ const lift=Math.max(smooth((age-.16)/.27)*(1-smooth((age-1.10)/.32)),
+   smooth((age-2.60)/.34)*(1-smooth((age-3.52)/.36)));
+ const prop=(x,y)=>drawHeldCigarette(x,y,age);
+ return {row:raised?1:0,shirtless,prop,seatGesture:{lift,prop}};
 }
 function sipPose(sip,t,x,y){
  const age=t-sip.begin;
@@ -263,7 +266,9 @@ function sipPose(sip,t,x,y){
  if(age<.20||age>=2.30)return null;
  const atMouth=age>=.70&&age<1.48;
  const holding=age>=.39&&age<1.96;
- return {row:atMouth?1:0,shirtless:!state.shirtOn,prop:holding?(hx,hy)=>drawHeldFork(hx,hy,age<.90):null};
+ const prop=holding?(hx,hy)=>drawHeldFork(hx,hy,age<.90):null;
+ const lift=smooth((age-.39)/.34)*(1-smooth((age-1.48)/.45));
+ return {row:atMouth?1:0,shirtless:!state.shirtOn,prop,seatGesture:{lift,prop}};
 }
 function reachForServing(sip,t,name,x,y,face){
  if(!state.shirtOn)return [x,y];

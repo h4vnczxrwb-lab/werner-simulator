@@ -24,7 +24,7 @@ function initCornerTable(){
    return {name:i===0?'GastBraun':'GastPflaume',delay:17+i*1.25,path:walkPlan(path,66),seat,
      toBar:walkPlan(toBar,60),fromBar:walkPlan(toBar.slice().reverse(),60)};
  });
- cornerRoute=walkPlan([serviceShop,...route('server','table5').map(id=>nodes[id]),[302,91]],74);
+ cornerRoute=walkPlan([serviceShop,...route('server','table5').map(id=>nodes[id]),[302+windowTableShift,91]],74);
 }
 function resetCornerTable(){
  Object.assign(corner,freshCorner());
@@ -187,7 +187,7 @@ function drawCornerTable(t){
  if(corner.delivery&&t-corner.delivery.begin<1.65){
    const {host,items}=corner.delivery;
    const words=items[1]==='beer'?'Zwei Bier, '+host+'!':'Ein Bier und Asbach-Cola!';
-   queueSceneSpeech(cornerNames[cornerGuests[0].name],words,329,57);
+   queueSceneSpeech(cornerNames[cornerGuests[0].name],words,329+windowTableShift,57);
  }
 }
 function drawCornerService(t){

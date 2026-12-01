@@ -54,14 +54,14 @@ const kerbHands=[
  [[-3,-66],[4,-90]],[[-1,-66],[4,-89]],[[2,-66],[2,-89]],[[-3,-66],[2,-92]],
 ];
 const kerbGuests=[
- {name:'Markus aus Seckmauern',wc:'wc1',drinkEvery:142,alcohol:24,drink:20,spot:[298,133],delay:.6,at:'table4',height:40},
- {name:'Sandra aus Breitenbrunn',wc:'wc2',drinkEvery:169,alcohol:38,drink:19,spot:[353,223],delay:1.9,at:'table2',height:43},
+ {name:'Markus aus Seckmauern',wc:'wc1',drinkEvery:142,alcohol:24,drink:20,spot:[298+windowTableShift,133],delay:.6,at:'table4',height:40},
+ {name:'Sandra aus Breitenbrunn',wc:'wc2',drinkEvery:169,alcohol:38,drink:19,spot:[353+windowTableShift,223],delay:1.9,at:'table2',height:43},
  {name:'Stefan aus Lützelbach',wc:'wc1',drinkEvery:119,alcohol:45,drink:21,spot:[198,123],delay:3.4,at:'stools',height:40},
- {name:'Nicole aus Haingrund',wc:'wc2',drinkEvery:154,alcohol:85,drink:16,spot:[358,175],delay:5.0,at:'table3',height:45},
+ {name:'Nicole aus Haingrund',wc:'wc2',drinkEvery:154,alcohol:85,drink:16,spot:[358+windowTableShift,175],delay:5.0,at:'table3',height:45},
  {name:'Andreas aus Höchst',wc:'wc1',drinkEvery:131,alcohol:115,drink:24,spot:[292,65],delay:6.4,at:'rear',height:41},
- {name:'Tanja aus Mümling-Grumbach',wc:'wc2',drinkEvery:159,alcohol:20,drink:17,spot:[357,265],delay:7.8,at:'table1',height:44},
- {name:'Thomas aus Breitenbrunn',wc:'wc1',drinkEvery:147,alcohol:60,drink:19,spot:[286,182],delay:9.1,at:'table3',height:41},
- {name:'Claudia aus Seckmauern',wc:'wc2',drinkEvery:177,alcohol:32,drink:19,spot:[297,242],delay:10.7,at:'table1',height:44},
+ {name:'Tanja aus Mümling-Grumbach',wc:'wc2',drinkEvery:159,alcohol:20,drink:17,spot:[357+windowTableShift,265],delay:7.8,at:'table1',height:44},
+ {name:'Thomas aus Breitenbrunn',wc:'wc1',drinkEvery:147,alcohol:60,drink:19,spot:[286+windowTableShift,182],delay:9.1,at:'table3',height:41},
+ {name:'Claudia aus Seckmauern',wc:'wc2',drinkEvery:177,alcohol:32,drink:19,spot:[297+windowTableShift,242],delay:10.7,at:'table1',height:44},
 ];
 
 function kerbDrinkInterval(guest){return guest.drinkEvery;}
@@ -431,7 +431,8 @@ function kerbGesture(i,t,activity){
  if(activity==='eggs'){
    const bite=eggBitePhase(t,i*.49);
    if(bite===null)return null;
-   return kerbPose(i,bite>=.26&&bite<.68?1:0,(x,y)=>drawHeldFork(x,y,bite<.50));
+   const prop=(x,y)=>drawHeldFork(x,y,bite<.50);
+   return {...kerbPose(i,bite>=.26&&bite<.68?1:0,prop),seatGesture:{lift:smooth(bite/.26)*(1-smooth((bite-.68)/.30)),prop}};
  }
  const age=(t-kerb.begin+i*3.21)%26;
  if(age<6||age>13)return null;
@@ -439,7 +440,7 @@ function kerbGesture(i,t,activity){
  const smoking=(i+Math.floor((t-kerb.begin+i*3.21)/26))%2===0;
  if(smoking){
    const pose=smokingPose(since,0,false);
-   return pose?kerbPose(i,pose.row,pose.prop):null;
+   return pose?{...kerbPose(i,pose.row,pose.prop),seatGesture:pose.seatGesture}:null;
  }
  const secondSip=since>=3.05;
  return glassSip('beer',secondSip?since-3.05:since,[0,0],secondSip?.55:1,secondSip?0:.55,true);
@@ -504,62 +505,79 @@ const kerbSeatColors=[
  ['#30282b','#3e455d','#332728','#554030'],
 ];
 
-function drawKerbSeated(art,cell,name,height,seat,arm,t,slump=0){
- if(!cell)return false;
- const index=kerbGuests.findIndex(guest=>guest.name===name);
- if(index<0)return false;
- const [sx,sy,sw,sh]=cell;
+const friendSeatColors={
+ Kai:['#283550','#26334b','#272730','#402e23'],Raymundo:['#d9cbc3','#253353','#24212a','#322920'],
+ Michael:['#364b6a','#272b39','#211f26','#796047'],Werner:['#796358','#394054','#272730','#292c47'],
+ Lissy:['#874942','#44383b','#282028','#6c4632'],Hogan:['#bd7b54','#374047','#2b2629','#b68d5a'],
+};
+function drawKerbSeated(art,cell,name,height,seat,arm,t,slump=0,bare=false,boxers=false){
+ const index=cell?kerbGuests.findIndex(guest=>guest.name===name):-1;
  const rear=seat.direction==='north';
- const [top,pants,shoe,hair]=kerbSeatColors[index];
- const dressed=kerbOutfitLevel(name,t)===0;
- const shirt=dressed?top:'#938571';
- const width=Math.round(height*.48),lap=-height*.36;
- for(const side of [-1,1]){
-   const x=side*width*.20;
+ const front=seat.direction==='south';
+ if(index<0&&(seat.kind==='armchair'||seatedRoles.includes(name)||!friendSeatColors[name]))return false;
+ const colors=kerbSeatColors[index]??friendSeatColors[name];
+ if(!colors)return false;
+ const [sx,sy,sw,sh]=cell??[0,0,art.naturalWidth,art.naturalHeight];
+ const [top,pants,shoe,hair]=colors;
+ const outfit=index>=0?kerbOutfitLevel(name,t):boxers?2:Number(bare||name==='Hogan');
+ const skin=friendRig[name]?.skin[1]??'#bd805d';
+ const shirt=outfit?skin:top;
+ const width=height*.48,lap=-height*.36;
+ const bottom=boxers||outfit===2?'#ddd7c8':pants;
+ const drink=arm?.drink;
+ const gesture=arm?.seatGesture;
+ const action=drink||gesture;
+ const side=rear?-1:1;
+ const facing=seat.direction==='west'?-1:1;
+ const view={...sipView(seat,height,facing),shoulder:[side*width*.275,-height*.71]};
+ const mouth=[rear?-width*.21:front?width*.07:width*.10,-height*.815];
+ const pose=action?sipArmPose(drink??{age:0,spot:[0,0],held:false},height,view,mouth,gesture):null;
+ const artwork=action?seatedArmArtwork(name,Boolean(outfit),shirt):null;
+ for(const leg of [-1,1]){
+   const x=leg*width*.20;
    if(!rear){
-     line([[x*.65,lap-1],[x*1.25,lap+4],[x, -height*.10]],pants,height*.16);
-     if(index===1&&dressed)line([[x*1.25,lap+5],[x,-height*.10]],'#b98a64',height*.10);
+     line([[x*.65,lap-1],[x*1.25,lap+4],[x,-height*.10]],bottom,height*.16);
+     if((index===1&&outfit===0)||boxers||outfit===2)line([[x*1.25,lap+5],[x,-height*.10]],skin,height*.10);
    }
-   box(x-2,-height*.09,5,3,shoe);
-   box(x-2,-height*.035,5,1,'#a39486');
+   box(x-2,-height*.09,5,3,boxers||outfit===2?skin:shoe);
+   if(!boxers&&outfit!==2)box(x-2,-height*.035,5,1,'#a39486');
  }
- if(rear){
-   if(arm?.drink){
-     const drawing=armArtwork(art,cell,name,false);
-     const view=sipView(seat,height,1);
-     drawSippingArm(drawing,height,arm.drink,sipArmPose(arm.drink,height,view,[-height*.11,-height*.80]));
-   }
-   const drawTorso=()=>{
-     const longHair=[2,5,7].includes(index);
+ if(rear&&action)drawSippingArm(artwork,height,drink,pose,gesture);
+ const drawTorso=()=>{
+   if(pose)ctx.transform(...pose.lean);
+   if(rear||action||index<0){
      box(-width*.33,-height*.73,width*.66,height*.38,shirt);
-     box(-width*.36,-height*.68,width*.72,height*.15,shirt);
-     box(-width*.28,-height*.36,width*.56,height*.08,pants);
-     box(-width*.16,-height*.80,width*.32,7,'#ad7353');
-     oval(0,-height*.88,width*.26,height*.102,hair);
-     box(-width*.24,-height*.89,width*.48,height*(longHair?.24:.12),hair);
-     box(-width*.18,-height*.95,width*.24,1,index===6?'#cec2af':'#977253');
-   };
-   if(slump)slumpUpperBody(height,lap,slump,drawTorso);
-   else drawTorso();
-   return true;
- }
- const sourceReady=arm?.art?.complete&&arm.art.naturalWidth;
- const [ax,ay,aw,ah]=sourceReady?arm.cell:cell;
- const upperRows=Math.round(ah*.52);
- const base=sourceReady?arm.art:art;
- const drawTorso=()=>ctx.drawImage(base,ax,ay,aw,upperRows,-width/2,-height,width,height+lap+.6);
+     box(-width*.36,-height*.69,width*.72,height*.15,shirt);
+     box(-width*.28,lap,width*.56,height*.08,bottom);
+     box(-width*.16,-height*.80,width*.32,7,skin);
+     if(!rear){
+       const inset=Math.round(sw*.23),start=Math.round(sh*.28),rows=Math.round(sh*.29);
+       ctx.drawImage(art,sx+inset,sy+start,sw-2*inset,rows,-width*.30,-height*.72,width*.60,height*.34);
+     }
+     for(const edge of [-1,1]){
+       if(action&&edge===side)continue;
+       line([[edge*width*.29,-height*.70],[edge*width*.36,-height*.51],[edge*width*.32,lap]],shirt,height*.081);
+       line([[edge*width*.36,-height*(outfit?.65:.57)],[edge*width*.32,lap]],skin,height*.057);
+     }
+     if(rear){
+       const longHair=[2,5,7].includes(index)||name==='Lissy';
+       oval(0,-height*.88,width*.26,height*.102,hair);
+       box(-width*.24,-height*.89,width*.48,height*(longHair?.24:.12),hair);
+       box(-width*.18,-height*.95,width*.24,1,index===6?'#cec2af':'#977253');
+     }else{
+       const headRows=Math.round(sh*.30);
+       ctx.drawImage(art,sx,sy,sw,headRows,-width/2,-height,width,height*.30);
+     }
+   }else{
+     const [ax,ay,aw,ah]=arm?.art?.naturalWidth?arm.cell:cell;
+     ctx.drawImage(arm?.art?.naturalWidth?arm.art:art,ax,ay,aw,Math.round(ah*.52),-width/2,-height,width,height+lap+.6);
+   }
+ };
+ ctx.save();
  if(slump)slumpUpperBody(height,lap,slump,drawTorso);
  else drawTorso();
- if(arm?.drink){
-   const view=sipView(seat,height,1);
-   const pose=sipArmPose(arm.drink,height,view,[height*.078,-height*.815]);
-   drawSippingArm(armArtwork(art,cell,name,false),height,arm.drink,pose);
- }else if(sourceReady&&arm.prop){
-   arm.prop(arm.hand[0]*height/ah,arm.hand[1]*height/ah+height*.035);
- }else{
-   box(-width*.28,lap-1,3,2,'#b67e5c');
-   box(width*.11,lap-1,3,2,'#bd8565');
- }
+ ctx.restore();
+ if(!rear&&action)drawSippingArm(artwork,height,drink,pose,gesture);
  return true;
 }
 

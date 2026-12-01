@@ -6,8 +6,8 @@ function makeSeat(at,x,y,direction,kind='chair'){
 const seating=Object.fromEntries(tableRows.map((y,i)=>{
  const at='table'+(tableRows.length-i);
  return [at,[
-   makeSeat(at,316,y+18,'north'),makeSeat(at,340,y+18,'north'),
-   makeSeat(at,316,y-6,'south'),makeSeat(at,340,y-6,'south'),
+   makeSeat(at,windowTableX+9,y+18,'north'),makeSeat(at,windowTableX+33,y+18,'north'),
+   makeSeat(at,windowTableX+9,y-6,'south'),makeSeat(at,windowTableX+33,y-6,'south'),
  ]];
 }));
 seating.regulars=[
