@@ -101,6 +101,7 @@ function advancePromille(t){
  if(shirtlessArt[playerName()]&&ledger.alcohol>=(holger?holgerShirtLevel:shirtLevel)&&!evening.autoShirt&&!evening.sip){
    evening.autoShirt=true;
    if(state.shirtOn){
+     if(playerName()==='Raymundo')mundiShirtMotion(t);
      state.shirtOn=false;
      refreshClothes();
      if(actionMenuSource===locationActions)refreshLocationMenu();

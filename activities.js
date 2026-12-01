@@ -257,9 +257,14 @@ function refreshClothes(){
 }
 function toggleShirt(){
  if(playerAsleep())return;
+ const t=performance.now()/1000;
+ if(playerName()==='Raymundo'){
+   if(t-raymundo.playerShirtMotion?.begin<friendShirtDuration||state.trail.length||state.freeTarget||evening.sip||evening.group)return;
+   mundiShirtMotion(t,!state.shirtOn);
+ }
  state.shirtOn=!state.shirtOn;
  refreshClothes();
- if(!state.shirtOn)reactFromTheBar(performance.now()/1000);
+ if(!state.shirtOn)reactFromTheBar(t);
 }
 function cardGroup(at='regulars'){
  const group=clubAt(at).map(guest=>guest.name);

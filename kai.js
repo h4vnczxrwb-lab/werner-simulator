@@ -117,22 +117,7 @@ function drawKai(t){
    return;
  }
  const [x,y]=kaiBench,height=spriteHeight('Kai');
- const sip=t-kai.sipAt,smoke=t-kai.smokeAt;
- sprite(x,y,'Kai',t,false,null,-1);
- atActorDepth(y,()=>{
-   if(smoke>=0&&smoke<5.8){
-     const lift=smooth((smoke-.25)/.35)*(1-smooth((smoke-1.6)/.45));
-     const handX=x-7+lift*3,handY=y-height*(.36+lift*.36);
-     line([[x-4,y-height*.62],[x-8,y-height*.41],[handX,handY]],'#b77956',2);
-     ctx.save();ctx.translate(handX,handY);ctx.scale(-1,1);
-     drawHeldCigarette(0,0,smoke);
-     ctx.restore();
-   }else{
-     const lift=smooth(sip/.45)*(1-smooth((sip-1.6)/.55));
-     const handX=x-7+lift*3,handY=y-height*(.34+lift*.43);
-     if(lift>.08)line([[x-4,y-height*.62],[x-8,y-height*.41],[handX,handY]],'#b77956',2);
-     drinkSprite('beer',handX,handY,sip<1.6?.9:sip<sipDuration?.17:.87);
-   }
-   label('Kai',x,y-height-5,'#f1c890',7);
- });
+ const motion=friendSmokeMotion(t-kai.smokeAt)??friendBeerMotion(t,kai.sipAt);
+ sprite(x,y,'Kai',t,false,null,-1,motion);
+ atActorDepth(y,()=>label('Kai',x,y-height-5,'#f1c890',7));
 }

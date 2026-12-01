@@ -1273,15 +1273,13 @@ function drawTim(t){
  const throwArm=dartThrowPose(activities.dart?.flight,0,t,!state.shirtOn);
  const smoking=evening.smoke&&!moving?smokingPose(t,evening.smoke.begin,!state.shirtOn):null;
  const bites=state.seat==='regulars'&&eggFeast?.withPlayer?eggBiteGesture(playerName(),t,0,!state.shirtOn):null;
- const gesture=sip?sipPose(sip,t,px+sway,py):throwArm??bites??smoking;
+ const specialSmoke=Object.hasOwn(friendRig,playerName())&&evening.smoke&&!moving?friendSmokeMotion(t-evening.smoke.begin):null;
+ const cassette=playerName()==='Raymundo'&&!moving?friendCassetteMotion(t-raymundo.cassetteUntil+4.2):null;
+ const gesture=sip?sipPose(sip,t,px+sway,py):throwArm??bites??specialSmoke??smoking??cassette;
  const holgerSmoking=playerName()==='Holger'&&evening.smoke&&!moving&&(!seat||side)&&
    drawHolgerSmoking(t,evening.smoke.begin,!state.shirtOn,face,seat);
  if(!holgerSmoking){
    sprite(0,0,playerName(),t,moving,null,throwArm?-1:face,gesture,seat);
- }
- if(playerName()==='Raymundo'&&t<raymundo.cassetteUntil){
-   const h=spriteHeight('Raymundo');
-   atActorDepth(0,()=>drawRaymundoCassette(face*11,-h*.62,face));
  }
  const preparation=toadyStory.player;
  if(preparation?.at===state.seat)atActorDepth(seat?seatedFootOffset(spriteHeight(playerName())):0,()=>{
