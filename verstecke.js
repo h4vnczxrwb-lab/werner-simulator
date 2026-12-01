@@ -66,6 +66,22 @@ function paySecret(amount,at){
  changeCash(amount,at);
  storeLedger();
 }
+function checkedCashFinds(saved,day){
+ return Object.fromEntries(['schein','muenzfach'].flatMap(id=>{
+   const nextDay=saved?.[id];
+   return Number.isSafeInteger(nextDay)&&nextDay>0&&nextDay<=day+3?[[id,nextDay]]:[];
+ }));
+}
+function searchForCash(id,amount,at,lines){
+ if(ledger.day<(ledger.cashFinds[id]??1))return lines[3];
+ const step=++secretSearches[id];
+ if(step<3)return lines[step-1];
+ secretSearches[id]=0;
+ ledger.cashFinds[id]=ledger.day+1+Math.floor(Math.random()*3);
+ unlockSecret(id);
+ paySecret(amount,at);
+ return lines[2];
+}
 function sellSecret(id,amount,at){
  if(!hasSecretItem(id))return false;
  saveWrite(foundSecrets().key+':verkauft:'+id,'ja');
@@ -130,12 +146,11 @@ function clickRestroomBin(x,y){
  if(!hitRegion(restroomBin,x,y))return false;
  if(mustUseWc()||playerWcAction)return true;
  const search=()=>{
-   if(++secretSearches.schein<3&&!foundSecrets().found.includes('schein')){
-     speak(playerName(),secretSearches.schein===1?'Hier ist nur Papier.':'Da unten ist noch was unter dem Papier.',restroomActions('wc1'));
-   }else if(unlockSecret('schein')){
-     paySecret(1000,'wc1');
-     speak(playerName(),'Tatsächlich, ein Zehnmarkschein! Den steck ich ein.',restroomActions('wc1'));
-   }else speak(playerName(),'Der Mülleimer gibt nichts mehr her.',restroomActions('wc1'));
+   const words=searchForCash('schein',1000,'wc1',[
+     'Hier ist nur Papier.','Da unten ist noch was unter dem Papier.',
+     'Tatsächlich, ein Zehnmarkschein! Den steck ich ein.','Heute liegt hier nichts mehr außer Papier.',
+   ]);
+   speak(playerName(),words,restroomActions('wc1'));
  };
  if(Math.hypot(state.x-181,state.y-134)<4)search();
  else walkOnFloor(181,134,'wc1',search);
@@ -152,13 +167,10 @@ function drawRestroomBin(){
 }
 function inspectCoinReturn(){
  if(!readyAt('foe'))return;
- const found=foundSecrets().found.includes('muenzfach');
- let words;
- if(!found&&++secretSearches.muenzfach<3)words=secretSearches.muenzfach===1?'Das Rückgabefach ist verklemmt.':'Da bewegt sich was.';
- else if(unlockSecret('muenzfach')){
-   paySecret(500,'foe');
-   words='Klack! Ein Fünfmarkstück.';
- }else words='Das Rückgabefach ist leer.';
+ const words=searchForCash('muenzfach',500,'foe',[
+   'Das Rückgabefach ist verklemmt.','Da bewegt sich was.',
+   'Klack! Ein Fünfmarkstück.','Das Rückgabefach ist leer.',
+ ]);
  speak(playerName(),words,vendingActions);
  if(vendingGame)vendingStatus.textContent=words;
 }
