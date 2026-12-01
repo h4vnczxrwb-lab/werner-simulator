@@ -58,7 +58,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 .game-fold > nav,.game-fold > .actions,.game-fold > .setup{margin:0;padding:8px}
 .game-fold .hint{margin:0 8px 8px}
 #scoreboard .stats{padding:8px;overflow-x:auto} #scoreboard table{width:100%;border-collapse:collapse;font-size:.78rem} #scoreboard th,#scoreboard td{padding:5px 4px;text-align:left;border-bottom:1px solid #624136} #scoreboard p{margin:0 0 7px}
-#dart-3d,#machine-game,#smoke-game,#vending-game,#flirt-race,#wc-cutaway,#urinal-game{background:#1b1821;padding:8px;border:1px solid #755048} .stage:has(#dart-3d:not([hidden]), #machine-game:not([hidden]), #smoke-game:not([hidden]), #vending-game:not([hidden]), #flirt-race:not([hidden]), #wc-cutaway:not([hidden]), #urinal-game:not([hidden])) :is(#world,#scene-actions,#scene-speech){display:none} #dart-3d-view{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair} #dart-3d-status{margin:8px 0;font-size:.85rem}
+#dart-3d,#machine-game,#smoke-game,#vending-game,#flirt-race,#wc-cutaway,#urinal-game{background:#1b1821;padding:8px;border:1px solid #755048} .stage:has(#dart-3d:not([hidden]), #machine-game:not([hidden]), #smoke-game:not([hidden]), #vending-game:not([hidden]), #flirt-race:not([hidden]), #wc-cutaway:not([hidden]), #urinal-game:not([hidden])) :is(#world,#scene-actions,#wc-record-slip,#scene-speech){display:none} #dart-3d-view{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair} #dart-3d-status{margin:8px 0;font-size:.85rem}
 #actions-count{color:#d8ab84;font-size:.78rem}
 #table-talk-lines{max-height:15rem;overflow:auto}
 #table-talk-next{margin-top:7px;font-size:.78rem}
@@ -69,7 +69,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 }
 #front-entry{min-height:44px;margin-top:8px;background:#e5b572;border-color:#f3d29a;color:#291924;font-weight:bold}
 #front-entry:hover,#front-entry:focus-visible{background:#ffda91}
-.at-front #overview,.at-front #stereo-spotify,.at-front #stereo-power,.at-front #stereo-request,.at-front .own-music,.at-front #order-status,.at-front #phone-call,.at-front #corner-aside,.at-front #table-scene,.at-front #table-talk,.at-front #egg-feast,.at-front #room-reaction,.at-front #stereo-track,.at-front #barbie-now{display:none}
+.at-front #overview,.at-front #stereo-playlist,.at-front #stereo-power,.at-front #stereo-request,.at-front .own-music,.at-front #order-status,.at-front #phone-call,.at-front #corner-aside,.at-front #table-scene,.at-front #table-talk,.at-front #egg-feast,.at-front #room-reaction,.at-front #stereo-track,.at-front #barbie-now{display:none}
 @media(max-width:820px){#front-entry{order:2}}
 #machine-view{display:block;width:100%;height:auto;image-rendering:pixelated} #machine-level{width:100%;accent-color:#d7a75d} #machine-game h2,#smoke-game h2{margin:4px 0 10px} #smoke-view{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair} #machine-pull[aria-disabled=true]{opacity:.55}
 #vending-view{display:block;width:min(100%,54vh);height:auto;margin-inline:auto;background:#2e2027;touch-action:none} #vending-progress{width:100%;accent-color:#d7a75d;margin-bottom:5px} #vending-game h2{margin:4px 0 10px} #vending-brand-field{display:block;margin-top:10px}
@@ -77,19 +77,32 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 .race-track{height:18px;position:relative;background:#342c3a;border:1px solid #806057;margin:8px 0}.race-track i,.race-track b{position:absolute;top:0;bottom:0}.race-track i{background:#a47745}.race-track b{width:4px;background:#fff0c8}.wc-door{display:grid;justify-items:center;align-content:center;gap:14px;min-height:170px;background:#201c27;border:8px solid #473340}.wc-door strong{background:#110f15;color:#f2d1a5;padding:8px 20px} #race-heading{margin:4px 0 10px}
 #urinal-record-dialog{max-width:min(23rem,85vw);width:100%;padding:1rem;background:#fff0d3;color:#412f29;border:3px solid #76513c}#urinal-record-dialog::backdrop{background:#17131d99}#urinal-record-dialog h2{margin-top:0}#urinal-record-rows li{padding:.25rem}
 #urinal-game h2{margin:4px 0 10px}
-#urinal-view{display:block;width:min(100%,58vh);height:auto;margin-inline:auto;touch-action:none;image-rendering:pixelated;cursor:crosshair}
+#urinal-alcove{position:relative;width:min(100%,58vh);margin-inline:auto}
+.urinal-record-slip{position:absolute;z-index:1;min-width:44px;min-height:44px;padding:4px 6px;background:#e7d29e;color:#503b2e;border-color:#967653;font-weight:bold}
+.urinal-record-slip:hover,.urinal-record-slip:focus-visible{background:#ffedbb}
+#wc-record-slip{transform:translate(-50%,-50%);font-size:.68rem}
+#urinal-record-slip{top:3%;right:3%}
+#urinal-remark{margin:0 0 6px;color:#f2d5a7}
+#urinal-records{width:min(calc(100% - 32px),25rem);max-height:85dvh;padding:16px;background:#efdbab;color:#493528;border:3px double #967653;box-shadow:0 8px 26px #100b13}
+#urinal-records::backdrop{background:#17131caa}
+#urinal-records h2{margin:0 0 8px}
+#urinal-record-rows{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin:0 0 12px}
+#urinal-record-rows th,#urinal-record-rows td{text-align:left;padding:7px 5px;border-bottom:1px solid #ad8c60}
+#urinal-record-rows :is(th,td):last-child{text-align:right}
+#urinal-records button{min-height:44px}
+#urinal-view{display:block;width:100%;height:auto;touch-action:none;image-rendering:pixelated;cursor:crosshair}
 #urinal-game progress{width:100%;accent-color:#e4be62}
 #card-blow-game{background:#1b1821;padding:10px;border:1px solid #755048}
-.stage:has(#card-blow-game:not([hidden])) :is(#world,#scene-actions,#scene-speech){display:none}
+.stage:has(#card-blow-game:not([hidden])) :is(#world,#scene-actions,#wc-record-slip,#scene-speech){display:none}
 #card-blow-view{display:block;width:min(100%,540px);height:auto;margin-inline:auto;touch-action:none;image-rendering:pixelated;cursor:crosshair}
 #card-blow-game h2,#card-blow-status{margin:4px 0 8px}
 #card-blow-game button{min-height:44px}
 #coaster-game{background:#1b1821;padding:10px;border:1px solid #755048}
-.stage:has(#coaster-game:not([hidden])) :is(#world,#scene-actions,#scene-speech){display:none}
+.stage:has(#coaster-game:not([hidden])) :is(#world,#scene-actions,#wc-record-slip,#scene-speech){display:none}
 #coaster-view{display:block;width:min(100%,540px);height:auto;margin-inline:auto;image-rendering:pixelated}
 #coaster-game button,#closing-button{min-height:44px}
 #table-side-game{background:#211b23;padding:10px;border:1px solid #846053}
-.stage:has(#table-side-game:not([hidden])) :is(#world,#scene-actions,#scene-speech){display:none}
+.stage:has(#table-side-game:not([hidden])) :is(#world,#scene-actions,#wc-record-slip,#scene-speech){display:none}
 #table-side-view{display:block;width:min(100%,520px);height:auto;margin-inline:auto;image-rendering:pixelated;touch-action:manipulation}
 #table-side-game button{min-height:44px;margin:6px 6px 0 0}
 #wrong-coaster{width:max-content;max-width:100%;margin:8px 0;padding:9px 15px;border:2px solid #b89166;border-radius:18px;background:#edd3a0;color:#5d392a;font-family:monospace}
@@ -100,7 +113,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 #deck-slip span{letter-spacing:.08em}
 #wrong-coaster span{letter-spacing:.08em}
 #bar-tap-game,#kerb-dart-cup{background:#211b23;padding:12px;border:1px solid #846053}
-.stage:has(#bar-tap-game:not([hidden]),#kerb-dart-cup:not([hidden])) :is(#world,#scene-actions,#scene-speech){display:none}
+.stage:has(#bar-tap-game:not([hidden]),#kerb-dart-cup:not([hidden])) :is(#world,#scene-actions,#wc-record-slip,#scene-speech){display:none}
 #bar-tap-game button,#kerb-dart-cup button{min-height:44px}
 #bar-tap-actions{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
 #bar-tap-level{width:min(100%,360px);accent-color:#e5ad58}
@@ -123,9 +136,26 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 #kerb-sick:not([hidden]){display:inline-block;min-height:44px;margin:0 0 7px}
 #online-room input{max-width:100%;width:32ch}
 #online-match,#keg-game,#kerb-dance,#kerb-grill{background:#211b23;border:1px solid #846053;padding:10px}
-.stage:has(#online-match:not([hidden]),#keg-game:not([hidden]),#kerb-dance:not([hidden]),#kerb-grill:not([hidden])) :is(#world,#scene-actions,#scene-speech){display:none}
+.stage:has(#online-match:not([hidden]),#keg-game:not([hidden]),#kerb-dance:not([hidden]),#kerb-grill:not([hidden])) :is(#world,#scene-actions,#wc-record-slip,#scene-speech){display:none}
 #online-board,#keg-view{width:min(100%,480px);height:auto;display:block;margin-inline:auto;touch-action:none;image-rendering:pixelated}
 #online-match button,#keg-game button{min-height:44px}
+#hogan-duel{width:min(calc(100% - 24px),34rem);max-height:calc(100dvh - 24px);overflow:auto;padding:clamp(12px,4vw,24px);background:#241c28;color:#f3d8a9;border:2px solid #a87b52;box-shadow:0 12px 40px #0b0914}
+.game-audio{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.game-audio button{min-height:44px}.game-audio span{font-size:.8rem;color:#d9b38d}
+#hogan-duel::backdrop{background:#15121bd9}
+#hogan-duel h2{margin:0 0 8px}
+#hogan-duel p{margin:7px 0}
+#hogan-matchup{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+#hogan-matchup > div{display:grid;justify-items:center;gap:4px;padding:8px 4px;background:#302433;border:1px solid #755048;text-align:center}
+#hogan-matchup img{width:44px;height:48px;object-fit:contain;image-rendering:pixelated}
+#hogan-matchup .race-glass{width:33px;height:45px;margin:3px 0}
+#hogan-matchup .race-glass i{transition:none}
+#hogan-arm-table{width:100%;height:auto;margin:0 auto 12px;border:1px solid #755048;background:#2e232d;cursor:default}
+#hogan-duel-status{min-height:2.9em}
+#hogan-duel-answer{padding:8px;background:#382934;border-left:3px solid #d5a361}
+#hogan-duel-crowd{color:#ffd294}
+#hogan-duel button{min-height:44px;margin:3px 5px 0 0}
+#hogan-duel-hit:not([aria-disabled=true]){background:#e5b572;color:#291924;border-color:#f3d29a;font-weight:bold}
+#hogan-duel-hit[aria-disabled=true]{opacity:.62}
 </style>
 </head>
 <body>
@@ -149,6 +179,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <p id="online-title-status" class="hint" role="status">Eröffne eine Runde zu zweit und verschicke den Einladungslink.</p>
 </details>
 <button id="title-music" type="button" aria-pressed="false">Titelmusik an</button>
+<span id="title-audio-status" class="hint" role="status"></span>
 <a id="game-updates" class="game-button" href="./updates.html">Datei und Updates</a>
 <p id="game-version" class="hint" role="status" hidden></p>
 <details class="save-transfer">
@@ -166,8 +197,8 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 </section>
 </main>
 <main id="game-screen" hidden>
-<header><h1 id="game-heading" tabindex="-1">Werner Simulator</h1><div class="time"><span id="evening-year">1995</span> · <span id="time">20:15 Uhr</span></div></header>
-<div class="ledger" aria-label="Geld und Zustand"><label class="role-picker">Spielen als <select id="role"><option>Tim</option><option>Idde</option><option>Manu</option><option>Toady</option><option>Patrick</option><option>Holger</option></select></label><span>Abend <strong id="day">1</strong></span><span>Bargeld <strong id="cash">20,00 DM</strong></span><span>Deckel <strong id="debt">0,00 DM</strong></span><span id="drunkenness">0,00 ‰ · Nüchtern</span><button id="sound-enable" type="button" hidden>Ton aktivieren</button><span id="bladder-status">Blase <strong id="bladder-value">0 %</strong></span></div>
+<header><h1 id="game-heading" tabindex="-1">Werner Simulator</h1><div class="time"><span id="evening-year">1995</span> · <span id="time">20:15 Uhr</span></div><div class="game-audio"><button id="game-music" type="button" aria-pressed="false">Musik an</button> <button id="game-sound-test" type="button">Ton testen</button><span id="game-audio-status" role="status"></span></div></header>
+<div class="ledger" aria-label="Geld und Zustand"><label class="role-picker">Spielen als <select id="role"><option>Tim</option><option>Idde</option><option>Manu</option><option>Toady</option><option>Patrick</option><option>Holger</option></select></label><span>Abend <strong id="day">1</strong></span><span>Bargeld <strong id="cash">20,00 DM</strong></span><span>Deckel <strong id="debt">0,00 DM</strong></span><span id="drunkenness">0,00 ‰ · Nüchtern</span><span id="bladder-status">Blase <strong id="bladder-value">0 %</strong></span></div>
 <div id="kerb-side-actions" hidden>
 <button type="button" id="kerb-meet">Kerbgäste ansprechen</button>
 <button type="button" id="kerb-guess-open" hidden>Kerbbaum schätzen</button>
@@ -186,6 +217,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <div class="scene-column">
 <div class="stage"><canvas id="world" width="440" height="330" aria-label="Pixelansicht der Kneipe mit anklickbaren Orten"></canvas>
 <div id="scene-speech" aria-hidden="true" hidden><strong></strong><span></span></div>
+<button type="button" class="urinal-record-slip" id="wc-record-slip" aria-label="Pissoir-Rekordzettel öffnen" aria-haspopup="dialog" hidden>Rekorde</button>
 <div id="scene-actions" role="group" aria-label="Aktionen am angeklickten Ort" hidden></div>
 <section id="kerb-grill" aria-labelledby="kerb-grill-title" hidden>
 <h2 id="kerb-grill-title">Die fliegende Bratwurst</h2>
@@ -259,11 +291,12 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 </section>
 <section id="urinal-game" aria-labelledby="urinal-heading" hidden>
 <h2 id="urinal-heading">Pissoir-Elfmeter</h2>
-<p id="urinal-banter" role="status"></p>
-<button type="button" id="urinal-record-open">Rekordzettel ansehen</button>
+<p id="urinal-remark" role="status"></p>
+<div id="urinal-alcove">
 <canvas id="urinal-view" width="400" height="300" tabindex="0" aria-label="Zielspiel. Ziehe mit dem Finger oder der Maus. Mit Leertaste beginnen und mit den Pfeiltasten zielen."></canvas>
+<button type="button" class="urinal-record-slip" id="urinal-record-slip" aria-haspopup="dialog">Rekordzettel</button>
+</div>
 <p id="urinal-score" role="status">0 Punkte</p>
-
 <progress id="urinal-time" value="14" max="14" aria-label="Verbleibende Zeit"></progress>
 <p class="hint">Tippe ins Becken und zieh den Strahl auf den Ball.</p>
 <button id="urinal-close" type="button">Fertig</button>
@@ -310,6 +343,30 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <button id="kerb-cup-play" type="button">Eintragen</button>
 <button id="kerb-cup-close" type="button">Zurück zum Automaten</button>
 </section></div>
+<dialog id="hogan-duel" aria-labelledby="hogan-duel-heading">
+<h2 id="hogan-duel-heading"></h2>
+<p id="hogan-duel-hint"></p>
+<div id="hogan-matchup">
+<div><strong id="hogan-duel-player"></strong><img id="hogan-duel-player-face" alt=""><div class="race-glass" id="hogan-duel-player-glass" aria-hidden="true"><i></i></div><span id="hogan-duel-player-score"></span></div>
+<div><strong>Hogan</strong><img src="./hogan-portrait.png" alt=""><div class="race-glass" id="hogan-duel-rival-glass" aria-hidden="true"><i></i></div><span id="hogan-duel-rival-score"></span></div>
+</div>
+<canvas id="hogan-arm-table" width="440" height="174" role="img" aria-label="Dein dünner Arm links greift Hogans massigen Arm rechts."></canvas>
+<div class="race-track" id="hogan-duel-track" aria-hidden="true"><i></i><b></b></div>
+<p id="hogan-duel-status" role="status"></p>
+<div id="hogan-duel-answer" hidden><strong>Hogan</strong><p>Du Labbing!</p></div>
+<p id="hogan-duel-crowd" hidden>Werner, Lissy und alle Gäste in der Kneipe lachen sich kaputt.</p>
+<button type="button" id="hogan-duel-start">Los!</button>
+<button type="button" id="hogan-duel-hit" hidden></button>
+<button type="button" id="hogan-duel-back">Zurück in die Kneipe</button>
+</dialog>
+<dialog id="urinal-records" aria-labelledby="urinal-record-heading">
+<h2 id="urinal-record-heading">Pissoir-Rekordzettel</h2>
+<table id="urinal-record-rows">
+<thead><tr><th scope="col">Platz</th><th scope="col">Name</th><th scope="col">Punkte</th></tr></thead>
+<tbody></tbody>
+</table>
+<form method="dialog"><button autofocus>Schließen</button></form>
+</dialog>
 <div id="evening-story-note" hidden><button id="closing-button" type="button">Letzte Runde</button></div>
 <div id="wrong-coaster" hidden aria-label="Bierdeckel von Toady mit zwölf Strichen">
 <strong>Toady</strong><span aria-hidden="true">╫╫╫╫̸&nbsp; ╫╫╫╫̸&nbsp; ││</span>
@@ -344,7 +401,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 </section>
 <div id="kerb-chorus" class="phone-call" role="status" hidden></div>
 <div id="stereo-track" class="order-status" role="status" hidden></div>
-<a id="barbie-now" class="game-button" href="https://open.spotify.com/track/5ZrDlcxIDZyjOzHdYW1ydr" target="_blank" rel="noopener noreferrer" hidden>Barbie Girl auf Spotify hören</a>
+<a id="barbie-now" class="game-button" data-external-music href="https://open.spotify.com/track/5ZrDlcxIDZyjOzHdYW1ydr" target="_blank" rel="noopener noreferrer" hidden>Barbie Girl auf Spotify hören</a>
 <details class="game-fold" id="actions-menu" hidden>
 <summary>Aktionen <span id="actions-count"></span></summary>
 <div class="actions" id="actions"></div>
@@ -364,9 +421,9 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <summary>Abend, Musik und Ansicht</summary>
 <div class="setup">
 <button id="kerb-evening" type="button" aria-pressed="false">Rimhorner Kerb</button>
-<a class="game-button" id="stereo-spotify" href="https://open.spotify.com/playlist/4hCvYwf3wBBBJlKqnPCtiw" target="_blank" rel="noopener noreferrer">Werner, mach die Anlage an</a>
+<a class="game-button" id="stereo-playlist" data-external-music href="https://open.spotify.com/playlist/4hCvYwf3wBBBJlKqnPCtiw" target="_blank" rel="noopener noreferrer">Playlist auf Spotify öffnen</a>
 <button id="stereo-power" type="button" aria-pressed="false">Spielmusik anmachen</button>
-<a class="game-button" id="stereo-request" href="https://open.spotify.com/track/5ZrDlcxIDZyjOzHdYW1ydr" target="_blank" rel="noopener noreferrer">Werner um Barbie Girl bitten</a>
+<button id="stereo-request" type="button">Werner um Barbie Girl bitten</button>
 <label class="own-music">Eigene MP3s für die Anlage <input id="stereo-files" type="file" accept="audio/*" multiple></label>
 <button id="main-menu" type="button">Hauptmenü</button>
 <button id="copy-play-link">Spiellink kopieren</button>
@@ -501,6 +558,39 @@ function box(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.
 function oval(x,y,rx,ry,color){ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill();}
 function line(points,color,width=1,dash=[]){ctx.setLineDash(dash);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();ctx.setLineDash([]);}
 function label(s,x,y,color='#efc587',size=8){ctx.font='bold '+size+'px monospace';ctx.textAlign='center';ctx.fillStyle='#15131d';ctx.fillText(s,x+1,y+1);ctx.fillStyle=color;ctx.fillText(s,x,y);}
+const queuedSpeechBubbles=[];
+function queueSpeechBubble(name,words,x,y){
+ queuedSpeechBubbles.push({name,words,x,y});
+}
+function drawSpeechBubbles(){
+ const {a:scale,e:shiftX,f:shiftY}=ctx.getTransform();
+ const left=-shiftX/scale,top=-shiftY/scale;
+ const right=left+canvas.width/scale,bottom=top+canvas.height/scale;
+ for(const {name,words,x,y} of queuedSpeechBubbles){
+   if(x<left-10||x>right+10||y>bottom+32||y<top-32)continue;
+   const width=Math.min(142,right-left-8);
+   ctx.font='bold 8px monospace';
+   const rows=[];
+   let row='';
+   for(const word of words.split(' ')){
+     const next=row?row+' '+word:word;
+     if(row&&ctx.measureText(next).width>width-12){
+       rows.push(row);
+       row=word;
+     }else row=next;
+   }
+   if(row)rows.push(row);
+   const height=18+10*rows.length;
+   const bx=Math.max(left+4,Math.min(x-width/2,right-width-4));
+   const by=Math.max(top+4,Math.min(y-height,bottom-height-4));
+   box(bx,by,width,height,'#382934');
+   outline(bx,by,width,height,'#a1765c');
+   const center=bx+width/2;
+   label(name,center,by+11,'#ffd294',8);
+   for(const [i,text] of rows.entries())label(text,center,by+23+i*10,'#f4e3cb',8);
+ }
+ queuedSpeechBubbles.length=0;
+}
 function outline(x,y,w,h,color){ctx.strokeStyle=color;ctx.lineWidth=1;ctx.strokeRect(x+.5,y+.5,w-1,h-1);}
 function hash(k){return (Math.imul(k+319,2654435761)>>>12)%257/257;}
 function floor(x,y,w,h,wood){
@@ -801,6 +891,7 @@ function tick(now){
  advanceWcEscort(t);
  advanceRestroomActions(t);
  paintUrinalGame(t);
+ advanceHoganDuel(t);
  paintCardBlow(t);
  paintCoasterFlip(t);
  paintTableSideGame(t);
@@ -820,8 +911,11 @@ function tick(now){
  box(0,0,canvas.width,canvas.height,'#252839');
  if(state.room==='street'){
    advancePromille(t);
+   advanceStereo(t);
+   wcRecordSlip.hidden=true;
    drawFront(t);
    positionSceneSpeech(t);
+   drawSpeechBubbles();
    paintMachineGame(t);
  paintSmokeGame(t);
  paintVendingGame(t);
@@ -832,6 +926,7 @@ function tick(now){
  advanceEvening(t);
  advanceActivities(t);
  updateCamera(dt,first);
+ positionWcRecordSlip();
  ctx.setTransform(camera.scale,0,0,camera.scale,-Math.round(camera.x*camera.scale),-Math.round(camera.y*camera.scale));
  if(state.room==='ground')ground(t);else{basement();drawWcEscort(t);drawGuestRestroomTrip(t);
    if(playerWcAction)drawUsingWc(playerName(),playerWcAction.fixture,t-playerWcAction.begin);else drawTim(t);
@@ -839,7 +934,8 @@ function tick(now){
  }
  positionSceneSpeech(t);
  drawClickTarget(t);
- if(state.room==='ground')drawMachineStraws();
+ if(state.room==='ground'){drawMachineStraws();drawHoganDuelLaughter(t);}
+ drawSpeechBubbles();
  paintDart3d(t);
  paintMachineGame(t);
  paintSmokeGame(t);
@@ -1016,7 +1112,6 @@ canvas.addEventListener('click',event=>{
  }
  if(state.room==='basement'){
    if(hit(basementStairs)){if(!mustUseWc())travel('landing',upstairs);return;}
-   if(hit(urinalRecordBoard)){showUrinalRecords();return;}
    const fixture=restroomFixtureAt(x,y);
    if(fixture){useWcFixture(fixture,fixture.kind==='urinal');return;}
    if(person&&!mustUseWc()){showPersonActions(person);return;}
@@ -1122,6 +1217,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kerb-notizen.js"></script>
 <script src="./bananenweizen.js"></script>
 <script src="./hogan.js"></script>
+<script src="./hogan-duelle.js"></script>
 <script src="./fruehschoppen.js"></script>
 <script src="./kerbgeruechte.js"></script>
 <script src="./dart-doppel.js"></script>

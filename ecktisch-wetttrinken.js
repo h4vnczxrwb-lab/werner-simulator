@@ -177,7 +177,7 @@ function drawWcEscort(t){
 function showWcCutaway(name){
  wcCutawayOpen=true;
  wcCutaway.hidden=false;
- document.querySelector('#wc-cutaway-line').textContent=cornerNames[name]+' schließt die Tür. Von oben: „Immer schön das Licht ausmachen, ihr Nabbe!“';
+ document.querySelector('#wc-cutaway-line').textContent=cornerNames[name]+' schließt die Tür. '+host()+' ruft von oben: „Immer schön das Licht ausmachen, ihr Nabbe!“';
  prepareRoomAudio();
  playRoomSound(state.late?'./lissy-kichern.wav':'./werner-lachen.wav');
  speak(cornerNames[name],'Wir bleiben noch einen Moment hier.');

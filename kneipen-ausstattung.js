@@ -159,9 +159,6 @@ function basement(){
  wall(91,72,258,5);wall(91,72,5,200);wall(344,72,5,200);wall(91,268,258,5);
  wall(214,72,5,72);wall(96,145,47,5);wall(168,145,105,5);wall(301,145,45,5);
  drawUrinal(107,108);drawUrinal(127,108);
- box(143,80,15,20,'#645446');box(144,81,13,17,'#e7d29e');
- box(150,80,2,2,'#8f5753');
- for(let i=0;i<3;i++)line([[146,85+i*3],[152,84+i*3],[154,85+i*3]],'#76624f');
  drawBathroomSink(158,113);drawCubicle(186,112);
  drawBathroomSink(238,113);drawCubicle(300,112);
  door(155,147);door(286,147);

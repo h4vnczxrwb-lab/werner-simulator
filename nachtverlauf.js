@@ -142,7 +142,7 @@ function drawIddeFarewell(t,goodbye){
  const words=waiting?
    ['Nur noch die eine Geschichte.','Also, morgen muss ich wieder schaffen.',iddeHomeLine][Math.min(2,Math.floor((t-atDoor)/6.2))]:
    iddeHomeLine;
- if(waiting||t-begin<3.3||leaving)atActorDepth(y,()=>label(words,x,y-48,'#f4d2a1',7));
+ if(waiting||t-begin<3.3||leaving)queueSpeechBubble('Idde',words,x,y-42);
 }
 function talkDepartingIdde(){
  if(!evening.leaving)return false;

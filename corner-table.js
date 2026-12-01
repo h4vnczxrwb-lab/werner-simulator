@@ -181,7 +181,9 @@ function drawCornerTable(t){
    ctx.restore();
  }
  if(corner.delivery&&t-corner.delivery.begin<1.65){
-   label(corner.delivery.items[1]==='beer'?'Zwei Bier, Werner!':'Ein Bier und Asbach-Cola!',329,36,'#f3c295',8);
+   const {host,items}=corner.delivery;
+   const words=items[1]==='beer'?'Zwei Bier, '+host+'!':'Ein Bier und Asbach-Cola!';
+   queueSpeechBubble(cornerNames[cornerGuests[0].name],words,329,57);
  }
 }
 function drawCornerService(t){

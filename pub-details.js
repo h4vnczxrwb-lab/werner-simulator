@@ -470,10 +470,6 @@ function drawHolger(t){
  const height=spriteHeight('Holger');
  atActorDepth(y+(seat?seatedFootOffset(height):0),()=>label('Holger',x,y-Math.round(height*(seat?.53:1))-6,'#f1c890',7));
  if(seconds>=holgerGagTime&&seconds<holgerGagTime+7){
-   const left=x+22,roof=y-62;
-   box(left,roof,126,32,'#382934');
-   label('Ich habe mir am',left+63,roof+9,'#f4d3a4',7);
-   label('Zigarettenautomat einen',left+63,roof+18,'#f4d3a4',7);
-   label('offenen Bruch geholt.',left+63,roof+27,'#f4d3a4',7);
+   queueSpeechBubble('Holger',fractureLine,x+55,y-43);
  }
 }

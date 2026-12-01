@@ -2,27 +2,20 @@
 
 let roomAudio=null;
 let effectsOutput=null;
-let spotifyChosen=false;
+let externalGameMusic=false;
 const roomSounds=new Map();
 
 function configureAudioMixing(){
  try{
    const session=navigator.audioSession;
-   if(!session)return false;
-   const type=spotifyChosen?'ambient':'playback';
-   if(session.type!==type)session.type=type;
-   return session.type===type;
- }catch{return false;}
-}
-function canPlayAlongsideSpotify(){
- const mixing=configureAudioMixing();
- const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||
-   (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
- return !spotifyChosen||mixing||!ios;
+   const type=externalGameMusic?'ambient':'playback';
+   if(session&&session.type!==type)session.type=type;
+ }catch{/* AudioSession is optional. */}
 }
 function prepareRoomAudio(){
  const Audio=window.AudioContext||window.webkitAudioContext;
- if(!Audio||!canPlayAlongsideSpotify())return;
+ configureAudioMixing();
+ if(!Audio)return;
  try{
    if(!roomAudio){
      roomAudio=new Audio();
@@ -34,8 +27,8 @@ function prepareRoomAudio(){
    loadRoomSound('./werner-servieren.wav');
    loadRoomSound('./werner-lachen.wav');
    loadRoomSound('./lissy-kichern.wav');
-   return roomAudio;
- }catch{/* The animation still works without audio. */}
+ }catch{/* Recorded effects can still use the browser's audio player. */}
+ return roomAudio;
 }
 function loadRoomSound(file){
  if(!roomSounds.has(file)){
@@ -50,27 +43,37 @@ function loadRoomSound(file){
  }
  return roomSounds.get(file);
 }
-function playRoomSound(file,delay=0,volume=1,rate=1,duration){
+const roomSoundUrl=file=>file;
+async function playRoomSound(file,delay=0,volume=1,rate=1,duration){
  const room=roomAudio;
- if(!room||!canPlayAlongsideSpotify())return;
- const startAt=room.currentTime+delay;
- loadRoomSound(file).then(buffer=>{
-   if(!buffer||room.state!=='running'||!canPlayAlongsideSpotify())return;
+ const startAt=(room?.currentTime??0)+delay;
+ const buffer=room?await loadRoomSound(file):null;
+ if(!buffer||room.state!=='running')return playRoomSoundDirect(file,delay,volume,rate,duration);
+ try{
    const player=room.createBufferSource();
    player.buffer=buffer;
    player.playbackRate.value=rate;
-   if(volume===1)player.connect(effectsOutput);
-   else{
-     const level=room.createGain();
-     level.gain.value=volume;
-     player.connect(level);
-     level.connect(effectsOutput);
-     player.onended=()=>level.disconnect();
-   }
+   const level=room.createGain();
+   level.gain.value=volume;
+   player.connect(level);
+   level.connect(effectsOutput);
+   player.onended=()=>{player.disconnect();level.disconnect();};
    const when=Math.max(startAt,room.currentTime+.005);
    if(duration)player.start(when,0,duration);
    else player.start(when);
- }).catch(()=>{});
+   return true;
+ }catch{return playRoomSoundDirect(file,delay,volume,rate,duration);}
+}
+async function playRoomSoundDirect(file,delay,volume,rate,duration){
+ try{
+   if(delay)await new Promise(resolve=>setTimeout(resolve,delay*1000));
+   const media=new Audio(roomSoundUrl(file));
+   media.volume=Math.min(1,.65*volume);
+   media.playbackRate=rate;
+   await media.play();
+   if(duration)setTimeout(()=>media.pause(),duration*1000);
+   return true;
+ }catch{return false;}
 }
 function playServingSound(){
  playRoomSound('./werner-servieren.wav');
@@ -145,8 +148,8 @@ function updateStereoRoom(){
  stereoRoomFilter.frequency.setTargetAtTime(cutoff,now,.13);
  roomMixProfile=[level,cutoff];
 }
-function playGlassClink(x=state.x,y=state.y,preview=false){
- if(!roomAudio||roomAudio.state!=='running'||(!preview&&state.room!=='ground')||!canPlayAlongsideSpotify())return;
+function playGlassClink(x,y){
+ if(!roomAudio||roomAudio.state!=='running'||state.room!=='ground')return;
  const distance=Math.hypot(state.x-x,state.y-y);
  if(distance>155)return;
  const now=roomAudio.currentTime;

@@ -55,14 +55,14 @@ function drawUmbrella(name,x,y,t){
  line([[x,y-38],[x,y-27]],'#554035');
 }
 function advanceCdSkip(t){
- if(cdSkip&&(!stereo.on||spotifyChosen||stereo.track!==cdSkip.track||stereo.songUntil===Infinity)){
+ if(cdSkip&&(!stereo.on||stereo.track!==cdSkip.track||stereo.songUntil===Infinity)){
    cdSkip=null;refreshLocationMenu();
  }
  if(cdSkip){
    if(t>=cdSkip.until)fixCdSkip(false);
    return;
  }
- if(cdSkipPlayed||ledger.day%3===0||!stereo.on||spotifyChosen||!Number.isFinite(stereo.songUntil)||stereo.step<10||
+ if(cdSkipPlayed||ledger.day%3===0||!stereo.on||!Number.isFinite(stereo.songUntil)||stereo.step<10||
    state.room!=='ground'||evening.minutes<22*60+9||evening.minutes>=lastCallFor()||dartFocus()||wernerStory||tapGame)return;
  cdSkipPlayed=true;
  cdSkip={track:stereo.track,step:stereo.step-1,until:t+20};
@@ -82,7 +82,7 @@ function fixCdSkip(skip){
  const jam=cdSkip;
  if(!jam)return;
  cdSkip=null;
- if(stereo.on&&!spotifyChosen&&evening.minutes<closingTimeFor()){
+ if(stereo.on&&evening.minutes<closingTimeFor()){
    startStereo(performance.now()/1000,skip?(jam.track+1)%danceTracks.length:jam.track);
  }
  if(readyAt('stools'))speak(playerName(),skip?'Nächster Titel. Jetzt läuft’s wieder.':'Einmal drübergewischt. Jetzt läuft sie wieder.',locationActions);

@@ -4,9 +4,18 @@ const bladderLimit=850;
 const bladderStatus=document.querySelector('#bladder-status');
 const bladderValue=document.querySelector('#bladder-value');
 const bladderButton=document.querySelector('#bladder-wc');
-const urinalLines=['Muss ich schiffen …','Gott, muss ich saasche!','Das Bier treibt ganz schön heute.','Aaaah, das tut gut!'];
+const urinalLines=[
+ 'Muss ich schiffen …',
+ 'Gott, muss ich saasche!',
+ 'Das Bier treibt ganz schön heute.',
+ 'Ei, das war höchste Zeit.',
+ 'Aaaah … das tut gut!',
+ 'Kaum sitz ich wieder oben, muss ich bestimmt noch mal.',
+];
 let nextUrinalLine=0;
-function urinalBanter(){return urinalLines[nextUrinalLine++%urinalLines.length];}
+function takeUrinalLine(){
+ return urinalLines[nextUrinalLine++%urinalLines.length];
+}
 const wcFixtures={
  urinalLeft:{room:'wc1',pos:[113,136],hit:[104,91,18,35],kind:'urinal'},
  urinalRight:{room:'wc1',pos:[133,136],hit:[124,91,18,35],kind:'urinal'},
@@ -109,7 +118,7 @@ function useWcFixture(fixture,play=false){
      ledger.wcWarned=false;
      storeLedger();
    }
-   const words=fixture.kind==='wash'?'Ich wasche mir kurz die Hände.':fixture.kind==='urinal'?urinalBanter():'Ich mach mal die Kabinentür zu.';
+   const words=fixture.kind==='wash'?'Ich wasche mir kurz die Hände.':fixture.kind==='urinal'?takeUrinalLine():'Ich mach mal die Kabinentür zu.';
    speak(playerName(),words);
    if(fixture.kind==='urinal'){
      playUrinalLine(words);
@@ -119,7 +128,7 @@ function useWcFixture(fixture,play=false){
 }
 function playUrinalLine(words){
  const {speechSynthesis:synth,SpeechSynthesisUtterance:Voice}=window;
- if(!synth||!Voice||!canPlayAlongsideSpotify())return;
+ if(!synth||!Voice)return;
  const line=new Voice(words);
  line.lang='de-DE';
  line.pitch=.76;
@@ -192,7 +201,7 @@ function advanceGuestRestroom(t){
    if(state.room==='basement'&&restroomGuestUsing(trip,t)&&!trip.remarked&&pubRemark.hidden){
      trip.remarked=true;
      const atUrinal=trip.fixture.kind==='urinal';
-     const words=atUrinal?urinalBanter():'Bin gleich fertig hier.';
+     const words=atUrinal?takeUrinalLine():'Bin gleich fertig hier.';
      showPubRemark(cornerNames[name]??name,words,t,3);
      if(atUrinal)playUrinalLine(words);
    }

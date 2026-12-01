@@ -5,77 +5,91 @@ const urinalView=document.querySelector('#urinal-view');
 const urinalCanvas=urinalView.getContext('2d');
 const urinalScore=document.querySelector('#urinal-score');
 const urinalTime=document.querySelector('#urinal-time');
+const urinalRemark=document.querySelector('#urinal-remark');
+const wcRecordSlip=document.querySelector('#wc-record-slip');
+const urinalRecords=document.querySelector('#urinal-records');
+const urinalRecordBody=urinalRecords.querySelector('tbody');
 const minUrinalDuration=6;
 const maxUrinalDuration=24;
 let urinalGame=null;
 const urinalRecordKey='werner-urinal-best-v1';
-const urinalRecordBoard={hit:[141,76,21,26]};
-const urinalRecordDialog=document.querySelector('#urinal-record-dialog');
-let urinalRecordsOpenedAt=null;
 const startingUrinalRecords={Patrick:100,Toady:80,Tim:40};
 
-function urinalRecordRows(){
- const stored=saveJson(urinalRecordKey,{});
- return Object.entries(Object.fromEntries(roles.map(name=>[
-   name,Math.max(startingUrinalRecords[name]??0,Number.isInteger(stored?.[name])&&stored[name]<=470?stored[name]:0)
- ]))).filter(([,score])=>score>0).sort((a,b)=>b[1]-a[1]);
+function positionWcRecordSlip(){
+ wcRecordSlip.hidden=state.room!=='basement';
+ if(wcRecordSlip.hidden)return;
+ const x=150*camera.scale-Math.round(camera.x*camera.scale);
+ const y=85*camera.scale-Math.round(camera.y*camera.scale);
+ wcRecordSlip.style.left=(x/canvas.width*100)+'%';
+ wcRecordSlip.style.top=(y/canvas.height*100)+'%';
 }
-function refreshUrinalRecords(){
- const rows=urinalRecordRows().map(([name,score])=>{
-   const entry=document.createElement('li');
-   entry.textContent=name+' · '+score+' Punkte';
-   return entry;
- });
- document.querySelector('#urinal-record-rows').replaceChildren(...rows);
+function urinalRecordRows(stored=saveJson(urinalRecordKey,{})){
+ return roles.map(name=>{
+   const score=stored[name];
+   const valid=Number.isInteger(score)&&score>=0&&score<=470;
+   return [name,Math.max(startingUrinalRecords[name]??-1,valid?score:-1)];
+ }).filter(([,score])=>score>=0).sort((a,b)=>b[1]-a[1]);
 }
 function showUrinalRecords(){
- if(urinalRecordDialog.open)return;
- refreshUrinalRecords();
- if(urinalGame?.start!=null)urinalRecordsOpenedAt=performance.now()/1000;
- urinalRecordDialog.showModal();
+ if(urinalRecords.open)return;
+ const rows=urinalRecordRows().map(([name,score],index)=>{
+   const row=document.createElement('tr');
+   for(const value of [index+1,name,score]){
+     row.insertCell().textContent=value;
+   }
+   return row;
+ });
+ urinalRecordBody.replaceChildren(...rows);
+ if(urinalGame?.start!=null&&urinalGame.pausedAt==null)urinalGame.pausedAt=performance.now()/1000;
+ urinalRecords.showModal();
 }
-document.querySelector('#urinal-record-open').addEventListener('click',showUrinalRecords);
-urinalRecordDialog.addEventListener('close',()=>{
- if(urinalRecordsOpenedAt!==null&&urinalGame?.start!=null){
-   const pause=performance.now()/1000-urinalRecordsOpenedAt;
-   urinalGame.start+=pause;
-   urinalGame.bounceAt+=pause;
-   urinalGame.lastHit+=pause;
-   urinalGame.lastFrame=null;
- }
- urinalRecordsOpenedAt=null;
+wcRecordSlip.addEventListener('click',showUrinalRecords);
+document.querySelector('#urinal-record-slip').addEventListener('click',showUrinalRecords);
+urinalRecords.addEventListener('close',()=>{
+ const game=urinalGame;
+ if(urinalRecords.open||game?.pausedAt==null)return;
+ const now=performance.now()/1000;
+ const paused=now-game.pausedAt;
+ game.start+=paused;
+ game.lastHit+=paused;
+ game.bounceAt+=paused;
+ game.lastFrame=now;
+ game.pausedAt=null;
 });
 function saveUrinalRecord(score){
  const name=playerName();
  const stored=saveJson(urinalRecordKey,{});
- if(score<=Math.max(startingUrinalRecords[name]??0,stored?.[name]??0))return '';
- const previous=urinalRecordRows();
+ const previous=urinalRecordRows(stored);
+ if(score<=(previous.find(([player])=>player===name)?.[1]??-1))return '';
  saveWrite(urinalRecordKey,JSON.stringify({...stored,[name]:score}));
  if(score>previous[0][1])return ' Neuer Kneipenrekord!';
- return ' Dein Ergebnis steht auf dem Rekordzettel.';
+ return ' Bestleistung auf dem Rekordzettel!';
 }
 function finishUrinalGame(){
  const points=urinalGame?.points??0;
+ const summary=urinalGame?.start!=null?
+   'So, fertig. '+points+' Punkte beim Pissoir-Elfmeter.'+saveUrinalRecord(points):'So, fertig.';
  closeUrinalGame();
- finishPlayerWcAction(points?'So, fertig. '+points+' Punkte beim Pissoir-Elfmeter.'+saveUrinalRecord(points):'So, fertig.');
+ finishPlayerWcAction(summary);
 }
 
 function urinalDurationForBladder(percent){
  return minUrinalDuration+Math.round((maxUrinalDuration-minUrinalDuration)*percent/100);
 }
 function openUrinalGame(words){
- document.querySelector('#urinal-banter').textContent=playerName()+' · '+words;
  const duration=urinalDurationForBladder(bladderPercent());
  urinalGame={duration,start:null,aim:[200,171],jet:[200,171],points:0,bounceAt:-Infinity,direction:1,lastHit:-Infinity,lastFrame:null};
  urinalPanel.hidden=false;
  urinalScore.textContent='0 Punkte';
  urinalTime.max=duration;
  urinalTime.value=duration;
+ urinalRemark.textContent=playerName()+': „'+words+'“';
  urinalView.focus?.({preventScroll:true});
 }
 function closeUrinalGame(){
  urinalGame=null;
  urinalPanel.hidden=true;
+ if(urinalRecords.open)urinalRecords.close();
 }
 function urinalBall(game,t){
  const swing=(t-(game.start??t))*2.7;
@@ -104,7 +118,7 @@ function scoreUrinalHit(game,t,ball){
 }
 function paintUrinalGame(t){
  const game=urinalGame;
- if(!game||urinalRecordDialog.open)return;
+ if(!game||urinalRecords.open||game.pausedAt!=null)return;
  const elapsed=game.start===null?0:t-game.start;
  if(elapsed>=game.duration){
    finishUrinalGame();

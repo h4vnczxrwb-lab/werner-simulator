@@ -8,6 +8,8 @@ const kerb= {active:false,begin:0,next:0,chant:0,until:0,meal:null};
 const kerbPanel=document.querySelector('#kerb-chorus');
 const kerbButton=document.querySelector('#kerb-evening');
 const stereoButton=document.querySelector('#stereo-power');
+const gameMusicButton=document.querySelector('#game-music');
+const gameAudioStatus=document.querySelector('#game-audio-status');
 const songRequest=document.querySelector('#stereo-request');
 const stereoPanel=document.querySelector('#stereo-track');
 const barbieNow=document.querySelector('#barbie-now');
@@ -99,7 +101,7 @@ function startKerb(withMusic,t=performance.now()/1000,begin=t){
  document.querySelector('#evening-year').textContent='Kerb · 1997';
  kerbButton.setAttribute('aria-pressed','true');
  kerbButton.textContent='Kerb beenden';
- if(withMusic&&!stereo.on&&!spotifyChosen)startStereo(t,0);
+ if(withMusic&&!stereo.on&&gameMusicWanted&&!externalGameMusic)startStereo(t,0);
 }
 
 function scheduleTone(frequency,start,length,gain,type){
@@ -145,13 +147,14 @@ function startStereo(t,number){
  cdSkip=null;
  const generation=++stereo.generation;
  clearStereoPlayback();
- spotifyChosen=false;
  prepareRoomAudio();
  const track=danceTracks[number];
  const custom=uploadedTracks.find(file=>file.name.toLowerCase().includes(track.title.toLowerCase()));
  Object.assign(stereo,{on:true,track:number,step:0,beatAt:0,songUntil:custom?Infinity:t+18});
  stereoButton.textContent='Spielmusik ausmachen';
  stereoButton.setAttribute('aria-pressed','true');
+ gameMusicButton.textContent='Musik aus';
+ gameMusicButton.setAttribute('aria-pressed','true');
  stereoStatus(track,Boolean(custom));
  if(!custom)return;
  if(!stereoInput&&roomAudio?.createMediaElementSource){
@@ -180,9 +183,8 @@ function resetEveningStereo(){
 function maybeStartEveningStereo(t){
  const startTime=kerb.active?kerbDanceFrom:22*60;
  if(evening.minutes<startTime||evening.minutes>=closingTimeFor()||!kerb.active&&state.room!=='ground'||
-   lateStereoStarted||kerbDance&&!kerbDance.done||kerb.active&&kerbMusicMuted)return;
+   lateStereoStarted||!gameMusicWanted||externalGameMusic||kerbDance&&!kerbDance.done||kerb.active&&kerbMusicMuted)return;
  lateStereoStarted=true;
- if(spotifyChosen)return;
  if(stereo.on)return;
  lateStereoAt=t;
  stereo.volume=kerb.active?kerbPlaybackLevel():.08;
@@ -197,6 +199,8 @@ function stopStereo(){
  barbieNow.hidden=true;
  stereoButton.setAttribute('aria-pressed','false');
  stereoButton.textContent='Spielmusik anmachen';
+ gameMusicButton.textContent='Musik an';
+ gameMusicButton.setAttribute('aria-pressed','false');
 }
 function kerbPlaybackLevel(){
  return evening.minutes<kerbDanceFrom?.72:1.75+.32*smooth((evening.minutes-kerbDanceFrom)/(closingTimeFor()-kerbDanceFrom));
@@ -221,12 +225,6 @@ function advanceStereo(t){
    playDanceStep(stereo.beatAt,cdSkip?.step??stereo.step++,danceTracks[stereo.track]);
    stereo.beatAt+=.119;
  }
-}
-function openBarSpotify(dialogue){
- stopStereo();
- spotifyChosen=true;
- configureAudioMixing();
- if(dialogue)speak(host(),dialogue,locationActions);
 }
 function kerbMealAt(minutes=evening.minutes){
  if(!kerb.active||minutes>=closingTimeFor())return null;
@@ -272,7 +270,7 @@ function drawStereo(t){
  }
  box(132,54,10,6,'#545369');
  box(133,55,4,2,stereo.on?'#b4e184':'#685f62');
- if(!stereo.on&&!spotifyChosen)return;
+ if(!stereo.on)return;
  for(let i=0;i<(kerbDanceFloorOpen()?5:3);i++){
    const rise=(t*12+i*9)%29;
    label(i%2===0?'♪':'♫',140+rise*.52,51-rise*.60,i===1?'#cba8d0':'#f4cb83',8);
@@ -461,19 +459,52 @@ function drawKerbSeated(art,cell,name,height,seat,arm,t){
 }
 
 kerbButton.addEventListener('click',switchKerb);
-stereoButton.addEventListener('click',()=>{
- if(stereo.on){kerbMusicMuted=kerb.active;stopStereo();return;}
- kerbMusicMuted=false;
- speak(host(),'Ich mach euch die Spielmusik an.',locationActions);
+function setGameMusicPreference(wanted){
+ gameMusicWanted=wanted;
+ kerbMusicMuted=!wanted&&kerb.active;
+ saveWrite(gameMusicKey,wanted?'an':'aus');
+}
+function turnOnGameMusic(){
+ if(evening.minutes>=closingTimeFor()){
+   gameAudioStatus.textContent='Die Anlage ist nach Feierabend aus.';
+   return;
+ }
+ externalGameMusic=false;
+ setGameMusicPreference(true);
+ gameAudioStatus.textContent='';
+ if(stereo.on){prepareRoomAudio();return;}
+ stereo.volume=1;
  startStereo(performance.now()/1000,0);
+}
+function toggleGameMusic(){
+ if(stereo.on){
+   setGameMusicPreference(false);
+   stopStereo();
+ }else turnOnGameMusic();
+}
+stereoButton.addEventListener('click',toggleGameMusic);
+gameMusicButton.addEventListener('click',toggleGameMusic);
+document.querySelector('#game-sound-test').addEventListener('click',async()=>{
+ externalGameMusic=false;
+ prepareRoomAudio();
+ gameAudioStatus.textContent='Spiele Werners Lachen ab …';
+ const played=await playRoomSound('./werner-lachen.wav',0,1.1);
+ gameAudioStatus.textContent=played?'Tonprobe läuft.':'Ton vom Browser blockiert. Tippe erneut auf „Ton testen“.';
 });
-document.querySelector('#stereo-spotify').addEventListener('click',()=>{
- openBarSpotify(host()==='Werner'?'Jawohl, ich mache alles. Die Anlage läuft.':'Ich mach euch Musik an.');
-});
-barbieNow.addEventListener('click',()=>openBarSpotify(host()==='Werner'?'Jawohl, Aqua kommt drauf.':'Ich leg Aqua ein.'));
 songRequest.addEventListener('click',()=>{
- openBarSpotify(host()==='Werner'?'Jawohl, ich mache alles. Aqua kommt drauf.':'Moment, ich leg Aqua ein.');
+ if(evening.minutes>=closingTimeFor())return;
+ externalGameMusic=false;
+ setGameMusicPreference(true);
+ speak(host(),host()==='Werner'?'Jawohl, ich mache alles. Die Anlage läuft.':'Ich leg Musik auf.',locationActions);
+ startStereo(performance.now()/1000,4);
 });
+for(const link of document.querySelectorAll('[data-external-music]')){
+ link.addEventListener('click',()=>{
+   externalGameMusic=true;
+   stopStereo();
+   configureAudioMixing();
+ });
+}
 ownMusic.addEventListener('change',()=>{
  for(const file of ownMusic.files)uploadedTracks.push({name:file.name,url:URL.createObjectURL(file)});
  if(stereo.on)startStereo(performance.now()/1000,stereo.track);

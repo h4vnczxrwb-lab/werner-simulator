@@ -4,6 +4,7 @@ const oldSavePrefix='beim-werner-abend-v1';
 const oldRoleKey='beim-werner-rolle';
 const saveIndexKey='werner-simulator-spielstaende';
 const titleMusicKey='werner-simulator-titelmusik';
+const gameMusicKey='werner-simulator-spielmusik';
 const temporarySaves=new Map();
 const titleScreen=document.querySelector('#title-screen');
 const gameScreen=document.querySelector('#game-screen');
@@ -15,6 +16,7 @@ titleAudio.loop=true;
 titleAudio.preload='auto';
 titleAudio.src='./titelmusik.mp3';
 let musicWanted=saveRead(titleMusicKey)!=='aus';
+let gameMusicWanted=saveRead(gameMusicKey)!=='aus';
 let titleMusicRunning=false;
 let titleMusicAttempt=0;
 let activeRun=null;
@@ -92,18 +94,20 @@ function restoreCheckpoint(game,localEvening=true){
  }
  jumpTo(game.minutes);
 }
-function startTitleMusic(){
+function startTitleMusic(explicit=false){
  configureAudioMixing();
  const attempt=++titleMusicAttempt;
  titleAudio.play().then(()=>{
    if(attempt!==titleMusicAttempt||gameStarted||!musicWanted)return;
    titleMusicRunning=true;
+   document.querySelector('#title-audio-status').textContent='';
    titleMusicButton.textContent='Titelmusik aus';
    titleMusicButton.setAttribute('aria-pressed','true');
  }).catch(()=>{
    if(attempt!==titleMusicAttempt||gameStarted||!musicWanted)return;
    titleMusicRunning=false;
-   titleMusicButton.textContent='Titelmusik starten';
+   titleMusicButton.textContent=explicit?'Titelmusik erneut starten':'Titelmusik starten';
+   if(explicit)document.querySelector('#title-audio-status').textContent='Titelmusik konnte nicht starten. Versuche es erneut oder öffne das Spiel in Safari oder Chrome.';
    titleMusicButton.setAttribute('aria-pressed','false');
  });
 }
@@ -132,6 +136,7 @@ function enterGame(game,roomSession=null,kerbDay=false){
    onlineSession=roomSession;
    startOnlineEvening(performance.now()/1000);
  }
+ if(gameMusicWanted&&!stereo.on&&!externalGameMusic)startStereo(performance.now()/1000,0);
  refresh();
  storeLedger();
  if(state.room==='street')eveningGreeting();
@@ -151,7 +156,7 @@ function returnToTitle(){
  gameScreen.hidden=true;
  titleScreen.hidden=false;
  updateMenu();
- if(musicWanted&&!spotifyChosen)startTitleMusic();
+ if(musicWanted&&!externalGameMusic)startTitleMusic();
  document.querySelector('#new-game').focus();
 }
 function initTitleMenu(){
@@ -166,35 +171,21 @@ function initTitleMenu(){
  titleMusicButton.addEventListener('click',()=>{
    musicWanted=!titleMusicRunning;
    saveWrite(titleMusicKey,musicWanted?'an':'aus');
-   if(musicWanted)startTitleMusic();else stopTitleMusic();
+   if(musicWanted){externalGameMusic=false;startTitleMusic(true);}else stopTitleMusic();
  });
  document.querySelector('#main-menu').addEventListener('click',returnToTitle);
  const startOnInteraction=event=>{
-   if(gameStarted||!musicWanted||spotifyChosen||titleMusicRunning||event.target.closest('#title-music,#new-game'))return;
+   if(gameStarted||!musicWanted||externalGameMusic||titleMusicRunning||event.target.closest('#title-music,#new-game,#new-kerb'))return;
    startTitleMusic();
  };
  titleScreen.addEventListener('pointerup',startOnInteraction);
  titleScreen.addEventListener('keydown',startOnInteraction);
- const soundButton=document.querySelector('#sound-enable');
- const refreshSoundButton=()=>{
-   soundButton.hidden=false;
-   soundButton.textContent=roomAudio?.state==='running'?'Ton testen':'Ton aktivieren';
- };
  const resumeGameAudio=()=>{
-   if(!gameStarted)return;
-   const audio=prepareRoomAudio();
-   if(audio)audio.onstatechange=refreshSoundButton;
-   refreshSoundButton();
+   if(gameStarted&&roomAudio?.state!=='running')prepareRoomAudio();
  };
- document.querySelector('#sound-enable').addEventListener('click',()=>{
-   spotifyChosen=false;
-   const audio=prepareRoomAudio();
-   audio?.resume().then(()=>playGlassClink(undefined,undefined,true)).catch(()=>{});
- });
- gameScreen.addEventListener('click',resumeGameAudio);
- titleScreen.addEventListener('click',refreshSoundButton);
- gameScreen.addEventListener('pointerup',resumeGameAudio);
- gameScreen.addEventListener('keydown',resumeGameAudio);
+ document.addEventListener('click',resumeGameAudio,true);
+ document.addEventListener('keydown',resumeGameAudio,true);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)resumeGameAudio();});
  if(musicWanted)startTitleMusic();
  window.addEventListener('pagehide',()=>{if(gameStarted)storeLedger();});
 }

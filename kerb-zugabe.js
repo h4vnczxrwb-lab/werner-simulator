@@ -188,7 +188,7 @@ function playKerbFinale(t){
  if(track==null)return;
  lastSongPlayed=true;
  if(kerbDance)closeKerbDance();
- if(!kerbMusicMuted&&!spotifyChosen)startStereo(t,track);
+ if(!kerbMusicMuted)startStereo(t,track);
  showPubRemark('Lissy','Letztes Lied: '+danceTracks[track].title+'. Um sechs ist Schluss!',t,4.5);
  const record=kerbActivityState();
  const partner=Object.keys(record.talks).find(name=>record.talks[name].danced);

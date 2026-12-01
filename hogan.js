@@ -26,6 +26,7 @@ function syncHogan(minute){
  Object.assign(hogan,{drank:hoganBeerCountAt(minute),sipAt:null,sceneAt:null,sceneStep:0,replyAt:null});
 }
 function resetHogan(){
+ resetHoganDuels();
  syncHogan(firstEveningMinute);
  hogan.nextAside=0;
  hogan.aside=0;
@@ -39,17 +40,22 @@ function hoganRetort(topic){
  return topic+' … glaubst du, der hat sie noch alle? Der hat sie nicht alle … Labbing.';
 }
 function openHogan(){
- if(!hoganVisible()||dartFocus())return;
+ if(state.room!=='ground'||!hoganVisible()||dartFocus())return;
  walkOnFloor(224,150,'aisle3',()=>{
    if(!hoganVisible())return;
    inspectPromille('Hogan');
    const reply=playerName()==='Tim'?'Abitur … meinst du, der hat sie noch alle … Abitur … Labbing.':'';
-   speak('Hogan','Na du Labbing.'+(reply?' '+reply:''),[
-     ['Weiter quatschen',()=>speak('Hogan',hoganRecall(performance.now()/1000)??hoganRetort(hoganFallbackTopics[hogan.aside++%hoganFallbackTopics.length]),locationActions)],
-     ['Gespräch beenden',()=>setActionMenu(locationActions)]
-   ]);
+   speak('Hogan','Na du Labbing.'+(reply?' '+reply:''),hoganTalkActions());
    actionsMenu.open=true;
  });
+}
+function hoganTalkActions(){
+ return [
+   ['Armdrücken gegen Hogan',()=>openHoganDuel('arm')],
+   ['Bier exen gegen Hogan',()=>openHoganDuel('beer')],
+   ['Weiter quatschen',()=>speak('Hogan',hoganRecall(performance.now()/1000)??hoganRetort(hoganFallbackTopics[hogan.aside++%hoganFallbackTopics.length]),hoganTalkActions())],
+   ['Gespräch beenden',()=>setActionMenu(locationActions)],
+ ];
 }
 function checkedHoganMemory(saved,day){
  if(!saved||!Number.isInteger(saved.day)||saved.day<day-1||saved.day>day||
@@ -204,5 +210,7 @@ function drawHogan(t){
    const arm=drinking?glassSip('beer',sip,[gx-x,gy-y],.9,0):null;
    sprite(x,y,'Hogan',t,false,null,-1,arm);
  }
- atActorDepth(y,()=>label(age>=.4&&age<2.3?'Hogan · Uff …':'Hogan',x,y-spriteHeight('Hogan')-4,'#f1c890',7));
+ const captionY=y-spriteHeight('Hogan')-4;
+ if(age>=.4&&age<2.3)queueSpeechBubble('Hogan','Uff …',x,captionY);
+ else atActorDepth(y,()=>label('Hogan',x,captionY,'#f1c890',7));
 }
