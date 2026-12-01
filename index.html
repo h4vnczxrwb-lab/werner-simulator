@@ -202,6 +202,11 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 #leaderboard table{width:100%;border-collapse:collapse;font-size:.83rem;margin-bottom:.65rem}
 #leaderboard th,#leaderboard td{padding:.32rem .25rem;border-bottom:1px solid #644754;text-align:left;overflow-wrap:anywhere}
 #leaderboard th:last-child,#leaderboard td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+#retro-automat{width:min(calc(100% - 20px),33rem);max-height:calc(100dvh - 20px);overflow:auto;padding:12px;background:#1f293d;color:#ffe4ae;border:2px solid #bb9459;text-align:center}
+#retro-automat::backdrop{background:#15121ddb}
+#retro-automat h2{margin:.25rem 0 .65rem}
+#retro-view iframe{display:block;width:100%;height:min(58dvh,445px);border:1px solid #bb9459}
+#retro-automat button{min-height:44px}
 </style>
 </head>
 <body>
@@ -233,7 +238,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 </details>
 <button id="title-music" type="button" aria-pressed="false">Titelmusik an</button>
 <span id="title-audio-status" class="hint" role="status"></span>
-<a id="game-updates" class="game-button" href="./updates.html?v=153">Datei und Updates</a>
+<a id="game-updates" class="game-button" href="./updates.html?v=154">Datei und Updates</a>
 <p id="game-version" class="hint" role="status" hidden></p>
 <details class="save-transfer">
 <summary>Spielstände sichern oder importieren</summary>
@@ -313,6 +318,13 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <button type="button" id="waldlicht-start" autofocus>1 DM einwerfen</button>
 <button type="button" id="waldlicht-close">Zurück in den Gang</button>
 </div>
+</dialog>
+<dialog id="retro-automat" aria-labelledby="retro-title">
+<h2 id="retro-title">Wonder Boy in Monster Land</h2>
+<div id="retro-view"></div>
+<p id="retro-status" role="status"></p>
+<button type="button" id="retro-start">1 DM einwerfen</button>
+<button type="button" id="retro-close">Zurück in den Gang</button>
 </dialog>
 <section id="kerb-grill" aria-labelledby="kerb-grill-title" hidden>
 <h2 id="kerb-grill-title">Die fliegende Bratwurst</h2>
@@ -569,7 +581,7 @@ let gameStarted=false;
 const state={room:'ground',node:'entry',x:250,y:271,trail:[],freeTarget:null,queued:null,late:false,routes:false,wide:false,facing:1,shirtOn:true,maskUntil:0,seat:null,seatChoice:null,returnNode:'stairs'};
 const nodes={
  frontStreet:[47,286],frontSteps:[88,269],frontDoor:[99,233],
- entry:[250,271], foe:[219,296], pinball:[118,296], waldlicht:[158,296], foyer:[250,296], aisle2:[250,218], aisle3:[250,164], aisle4:[250,108], rear:[250,63],
+ entry:[250,271], foe:[219,296], pinball:[118,296], retro:[74,296], waldlicht:[158,296], foyer:[250,296], aisle2:[250,218], aisle3:[250,164], aisle4:[250,108], rear:[250,63],
  table1:[293,252],table2:[293,221],table3:[293,173],table4:[293,128],table5:[293,84],
  regulars:[217,228],stools:[194,108],niche:[163,164],dart:[183,161],kitchendoor:[110,140],phone:[120,132],kitchen:[82,140],
  hatch:[180,150],behind:[133,149],server:[133,108],
@@ -579,7 +591,7 @@ const nodes={
 };
 const links=[
  ['frontStreet','frontSteps'],['frontSteps','frontDoor'],
- ['entry','foyer'],['foyer','foe'],['foe','waldlicht'],['waldlicht','pinball'],['entry','aisle2'],['aisle2','aisle3'],['aisle3','aisle4'],['aisle4','rear'],
+ ['entry','foyer'],['foyer','foe'],['foe','waldlicht'],['waldlicht','pinball'],['pinball','retro'],['entry','aisle2'],['aisle2','aisle3'],['aisle3','aisle4'],['aisle4','rear'],
  ['entry','table1'],['aisle2','regulars'],['aisle2','table2'],['aisle3','table3'],['aisle4','table4'],['rear','table5'],
  ['aisle4','stools'],['aisle3','niche'],['niche','dart'],['niche','kitchendoor'],['kitchendoor','kitchen'],['kitchendoor','phone'],
  ['niche','hatch'],['hatch','behind'],['behind','server'],['rear','hall'],['hall','chair'],
@@ -600,6 +612,7 @@ const places=[
  {id:'foe',title:'Zigarettenautomat',hit:[202,274,32,28],act:()=>vending()},
  {id:'pinball',title:'Flipper im Gang',hit:[103,252,31,48],act:()=>openPinball()},
  {id:'waldlicht',title:'Waldlicht-Automat im Gang',hit:[145,256,26,44],act:()=>openWaldlicht()},
+ {id:'retro',title:'Wonder Boy im Gang',hit:[61,252,26,48],act:()=>openRetroCabinet()},
  {id:'foyer',title:'WC über den Außengang',hit:[170,285,118,19],act:()=>restroom('foyer')},
  {id:'entry',title:'Eingang',hit:[235,267,31,24]},
  ...[1,2,3,4,5].map((n,i)=>({id:'table'+n,title:'Vierertisch '+n,hit:[295,[239,201,159,117,76][i],75,35],act:()=>tableVisit('table'+n)}))
@@ -974,6 +987,7 @@ function ground(t){
  drawVending();
  drawPinballCabinet(t);
  drawWaldlichtCabinet(t);
+ drawRetroCabinet();
  drawRegister(t);
  drawDartCabinet(t);
  label('DART',149,160,'#e9cc97');
@@ -1246,7 +1260,7 @@ function refresh(){
  refreshAfterKerb();
  refreshKerbSick();
  canvas.setAttribute('aria-label',street?'Kneipenfront mit anklickbarer Eingangstür':'Pixelansicht der Kneipe mit anklickbaren Orten');
- const menuPlaces=state.room==='ground'?places.slice(0,11):street?[]:lowerPlaces;
+ const menuPlaces=state.room==='ground'?places.slice(0,12):street?[]:lowerPlaces;
  for(const p of menuPlaces)addButton(holder,p.title,()=>travel(p.id,p.act));
  if(canPlayLamps())addButton(holder,...lampAction());
  if(state.room==='basement')addButton(holder,'Rekordzettel am Pissoir',showUrinalRecords);
@@ -1317,7 +1331,7 @@ canvas.addEventListener('click',event=>{
  const hit=o=>x>=o.hit[0]&&x<=o.hit[0]+o.hit[2]&&y>=o.hit[1]&&y<=o.hit[1]+o.hit[3];
  if(state.room==='ground'&&hit(wcStairs)){
    if(compactMenus?.matches)placesMenu.open=false;
-   restroom(['entry','foyer','foe','pinball','waldlicht','outside','bend','turn'].includes(state.node)?'foyer':'side');
+   restroom(['entry','foyer','foe','pinball','waldlicht','retro','outside','bend','turn'].includes(state.node)?'foyer':'side');
    return;
  }
  if(state.room==='basement'){
@@ -1334,7 +1348,7 @@ canvas.addEventListener('click',event=>{
    leavePub();
    return;
  }
- const cabinet=state.room==='ground'&&places.find(o=>['pinball','waldlicht'].includes(o.id)&&hit(o));
+ const cabinet=state.room==='ground'&&places.find(o=>['pinball','waldlicht','retro'].includes(o.id)&&hit(o));
  if(cabinet){if(compactMenus?.matches)placesMenu.open=false;travel(cabinet.id,cabinet.act);return;}
  const p=items.find(o=>o.id==='entry'&&hit(o))??items.find(hit);
  if(state.room==='ground'){
@@ -1361,7 +1375,7 @@ canvas.addEventListener('click',event=>{
  if(p){
    if(compactMenus?.matches)placesMenu.open=false;
    if(p.id==='entry'){
-     if(['foyer','foe','pinball','waldlicht','outside'].includes(state.node))enterTaproom();
+     if(['foyer','foe','pinball','waldlicht','retro','outside'].includes(state.node))enterTaproom();
      else travel('foyer',speakFoyer);
    }else travel(p.id,p.act);
  }else clickFloor(x,y);
@@ -1382,68 +1396,69 @@ document.querySelector('#advance').addEventListener('click',()=>{
  else speak('Werner','Na, da seid ihr ja.');
 });
 </script>
-<script src="./activities.js?v=153"></script>
-<script src="./kartenblasen.js?v=153"></script>
-<script src="./dart-3d.js?v=153"></script>
-<script src="./gestures.js?v=153"></script>
-<script src="./seating.js?v=153"></script>
-<script src="./trinken.js?v=153"></script>
-<script src="./tablett.js?v=153"></script>
-<script src="./laughter.js?v=153"></script>
-<script src="./table-scenes.js?v=153"></script>
-<script src="./geschirr.js?v=153"></script>
-<script src="./abräumrunde.js?v=153"></script>
-<script src="./phone.js?v=153"></script>
-<script src="./pub-details.js?v=153"></script>
-<script src="./corner-table.js?v=153"></script>
-<script src="./stammtisch-95.js?v=153"></script>
-<script src="./kerb.js?v=153"></script>
-<script src="./title-menu.js?v=153"></script>
-<script src="./save-transfer.js?v=153"></script>
-<script src="./front.js?v=153"></script>
-<script src="./kneipensprueche.js?v=153"></script>
-<script src="./statistik.js?v=153"></script>
-<script src="./promille.js?v=153"></script>
-<script src="./werner-outfit.js?v=153"></script>
-<script src="./saufmaschine.js?v=153"></script>
-<script src="./kneipenspiele.js?v=153"></script>
-<script src="./ecktisch-wetttrinken.js?v=153"></script>
-<script src="./zigarettenautomat.js?v=153"></script>
-<script src="./kneipen-ausstattung.js?v=153"></script>
-<script src="./urinal-game.js?v=153"></script>
-<script src="./toiletten.js?v=153"></script>
-<script src="./bildaktionen.js?v=153"></script>
-<script src="./nachtverlauf.js?v=153"></script>
-<script src="./abendgeschichten.js?v=153"></script>
-<script src="./kerb-dartturnier.js?v=153"></script>
-<script src="./thekendienst.js?v=153"></script>
-<script src="./werner-geschichten.js?v=153"></script>
-<script src="./spaet-in-der-kneipe.js?v=153"></script>
-<script src="./kleine-alltagsszenen.js?v=153"></script>
-<script src="./wuerfel-und-muenze.js?v=153"></script>
-<script src="./regen-und-cds.js?v=153"></script>
-<script src="./stammtisch-andenken.js?v=153"></script>
-<script src="./fasswechsel.js?v=153"></script>
-<script src="./mehrspieler.js?v=153"></script>
-<script src="./kerb-aktivitaeten.js?v=153"></script>
-<script src="./kerb-zugabe.js?v=153"></script>
-<script src="./kerb-notizen.js?v=153"></script>
-<script src="./bananenweizen.js?v=153"></script>
-<script src="./hogan.js?v=153"></script>
-<script src="./hogan-duelle.js?v=153"></script>
-<script src="./fruehschoppen.js?v=153"></script>
-<script src="./kerbgeruechte.js?v=153"></script>
-<script src="./dart-doppel.js?v=153"></script>
-<script src="./stille-post.js?v=153"></script>
-<script src="./deckelstrich.js?v=153"></script>
-<script src="./raymundo.js?v=153"></script>
-<script src="./kai.js?v=153"></script>
-<script src="./flipper.js?v=153"></script>
-<script src="./waldlicht.js?v=153"></script>
-<script src="./kneipen-abend.js?v=153"></script>
-<script src="./freunde-bewegung.js?v=153"></script>
-<script src="./bestenliste.js?v=153"></script>
-<script src="./evening.js?v=153"></script>
-<script src="./update-check.js?v=153"></script>
+<script src="./activities.js?v=154"></script>
+<script src="./kartenblasen.js?v=154"></script>
+<script src="./dart-3d.js?v=154"></script>
+<script src="./gestures.js?v=154"></script>
+<script src="./seating.js?v=154"></script>
+<script src="./trinken.js?v=154"></script>
+<script src="./tablett.js?v=154"></script>
+<script src="./laughter.js?v=154"></script>
+<script src="./table-scenes.js?v=154"></script>
+<script src="./geschirr.js?v=154"></script>
+<script src="./abräumrunde.js?v=154"></script>
+<script src="./phone.js?v=154"></script>
+<script src="./pub-details.js?v=154"></script>
+<script src="./corner-table.js?v=154"></script>
+<script src="./stammtisch-95.js?v=154"></script>
+<script src="./kerb.js?v=154"></script>
+<script src="./title-menu.js?v=154"></script>
+<script src="./save-transfer.js?v=154"></script>
+<script src="./front.js?v=154"></script>
+<script src="./kneipensprueche.js?v=154"></script>
+<script src="./statistik.js?v=154"></script>
+<script src="./promille.js?v=154"></script>
+<script src="./werner-outfit.js?v=154"></script>
+<script src="./saufmaschine.js?v=154"></script>
+<script src="./kneipenspiele.js?v=154"></script>
+<script src="./ecktisch-wetttrinken.js?v=154"></script>
+<script src="./zigarettenautomat.js?v=154"></script>
+<script src="./kneipen-ausstattung.js?v=154"></script>
+<script src="./urinal-game.js?v=154"></script>
+<script src="./toiletten.js?v=154"></script>
+<script src="./bildaktionen.js?v=154"></script>
+<script src="./nachtverlauf.js?v=154"></script>
+<script src="./abendgeschichten.js?v=154"></script>
+<script src="./kerb-dartturnier.js?v=154"></script>
+<script src="./thekendienst.js?v=154"></script>
+<script src="./werner-geschichten.js?v=154"></script>
+<script src="./spaet-in-der-kneipe.js?v=154"></script>
+<script src="./kleine-alltagsszenen.js?v=154"></script>
+<script src="./wuerfel-und-muenze.js?v=154"></script>
+<script src="./regen-und-cds.js?v=154"></script>
+<script src="./stammtisch-andenken.js?v=154"></script>
+<script src="./fasswechsel.js?v=154"></script>
+<script src="./mehrspieler.js?v=154"></script>
+<script src="./kerb-aktivitaeten.js?v=154"></script>
+<script src="./kerb-zugabe.js?v=154"></script>
+<script src="./kerb-notizen.js?v=154"></script>
+<script src="./bananenweizen.js?v=154"></script>
+<script src="./hogan.js?v=154"></script>
+<script src="./hogan-duelle.js?v=154"></script>
+<script src="./fruehschoppen.js?v=154"></script>
+<script src="./kerbgeruechte.js?v=154"></script>
+<script src="./dart-doppel.js?v=154"></script>
+<script src="./stille-post.js?v=154"></script>
+<script src="./deckelstrich.js?v=154"></script>
+<script src="./raymundo.js?v=154"></script>
+<script src="./kai.js?v=154"></script>
+<script src="./flipper.js?v=154"></script>
+<script src="./waldlicht.js?v=154"></script>
+<script src="./retro-automat.js?v=154"></script>
+<script src="./kneipen-abend.js?v=154"></script>
+<script src="./freunde-bewegung.js?v=154"></script>
+<script src="./bestenliste.js?v=154"></script>
+<script src="./evening.js?v=154"></script>
+<script src="./update-check.js?v=154"></script>
 </body>
 </html>

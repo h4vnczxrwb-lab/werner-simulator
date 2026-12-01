@@ -616,7 +616,7 @@ function consume(at){
  speak(playerName(),item.drink?'Ich nehme einen Schluck.':key==='chicken'?'Mann, das Gewürz ist goldrichtig.':'Das schmeckt.',locationActions);
 }
 function smokingAllowed(){
- return state.room==='street'||state.room==='ground'&&!['entry','foe','pinball','waldlicht','foyer','outside','bend','turn','outer','stairs','side','yard','corner'].includes(state.node);
+ return state.room==='street'||state.room==='ground'&&!['entry','foe','pinball','waldlicht','retro','foyer','outside','bend','turn','outer','stairs','side','yard','corner'].includes(state.node);
 }
 function refreshSmoke(){
  const button=document.querySelector('#smoke');

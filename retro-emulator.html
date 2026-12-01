@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'unsafe-inline';">
+<title>Master-System-Automat</title>
+<style>
+*{box-sizing:border-box} body{margin:0;background:#162135;color:#f4d395;font:14px monospace}canvas{width:100%;height:calc(100dvh - 112px);object-fit:contain;display:block;background:#090e18;image-rendering:pixelated;outline:none}
+.controls{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;padding:8px}button{font:inherit;min-width:42px;min-height:43px;background:#233e61;color:#ffe4aa;border:1px solid #bd9757;touch-action:none;user-select:none}button[aria-pressed=true]{background:#be8b50;color:#151c2a}
+</style>
+<canvas id="retro-screen" width="256" height="192" tabindex="0" aria-label="Master-System-Bildschirm"></canvas>
+<div class="controls" aria-label="Spielsteuerung">
+<button data-bit="4" aria-label="Links">←</button><button data-bit="1" aria-label="Oben">↑</button><button data-bit="2" aria-label="Unten">↓</button><button data-bit="8" aria-label="Rechts">→</button><button data-bit="16">1</button><button data-bit="32">2</button><button id="retro-sound">Ton an</button>
+</div>
+<script src="https://cdn.jsdelivr.net/gh/gmarty/jsSMS@5a85c08296ae404ef472158d43a5be5a421b95c0/min/jssms.concat.js" integrity="sha384-matYUxzAJRI8AsT/vPNjw3fO2VxXqYFUTx9xHGlQlEj7Q7nMvVhQmO46EELrj3+S" crossorigin="anonymous"></script>
+<script src="./retro-emulator.js?v=154"></script>
+</html>
