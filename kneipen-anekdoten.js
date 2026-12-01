@@ -325,7 +325,7 @@ function personalConversation(name){
 }
 
 function friendlyBeerAction(name){
- if(!['Hogan','Elleg'].includes(name)||conversationScore(name)<3||
+ if(!['Hogan','Elleg'].includes(name)||name!=='Hogan'&&conversationScore(name)<3||
    ledger.social[name]?.beerDay===ledger.day||personAsleep(name))return [];
  return [[displayGuestName(name)+' auf ein Bier ansprechen',()=>claimFriendlyBeer(name)]];
 }
@@ -336,15 +336,29 @@ function claimFriendlyBeer(name){
  const serve=()=>{
    const retry=friendlyBeerAction(name);
    if(!retry.length)return;
+   if(withHogan&&conversationScore(name)<3){
+     speak('Hogan',hoganSpiceThreat+' Du Labbing.',hoganTalkActions());
+     return;
+   }
    const origin=withHogan?state.node:at;
-   if(evening.order||ledger.servings[at]||!startOrder('beer',at,'gift',false,0,'asbach',name,false,null,null,origin)){
+   let giftSeat=null;
+   if(withHogan){
+     const t=performance.now()/1000;
+     const occupied=occupiedSeats(at,t);
+     const spots=seating[at];
+     const preferred=readyAt(at)?playerSeatAt(at,t):spots[0];
+     giftSeat=[preferred,...spots].find(seat=>seat&&!occupied.has(seat)&&
+       canReachServing(seat,playerName(),glassFromSeat(seat),'beer'));
+   }
+   if(evening.order||ledger.servings[at]||withHogan&&!giftSeat||
+     !startOrder('beer',at,'gift',false,0,'asbach',name,false,null,null,origin)){
      speak(name,withHogan?'Warte, bis wieder Platz am Tresen ist.':'Warte, bis wieder Platz am Tisch ist.',retry);
      return;
    }
-   if(withHogan&&state.seat!=='stools')evening.order.glassSeat=seating.stools.length-1;
+   if(giftSeat)evening.order.glassSeat=seating[at].indexOf(giftSeat);
    ledger.social[name].beerDay=ledger.day;
    storeLedger();
-   speak(name,withHogan?'Da, du Labbing. Dein Bier kommt an den Tresen.':'Komm, ich geb dir eins aus. Setz dich her.',locationActions);
+   speak(name,withHogan?'Hier, ich gebe dir einen aus.':'Komm, ich geb dir eins aus. Setz dich her.',locationActions);
  };
  if(withHogan){
    if(hoganVisible()&&state.room==='ground'&&!state.trail.length&&

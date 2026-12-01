@@ -143,7 +143,8 @@ function updateFigurePromille(t){
 function personOptions(name){
  const options=[['Ansprechen',()=>clickPerson(name)]];
  if(state.room==='basement')return options;
- if(socialNames.has(name)&&name!==playerName())options.push(['Unterhalten',()=>personalConversation(name)],...friendlyBeerAction(name));
+ if(socialNames.has(name)&&name!==playerName())options.push(['Unterhalten',()=>name==='Werner'&&readyAt('stools')?talkToWerner():personalConversation(name)],
+   ...friendlyBeerAction(name));
  if(name==='Werner'&&state.room==='ground'&&hasSecretItem('heftchen')&&!personAsleep('Werner'))options.push(['Heftchen diskret zurückgeben',returnWernerMagazine]);
  if(Object.hasOwn(cornerNames,name)&&state.room==='ground'){
    options.push(...condomCornerAction(name),['Flirten',()=>travel(corner.barVisit?'stools':'table5',()=>{

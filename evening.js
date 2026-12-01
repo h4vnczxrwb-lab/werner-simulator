@@ -331,13 +331,43 @@ function tableVisit(at){
  speak(playerName(),at==='regulars'?'Hier ist noch ein Platz am Stammtisch.':'Ich setze mich an '+nameOf(at)+'.',locationActions);
 }
 function regulars(){tableVisit('regulars');}
+function canCallIntoPub(){
+ return state.room==='ground'&&!hallwayVisible()&&!playerAsleep()&&!mustUseWc()&&!dartFocus()&&
+   !state.trail.length&&!state.freeTarget;
+}
+function callIntoPub(target=null){
+ if(!canCallIntoPub())return;
+ const who=displayGuestName(playerName());
+ const guests=[...new Set(visiblePeople.map(({name})=>name))]
+   .filter(name=>name!==playerName()&&!personAsleep(name));
+ const replies=target?guests.filter(name=>name===target):
+   [...guests.filter(name=>name!=='Werner'&&name!=='Lissy'),...guests.filter(name=>name==='Werner'||name==='Lissy')].slice(0,2);
+ speak(playerName(),target?'Hallo, '+target+'!':'Hallo zusammen!',locationActions);
+ for(const name of replies){
+   const line=name==='Lissy'?'Hi, '+who+'!':name==='Werner'?'Ei, hallo, '+who+'!':'Servus, '+who+'!';
+   showSceneSpeech(name,line,4.2,{defer:true});
+ }
+}
 function locationActions(){
  const at=state.seat;
  const actions=Object.hasOwn(seats,at)&&readyAt(at)?(at==='stools'?counterActions():tableActions(at)):[];
  if(playerName()==='Raymundo'&&state.room==='ground'&&!state.trail.length&&!state.freeTarget&&!dartFocus()&&!playerAsleep()){
    actions.unshift(['Jemandem ’ne Kassette ins Ohr drücken',mundiPlayerTalk]);
  }
+ if(canCallIntoPub()){
+   actions.unshift(['In die Runde grüßen',()=>callIntoPub()],['Werner laut begrüßen',()=>callIntoPub('Werner')],
+     ['Lissy laut begrüßen',()=>callIntoPub('Lissy')]);
+   if(shirtlessArt[playerName()])actions.push([state.shirtOn?'T-Shirt ausziehen':'T-Shirt anziehen',()=>{
+     toggleShirt();setActionMenu(locationActions);
+   }]);
+   if(smokingAllowed()&&ledger.cigarettes&&!evening.smoke)actions.push(['Zigarette rauchen',startSmoke]);
+   if(!readyAt('stools')&&ledger.servings.stools==='beer')actions.push(['Bier am Tresen holen',()=>clickServing('stools')]);
+ }
  if(canPlayLamps())actions.push(lampAction());
+ if(state.room==='ground'&&!playerAsleep())actions.push(['Orte und Spiele',()=>{
+   placesMenu.open=true;
+   placesMenu.scrollIntoView?.({block:'nearest'});
+ }]);
  return actions;
 }
 function bar(){

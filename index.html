@@ -384,6 +384,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <span id="zoom-level">100 %</span>
 <button type="button" id="zoom-in" aria-label="Reinzoomen">+</button>
 <button type="button" id="zoom-overview" aria-label="Übersicht umschalten" aria-pressed="false">Übersicht</button>
+<button type="button" id="open-location-actions" aria-controls="actions-menu">Aktionen</button>
 </div>
 <div class="stage"><canvas id="world" width="440" height="330" aria-label="Pixelansicht der Kneipe mit anklickbaren Orten"></canvas>
 <div id="scene-speech" class="speech-bubble" aria-hidden="true" hidden><strong></strong><span></span></div>
@@ -1022,7 +1023,7 @@ function steps(x,y,w,h){
  outline(x,y,w,h,'#a39076');
 }
 function fridge(x,y){box(x,y,15,19,'#b5b5a6');box(x+1,y+2,13,6,'#81908c');box(x+11,y+10,2,5,'#695f62');}
-const heightCm=Object.freeze({Elleg:150,Lissy:160,Werner:165,Tim:165,Idde:179,Patrick:180,Manu:180,Toady:190,Holger:165,Hogan:205,Raymundo:173,Michael:175,GastBraun:164,GastPflaume:169});
+const heightCm=Object.freeze({Elleg:150,Lissy:160,Werner:165,Tim:160,Idde:179,Patrick:180,Manu:180,Toady:190,Holger:165,Hogan:205,Raymundo:173,Michael:175,GastBraun:164,GastPflaume:169});
 const seatedScale=.86;
 const visiblePeople=[];
 const sleepSeatStarts=new Map();
@@ -1432,10 +1433,10 @@ function startSceneSpeech(entry,t){
 function showSceneSpeech(name,words,duration=5,options={}){
  if(!name||!words)return;
  const t=performance.now()/1000;
- const {ambient=false,onStart=null,nearby=null,x,y}=options;
+ const {ambient=false,onStart=null,nearby=null,defer=false,x,y}=options;
  const entry={name,words,room:state.room,duration:speechReadTime(words,duration),
    ambient,onStart,nearby,x,y,expires:t+(ambient?11:35)};
- if(speechFromClick&&!ambient){
+ if(speechFromClick&&!ambient&&!defer){
    startSceneSpeech(entry,t);
    return;
  }
@@ -1618,7 +1619,11 @@ function clickPerson(name){
  }
  if(state.room==='street'){if(!frontEntry.disabled)talkOutside(name);return;}
  if(dartFocus()||state.room!=='ground')return;
- if(name==='Werner'){travel(state.late?'hall':'stools',state.late?hall:bar);return;}
+ if(name==='Werner'){
+   if(readyAt('stools'))talkToWerner();
+   else travel(state.late?'hall':'stools',state.late?hall:bar);
+   return;
+ }
  if(name==='Lissy'){travel(state.late?'stools':'kitchen',state.late?bar:kitchen);return;}
  if(name==='Hogan'){openHogan();return;}
  if(name==='Raymundo'){openRaymundo();return;}
@@ -1628,6 +1633,25 @@ function clickPerson(name){
  if(Object.hasOwn(cornerNames,name)){travel(corner.barVisit?'stools':'table5',()=>offerCornerFlirt(name));return;}
  if(evening.arrived.includes(name))visitGuest(name);
  else speak(name,'Ich setz mich erst mal zu den anderen.');
+}
+document.querySelector('#open-location-actions').addEventListener('click',()=>{
+ dismissSceneActions();
+ const source=state.room==='street'?streetOptions:state.room==='basement'?restroomActions:locationActions;
+ setActionMenu(source);
+ if(actionsMenu.hidden)return;
+ actionsMenu.open=true;
+ actionsMenu.scrollIntoView?.({block:'nearest'});
+});
+function servingAtPoint(x,y){
+ return Object.keys(ledger.servings).find(at=>{
+   const item=ledger.servings[at];
+   if(drinks[item].drink){
+     const [left,top]=servingGlassSpot(at,ledger.glassSeats[at]);
+     return x>=left-4&&x<=left+(drinks[item].mass?14:9)&&y>=top-7&&y<=top+11;
+   }
+   const [left,top]=foodServingSpot(at,item,ledger.glassSeats[at]);
+   return x>=left-5&&x<=left+(item==='eggs'?24:16)&&y>=top-6&&y<=top+10;
+ });
 }
 function clickServing(at){
  travel(at,()=>{
@@ -1676,6 +1700,10 @@ canvas.addEventListener('click',event=>{
    if(person&&!mustUseWc()){showPersonActions(person);return;}
  }
  if(state.room==='ground'&&mustUseWc())return;
+ if(state.room==='ground'&&!dartFocus()){
+   const serving=servingAtPoint(x,y);
+   if(serving){clickServing(serving);return;}
+ }
  if(state.room==='ground'&&clickWernerChair(x,y))return;
  if(state.room==='ground'&&clickKitchenCabinet(x,y))return;
  if(state.room==='ground'&&clickTableCoin(x,y))return;
@@ -1695,16 +1723,6 @@ canvas.addEventListener('click',event=>{
  const p=items.find(o=>o.id==='entry'&&hit(o))??
    items.find(o=>!hallwayPlaces.has(o.id)&&hit(o));
  if(state.room==='ground'){
-   const serving=Object.keys(ledger.servings).find(at=>{
-     const item=ledger.servings[at];
-     if(drinks[item].drink){
-       const [left,top]=servingGlassSpot(at,ledger.glassSeats[at]);
-       return x>=left-2&&x<=left+(drinks[item].mass?12:6)&&y>=top-6&&y<=top+10;
-     }
-     const [left,top]=foodServingSpot(at,item,ledger.glassSeats[at]);
-     return x>=left-5&&x<=left+(item==='eggs'?24:16)&&y>=top-6&&y<=top+10;
-   });
-   if(serving&&!dartFocus()){clickServing(serving);return;}
    if(hitsRoundGuestGlass(x,y))return;
    if(!dartFocus()){
      if(person&&sy<person.bottom-6&&!['entry','dart','foe'].includes(p?.id)){
@@ -1762,7 +1780,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./front.js?v=189"></script>
 <script src="./kneipensprueche.js?v=184"></script>
 <script src="./statistik.js?v=191"></script>
-<script src="./promille.js?v=189"></script>
+<script src="./promille.js?v=192"></script>
 <script src="./werner-outfit.js?v=172"></script>
 <script src="./saufmaschine.js?v=184"></script>
 <script src="./kneipenspiele.js?v=172"></script>
@@ -1771,7 +1789,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kneipen-ausstattung.js?v=179"></script>
 <script src="./urinal-game.js?v=172"></script>
 <script src="./toiletten.js?v=172"></script>
-<script src="./bildaktionen.js?v=191"></script>
+<script src="./bildaktionen.js?v=192"></script>
 <script src="./nachtverlauf.js?v=185"></script>
 <script src="./abendgeschichten.js?v=189"></script>
 <script src="./kerb-dartturnier.js?v=172"></script>
@@ -1788,7 +1806,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kerb-zugabe.js?v=172"></script>
 <script src="./kerb-notizen.js?v=172"></script>
 <script src="./bananenweizen.js?v=172"></script>
-<script src="./hogan.js?v=191"></script>
+<script src="./hogan.js?v=192"></script>
 <script src="./hogan-duelle.js?v=172"></script>
 <script src="./fruehschoppen.js?v=172"></script>
 <script src="./kerbgeruechte.js?v=172"></script>
@@ -1804,12 +1822,12 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./freunde-bewegung.js?v=172"></script>
 <script src="./kneipenbetrieb.js?v=179"></script>
 <script src="./michael.js?v=184"></script>
-<script src="./kneipen-anekdoten.js?v=189"></script>
+<script src="./kneipen-anekdoten.js?v=192"></script>
 <script src="./bestenliste.js?v=175"></script>
 <script src="./verstecke.js?v=175"></script>
 <script src="./kondomautomat.js?v=179"></script>
 <script src="./heimtraum.js?v=189"></script>
-<script src="./evening.js?v=191"></script>
+<script src="./evening.js?v=192"></script>
 <script src="./update-check.js?v=172"></script>
 </body>
 </html>

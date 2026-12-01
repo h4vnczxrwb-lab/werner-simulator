@@ -27,7 +27,10 @@ function personAlcohol(name,t=performance.now()/1000){
  const lateElleg=name==='Elleg'&&evening.minutes>=23*60?sleepLevel:0;
  return Math.min(sleepLevel,Math.max(lateElleg,result+(guestPromille.get(name)??0)));
 }
-function personAsleep(name,t){return name==='Werner'?wernerSleepAtTv(t??performance.now()/1000):personAlcohol(name,t)>=sleepLevel;}
+function personAsleep(name,t){
+ if(name==='Werner')return wernerSleepAtTv(t??performance.now()/1000);
+ return name!=='Hogan'&&personAlcohol(name,t)>=sleepLevel;
+}
 function playerAsleep(){return evening.sleeping===true;}
 function wearsBoxers(name,t){
  if(!shirtlessArt[name])return false;

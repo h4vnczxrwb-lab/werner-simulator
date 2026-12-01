@@ -34,7 +34,7 @@ function resetHogan(){
  hogan.reminded=false;
 }
 function hoganAlcohol(minute=evening.minutes){
- return hoganBeerCountAt(minute)*10;
+ return Math.min(600,hoganBeerCountAt(minute)*20+(guestPromille.get('Hogan')??0));
 }
 function hoganRetort(topic){
  return topic+' … glaubst du, der hat sie noch alle? Der hat sie nicht alle … Labbing.';
