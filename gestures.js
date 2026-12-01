@@ -13,6 +13,9 @@ const seatedRoles=['Tim','Manu','Idde','Toady','Patrick','Holger','GastBraun','G
 const wernerSeatArt=new Image();
 wernerSeatArt.src='./werner-im-sessel.png';
 wernerSeatArt.wernerPose='im-sessel';
+const wernerSleepSeatArt=new Image();
+wernerSleepSeatArt.src='./werner-schlaeft-im-sessel.png';
+
 const verticalSeatArt=new Image();
 verticalSeatArt.src='./sitzposen-vorn-hinten.png';
 const verticalBareSeatArt=new Image();
@@ -93,7 +96,17 @@ function verticalBoxerArt(art,name){
  const columns=[start,start+verticalSeatTileWidth];
  return name==='Holger'?briefSprite(art,66,77,poseTileHeight,columns):boxerSprite(art,61,78,94,poseTileHeight,columns);
 }
-function drawVerticalSeat(name,height,seat,gesture,bare,boxers=false){
+function slumpUpperBody(height,pivot,slump,draw){
+ ctx.save();
+ ctx.translate(0,pivot+height*.035*slump);
+ ctx.rotate(.27*slump);
+ ctx.scale(1,1-.17*slump);
+ ctx.translate(0,-pivot);
+ draw();
+ ctx.restore();
+}
+
+function drawVerticalSeat(name,height,seat,gesture,bare,boxers=false,sleeping=0){
  const index=seatedRoles.indexOf(name);
  const base=bare?verticalBareSeatArt:verticalSeatArt;
  if(index<0||!base.complete||index*verticalSeatTileWidth>=base.naturalWidth)return false;
@@ -112,12 +125,19 @@ function drawVerticalSeat(name,height,seat,gesture,bare,boxers=false){
      ctx.drawImage(art,column,2*poseTileHeight-ankleRows,verticalSeatTileWidth,ankleRows,
        -width*.38,-11,width*.76,7);
    const torsoRows=holgerInSlip?64:72;
-   ctx.drawImage(art,column,poseTileHeight,verticalSeatTileWidth,torsoRows,
+   const drawTorso=()=>ctx.drawImage(art,column,poseTileHeight,verticalSeatTileWidth,torsoRows,
      -width/2,-height+2,width,height*torsoRows/poseTileHeight);
+   if(sleeping)slumpUpperBody(height,-height*.36,sleeping,drawTorso);
+   else drawTorso();
    return true;
  }
  const rows=holgerInSlip&&drawHolgerSeatLower('front',height)?64:84;
- ctx.drawImage(art,column,0,verticalSeatTileWidth,rows,-width/2,-height,width,height*rows/poseTileHeight);
+ if(sleeping){
+   const waist=Math.min(rows,64),scale=height/poseTileHeight;
+   if(rows>waist)ctx.drawImage(art,column,waist,verticalSeatTileWidth,rows-waist,-width/2,-height+waist*scale,width,(rows-waist)*scale);
+   slumpUpperBody(height,-height+waist*scale,sleeping,
+     ()=>ctx.drawImage(art,column,0,verticalSeatTileWidth,waist,-width/2,-height,width,waist*scale));
+ }else ctx.drawImage(art,column,0,verticalSeatTileWidth,rows,-width/2,-height,width,height*rows/poseTileHeight);
  if(gesture?.prop){
    const handX=lifted?3:5;
    if(lifted){
@@ -151,6 +171,28 @@ function drawSeatedLegs(name,height,boxers=false){
  ctx.drawImage(legs,column,0,seatedTileWidth,seatedTileHeight,
    -width/2,-hip,width,hip);
  return true;
+}
+function drawSlumpedSeat(art,cell,bounds,name,height,seat,bare,boxers,slump){
+ if(['north','south'].includes(seat.direction)&&drawVerticalSeat(name,height,seat,null,bare,boxers,slump))return;
+ const index=seatedRoles.indexOf(name);
+ if(!bare&&!boxers&&index>=0&&sideIdleArt.naturalWidth){
+   const waist=64,scale=height/poseTileHeight,w=scale*seatedTileWidth;
+   const sourceX=index*seatedTileWidth;
+   ctx.drawImage(sideIdleArt,sourceX,waist,seatedTileWidth,poseTileHeight-waist,
+     -w/2,-height+waist*scale,w,(poseTileHeight-waist)*scale);
+   slumpUpperBody(height,-height+waist*scale,slump,()=>ctx.drawImage(sideIdleArt,sourceX,0,seatedTileWidth,waist,
+     -w/2,-height,w,waist*scale));
+   return;
+ }
+ const separateLegs=drawSeatedLegs(name,height,boxers);
+ slumpUpperBody(height,-height*(1-torsoFraction),slump,()=>{
+   if(name==='Holger'&&boxers&&separateLegs)drawHolgerSideUpper(art,cell,bounds);
+   else if(separateLegs&&bare&&!cell&&bareSideTorso(name,art,bounds)){
+     const torso=bareSideTorso(name,art,bounds);
+     const [x,y,w,h]=torso.bounds,rows=art.naturalHeight??art.height;
+     ctx.drawImage(art,0,0,art.naturalWidth??art.width,torso.rows,x,y,w,h*torso.rows/rows);
+   }else drawPoseFrame(art,cell,bounds,separateLegs);
+ });
 }
 function drawPoseFrame(art,cell,[x,y,w,h],upperBody){
  if(!upperBody){

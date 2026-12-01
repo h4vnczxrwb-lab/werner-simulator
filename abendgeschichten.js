@@ -63,7 +63,7 @@ function checkedEveningStories(source,day){
  };
 }
 function resetEveningScenes(){
- Object.assign(eveningScenes,{company:new Map(),last:null,lastSeat:null,closingTalk:0,homeward:false,tvSeated:false,tvClearUntil:0,tvSnoozed:false,roundAnnounced:null});
+ Object.assign(eveningScenes,{company:new Map(),last:null,lastSeat:null,closingTalk:0,homeward:false,tvSeated:false,tvSnoozed:false,roundAnnounced:null});
  eveningStoryNote.hidden=true;
  wrongCoaster.hidden=true;
  closeCoasterFlip();
@@ -269,9 +269,8 @@ function tvActions(){
      speak(playerName(),wernerSleepAtTv(performance.now()/1000)?'Ich setz mich leise dazu.':'Was läuft denn da?',tvActions);
    }]);
    options.push(['Auf den Fernseher klopfen',()=>{
-     eveningScenes.tvClearUntil=performance.now()/1000+16;
      speak(wernerSleepAtTv(performance.now()/1000)?playerName():'Werner',
-       wernerSleepAtTv(performance.now()/1000)?'Das Bild ist besser. Werner schnarcht weiter.':'Na also. Jetzt sieht man den Schmuddelkanal wieder.',tvActions);
+       wernerSleepAtTv(performance.now()/1000)?'Das Bild grisselt weiter. Werner schnarcht.':'Vorsicht, ich guck doch gerade!',tvActions);
    }]);
    if(!wernerSleepAtTv(t))options.push(['Mit Werner unterhalten',talkToWerner],...wernerVolumeActions(tvActions));
  }
@@ -279,14 +278,12 @@ function tvActions(){
  return options;
 }
 function drawTvReception(t){
- if(!wernerAtTv(t))return;
- box(264,20,13,8,'#7495a2');
- if(t<eveningScenes.tvClearUntil){
-   box(265,23,11,4,'#6d856c');
-   box(267+Math.floor(t*3)%6,23,1,3,'#ede8d1');
-   box(274-Math.floor(t*2)%5,25,1,1,'#f4d59a');
- }else{
-   for(let y=20;y<28;y+=2)box(264+Math.floor(t*65+y*7)%4,y,9,1,'#a4b9b9');
+ box(264,20,13,8,'#777983');
+ const frame=Math.floor(t*18);
+ for(let y=0;y<8;y++)for(let x=0;x<13;x++){
+   const h=hash(frame*197+y*71+x*31);
+   if(h<.24)box(264+x,20+y,1,1,'#c6c7cf');
+   else if(h>.69)box(264+x,20+y,1,1,'#424554');
  }
 }
 function advanceTvScene(t){

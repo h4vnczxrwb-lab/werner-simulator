@@ -41,7 +41,7 @@ function attemptMachinePull(t){
  const hit=phase>=pullWindow[0]&&phase<=pullWindow[1];
  group.streak=hit?group.streak+1:0;
  if(hit)noteHighScore('maschine',group.streak);
- group.pulse={begin:t,guests:clubAt(group.at).filter(member=>member.name!=='Michael').map(member=>member.name),sipped:false,ml:hit?70:25};
+ group.pulse={begin:t,guests:clubAt(group.at).map(member=>member.name),sipped:false,ml:hit?70:25};
  group.next=t+machineSipDuration;
  machineGame.feedback=hit?'Im Takt! Serie: '+group.streak:'Knapp daneben. Nur ein kleiner Schluck.';
  return hit;
@@ -53,7 +53,7 @@ function paintMachineGame(t){
  const c=machineCtx;
  const rest=ledger.jars[group.at]??0;
  const busy=group.pulse&&t-group.pulse.begin<machineSipDuration;
- const names=[playerName(),...(busy?group.pulse.guests:clubAt(group.at).filter(member=>member.name!=='Michael').map(member=>member.name))];
+ const names=[playerName(),...(busy?group.pulse.guests:clubAt(group.at).map(member=>member.name))];
  c.imageSmoothingEnabled=false;
  c.fillStyle='#2a2130';c.fillRect(0,0,560,300);
  for(let y=20;y<200;y+=34){

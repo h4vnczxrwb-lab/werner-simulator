@@ -504,7 +504,7 @@ const kerbSeatColors=[
  ['#30282b','#3e455d','#332728','#554030'],
 ];
 
-function drawKerbSeated(art,cell,name,height,seat,arm,t){
+function drawKerbSeated(art,cell,name,height,seat,arm,t,slump=0){
  if(!cell)return false;
  const index=kerbGuests.findIndex(guest=>guest.name===name);
  if(index<0)return false;
@@ -529,21 +529,27 @@ function drawKerbSeated(art,cell,name,height,seat,arm,t){
      const view=sipView(seat,height,1);
      drawSippingArm(drawing,height,arm.drink,sipArmPose(arm.drink,height,view,[-height*.11,-height*.80]));
    }
-   const longHair=[2,5,7].includes(index);
-   box(-width*.33,-height*.73,width*.66,height*.38,shirt);
-   box(-width*.36,-height*.68,width*.72,height*.15,shirt);
-   box(-width*.28,-height*.36,width*.56,height*.08,pants);
-   box(-width*.16,-height*.80,width*.32,7,'#ad7353');
-   oval(0,-height*.88,width*.26,height*.102,hair);
-   box(-width*.24,-height*.89,width*.48,height*(longHair?.24:.12),hair);
-   box(-width*.18,-height*.95,width*.24,1,index===6?'#cec2af':'#977253');
+   const drawTorso=()=>{
+     const longHair=[2,5,7].includes(index);
+     box(-width*.33,-height*.73,width*.66,height*.38,shirt);
+     box(-width*.36,-height*.68,width*.72,height*.15,shirt);
+     box(-width*.28,-height*.36,width*.56,height*.08,pants);
+     box(-width*.16,-height*.80,width*.32,7,'#ad7353');
+     oval(0,-height*.88,width*.26,height*.102,hair);
+     box(-width*.24,-height*.89,width*.48,height*(longHair?.24:.12),hair);
+     box(-width*.18,-height*.95,width*.24,1,index===6?'#cec2af':'#977253');
+   };
+   if(slump)slumpUpperBody(height,lap,slump,drawTorso);
+   else drawTorso();
    return true;
  }
  const sourceReady=arm?.art?.complete&&arm.art.naturalWidth;
  const [ax,ay,aw,ah]=sourceReady?arm.cell:cell;
  const upperRows=Math.round(ah*.52);
  const base=sourceReady?arm.art:art;
- ctx.drawImage(base,ax,ay,aw,upperRows,-width/2,-height,width,height+lap+.6);
+ const drawTorso=()=>ctx.drawImage(base,ax,ay,aw,upperRows,-width/2,-height,width,height+lap+.6);
+ if(slump)slumpUpperBody(height,lap,slump,drawTorso);
+ else drawTorso();
  if(arm?.drink){
    const view=sipView(seat,height,1);
    const pose=sipArmPose(arm.drink,height,view,[height*.078,-height*.815]);

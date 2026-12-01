@@ -65,26 +65,22 @@ function offerMariacron(at,payment,call){
  actionsMenu.open=true;
 }
 
-function wernerTvProgram(){
- return (ledger.day+Math.floor((evening.minutes-tvTime)/40))%3;
-}
-
 function wernerTvLine(){
- return [
-   'Psst, da läuft grad Beate Uhse. Setz dich, wenn du willst!',
-   'Ich zapp mal weiter. Irgendwo läuft doch bestimmt noch so ein Schmuddelfilm.',
-   'Der Schmuddelkanal rauscht schon wieder. Da war eben noch Beate Uhse!'
- ][wernerTvProgram()];
+ return 'Psst, da läuft grad Beate Uhse. Setz dich, wenn du willst!';
 }
 
 function drawWernerLateTv(t){
- if(!wernerAtTv(t)||!state.late)return;
- const channel=wernerTvProgram();
- if(channel===2&&t>=eveningScenes.tvClearUntil)return;
- box(264,20,13,8,channel===0?'#693453':'#4c416a');
- box(265,21,11,1,'#b77393');
- box(265,26,10,1,'#a35878');
- label(channel===0?'BU':'18+',270,25,'#f1bfd5',4);
+ if(wernerSleepAtTv(t)){
+   drawTvReception(t);
+   return;
+ }
+ box(264,20,13,8,'#64364b');
+ box(264,20,13,2,'#aa586a');
+ box(264,25,13,3,'#493149');
+ const wave=Math.floor(t*2)%12;
+ box(265+wave,22,1,3,'#9b4865');
+ box(265+(wave+5)%12,24,1,2,'#ac6576');
+ label('BU',270,26,'#ffe0cb',5);
 }
 
 function canPlayLamps(){

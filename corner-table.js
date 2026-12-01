@@ -83,7 +83,7 @@ function advanceCornerTable(t){
    if(corner.delivery)corner.delivery.begin+=dt;
    return;
  }
- if(!brokenGlass&&!corner.delivery&&!corner.barVisit&&t>=corner.nextOrder){
+ if(!brokenGlass&&!corner.delivery&&!corner.barVisit&&t>=corner.nextOrder&&cornerGuests.some(guest=>!personAsleep(guest.name,t))){
    corner.delivery={begin:t,items:selectCornerOrder(corner.round),served:false,host:host()};
  }
  const order=corner.delivery;
@@ -93,7 +93,7 @@ function advanceCornerTable(t){
  if(!order.served&&age>=1.65+cornerRoute.duration+setDown){
    order.served=true;
    corner.round++;
-   corner.kegs=order.items;
+   corner.kegs=[...order.items];
    corner.pourAt=t;
    if(order.host==='Werner')playServingSound();
    if(corner.round===2&&order.host==='Werner'){
@@ -107,14 +107,16 @@ function advanceCornerTable(t){
  }
 }
 function beginCornerBarVisit(t){
- const walk=Math.max(...cornerGuests.map(guest=>guest.toBar.duration));
+ const guests=cornerGuests.filter(guest=>!personAsleep(guest.name,t));
+ if(!guests.length)return;
+ const walk=Math.max(...guests.map(guest=>guest.toBar.duration));
  const returnAt=t+walk+17+corner.round%3*3;
- corner.barVisit={begin:t,returnAt,end:returnAt+walk};
+ corner.barVisit={begin:t,returnAt,end:returnAt+walk,guests:guests.map(guest=>guest.name)};
  corner.nextOrder=Math.max(corner.nextOrder,corner.barVisit.end+8);
 }
 function cornerGuestPose(guest,i,t){
  const visit=corner.barVisit;
- if(!visit)return {pos:guest.seat,seated:true};
+ if(!visit||!visit.guests.includes(guest.name))return {pos:guest.seat,seated:true};
  const elapsed=t-visit.begin-i*.25;
  if(elapsed<0)return {pos:guest.seat,seated:true};
  if(elapsed<guest.toBar.duration)return {pos:along(guest.toBar,elapsed/guest.toBar.duration),walking:true};
@@ -132,18 +134,20 @@ function cornerDrink(t,i){
 function cornerGesture(i,row,prop){
  return attachedPose(cornerPoseArt,i,row,48,108,cornerHands[i][row],prop);
 }
-function drawCornerTable(t){
- const elapsed=t-evening.guestStart;
- if(corner.kegs){
-   for(let i=0;i<cornerGuests.length;i++){
-     if(!corner.kegs[i])continue;
-     const {level,sip}=cornerDrink(t,i);
-     if(corner.barVisit||!glassIsHeld(sip)){
-       const remaining=sip>=glassOnTable&&sip<sipDuration?1/cornerSipTimes.length:0;
-       drinkSprite(corner.kegs[i],...cornerGlasses[i],Math.max(0,level-remaining));
-     }
+function drawCornerDrinks(t){
+ if(!corner.kegs)return;
+ for(let i=0;i<cornerGuests.length;i++){
+   const key=corner.kegs[i];
+   if(!key)continue;
+   const {level,sip}=cornerDrink(t,i);
+   if(corner.barVisit||personAsleep(cornerGuests[i].name,t)||!glassIsHeld(sip)){
+     const remaining=sip>=glassOnTable&&sip<sipDuration?1/cornerSipTimes.length:0;
+     drinkSprite(key,...cornerGlasses[i],Math.max(0,level-remaining));
    }
  }
+}
+function drawCornerTable(t){
+ const elapsed=t-evening.guestStart;
  for(let i=0;i<cornerGuests.length;i++){
    const guest=cornerGuests[i];
    if(wcEscort?.name===guest.name||hasGuestWcTrip(guest.name))continue;
@@ -163,7 +167,7 @@ function drawCornerTable(t){
    }
    const smokeClock=(elapsed+i*4.4)%9.8;
    ctx.save();
-   const sway=corner.round>=3?Math.sin(t*3.6+i)*Math.min(2.1,(corner.round-2)*.6):0;
+   const sway=corner.round>=3&&!personAsleep(guest.name,t)?Math.sin(t*3.6+i)*Math.min(2.1,(corner.round-2)*.6):0;
    const seat=pose.seated?seatAt('table5',x,y):null;
    ctx.translate(x+sway,y);
    let gesture=seat?null:cornerGesture(i,0);

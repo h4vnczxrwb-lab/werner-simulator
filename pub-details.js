@@ -161,7 +161,7 @@ function startHolgerRound(at,paid){
  else nextHolgerRound=performance.now()/1000-evening.guestStart+56;
 }
 function roundDrinkers(at,t){
- const guests=clubAt(at).filter(({name})=>name!=='Michael').map(({name})=>{
+ const guests=clubAt(at).map(({name})=>{
    const guest=guestRoutes.find(candidate=>candidate.name===name);
    const seat=guest?seatAt(at,...guestSeat(name,guest.seat,t).pos):null;
    return {name,seat};
@@ -187,7 +187,13 @@ function recordHolgerRound(order){
 }
 function advanceRoundGlasses(t){
  const finished=servedHolgerRound.filter(glass=>glass.name&&t>=glass.begin+glassOnTable);
- for(const glass of finished)queueDirtyDish(glass.at,'beer',glass.seat);
+ for(const glass of finished){
+   queueDirtyDish(glass.at,'beer',glass.seat);
+   if(glass.name==='Michael'){
+     recordGuestDrink('Michael',18);
+     recordGuestFluid('Michael',300);
+   }
+ }
  if(finished.length){
    servedHolgerRound=servedHolgerRound.filter(glass=>!finished.includes(glass));
    storeLedger();

@@ -3,6 +3,33 @@
 const penDuration=1.65;
 const toadyStory={index:0,next:0,active:null,player:null,prepared:new Set()};
 let invitedParty=null;
+const seatSwaps=new Map();
+let nextSeatSwap=0;
+function resetSeatSwaps(){
+ seatSwaps.clear();
+ nextSeatSwap=0;
+}
+function advanceGuestSeatSwaps(t){
+ for(const [name,move] of seatSwaps)if(t>=move.begin+move.plan.duration)seatSwaps.delete(name);
+ if(state.room!=='ground'||seatSwaps.size||invitedParty||evening.group||evening.order||activities.cards||dartFocus())return;
+ nextSeatSwap||=t+46+Math.random()*18;
+ if(t<nextSeatSwap)return;
+ const guests=guestRoutes.filter(guest=>guest.name!==onlineGuest()?.role&&canJoinTable(guest.name)&&
+   !eggGuestPosition(guest.name,t)&&!anecdoteUses(guest.name)&&!servedHolgerRound.some(glass=>glass.name===guest.name)&&
+   (guest.name!=='Michael'||!michaelFilm&&t-michaelBeerAt>=sipDuration));
+ const pairs=guests.flatMap((first,i)=>guests.slice(i+1).filter(second=>second.start===first.start).map(second=>[first,second]));
+ if(!pairs.length){nextSeatSwap=t+8;return;}
+ const [first,second]=pairs[Math.floor(Math.random()*pairs.length)];
+ const [a,b]=[first.seat,second.seat];
+ const [x,y]=nodes[first.start];
+ const side=first.start==='regulars'?-1:1;
+ seatSwaps.set(first.name,{begin:t,plan:walkPlan([a,[x,y-12],b],55)});
+ seatSwaps.set(second.name,{begin:t,plan:walkPlan([b,[x+side*8,y+12],a],56)});
+ first.seat=b;
+ second.seat=a;
+ nextSeatSwap=t+48+Math.random()*30;
+}
+
 
 function clearTableScenes(){
  toadyStory.index=0;
@@ -40,7 +67,7 @@ function guestTable(name,defaultTable){
  return invitedMember(name)?invitedParty.at:defaultTable;
 }
 function guestSeat(name,defaultSeat,t){
- const member=invitedMember(name);
+ const member=invitedMember(name)??seatSwaps.get(name);
  if(!member)return {pos:defaultSeat,walking:false};
  const progress=member.plan.duration?(t-member.begin)/member.plan.duration:1;
  return {pos:along(member.plan,progress),walking:progress<1};

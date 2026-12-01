@@ -169,7 +169,7 @@ const familyStories=[
   'Vielleicht später. Er hat gemeint, er guckt mal.',
  ]},
  {respondent:'Idde',lines:[
-  'Itte, wo ist denn die Verena? Trinkt die keinen Alkohol, oder was?',
+  'Idde, wo ist denn die Verena? Trinkt die keinen Alkohol, oder was?',
   'Die kommt heut net. Lass mich mit meiner Schwester in Ruh.',
  ]},
  {respondent:'Holger',lines:[

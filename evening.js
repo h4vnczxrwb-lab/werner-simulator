@@ -147,6 +147,8 @@ function tabReminder(){
  speak('Werner','Hier, bezahl erst mal deinen Deckel, du Nabb.',actions);
 }
 function resetRoom(startOutside=true){
+ sleepSeatStarts.clear();
+ resetSeatSwaps();
  resetGuestActivities();
  resetMichael();
  resetKneipenAnekdoten();
@@ -237,19 +239,76 @@ function nextEvening(morning=false){
 }
 function switchRole(role){
  const picker=document.querySelector('#role');
- if(mustUseWc()||!roles.includes(role)||role===selectedRole){picker.value=selectedRole;return;}
+ if(onlineSession||mustUseWc()||!roles.includes(role)||role===selectedRole){picker.value=selectedRole;return;}
  if(evening.order&&evening.order.phase!=='return'){
    picker.value=selectedRole;
    speak(playerName(),'Ich warte noch auf meine Bestellung.',locationActions);
    return;
  }
- const wasKerb=kerb.active;
+ const t=performance.now()/1000;
+ const figure=roleSwitchPosition(role,t);
+ const incomingAlcohol=personAlcohol(role,t);
+ const personalDay=ledger.day;
+ const shared={day:ledger.day,servings:ledger.servings,glassSeats:ledger.glassSeats,jars:ledger.jars,
+   jarFills:ledger.jarFills,dirty:ledger.dirty,dirtyGlassSeats:ledger.dirtyGlassSeats,holgerSpent:ledger.holgerSpent,
+   kerbMorningDay:ledger.kerbMorningDay,selfTapPending:ledger.selfTapPending,blowRounds:ledger.blowRounds};
+ const previous=selectedRole;
+ evening.sip=null;
+ evening.smoke=null;
+ evening.group=null;
+ toadyStory.player=null;
+ toadyStory.prepared.clear();
+ clearActivities();
+ resetPubMinigames();
+ resetVendingGame();
+ resetTableSideGames();
+ dismissSceneActions();
+ storeLedger();
  selectedRole=role;
  if(activeRun==='legacy')saveWrite(oldRoleKey,role);
- ledger=readLedger();
- resetRoom();
- if(wasKerb)startKerbDay();
- eveningGreeting();
+ const next=readLedger();
+ ledger={...next,...shared,alcohol:Math.max(next.day===personalDay?next.alcohol:0,incomingAlcohol)};
+ if(next.day!==personalDay){
+   ledger.rankingBeer=0;
+   ledger.bladder=0;
+   ledger.dirtyHands=false;
+   ledger.wcWarned=false;
+ }
+ const returningGuest=guestRoutes.find(guest=>guest.name===previous);
+ if(returningGuest&&!evening.arrived.includes(previous)&&t-evening.guestStart>=arrivalDelay(returningGuest)+returningGuest.plan.duration)
+   evening.arrived.push(previous);
+ evening.arrived=evening.arrived.filter(name=>name!==role);
+ evening.sleeping=ledger.alcohol>=sleepLevel;
+ evening.autoShirt=false;
+ evening.autoBoxers=false;
+ state.shirtOn=true;
+ state.maskUntil=0;
+ eveningScenes.tvSeated=false;
+ placeTim(figure.node);
+ state.seat=figure.seat;
+ state.seatChoice=figure.choice;
+ state.x=figure.pos[0];
+ state.y=figure.pos[1];
+ updateCamera(0,true);
+ refresh();
+ storeLedger();
+ speak(role,'Jetzt spiele ich als '+displayGuestName(role)+'.',locationActions);
+}
+
+function roleSwitchPosition(role,t){
+ const current={node:state.node,seat:state.seat,choice:state.seatChoice,pos:[state.x,state.y]};
+ if(state.room!=='ground')return current;
+ if(role==='Holger'&&holgerAtTable(t))
+   return {node:'regulars',seat:'regulars',choice:seating.regulars[2],pos:holgerSeat};
+ if(role==='Kai'&&kaiVisible())return {node:'regulars',seat:null,choice:null,pos:kaiBench};
+ if(role==='Raymundo'&&raymundoVisible()&&!raymundo.path)
+   return {node:raymundo.at,seat:null,choice:null,pos:raymundoPosition(t)};
+ const guest=guestRoutes.find(entry=>entry.name===role);
+ if(!guest||!canJoinTable(role))return current;
+ const spot=guestSeat(role,guest.seat,t);
+ if(spot.walking)return current;
+ const at=guestTable(role,guest.start);
+ return {node:at,seat:at,choice:seatAt(at,...spot.pos),pos:spot.pos};
 }
 function nameOf(at){return roomNames[at]??'Vierertisch '+at.slice(-1);}
 function tablePicker(){
@@ -893,6 +952,7 @@ function advanceEvening(t){
  advancePubDetails(t);
  advanceGuestPepper(t);
  advanceCornerTable(t);
+ advanceGuestSeatSwaps(t);
  advanceKneipenAnekdoten(t);
  advanceTableTalk(t);
  advanceStoryFollowup(t);
@@ -914,6 +974,7 @@ function advanceEvening(t){
  advanceRaymundo(t);
  advanceEllegAside(t);
  advanceMichaelFilm(t);
+ advanceMichaelBeer(t);
  advanceWhisper(t);
  const order=evening.order;
  if(!order||cleanupJob)return;
@@ -1050,8 +1111,10 @@ function drawGuests(t){
    if(guest.name==='Elleg'&&evening.ellegLeaving!==null){
      const out=t-evening.ellegLeaving;
      if(out>ellegExit.duration)continue;
-     const [x,y]=along(ellegExit,out/ellegExit.duration);
-     sprite(x,y,'Elleg',t,true);
+     const progress=limit((out+.085*Math.sin(out*6.4))/ellegExit.duration);
+     const [x,y]=along(ellegExit,progress);
+     const [ahead]=along(ellegExit,progress+.025);
+     sprite(x,y,'Elleg',t,true,null,ahead<x?-1:1);
      continue;
    }
    if(guest.name==='Idde'&&evening.leaving){drawIddeFarewell(t,evening.leaving);continue;}
@@ -1091,6 +1154,7 @@ function drawGuests(t){
        gesture=glassSip('beer',drinkAge,[gx-x,gy-y],1,.2);
      }
      gesture=roundGuestSip(guest.name,at,t,x,y)??bananaGuestSip(guest.name,t,place,x,y)??gesture??guestPepperPose(guest.name,t);
+     if(guest.name==='Michael'&&!gesture)gesture=michaelBeerPose(t,x,y,place);
      if(guest.name==='Michael'&&!gesture&&michaelFilm?.index&&michaelFilm.lines[michaelFilm.index-1]?.[0]==='Michael')
        gesture=friendTalkMotion(Math.max(0,4.2-michaelFilm.next+t));
      sprite(x,y,guest.name,t,false,null,face,gesture,place);
@@ -1232,7 +1296,8 @@ function drawWernerAtTv(t){
    sprite(...along(walkToTv,(t-evening.wernerToTv)/walkToTv.duration),'Werner',t,true);
    return;
  }
- sprite(...tvSeat.pos,'Werner',t,false,wernerSeatArt,-1,null,tvSeat);
+ const art=wernerSleepAtTv(t)&&wernerSleepSeatArt.naturalWidth?wernerSleepSeatArt:wernerSeatArt;
+ sprite(...tvSeat.pos,'Werner',t,false,art,-1,null,tvSeat);
 }
 function drawEvening(t){
  if(!dartFocus()){
@@ -1255,6 +1320,7 @@ function drawEvening(t){
    drawWcEscort(t);
    drawTim(t);
    paintTaproomActors();
+   drawCornerDrinks(t);
    drawLaughs(t);
    drawTableLaughter(t);
    drawAnecdoteLaughter(t);

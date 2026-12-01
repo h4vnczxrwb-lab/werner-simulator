@@ -86,6 +86,7 @@ function refreshGuestPromille(t){
  }));
 }
 function advancePromille(t){
+ updateFigurePromille(t);
  refreshGuestPromille(t);
  if(!playerAsleep()&&ledger.alcohol>=sleepLevel&&!evening.sip){
    evening.sleeping=true;

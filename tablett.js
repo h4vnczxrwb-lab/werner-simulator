@@ -58,5 +58,7 @@ function drawWernerTray({x,y,t,walking,face,items,spots,fill,unloading=null}){
    }
  };
  sprite(x,y,'Werner',t,walking,null,face,gesture);
- for(let i=0;i<Math.min(placed,items.length);i++)drinkSprite(items[i],...spots[i],1,false,fill);
+ if(placed>0)atActorDepth(canvas.height,()=>{
+   for(let i=0;i<Math.min(placed,items.length);i++)drinkSprite(items[i],...spots[i],1,false,fill);
+ });
 }
