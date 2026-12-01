@@ -426,8 +426,13 @@ function holgerInBriefs(art,cell){
  copy.width=art.naturalWidth;copy.height=art.naturalHeight;
  const paint=copy.getContext('2d');
  if(!paint)return null;
- paint.drawImage(art,x,y,width,52,x,y,width,52);
- paint.drawImage(holgerBriefArt,0,52,40,height-52,x+Math.round((width-40)/2),y+52,40,height-52);
+ const waist=52,handBottom=68;
+ const offset=x+Math.round((width-40)/2);
+ paint.drawImage(art,x,y,width,waist,x,y,width,waist);
+ paint.drawImage(holgerBriefArt,8,waist,24,handBottom-waist,offset+8,y+waist,24,handBottom-waist);
+ paint.drawImage(holgerBriefArt,0,handBottom,40,height-handBottom,offset,y+handBottom,40,height-handBottom);
+ // The standing briefs sprite has both hands down, the smoking frame has one hand raised.
+ paint.drawImage(art,x,y+waist,11,handBottom-waist,x,y+waist,11,handBottom-waist);
  holgerBriefFrames.set(key,copy);
  return copy;
 }
@@ -537,7 +542,8 @@ function drawHolgerSmoking(t,begin,shirtless,face,seat=null){
  const age=t-begin;
  if(age<0||age>5.8||!holgerSmoking.complete||!holgerSmoking.naturalWidth)return false;
  const atMouth=age>=.38&&age<1.48||age>=3.12&&age<4.14;
- const cell=[atMouth?48:0,shirtless||wearsBoxers('Holger',t)?108:0,48,108];
+ const frameWidth=48,frameHeight=108;
+ const cell=[atMouth?frameWidth:0,shirtless||wearsBoxers('Holger',t)?frameHeight:0,frameWidth,frameHeight];
  drawCharacter(holgerSmoking,0,0,spriteHeight('Holger'),t,false,face,cell,false,'Holger',null,seat);
  if(atMouth)return true;
  const exhale=age>=4.14?age-4.14:age>=1.48?age-1.48:-1;

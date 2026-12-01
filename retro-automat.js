@@ -50,7 +50,7 @@ async function openRetroCabinet(){
    token.frame=frame;
    frame.title='Master-System-Spiel';
    frame.sandbox='allow-scripts';
-   frame.src='./retro-emulator.html?v=163';
+   frame.src='./retro-emulator.html?v=164';
    frame.addEventListener('load',()=>{
      if(retroSession!==token||!token.rom)return;
      frame.contentWindow.postMessage({type:'retro-prepare',rom:token.rom},'*',[token.rom]);

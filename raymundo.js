@@ -8,6 +8,7 @@ const raymundoLines=[
  'Setz dich her! Ich kenn hier fast jeden. Und den Rest lern ich noch kennen.',
  'Was trinkste? Ich hol mir auch noch eins.',
 ];
+const raymundoReplies=['Erzähl weiter.','Moment, lass mich auch mal zu Wort kommen.','Warte, wie ging das noch mal?','Ach deshalb!'];
 const raymundoKerbLines=[
  'Warte mal, ich muss dir noch was erzählen!',
  'Pass auf, und jetzt kommt erst der beste Teil!',
@@ -30,17 +31,30 @@ function raymundoPosition(t){
  const {plan,begin}=raymundo.path;
  return along(plan,(t-begin)/plan.duration);
 }
-function raymundoKerbTarget(t){
- for(let attempt=0;attempt<kerbGuests.length;attempt++){
-   const index=raymundo.turn++%kerbGuests.length;
-   const guest=kerbGuests[index];
+function raymundoTarget(t){
+ const candidates=guestRoutes.filter(guest=>guest.name!==onlineGuest()?.role&&canJoinTable(guest.name)&&!anecdoteUses(guest.name)&&!eggGuestPosition(guest.name,t))
+   .flatMap(guest=>{
+     const seat=guestSeat(guest.name,guest.seat,t);
+     return seat.walking?[]:[{at:guestTable(guest.name,guest.start),pos:seat.pos,name:guest.name}];
+   });
+ if(holgerAtTable(t)&&!hasGuestWcTrip('Holger')&&!eggGuestPosition('Holger',t)&&!sockScene)
+   candidates.push({at:'regulars',pos:holgerSeat,name:'Holger'});
+ const player=tableTalkPlayer(t);
+ if(player&&!dartFocus())candidates.push({at:player.table,pos:player.pos,name:player.name});
+ if(kerb.active)for(const guest of kerbGuests){
    const pose=kerbGuestPosition(guest,t);
-   if(!pose||pose.walking||hasGuestWcTrip(guest.name)||personAsleep(guest.name,t)||guest.name===raymundo.listen?.name)continue;
-   const [x,y]=pose.pos;
-   const side=x>260?-1:1;
-   return {at:pose.at,pos:[x+side*16,y+5],name:guest.name,side,index};
+   if(pose&&!pose.walking&&!hasGuestWcTrip(guest.name)&&!personAsleep(guest.name,t))
+     candidates.push({at:pose.at,pos:pose.pos,name:guest.name});
  }
- return null;
+ const pool=candidates.filter(guest=>guest.name!==raymundo.listen?.name&&nodes[guest.at]);
+ if(!pool.length)return null;
+ const elsewhere=pool.filter(guest=>guest.at!==raymundo.at);
+ const choices=elsewhere.length?elsewhere:pool;
+ const index=raymundo.turn++;
+ const guest=choices[index%choices.length];
+ const [x,y]=guest.pos;
+ const side=x>260?-1:1;
+ return {...guest,pos:[x+side*16,y+5],guestPos:guest.pos,side,index};
 }
 function mundiTalking(t){
  const arrived=raymundo.listen?.arrived;
@@ -55,7 +69,7 @@ function advanceRaymundo(t){
  if(t>=ray.nextBeer&&!ray.path&&!mundiTalking(t)&&!changing){
    ray.drinks++;
    ray.sipAt=t;
-   ray.nextBeer=t+(kerb.active?12:19)+ray.drinks%3*3;
+   ray.nextBeer=t+(kerb.active?10:13)+ray.drinks%3*2;
  }
  if(ray.path){
    if(t<ray.path.begin+ray.path.plan.duration)return;
@@ -70,12 +84,8 @@ function advanceRaymundo(t){
    ray.nextStop=Math.max(ray.nextStop,t+friendShirtDuration);
  }
  if(t<ray.holdUntil||changing||t-ray.sipAt<sipDuration)return;
- if(!kerb.active){
-   if(ray.at!==raymundoHome.at||ray.pos!==raymundoHome.pos)moveRaymundo(raymundoHome,t);
-   return;
- }
  if(t<ray.nextStop)return;
- const target=raymundoKerbTarget(t);
+ const target=raymundoTarget(t);
  if(target)moveRaymundo(target,t);
  else ray.nextStop=t+2;
 }
@@ -86,7 +96,7 @@ function moveRaymundo(target,t){
  ray.path={plan,begin:t};
  ray.at=target.at;
  ray.pos=target.pos;
- ray.listen=target.name?{name:target.name,side:target.side,index:target.index,arrived:null}:null;
+ ray.listen=target.name?{name:target.name,side:target.side,index:target.index,pos:target.guestPos,arrived:null}:null;
 }
 function raymundoRoundRemark(t){
  if(raymundoVisible()&&++raymundo.rounds%3===1){
@@ -107,7 +117,7 @@ function openRaymundo(){
  const t=performance.now()/1000;
  const at=raymundo.at;
  const [x,y]=raymundo.pos;
- raymundo.holdUntil=t+10;
+ raymundo.holdUntil=Math.max(t,(raymundo.path?.begin??t)+(raymundo.path?.plan.duration??0))+10;
  walkOnFloor(x-13,y+8,at,()=>{
    if(!raymundoVisible())return;
    inspectPromille('Raymundo');
@@ -115,9 +125,10 @@ function openRaymundo(){
  });
 }
 function mundiPlayerTalk(){
- if(playerName()!=='Raymundo'||!kerb.active||state.room!=='ground'||playerAsleep()||mustUseWc())return;
+ if(playerName()!=='Raymundo'||state.room!=='ground'||playerAsleep()||mustUseWc())return;
  raymundo.talkUntil=performance.now()/1000+4.2;
- const words=raymundoKerbLines[raymundo.talkLine++%raymundoKerbLines.length];
+ const lines=kerb.active?raymundoKerbLines:raymundoLines;
+ const words=lines[raymundo.talkLine++%lines.length];
  speak('Raymundo',words,locationActions);
  actionsMenu.open=true;
 }
@@ -137,7 +148,15 @@ function drawRaymundo(t){
  sprite(x,y,'Raymundo',t,walking,null,face,gesture);
  const height=spriteHeight('Raymundo');
  atActorDepth(y,()=>{
-   if(listening)queueSceneSpeech('Raymundo',raymundoKerbLines[ray.listen.index%raymundoKerbLines.length],x,y-height-2);
+   if(listening){
+     const {name,index,arrived,pos}=ray.listen;
+     if(t-arrived<2.6){
+       const lines=kerb.active?raymundoKerbLines:raymundoLines;
+       queueSceneSpeech('Raymundo',lines[index%lines.length],x,y-height-2);
+     }else{
+       queueSceneSpeech(name,raymundoReplies[index%raymundoReplies.length],pos[0],pos[1]-spriteHeight(name));
+     }
+   }
    label('Mundi',x,y-height-5,'#f1c890',7);
  });
 }

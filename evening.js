@@ -264,7 +264,7 @@ function regulars(){tableVisit('regulars');}
 function locationActions(){
  const at=state.seat;
  const actions=Object.hasOwn(seats,at)&&readyAt(at)?(at==='stools'?counterActions():tableActions(at)):[];
- if(playerName()==='Raymundo'&&kerb.active&&state.room==='ground'&&!state.trail.length&&!state.freeTarget&&!dartFocus()&&!playerAsleep()){
+ if(playerName()==='Raymundo'&&state.room==='ground'&&!state.trail.length&&!state.freeTarget&&!dartFocus()&&!playerAsleep()){
    actions.unshift(['Jemandem ’ne Kassette ins Ohr drücken',mundiPlayerTalk]);
  }
  if(canPlayLamps())actions.push(lampAction());
@@ -1287,7 +1287,8 @@ function drawEvening(t){
 }
 function drawTim(t){
  if(playerName()==='Kai'&&drawKaiPlayerGag(t))return;
- const seat=state.node==='chair'&&eveningScenes.tvSeated?tvViewerSeat:
+ const moving=Boolean(state.trail.length||state.freeTarget);
+ const seat=moving?null:state.node==='chair'&&eveningScenes.tvSeated?tvViewerSeat:
    state.seat&&state.room==='ground'?playerSeatAt(state.seat,t):null;
  const [x,y]=seat?.pos??[state.x,state.y];
  const group=evening.group;
@@ -1303,7 +1304,6 @@ function drawTim(t){
  const [px,py]=sip&&side&&!isDrink?reachForServing(sip,t,playerName(),x,y,face):[x,y];
  ctx.save();
  ctx.translate(Math.round(px+sway),Math.round(py));
- const moving=Boolean(state.trail.length||state.freeTarget);
  const throwArm=dartThrowPose(activities.dart?.flight,0,t,!state.shirtOn);
  const smoking=evening.smoke&&!moving?smokingPose(t,evening.smoke.begin,!state.shirtOn):null;
  const bites=state.seat==='regulars'&&eggFeast?.withPlayer?eggBiteGesture(playerName(),t,0,!state.shirtOn):null;
