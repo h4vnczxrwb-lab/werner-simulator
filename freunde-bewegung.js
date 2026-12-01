@@ -5,7 +5,8 @@ mundiBriefArt.src='./raymundo-slip.png';
 const friendShirtDuration=1.65;
 const friendRig={
  Michael:{shoulder:[7,27],bareShoulder:[7,27],rest:[6,63],mouth:[18,15],width:5.7,upper:18,lower:19,sleeveEnd:37,
-   cut:[[24,8],[30,11],[37,10],[45,9],[56,9],[66,11],[69,10]],skin:['#814833','#b77551','#db936b']},
+   cut:[[23,7],[30,9],[38,10],[48,9],[55,9],[63,10],[68,9]],skin:['#814833','#b77551','#db936b'],
+   sleeveColors:['#26314d','#35466b','#6478a3']},
 
  Kai:{shoulder:[8,29],bareShoulder:[7,30],rest:[7,63],mouth:[22,17],width:6.7,upper:18,lower:20,sleeveEnd:39,
    cut:[[26,10],[31,11],[39,11],[44,10],[50,8],[66,10],[69,10]],skin:['#8e4d32','#c08055','#e1a071']},
@@ -129,8 +130,8 @@ function friendArmJoints(rig,shoulder,target,side){
 function paintFriendArm(rig,shoulder,target,side,sleeve){
  const {hand,elbow}=friendArmJoints(rig,shoulder,target,side);
  const [shade,skin,light]=rig.skin,w=rig.width;
- paintFriendArmContour(shoulder,elbow,hand,w,rig.skin);
- if(sleeve){
+ paintFriendArmContour(shoulder,elbow,hand,w,rig.sleeveColors??rig.skin);
+ if(sleeve&&!rig.sleeveColors){
    const [x,y]=shoulder;
    ctx.save();
    ctx.translate(x,y);

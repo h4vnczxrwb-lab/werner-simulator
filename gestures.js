@@ -20,6 +20,20 @@ verticalBareSeatArt.src='./sitzposen-vorn-hinten-ohne-shirt.png';
 const verticalSeatTileWidth=64;
 const seatedTileWidth=72;
 const seatedTileHeight=46;
+const holgerSeatLower=Object.fromEntries(['side','front','rear'].map(view=>{
+ const art=new Image();
+ art.src='./holger-sitzbeine-'+view+'.png';
+ return [view,art];
+}));
+function drawHolgerSeatLower(view,height){
+ const art=holgerSeatLower[view];
+ if(!art.complete||!art.naturalWidth)return false;
+ const scale=height/108;
+ const bounds=view==='side'?[-36,-44,72,44]:view==='front'?[-32,-44,64,44]:[-19,-8/scale,38,19];
+ ctx.drawImage(art,...bounds.map(value=>value*scale));
+ return true;
+}
+
 const torsoFraction=.59;
 // Waist rows in the standing sprites, where the seated lap starts.
 const bareSeatWaistRows={Tim:42,Manu:44,Idde:44,Toady:42,Patrick:44,Holger:53};
@@ -65,7 +79,8 @@ function drawVerticalSeat(name,height,seat,gesture,bare,boxers=false){
  const index=seatedRoles.indexOf(name);
  const base=bare?verticalBareSeatArt:verticalSeatArt;
  if(index<0||!base.complete||index*verticalSeatTileWidth>=base.naturalWidth)return false;
- const art=boxers?verticalBoxerArt(base,name):base;
+ const holgerInSlip=boxers&&name==='Holger';
+ const art=boxers&&!holgerInSlip?verticalBoxerArt(base,name):base;
  const front=seat.direction==='south';
  const width=height*verticalSeatTileWidth/poseTileHeight;
  const lifted=gesture?.row===1;
@@ -75,14 +90,15 @@ function drawVerticalSeat(name,height,seat,gesture,bare,boxers=false){
    // Knees point under the table. Only the shoes and a little ankle show below the seat.
    if(!lifted)gesture?.prop?.(-width*.35,handY+3);
    const ankleRows=18;
-   ctx.drawImage(art,column,2*poseTileHeight-ankleRows,verticalSeatTileWidth,ankleRows,
-     -width*.38,-11,width*.76,7);
-   const torsoRows=72;
+   if(!holgerInSlip||!drawHolgerSeatLower('rear',height))
+     ctx.drawImage(art,column,2*poseTileHeight-ankleRows,verticalSeatTileWidth,ankleRows,
+       -width*.38,-11,width*.76,7);
+   const torsoRows=holgerInSlip?64:72;
    ctx.drawImage(art,column,poseTileHeight,verticalSeatTileWidth,torsoRows,
      -width/2,-height+2,width,height*torsoRows/poseTileHeight);
    return true;
  }
- const rows=84;
+ const rows=holgerInSlip&&drawHolgerSeatLower('front',height)?64:84;
  ctx.drawImage(art,column,0,verticalSeatTileWidth,rows,-width/2,-height,width,height*rows/poseTileHeight);
  if(gesture?.prop){
    const handX=lifted?3:5;
@@ -104,6 +120,7 @@ function drawSideSeatIdle(name,height){
  return true;
 }
 function drawSeatedLegs(name,height,boxers=false){
+ if(name==='Holger'&&boxers&&drawHolgerSeatLower('side',height))return true;
  const index=seatedRoles.indexOf(name);
  if(index<0||!seatedArt.complete||!seatedArt.naturalWidth)return false;
  const hip=height*(1-torsoFraction);

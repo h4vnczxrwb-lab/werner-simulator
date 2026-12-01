@@ -337,7 +337,7 @@ function counterActions(){
  if(barDutyAvailable())actions.unshift(['Werner um die Theke ablösen',askBarDuty]);
  const pay=tabButton();
  if(pay)actions.push(pay);
- if(host()==='Werner')actions.push(['Mit Werner unterhalten',talkToWerner],['Schweinsmaske zeigen',showMask],['Werner, mach die Anlage an',()=>{speak('Werner','Jawohl, ich mache alles. Die Anlage läuft.',locationActions);turnOnGameMusic();}],['Barbie Girl wünschen',()=>songRequest.click()]);
+ if(host()==='Werner')actions.push(['Mit Werner unterhalten',talkToWerner],['Schweinsmaske zeigen',showMask],['Werner, mach die Anlage an',()=>{speak('Werner','Jawohl, ich mache alles. Die Anlage läuft.',locationActions);turnOnGameMusic();}],['Barbie Girl wünschen',()=>songRequest.click()],...wernerVolumeActions());
  const slip=deckSlipAction();
  if(slip)actions.unshift(slip);
  else if(ledger.day%3===1&&!ledger.stories.deckSlip&&ledger.stories.deck?.day!==ledger.day&&playerName()!=='Toady'&&host()==='Werner')actions.push(['Bierdeckel ansehen',offerWrongCoaster]);

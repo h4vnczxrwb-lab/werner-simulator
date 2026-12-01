@@ -273,7 +273,7 @@ function tvActions(){
      speak(wernerSleepAtTv(performance.now()/1000)?playerName():'Werner',
        wernerSleepAtTv(performance.now()/1000)?'Das Bild ist besser. Werner schnarcht weiter.':'Na also. Jetzt sieht man den Schmuddelkanal wieder.',tvActions);
    }]);
-   if(!wernerSleepAtTv(t))options.push(['Mit Werner unterhalten',talkToWerner]);
+   if(!wernerSleepAtTv(t))options.push(['Mit Werner unterhalten',talkToWerner],...wernerVolumeActions(tvActions));
  }
  options.push(['Zurück zum Stammtisch',()=>travel('regulars',regulars)]);
  return options;

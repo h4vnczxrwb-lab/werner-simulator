@@ -19,10 +19,15 @@ let stereoInput=null,lateStereoAt=null,lateStereoStarted=false;
 let kerbMusicMuted=false;
 const danceFloorSpots=[[218,81],[245,79],[270,87],[217,112],[247,115],[272,119]];
 const uploadedTracks=[];
+const stereoVolumeControl=document.querySelector('#stereo-volume');
+const stereoVolumeDisplay=document.querySelector('#stereo-volume-value');
+const stereoVolumeHint=document.querySelector('#stereo-volume-hint');
+let stereoMaster=60;
 const spotifyPanel=document.querySelector('#stereo-embed');
 const spotifyStatus=document.querySelector('#spotify-status');
 const spotifyPlaylist=document.querySelector('#spotify-open').href;
 let spotifyController=null,spotifyLoading=false,spotifyReady=false,spotifyTarget=null,spotifyRoom=false,spotifyPlayPending=false;
+let spotifyPlaying=false,spotifyResumeOnEntry=false;
 
 const stereo={volume:.62,on:false,source:null,track:0,step:0,beatAt:0,songUntil:0,generation:0,voices:new Set()};
 const danceTracks=[
@@ -161,13 +166,22 @@ function loadSpotifyPlayer(){
      spotifyTarget=stereo.spotifyUrl??spotifyPlaylist;
      controller.addListener('ready',()=>{
        spotifyReady=true;
-       if(state.room==='ground')syncSpotifySelection();
+       if(stereoInside())syncSpotifySelection();
+     });
+     controller.addListener('playback_update',({data})=>{
+       spotifyPlaying=data?.isPaused===false;
      });
      controller.addListener('playback_started',()=>{
        if(!stereo.on||stereo.source!=='spotify'){
          controller.pause();
          return;
        }
+       if(!stereoInside()){
+         spotifyResumeOnEntry=true;
+         controller.pause();
+         return;
+       }
+       spotifyPlaying=true;
        spotifyStatus.hidden=true;
      });
    });
@@ -210,12 +224,16 @@ function startStereo(t,number,fileIndex=null,spotifyUrl=spotifyPlaylist){
  barbieNow.hidden=true;
  if(!custom){
    spotifyPlayPending=true;
-   if(state.room==='ground')showSpotifyPlaylist();
+   spotifyResumeOnEntry=false;
+   updateStereoVolumeControl();
+   if(stereoInside())showSpotifyPlaylist();
    return;
  }
  spotifyController?.pause();
  spotifyPanel.hidden=true;
  spotifyRoom=false;
+ spotifyResumeOnEntry=false;
+ updateStereoVolumeControl();
  prepareRoomAudio();
  stereoPanel.textContent='Auf der Anlage: '+custom.name;
  if(!stereoInput&&roomAudio?.createMediaElementSource){
@@ -261,8 +279,11 @@ function stopStereo(){
  stereo.source=null;
  spotifyPlayPending=false;
  spotifyController?.pause();
+ spotifyPlaying=false;
+ spotifyResumeOnEntry=false;
  spotifyPanel.hidden=true;
  spotifyRoom=false;
+ updateStereoVolumeControl();
  stereoPanel.hidden=true;
  barbieNow.hidden=true;
  stereoButton.setAttribute('aria-pressed','false');
@@ -273,12 +294,23 @@ function stopStereo(){
 function kerbPlaybackLevel(){
  return evening.minutes<kerbDanceFrom?.80:1.04+.16*smooth((evening.minutes-kerbDanceFrom)/(closingTimeFor()-kerbDanceFrom));
 }
+function stereoInside(){
+ return state.room==='ground'&&!['outside','bend','turn','outer','stairs'].includes(state.node);
+}
 function advanceStereo(t){
  if(!stereo.on)return;
- const inRoom=state.room==='ground';
+ const inRoom=stereoInside();
  if(stereo.source==='spotify'){
-   if(inRoom&&!spotifyRoom)showSpotifyPlaylist();
+   if(inRoom&&!spotifyRoom){
+     const resume=spotifyResumeOnEntry;
+     spotifyResumeOnEntry=false;
+     showSpotifyPlaylist();
+     if(resume&&spotifyReady&&!spotifyPlaying)spotifyController.resume();
+   }
    if(!inRoom&&spotifyRoom){
+     spotifyResumeOnEntry=spotifyPlaying;
+     if(spotifyPlaying)spotifyController?.pause();
+     spotifyPlaying=false;
      spotifyPanel.hidden=true;
      spotifyPanel.open=false;
    }
@@ -540,7 +572,7 @@ function turnOnGameMusic(){
  setGameMusicPreference(true);
  gameAudioStatus.textContent='';
  if(stereo.on){
-   if(stereo.source==='spotify'&&state.room==='ground'){
+   if(stereo.source==='spotify'&&stereoInside()){
      stereo.spotifyUrl=spotifyPlaylist;
      spotifyPlayPending=true;
      showSpotifyPlaylist();
@@ -549,6 +581,40 @@ function turnOnGameMusic(){
  }
  stereo.volume=.62;
  startStereo(performance.now()/1000,0);
+}
+function updateStereoVolumeControl(){
+ stereoVolumeControl.value=String(stereoMaster);
+ stereoVolumeDisplay.textContent=stereoMaster+' %';
+ const spotify=stereo.source==='spotify';
+ stereoVolumeControl.disabled=spotify;
+ stereoVolumeHint.textContent=spotify?'Spotify-Lautstärke am Gerät. Für eigene Musikdateien regelt das Spiel die Anlage.':
+   'Nur für die Musikdateien der Anlage.';
+}
+function setStereoVolume(value){
+ stereoMaster=Math.max(0,Math.min(100,value));
+ saveWrite('werner.anlagenlautstaerke',String(stereoMaster));
+ updateStereoVolumeControl();
+ if(stereo.source==='files')updateStereoRoom();
+}
+function wernerVolumeActions(menu=locationActions){
+ return [-10,10].map(delta=>[
+   'Werner, mach die Anlage '+(delta<0?'leiser':'lauter'),
+   ()=>{
+     if(stereo.source==='spotify'||!uploadedTracks.length){
+       speak('Werner','Beim Spotify-Player musst du am Gerät drehen.',menu);
+       return;
+     }
+     setStereoVolume(stereoMaster+delta);
+     speak('Werner',stereoMaster===(delta<0?0:100)?'Jetzt bin ich am Anschlag.':
+       delta<0?'Jawohl, ich dreh sie ein Stück runter.':'Jawohl, ein Stück lauter geht noch.',menu);
+   }
+ ]);
+}
+function initStereoVolume(){
+ const saved=saveRead('werner.anlagenlautstaerke');
+ if(saved!==null&&/^\d{1,3}$/.test(saved))stereoMaster=Math.min(100,Number(saved));
+ stereoVolumeControl.addEventListener('input',()=>setStereoVolume(Number(stereoVolumeControl.value)));
+ updateStereoVolumeControl();
 }
 function toggleGameMusic(){
  if(stereo.on){

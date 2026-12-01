@@ -164,6 +164,7 @@ function returnToTitle(){
  document.querySelector('#new-game').focus();
 }
 function initTitleMenu(){
+ initStereoVolume();
  initRanking();
  updateMenu();
  document.querySelector('#new-game').addEventListener('click',()=>enterGame(null));

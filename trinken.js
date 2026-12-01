@@ -283,18 +283,22 @@ function drawGlassSip(art,cell,bounds,name,height,drink,view,bare,masked=false,b
  const vertical=face!=='profile';
  if(vertical){
    const base=bare?verticalBareSeatArt:verticalSeatArt;
-   const atlas=boxers?verticalBoxerArt(base,name):base;
+   const holgerInSlip=boxers&&name==='Holger';
+   const atlas=boxers&&!holgerInSlip?verticalBoxerArt(base,name):base;
    const col=seatedRoles.indexOf(name);
    if(col>=0&&base.naturalWidth>(col*verticalSeatTileWidth)){
      const tile=verticalSeatTileWidth;
      const [x,y,w,h]=[-height*tile/poseTileHeight/2,top+(rear?2:0),height*tile/poseTileHeight,height];
      if(rear){
        const ankleRows=18;
-       ctx.drawImage(atlas,col*tile,2*poseTileHeight-ankleRows,tile,ankleRows,-w*.38,-11,w*.76,7);
+       if(!holgerInSlip||!drawHolgerSeatLower('rear',height))
+         ctx.drawImage(atlas,col*tile,2*poseTileHeight-ankleRows,tile,ankleRows,-w*.38,-11,w*.76,7);
        drawSippingArm(artwork,height,drink,pose);
-       drawSippingBody(atlas,[col*tile,poseTileHeight,tile,72],[x,y,w,h*72/poseTileHeight],pose.side,true,poseTileHeight,pose.lean);
+       const rows=holgerInSlip?64:72;
+       drawSippingBody(atlas,[col*tile,poseTileHeight,tile,rows],[x,y,w,h*rows/poseTileHeight],pose.side,true,poseTileHeight,pose.lean);
      }else{
-       drawSippingBody(atlas,[col*tile,0,tile,84],[x,y,w,h*84/poseTileHeight],pose.side,true,poseTileHeight,pose.lean);
+       const rows=holgerInSlip&&drawHolgerSeatLower('front',height)?64:84;
+       drawSippingBody(atlas,[col*tile,0,tile,rows],[x,y,w,h*rows/poseTileHeight],pose.side,true,poseTileHeight,pose.lean);
        drawSippingArm(artwork,height,drink,pose);
      }
      return;
