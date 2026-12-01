@@ -175,9 +175,24 @@ function initTitleMenu(){
  };
  titleScreen.addEventListener('pointerup',startOnInteraction);
  titleScreen.addEventListener('keydown',startOnInteraction);
- const resumeGameAudio=()=>{
-   if(gameStarted&&roomAudio?.state!=='running')prepareRoomAudio();
+ const soundButton=document.querySelector('#sound-enable');
+ const refreshSoundButton=()=>{
+   soundButton.hidden=false;
+   soundButton.textContent=roomAudio?.state==='running'?'Ton testen':'Ton aktivieren';
  };
+ const resumeGameAudio=()=>{
+   if(!gameStarted)return;
+   const audio=prepareRoomAudio();
+   if(audio)audio.onstatechange=refreshSoundButton;
+   refreshSoundButton();
+ };
+ document.querySelector('#sound-enable').addEventListener('click',()=>{
+   spotifyChosen=false;
+   const audio=prepareRoomAudio();
+   audio?.resume().then(()=>playGlassClink(undefined,undefined,true)).catch(()=>{});
+ });
+ gameScreen.addEventListener('click',resumeGameAudio);
+ titleScreen.addEventListener('click',refreshSoundButton);
  gameScreen.addEventListener('pointerup',resumeGameAudio);
  gameScreen.addEventListener('keydown',resumeGameAudio);
  if(musicWanted)startTitleMusic();

@@ -15,6 +15,7 @@ function queueDirtyDish(at,key,glassSeat=null){
  (ledger.dirtyGlassSeats[at]??=dishes.map(()=>null)).push(glassSeat);
  dishes.push(key);
  nextCleanup=Math.max(nextCleanup,performance.now()/1000+4.7);
+ return dishes.length-1;
 }
 function reservedGlassCount(at){
  if(cleanupJob?.batch)return cleanupJob.batch.filter(glass=>glass.at===at).length;
@@ -29,7 +30,10 @@ function dishOffset(at,index,dishIndex){
  const glassSeat=ledger.dirtyGlassSeats[at]?.[dishIndex];
  if(glassSeat!=null){
    const [gx,gy]=servingGlassSpot(at,glassSeat);
-   return [gx,gy+3];
+   const slots=ledger.dirtyGlassSeats[at];
+   const earlier=slots.slice(0,dishIndex).filter(seat=>seat===glassSeat).length;
+   const fullGlass=ledger.glassSeats[at]===glassSeat;
+   return [gx+(earlier+Number(fullGlass))*5,gy+3];
  }
  const [,,x,y]=seats[at];
  return at==='regulars'?[x,y+index*9]:[x-index*6,y];
@@ -45,10 +49,11 @@ function drawDishesOnTables(t){
  for(const [at,keys] of Object.entries(ledger.dirty)){
    const busy=evening.sip?.at===at?evening.sip:null;
    const age=busy?t-busy.begin:Infinity;
-   const hideLast=busy&&busy.key!=='chips'&&age<(drinks[busy.key].drink?glassOnTable:.90)||
-     evening.group?.at===at&&evening.group.final;
+   const heldDish=busy&&age<(drinks[busy.key].drink?glassOnTable:.90)?busy.dishIndex:-1;
+   const hideMachine=evening.group?.at===at&&evening.group.final;
    const collected=collectedGlassCount(at,t);
-   for(let i=collected;i<keys.length-Number(Boolean(hideLast))&&i<collected+3;i++){
+   for(let i=collected;i<keys.length;i++){
+     if(i===heldDish||hideMachine&&i===keys.length-1&&keys[i]==='machine')continue;
      drawUsedDish(keys[i],...dishOffset(at,(ledger.servings[at]?1:0)+i,i));
    }
  }
@@ -63,10 +68,19 @@ function advanceCleanup(t){
      showPubRemark('Lissy','Du Sau, zieh deine Klamotten an!',t,5.5);
    }
    if(cleanupJob.batch)advanceTraySounds(t,cleanupJob);
+   if(!cleanupJob.pickupShown&&t>=pickup){
+     cleanupJob.pickupShown=true;
+     const [x,y]=cleanupJob.batch?.[0].stop??dishOffset(at,0,0);
+     if(state.room==='ground'&&Math.hypot(state.x-x,state.y-y)<105&&dishIsGlass(cleanupJob.key)){
+       showPubRemark(name,'Ich räume die leeren Gläser ab.',t,3.8);
+       if(!cleanupJob.batch)playGlassClink(x,y);
+     }
+   }
    if(t<cleanupJob.end)return;
    const tables=cleanupJob.batch?[...new Set(cleanupJob.batch.map(glass=>glass.at))]:[at];
    for(const table of tables){
      const count=reservedGlassCount(table);
+     if(evening.sip?.at===table&&evening.sip.dishIndex>=count)evening.sip.dishIndex-=count;
      ledger.dirty[table].splice(0,count);
      ledger.dirtyGlassSeats[table]?.splice(0,count);
      if(!ledger.dirty[table].length){delete ledger.dirty[table];delete ledger.dirtyGlassSeats[table];}

@@ -9,8 +9,9 @@ function configureAudioMixing(){
  try{
    const session=navigator.audioSession;
    if(!session)return false;
-   if(session.type!=='ambient')session.type='ambient';
-   return session.type==='ambient';
+   const type=spotifyChosen?'ambient':'playback';
+   if(session.type!==type)session.type=type;
+   return session.type===type;
  }catch{return false;}
 }
 function canPlayAlongsideSpotify(){
@@ -33,6 +34,7 @@ function prepareRoomAudio(){
    loadRoomSound('./werner-servieren.wav');
    loadRoomSound('./werner-lachen.wav');
    loadRoomSound('./lissy-kichern.wav');
+   return roomAudio;
  }catch{/* The animation still works without audio. */}
 }
 function loadRoomSound(file){
@@ -143,8 +145,8 @@ function updateStereoRoom(){
  stereoRoomFilter.frequency.setTargetAtTime(cutoff,now,.13);
  roomMixProfile=[level,cutoff];
 }
-function playGlassClink(x,y){
- if(!roomAudio||roomAudio.state!=='running'||state.room!=='ground'||!canPlayAlongsideSpotify())return;
+function playGlassClink(x=state.x,y=state.y,preview=false){
+ if(!roomAudio||roomAudio.state!=='running'||(!preview&&state.room!=='ground')||!canPlayAlongsideSpotify())return;
  const distance=Math.hypot(state.x-x,state.y-y);
  if(distance>155)return;
  const now=roomAudio.currentTime;

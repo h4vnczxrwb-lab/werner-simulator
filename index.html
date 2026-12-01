@@ -14,6 +14,7 @@ header{display:flex;justify-content:space-between;align-items:baseline;gap:10px;
 h1{font:700 clamp(28px,5vw,44px)/1 Georgia,serif;margin:0;letter-spacing:.015em}.time{color:#edb274}
 .layout{display:grid;grid-template-columns:minmax(0,3fr) minmax(295px,1fr);gap:14px;align-items:start}
 .stage{position:relative;overflow:hidden;border:1px solid #8b5945;background:#222438;box-shadow:0 12px 40px #0b0914}
+#scene-speech{position:absolute;z-index:2;pointer-events:none;left:var(--speech-x,50%);top:var(--speech-y,8px);transform:translateX(-50%);width:max-content;max-width:min(76%,24rem);padding:.38rem .62rem;border:2px solid #6a4538;border-radius:10px;background:#fff0d3;color:#2d1f24;font-size:clamp(.78rem,2.4vw,1rem);line-height:1.28;box-shadow:0 2px 6px #15131b8c}#scene-speech strong{display:block;color:#734322}
 canvas{background:center/100% 100% no-repeat url('./room.png');display:block;width:100%;height:auto;image-rendering:pixelated;cursor:crosshair;touch-action:manipulation}
 .console{border:1px solid var(--border);background:var(--paper);padding:12px;min-height:174px}
 .speaker-row{display:flex;gap:12px;align-items:flex-start}.portrait{width:88px;height:93px;object-fit:contain;flex:0 0 auto;background:#1a1822;border:1px solid #67463b;image-rendering:pixelated}.speech{min-width:0;flex:1}.console strong{color:#ffc976}.console p{margin:.35rem 0 .75rem;min-height:3em}
@@ -57,7 +58,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 .game-fold > nav,.game-fold > .actions,.game-fold > .setup{margin:0;padding:8px}
 .game-fold .hint{margin:0 8px 8px}
 #scoreboard .stats{padding:8px;overflow-x:auto} #scoreboard table{width:100%;border-collapse:collapse;font-size:.78rem} #scoreboard th,#scoreboard td{padding:5px 4px;text-align:left;border-bottom:1px solid #624136} #scoreboard p{margin:0 0 7px}
-#dart-3d,#machine-game,#smoke-game,#vending-game,#flirt-race,#wc-cutaway,#urinal-game{background:#1b1821;padding:8px;border:1px solid #755048} .stage:has(#dart-3d:not([hidden]), #machine-game:not([hidden]), #smoke-game:not([hidden]), #vending-game:not([hidden]), #flirt-race:not([hidden]), #wc-cutaway:not([hidden]), #urinal-game:not([hidden])) :is(#world,#scene-actions){display:none} #dart-3d-view{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair} #dart-3d-status{margin:8px 0;font-size:.85rem}
+#dart-3d,#machine-game,#smoke-game,#vending-game,#flirt-race,#wc-cutaway,#urinal-game{background:#1b1821;padding:8px;border:1px solid #755048} .stage:has(#dart-3d:not([hidden]), #machine-game:not([hidden]), #smoke-game:not([hidden]), #vending-game:not([hidden]), #flirt-race:not([hidden]), #wc-cutaway:not([hidden]), #urinal-game:not([hidden])) :is(#world,#scene-actions,#scene-speech){display:none} #dart-3d-view{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair} #dart-3d-status{margin:8px 0;font-size:.85rem}
 #actions-count{color:#d8ab84;font-size:.78rem}
 #table-talk-lines{max-height:15rem;overflow:auto}
 #table-talk-next{margin-top:7px;font-size:.78rem}
@@ -78,16 +79,16 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 #urinal-view{display:block;width:min(100%,58vh);height:auto;margin-inline:auto;touch-action:none;image-rendering:pixelated;cursor:crosshair}
 #urinal-game progress{width:100%;accent-color:#e4be62}
 #card-blow-game{background:#1b1821;padding:10px;border:1px solid #755048}
-.stage:has(#card-blow-game:not([hidden])) :is(#world,#scene-actions){display:none}
+.stage:has(#card-blow-game:not([hidden])) :is(#world,#scene-actions,#scene-speech){display:none}
 #card-blow-view{display:block;width:min(100%,540px);height:auto;margin-inline:auto;touch-action:none;image-rendering:pixelated;cursor:crosshair}
 #card-blow-game h2,#card-blow-status{margin:4px 0 8px}
 #card-blow-game button{min-height:44px}
 #coaster-game{background:#1b1821;padding:10px;border:1px solid #755048}
-.stage:has(#coaster-game:not([hidden])) :is(#world,#scene-actions){display:none}
+.stage:has(#coaster-game:not([hidden])) :is(#world,#scene-actions,#scene-speech){display:none}
 #coaster-view{display:block;width:min(100%,540px);height:auto;margin-inline:auto;image-rendering:pixelated}
 #coaster-game button,#closing-button{min-height:44px}
 #table-side-game{background:#211b23;padding:10px;border:1px solid #846053}
-.stage:has(#table-side-game:not([hidden])) :is(#world,#scene-actions){display:none}
+.stage:has(#table-side-game:not([hidden])) :is(#world,#scene-actions,#scene-speech){display:none}
 #table-side-view{display:block;width:min(100%,520px);height:auto;margin-inline:auto;image-rendering:pixelated;touch-action:manipulation}
 #table-side-game button{min-height:44px;margin:6px 6px 0 0}
 #wrong-coaster{width:max-content;max-width:100%;margin:8px 0;padding:9px 15px;border:2px solid #b89166;border-radius:18px;background:#edd3a0;color:#5d392a;font-family:monospace}
@@ -98,7 +99,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 #deck-slip span{letter-spacing:.08em}
 #wrong-coaster span{letter-spacing:.08em}
 #bar-tap-game,#kerb-dart-cup{background:#211b23;padding:12px;border:1px solid #846053}
-.stage:has(#bar-tap-game:not([hidden]),#kerb-dart-cup:not([hidden])) :is(#world,#scene-actions){display:none}
+.stage:has(#bar-tap-game:not([hidden]),#kerb-dart-cup:not([hidden])) :is(#world,#scene-actions,#scene-speech){display:none}
 #bar-tap-game button,#kerb-dart-cup button{min-height:44px}
 #bar-tap-actions{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
 #bar-tap-level{width:min(100%,360px);accent-color:#e5ad58}
@@ -121,7 +122,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 #kerb-sick:not([hidden]){display:inline-block;min-height:44px;margin:0 0 7px}
 #online-room input{max-width:100%;width:32ch}
 #online-match,#keg-game,#kerb-dance,#kerb-grill{background:#211b23;border:1px solid #846053;padding:10px}
-.stage:has(#online-match:not([hidden]),#keg-game:not([hidden]),#kerb-dance:not([hidden]),#kerb-grill:not([hidden])) :is(#world,#scene-actions){display:none}
+.stage:has(#online-match:not([hidden]),#keg-game:not([hidden]),#kerb-dance:not([hidden]),#kerb-grill:not([hidden])) :is(#world,#scene-actions,#scene-speech){display:none}
 #online-board,#keg-view{width:min(100%,480px);height:auto;display:block;margin-inline:auto;touch-action:none;image-rendering:pixelated}
 #online-match button,#keg-game button{min-height:44px}
 </style>
@@ -165,7 +166,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 </main>
 <main id="game-screen" hidden>
 <header><h1 id="game-heading" tabindex="-1">Werner Simulator</h1><div class="time"><span id="evening-year">1995</span> · <span id="time">20:15 Uhr</span></div></header>
-<div class="ledger" aria-label="Geld und Zustand"><label class="role-picker">Spielen als <select id="role"><option>Tim</option><option>Idde</option><option>Manu</option><option>Toady</option><option>Patrick</option><option>Holger</option></select></label><span>Abend <strong id="day">1</strong></span><span>Bargeld <strong id="cash">20,00 DM</strong></span><span>Deckel <strong id="debt">0,00 DM</strong></span><span id="drunkenness">0,00 ‰ · Nüchtern</span><span id="bladder-status">Blase <strong id="bladder-value">0 %</strong></span></div>
+<div class="ledger" aria-label="Geld und Zustand"><label class="role-picker">Spielen als <select id="role"><option>Tim</option><option>Idde</option><option>Manu</option><option>Toady</option><option>Patrick</option><option>Holger</option></select></label><span>Abend <strong id="day">1</strong></span><span>Bargeld <strong id="cash">20,00 DM</strong></span><span>Deckel <strong id="debt">0,00 DM</strong></span><span id="drunkenness">0,00 ‰ · Nüchtern</span><button id="sound-enable" type="button" hidden>Ton aktivieren</button><span id="bladder-status">Blase <strong id="bladder-value">0 %</strong></span></div>
 <div id="kerb-side-actions" hidden>
 <button type="button" id="kerb-meet">Kerbgäste ansprechen</button>
 <button type="button" id="kerb-guess-open" hidden>Kerbbaum schätzen</button>
@@ -183,6 +184,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <div class="layout">
 <div class="scene-column">
 <div class="stage"><canvas id="world" width="440" height="330" aria-label="Pixelansicht der Kneipe mit anklickbaren Orten"></canvas>
+<div id="scene-speech" aria-hidden="true" hidden><strong></strong><span></span></div>
 <div id="scene-actions" role="group" aria-label="Aktionen am angeklickten Ort" hidden></div>
 <section id="kerb-grill" aria-labelledby="kerb-grill-title" hidden>
 <h2 id="kerb-grill-title">Die fliegende Bratwurst</h2>
@@ -815,6 +817,7 @@ function tick(now){
  if(state.room==='street'){
    advancePromille(t);
    drawFront(t);
+   positionSceneSpeech(t);
    paintMachineGame(t);
  paintSmokeGame(t);
  paintVendingGame(t);
@@ -830,6 +833,7 @@ function tick(now){
    if(playerWcAction)drawUsingWc(playerName(),playerWcAction.fixture,t-playerWcAction.begin);else drawTim(t);
    drawOnlineGuest(t);
  }
+ positionSceneSpeech(t);
  drawClickTarget(t);
  if(state.room==='ground')drawMachineStraws();
  paintDart3d(t);
@@ -840,12 +844,33 @@ function tick(now){
  ctx.setTransform(1,0,0,1,0,0);
  requestAnimationFrame(tick);
 }
+const sceneSpeech=document.querySelector('#scene-speech');
+let sceneSpeechUntil=0,sceneSpeaker,sceneSpeechRoom;
+function showSceneSpeech(name,words,duration=5){
+ sceneSpeaker=name;
+ sceneSpeechRoom=state.room;
+ sceneSpeechUntil=performance.now()/1000+duration;
+ sceneSpeech.firstElementChild.textContent=name;
+ sceneSpeech.lastElementChild.textContent=words;
+ sceneSpeech.hidden=false;
+}
+function positionSceneSpeech(t){
+ sceneSpeech.hidden=t>=sceneSpeechUntil||state.room!==sceneSpeechRoom;
+ if(sceneSpeech.hidden)return;
+ const actor=visiblePeople.findLast(person=>person.name===sceneSpeaker);
+ const center=actor?(actor.left+actor.right)/2/canvas.width:state.room==='street'?.5:(state.x-camera.x)*camera.scale/canvas.width;
+ const top=actor?actor.top/canvas.height*canvas.clientHeight-sceneSpeech.offsetHeight-8:8;
+ sceneSpeech.style.setProperty('--speech-x',Math.max(40,Math.min(60,center*100))+'%');
+ sceneSpeech.style.setProperty('--speech-y',Math.max(8,top)+'px');
+}
 function speak(name,words,options=[]){
  document.querySelector('#speaker').textContent=name;
  const portrait=document.querySelector('#portrait');
  portrait.hidden=!(name in characterArt);
  if(!portrait.hidden)portrait.src='./'+(name==='Werner'?wernerPortraitName():name.toLowerCase())+'-portrait.png';
- document.querySelector('#line').textContent=slurLine(name,words);
+ const line=slurLine(name,words);
+ document.querySelector('#line').textContent=line;
+ showSceneSpeech(name,line);
  setActionMenu(options);
 }
 function setActionMenu(source){
@@ -1009,6 +1034,7 @@ canvas.addEventListener('click',event=>{
      return x>=left-4&&x<=left+20&&y>=top-13&&y<=top+12;
    });
    if(serving&&!dartFocus()){clickServing(serving);return;}
+   if(hitsRoundGuestGlass(x,y))return;
    if(!dartFocus()){
      if(person&&sy<person.bottom-6&&!['entry','dart','foe'].includes(p?.id)){
        showPersonActions(person);

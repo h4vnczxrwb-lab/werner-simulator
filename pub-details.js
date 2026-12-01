@@ -37,7 +37,7 @@ function resetPubDetails(){
  registerPayments=0;
  wernerBeerCheersIndex=0;
  nextHolgerRound=28;
- servedHolgerRound=null;
+ servedHolgerRound=[];
 }
 function wernerBeerCheers(round){
  const lines=[
@@ -136,27 +136,61 @@ function talkHolger(){
  speak('Holger',seconds>=holgerGagTime?fractureLine:ledger.day===1&&!ledger.holgerSpent?holgerPaydayLine:'Ich sitz schon eine Weile hier.',locationActions);
 }
 function holgerRoundSize(at){
- return 1+clubAt(at).length;
+ return 1+roundDrinkers(at,performance.now()/1000).length;
 }
 function startHolgerRound(at,paid){
- const count=Math.max(paid?1:2,holgerRoundSize(at));
+ const count=holgerRoundSize(at);
  const budget=ledger.day===1?apprenticePay:startingCash;
  if(count<2||(!paid&&ledger.holgerSpent+count*drinks.beer.cost>budget))return;
  if(!startOrder('beer',at,paid?'cash':'gift',true,count,'beer',paid?playerName():null))return;
- if(paid)evening.order.roundGuests=clubAt(at).map(({name})=>name);
+ if(paid)evening.order.roundGuests=evening.order.roundDrinks.map(({name})=>name).filter(Boolean);
  else nextHolgerRound=performance.now()/1000-evening.guestStart+56;
 }
+function roundDrinkers(at,t){
+ const guests=clubAt(at).map(({name})=>{
+   const guest=guestRoutes.find(candidate=>candidate.name===name);
+   const seat=guest?seatAt(at,...guestSeat(name,guest.seat,t).pos):null;
+   return {name,seat};
+ }).filter(({seat})=>seat);
+ if(at==='regulars'&&holgerAtTable(t))guests.unshift({name:'Holger',seat:seating.regulars[2]});
+ return guests;
+}
+function planRoundGlasses(at,count,t){
+ const guests=roundDrinkers(at,t);
+ return Array.from({length:count-1},(_,i)=>{
+   const guest=guests[i];
+   const seat=seating[at].indexOf(guest?.seat);
+   return {name:guest?.name,seat,spot:guest?glassFromSeat(guest.seat):roundGlassSpot(at,i+1)};
+ });
+}
 function recordHolgerRound(order){
- servedHolgerRound={at:order.at,count:order.round,begin:performance.now()/1000};
+ const t=performance.now()/1000;
+ servedHolgerRound.push(...order.roundDrinks.map((glass,i)=>{
+   const pending=servedHolgerRound.filter(previous=>previous.name&&previous.name===glass.name);
+   const begin=Math.max(t+2+i*.9,...pending.map(previous=>previous.begin+sipDuration+.35));
+   return {...glass,at:order.at,begin};
+ }));
+}
+function advanceRoundGlasses(t){
+ const finished=servedHolgerRound.filter(glass=>glass.name&&t>=glass.begin+glassOnTable);
+ for(const glass of finished)queueDirtyDish(glass.at,'beer',glass.seat);
+ if(finished.length){
+   servedHolgerRound=servedHolgerRound.filter(glass=>!finished.includes(glass));
+   storeLedger();
+ }
+}
+function roundGuestSip(name,at,t,x,y){
+ const glass=servedHolgerRound.find(g=>g.name===name&&g.at===at&&t>=g.begin&&t<g.begin+glassOnTable);
+ return glass?glassSip('beer',t-glass.begin,[glass.spot[0]-x,glass.spot[1]-y],1,0):null;
 }
 function drawHolgerRound(t){
- if(!servedHolgerRound||dartFocus())return;
- const {at,count,begin}=servedHolgerRound;
- const age=t-begin;
- for(let i=1;i<count;i++){
-   const level=Math.max(0,1-(age-i*1.6)/13);
-   if(level>0)drinkSprite('beer',...roundGlassSpot(at,i),Math.min(1,level));
+ if(dartFocus())return;
+ for(const glass of servedHolgerRound){
+   if(!glass.name||!glassIsHeld(t-glass.begin))drinkSprite('beer',...glass.spot);
  }
+}
+function hitsRoundGuestGlass(x,y){
+ return servedHolgerRound.some(({spot:[gx,gy]})=>x>=gx-2&&x<=gx+6&&y>=gy-2&&y<=gy+10);
 }
 function holgerAtTable(t){
  if(playerName()==='Holger')return false;
@@ -425,11 +459,12 @@ function drawHolger(t){
  const seat=pos===holgerSeat?seating.regulars[2]:null;
  const strip=seat&&holgerShirtOff(t);
  const smokePhase=(seconds+6)%19;
+ const sip=seat?roundGuestSip('Holger','regulars',t,x,y):null;
  ctx.save();
  ctx.translate(x+(moving?Math.sin(t*6)*2.3:0),y);
  const face=seat||moving&&elapsed>=holgerOut.duration?-1:1;
- if(!seat||!drawHolgerSmoking(t,t-(smokePhase-8),strip,face,seat)){
-   sprite(0,0,'Holger',t,moving,strip?shirtlessArt.Holger:null,face,null,seat);
+ if(sip||!seat||!drawHolgerSmoking(t,t-(smokePhase-8),strip,face,seat)){
+   sprite(0,0,'Holger',t,moving,strip?shirtlessArt.Holger:null,face,sip,seat);
  }
  ctx.restore();
  const height=spriteHeight('Holger');

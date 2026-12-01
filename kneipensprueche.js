@@ -35,6 +35,7 @@ function showPubRemark(name,words,t,duration){
  pubRemark.textContent=name+' · '+words;
  pubRemark.hidden=false;
  remarkUntil=t+duration;
+ showSceneSpeech(name,words,duration);
 }
 function cigaretteCandidate(t){
  if(state.trail.length||state.freeTarget||evening.smoke||evening.sip||evening.group||evening.order||dartFocus())return null;

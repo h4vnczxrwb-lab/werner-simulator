@@ -478,10 +478,11 @@ function startOrder(key,at,payment,call,round=0,fill='asbach',roundBy=null,kitch
  if(key==='beer'&&!round&&!whisper&&name==='Werner'&&kegBlocksBeer(performance.now()/1000,()=>startOrder(key,at,payment,call)))return false;
  if(name==='Werner'&&(item.drink||key==='machine'))prepareRoomAudio();
  const t=performance.now()/1000;
- const glassSeat=item.drink&&!round?seating[at].indexOf(playerSeatAt(at,t)):null;
+ const glassSeat=item.drink?seating[at].indexOf(playerSeatAt(at,t)):null;
  const begin=name==='Werner'?Math.max(nightProgress.beerStart!==null?wernerDrinkEnds():t,wernerCopyScene?.end??0):
    Math.max(t,sockScene?.end??0);
  evening.order={key,at,payment,name,cost,round,roundBy,fill,glassSeat,begin,kitchenFinale,phase:'call',waitingForCleanup:Boolean(cleanupJob),prep:kitchenOrder(key)?3.1:2.2,plan:planFor(at,key)};
+ if(round)evening.order.roundDrinks=planRoundGlasses(at,round,t);
  if(whisper){
    evening.order.whisper=whisper;
    evening.order.whisperItems=whisperOrders[whisper.heard].items;
@@ -561,7 +562,7 @@ function consume(at){
  if(!key||key==='machine'||key==='eggs'||!readyAt(at)||evening.sip||toadyNeedsInsulin(at))return;
  const item=drinks[key];
  const glassSeat=ledger.glassSeats[at]??null;
- if(item.drink&&state.seat===at){
+ if(item.drink){
    const time=performance.now()/1000;
    const preferred=seating[at][glassSeat]??playerSeatAt(at,time);
    const occupied=occupiedSeats(at,time);
@@ -569,6 +570,7 @@ function consume(at){
    const seat=[preferred,...seating[at]].find(candidate=>
      candidate&&!occupied.has(candidate)&&canReachServing(candidate,spriteHeight(playerName()),spot,key));
    if(!seat){speak(playerName(),'Von hier komme ich gerade nicht ans Glas.',locationActions);return;}
+   state.seat=at;
    state.seatChoice=seat;
  }
  delete ledger.servings[at];
@@ -581,7 +583,7 @@ function consume(at){
  evening.smoke=null;
  evening.sip={key,at,glassSeat,begin:performance.now()/1000};
  if(key==='bananenweizen')spillPlayerBanana(at,evening.sip.begin);
- if(key!=='chips')queueDirtyDish(at,key,glassSeat);
+ if(key!=='chips')evening.sip.dishIndex=queueDirtyDish(at,key,glassSeat);
  storeLedger();
  speak(playerName(),item.drink?'Ich nehme einen Schluck.':key==='chicken'?'Mann, das Gewürz ist goldrichtig.':'Das schmeckt.',locationActions);
 }
@@ -795,7 +797,6 @@ function finishWernerShift(t){
  wernerCopyPending=0;
  tillBatches.length=0;
  resetKeg();
- if(cleanupJob?.name==='Werner')cleanupJob=null;
  if(brokenGlass?.name==='Werner')brokenGlass.name='Lissy';
  if(corner.delivery?.host==='Werner'){
    if(corner.delivery.served)corner.delivery=null;
@@ -849,6 +850,7 @@ function advanceEvening(t){
    evening.sip=null;
    if(readyAt(at)&&ledger.alcohol<sleepLevel&&!evening.order&&actionMenuSource===locationActions)speak(playerName(),'Das war gut.',locationActions);
  }
+ advanceRoundGlasses(t);
  advanceCleanup(t);
  serveCardBlowRound();
  advanceMetzger(t);
@@ -1025,7 +1027,7 @@ function drawGuests(t){
        if(!glassIsHeld(drinkAge))drinkSprite('beer',gx,gy,drinkAge<glassGripAt?1:.2);
        gesture=glassSip('beer',drinkAge,[gx-x,gy-y],1,.2);
      }
-     gesture=bananaGuestSip(guest.name,t,place,x,y)??gesture;
+     gesture=roundGuestSip(guest.name,at,t,x,y)??bananaGuestSip(guest.name,t,place,x,y)??gesture;
      sprite(x,y,guest.name,t,false,null,face,gesture,place);
      if(act&&drinkAge<0)atActorDepth(feet,()=>{
        ctx.save();
@@ -1145,7 +1147,8 @@ function drawStaff(t){
  const walking=progress>0&&progress<1;
  if(!returning&&usesTray(order)){
    const items=order.whisperItems??Array(order.round||1).fill(order.key);
-   const spots=!order.whisperItems&&seating[order.at]?.[order.glassSeat]?[servingGlassSpot(order.at,order.glassSeat)]:items.map((_,i)=>roundGlassSpot(order.at,i));
+   const spots=order.roundDrinks?[servingGlassSpot(order.at,order.glassSeat),...order.roundDrinks.map(glass=>glass.spot)]:
+     !order.whisperItems&&seating[order.at]?.[order.glassSeat]?[servingGlassSpot(order.at,order.glassSeat)]:items.map((_,i)=>roundGlassSpot(order.at,i));
    drawWernerTray({x,y,t,walking,face:orientation,items,spots,fill:order.fill,unloading:elapsed>=drop?elapsed-drop:null});
  }else{
    sprite(x,y,order.name,t,walking,null,orientation);
