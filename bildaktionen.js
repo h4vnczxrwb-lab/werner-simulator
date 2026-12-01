@@ -1,7 +1,7 @@
 'use strict';
 
 const sceneActions=document.querySelector('#scene-actions');
-let clickCue=null,inspectedFigure=null;
+let clickCue=null,inspectedFigure=null,figureAction=null;
 const croppedPortraits=new Map();
 
 function markClickTarget(x,y){
@@ -19,41 +19,95 @@ function drawClickTarget(t){
 function dismissSceneActions(){
  sceneActions.hidden=true;
  inspectedFigure=null;
+ delete sceneActions.dataset.figure;
+ delete actionsMenu.dataset.mirrored;
 }
-function showSceneActions(title,x,y,options,figure=null){
+function currentFigureAction(){
+ return figureAction&&figureAction===inspectedFigure?figureAction:null;
+}
+function runFigureAction(selection,action){
+ const previous=figureAction;
+ figureAction=selection;
+ try{action();}finally{figureAction=previous;}
+}
+function carryFigureAction(action){
+ const selection=currentFigureAction();
+ return action&&selection?()=>runFigureAction(selection,action):action;
+}
+function sceneActionButton(text,action){
+ const button=document.createElement('button');
+ button.type='button';
+ button.textContent=text;
+ button.addEventListener('click',action);
+ return button;
+}
+function showSceneActions(title,x,y,options){
  if(!options.length)return;
+ dismissSceneActions();
  const titleNode=document.createElement('strong');
  titleNode.textContent=title;
- const buttons=options.map(([text,act])=>{
-   const button=document.createElement('button');
-   button.type='button';
-   button.textContent=text;
-   button.addEventListener('click',()=>{dismissSceneActions();act();});
-   return button;
- });
- if(figure){
-   const header=document.createElement('div');
-   header.className='figure-menu-header';
-   const source=figurePortrait(figure);
-   if(source){
-     const picture=document.createElement('img');
-     picture.alt='';
-     picture.src=source;
-     header.append(picture);
-   }
-   const caption=document.createElement('div'),level=document.createElement('span');
-   level.className='figure-menu-promille';
-   caption.append(titleNode,level);
-   header.append(caption);
-   sceneActions.replaceChildren(header,...buttons);
-   inspectedFigure={name:figure,level};
-   updateFigurePromille(performance.now()/1000);
- }else sceneActions.replaceChildren(titleNode,...buttons);
+ sceneActions.replaceChildren(titleNode,...options.map(([text,act])=>sceneActionButton(text,()=>{dismissSceneActions();act();})));
  sceneActions.style.left=Math.max(4,Math.min(96,x/canvas.width*100))+'%';
  sceneActions.style.top=Math.max(10,Math.min(93,y/canvas.height*100))+'%';
  sceneActions.style.setProperty('--tip-offset',y>canvas.height*.67?'-92%':y<canvas.height*.28?'-18%':'-55%');
  sceneActions.dataset.side=x>canvas.width*.52?'left':'right';
  sceneActions.hidden=false;
+}
+function renderFigureActions(selection,options,overview=false){
+ const buttons=options.map(([text,act])=>sceneActionButton(text,()=>runFigureAction(selection,()=>act())));
+ if(overview)buttons.push(sceneActionButton('Übersicht',()=>{
+   selection.source=null;
+   delete actionsMenu.dataset.mirrored;
+   renderFigureActions(selection,personOptions(selection.name));
+ }));
+ selection.list.replaceChildren(...buttons);
+}
+function showFigureActions(name,x){
+ if(inspectedFigure?.name===name)return;
+ dismissSceneActions();
+ const title=displayGuestName(name);
+ const header=document.createElement('div');
+ header.className='figure-menu-header';
+ const source=figurePortrait(name);
+ if(source){
+   const picture=document.createElement('img');
+   picture.alt='';
+   picture.src=source;
+   header.append(picture);
+ }
+ const caption=document.createElement('div'),level=document.createElement('span'),heading=document.createElement('strong');
+ heading.textContent=title;
+ level.className='figure-menu-promille';
+ caption.append(heading,level);
+ const close=sceneActionButton('×',dismissSceneActions);
+ close.className='figure-menu-close';
+ close.setAttribute('aria-label','Figurenmenü schließen');
+ header.append(caption,close);
+ const list=document.createElement('div');
+ list.className='figure-menu-actions';
+ sceneActions.replaceChildren(header,list);
+ inspectedFigure={name,level,list,source:null,room:state.room};
+ sceneActions.style.removeProperty('left');
+ sceneActions.style.removeProperty('top');
+ sceneActions.dataset.figure='true';
+ sceneActions.dataset.side=x>canvas.width*.52?'left':'right';
+ sceneActions.hidden=false;
+ renderFigureActions(inspectedFigure,personOptions(name));
+ updateFigurePromille(performance.now()/1000);
+}
+function mirrorFigureActions(source,options){
+ const selection=currentFigureAction();
+ if(!selection||!options.length)return false;
+ selection.source=source;
+ renderFigureActions(selection,options,true);
+ return true;
+}
+function refreshFigureLocationActions(source){
+ if(inspectedFigure?.source!==source)return false;
+ const options=source();
+ if(!options.length)return false;
+ renderFigureActions(inspectedFigure,options,true);
+ return true;
 }
 function figurePortrait(name){
  const corner=Object.hasOwn(cornerNames,name);
@@ -84,21 +138,32 @@ function updateFigurePromille(t){
  const text=formatPromille(value);
  if(level.textContent!==text)level.textContent=text;
 }
+function personOptions(name){
+ const options=[['Ansprechen',()=>clickPerson(name)]];
+ if(state.room==='basement')return options;
+ if(Object.hasOwn(cornerNames,name)&&state.room==='ground'){
+   options.push(['Flirten',()=>travel(corner.barVisit?'stools':'table5',()=>{
+     state.seat=state.node;
+     startCornerFlirt(name);
+   })]);
+ }else if(kerb.active&&kerbFlirts[name]){
+   options[0]=['Ansprechen / Flirten',()=>openKerbFlirt(name)];
+ }else if(state.room==='ground'&&name===host()&&!selfServiceOpen()){
+   const at='stools';
+   if(!evening.order&&!ledger.servings[at]&&!ledger.selfTapPending){
+     for(const [text,menu] of [['Getränkekarte',drinkMenu],['Speisekarte',foodMenu]]){
+       options.push([text,()=>travel(at,()=>{
+         state.seat=at;
+         if(name!==host()||!actionList(at,false).some(([label])=>label===text)){bar();return;}
+         menu(at,false);
+       })]);
+     }
+   }
+ }
+ return options;
+}
 function showPersonActions(person){
- const {name,left,right,top}=person;
- const displayName=displayGuestName(name);
- const options=[];
- if(state.room==='basement'&&hasGuestWcTrip(name))options.push(['Ansprechen',()=>clickPerson(name)]);
- else if(Object.hasOwn(cornerNames,name)){
-   options.push(['Ansprechen',()=>clickPerson(name)],['Flirten',()=>{
-     travel(corner.barVisit?'stools':'table5',()=>{
-       state.seat=state.node;
-       startCornerFlirt(name);
-     });
-   }]);
- }else if(kerb.active&&kerbFlirts[name])options.push(['Ansprechen / Flirten',()=>openKerbFlirt(name)]);
- else options.push(['Ansprechen',()=>clickPerson(name)]);
- showSceneActions(displayName,(left+right)/2,top+13,options,name);
+ showFigureActions(person.name,(person.left+person.right)/2);
 }
 function showSeatActions(seat){
  const [x,y]=seat.pos;

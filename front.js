@@ -65,7 +65,7 @@ function leavePub(after,companion=null){
    speak(playerName(),'Ich warte noch auf meine Bestellung.',locationActions);
    return;
  }
- travel('foyer',()=>{
+ travel('frontExit',()=>{
    streetReturn=true;
    streetSince=null;
    const now=performance.now()/1000;
