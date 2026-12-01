@@ -290,14 +290,17 @@ function drawSockHolgerTurn(t,x,feet){
  ctx.restore();
 }
 function drawSockHolgerLegs(waist,height){
- const legLength=height-waist;
- box(-6,waist,12,legLength*.24,'#cf896a');
- box(-6,waist,3,legLength*.22,'#e3a07e');
+ const legLength=height-waist,skin=readActorSkin('Holger');
+ if(!skin)return;
+ const tone=(u,v,level)=>'rgb('+actorSkinPixel(skin,u,v,level).join(',')+')';
+ box(-6,waist,12,legLength*.24,tone(.4,.2,.52));
+ box(-6,waist,3,legLength*.22,tone(.25,.2,.74));
  for(const x of [-5,2]){
-   box(x,waist+legLength*.19,4,legLength*.48,'#dc9473');
-   box(x+3,waist+legLength*.23,1,legLength*.43,'#b87458');
-   box(x,waist+legLength*.62,3,legLength*.29,'#d38d6c');
-   box(x-1,height-2,5,2,'#e1a07e');
+   const u=x<0?.3:.73;
+   box(x,waist+legLength*.19,4,legLength*.48,tone(u,.43,.69));
+   box(x+3,waist+legLength*.23,1,legLength*.43,tone(u,.49,.19));
+   box(x,waist+legLength*.62,3,legLength*.29,tone(u,.75,.55));
+   box(x-1,height-2,5,2,tone(u,.92,.62));
  }
 }
 function drawSockProp(t,x,feet,height){
@@ -386,12 +389,52 @@ function drawWernerCopy(t){
  sprite(...pos,'Werner',t,walking,null,face);
  return true;
 }
+const actorSkinCache=new Map();
+function readActorSkin(name){
+ if(actorSkinCache.has(name))return actorSkinCache.get(name);
+ const werner=name==='Werner';
+ const image=werner?characterArt.Werner:shirtlessArt.Holger;
+ if(!image.complete||!image.naturalWidth)return null;
+ // Werner's near arm and Holger's bare chest are the color and texture references.
+ const [x,y,width,height]=werner?[3,20,10,22]:[9,27,22,22];
+ const canvas=document.createElement('canvas');
+ canvas.width=width;
+ canvas.height=height;
+ const paint=canvas.getContext('2d',{willReadFrequently:true});
+ if(!paint)return null;
+ paint.drawImage(image,x,y,width,height,0,0,width,height);
+ const {data}=paint.getImageData(0,0,width,height);
+ const rows=[];
+ for(let row=0;row<height;row++){
+   const pixels=[];
+   for(let col=0;col<width;col++){
+     const i=(row*width+col)*4;
+     const [r,g,b,a]=data.subarray(i,i+4);
+     if(a>=220&&r-b>36&&r-g>24&&g-b>18)pixels.push([r,g,b]);
+   }
+   if(pixels.length)rows.push(pixels);
+ }
+ const brightness=([r,g,b])=>r+2*g+b;
+ const palette=rows.flat().sort((a,b)=>brightness(a)-brightness(b));
+ if(!palette.length)return null;
+ const skin={rows,palette};
+ actorSkinCache.set(name,skin);
+ return skin;
+}
+function actorSkinPixel(skin,u,v,light){
+ const shade=skin.palette[Math.round((.05+.9*limit(light))*(skin.palette.length-1))];
+ const row=skin.rows[Math.round(limit(v)*(skin.rows.length-1))];
+ const texture=row[Math.round(limit(u)*(row.length-1))];
+ return shade.map((channel,i)=>Math.round(channel*.78+texture[i]*.22));
+}
 const briefSpriteCache=new WeakMap();
-function briefSprite(art,start,hem,tileHeight,columns=null){
+function briefSprite(art,start,hem,tileHeight,columns=null,name='Holger'){
  const [left,right]=columns??[0,art.naturalWidth??art.width];
- const key=[start,hem,tileHeight,left,right].join('/');
+ const key=[name,start,hem,tileHeight,left,right].join('/');
  const variants=briefSpriteCache.get(art)??new Map();
  if(variants.has(key))return variants.get(key);
+ const skin=readActorSkin(name);
+ if(!skin)return art;
  const copy=document.createElement('canvas');
  copy.width=art.naturalWidth??art.width;
  copy.height=art.naturalHeight??art.height;
@@ -437,9 +480,12 @@ function briefSprite(art,start,hem,tileHeight,columns=null){
            pixels[i+3]=0;
            continue;
          }
-         const profile=Math.sin(Math.PI*(offset+.5)/length);
-         const skin=Math.round(profile*24+Math.min(18,shade*.18));
-         pixels.set([185+skin,105+skin,76+skin],i);
+         const across=(offset+.5)/length;
+         const down=(row-start)/Math.max(1,tileHeight-start-1);
+         const knee=Math.max(0,1-Math.abs(down-.49)*7);
+         const form=Math.sin(Math.PI*across)*.64+.10+knee*.12-down*.08;
+         const sampleX=x<center?across*.42:.54+across*.42;
+         pixels.set(actorSkinPixel(skin,sampleX,down,form),i);
        }
      }
    }

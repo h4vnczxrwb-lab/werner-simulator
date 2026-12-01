@@ -55,11 +55,13 @@ function wernerInBriefs(art,cell=null){
  const columns=cell?[cell[0],cell[0]+cell[2]]:null;
  const standing=art.wernerPose==='sprite';
  return briefSprite(wernerWithoutShirt(art),standing?42:Math.round(rows*.51),
-   standing?55:Math.round(rows*.645),rows,columns);
+   standing?55:Math.round(rows*.645),rows,columns,'Werner');
 }
 function wernerWithoutShirt(art){
  if(!art.wernerPose)return art;
  if(bareWernerCache.has(art))return bareWernerCache.get(art);
+ const skin=readActorSkin('Werner');
+ if(!skin)return art;
  const copy=document.createElement('canvas');
  copy.width=art.naturalWidth;copy.height=art.naturalHeight;
  const paint=copy.getContext('2d',{willReadFrequently:true});
@@ -98,14 +100,14 @@ function wernerWithoutShirt(art){
        const belly=Math.max(0,1-Math.abs(row-.43)*8);
        const chest=Math.max(0,1-Math.abs(row-.305)*15);
        const outline=Number(!shirt[at-1]||!shirt[at+1]);
-       const shade=Math.round((Math.sin(Math.PI*u)*(.58+belly*.16+chest*.17)-outline*.38)*7)*7;
-       data.set([210+shade,112+shade,76+shade],at*4);
+       const form=.20+Math.sin(Math.PI*u)*(.43+belly*.19+chest*.13)-outline*.28;
+       data.set(actorSkinPixel(skin,u,(row-.19)/.36,form),at*4);
      }
    }
  }
  if(art.wernerPose==='sprite'){
-   for(const [x,y,color] of [[15,27,[152,74,51]],[25,28,[164,81,54]],[22,36,[150,73,53]]]){
-     if(shirt[y*copy.width+x])data.set(color,(y*copy.width+x)*4);
+   for(const [x,y,u] of [[15,27,.28],[25,28,.76],[22,36,.52]]){
+     if(shirt[y*copy.width+x])data.set(actorSkinPixel(skin,u,.8,.02),(y*copy.width+x)*4);
    }
  }
  paint.putImageData(image,0,0);
