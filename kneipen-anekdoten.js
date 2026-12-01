@@ -7,13 +7,16 @@ const kneipenAnekdoten=[
    ['Toady','Mein Bruder Sascha! Gut, dass keinem was passiert ist. Aber du mit dem Scheinwerfer aufm Bordstein …'],
    ['Manu','Als die Polizei kam, haben alle gesagt, Saschas Mutter wär gefahren. Das haben sie uns dann geglaubt.'],
    ['Toady','Genau! Und du sitzt nebendran immer noch mit der Lampe!'],
+ ],withoutToady:[
+   'Das war Toadys Bruder. Zum Glück ist keinem was passiert. Ich hab da auf dem Bordstein gesessen und den Scheinwerfer festgehalten.',
+   'Und die ganze Zeit sitz ich nebendran und hab noch die Lampe in der Hand!',
  ]},
  {narrator:'Raymundo',title:'Ellek im Schnee',lines:[
    ['Raymundo','Ich lauf heim und seh da einen im Schnee liegen. Ich guck genauer hin. Das war doch der Ellek! Voll wie ’ne Haubitz und tief am Schlafen.'],
    ['Raymundo','Ich hab ihn aufgesammelt und heimgebracht. Der hat das grad so überlebt. Viel länger hätt er da draußen echt nicht liegen dürfen.'],
    ['Toady','Mensch, Mundi, da warste wieder zum richtigen Zeitpunkt am richtigen Ort. Obwohl du selber stinkbesoffen warst!'],
    ['Raymundo','Ja! Ich hab ihn heimgebracht. Frag mich lieber nicht, wie ich danach selber heimgekommen bin.'],
- ]},
+ ],withoutToady:['Toady meint immer, ich wär genau zum richtigen Zeitpunkt da gewesen. Dabei war ich selber stinkbesoffen.']},
 ];
 
 let kneipenAnekdote=null,anecdoteDue=0;
@@ -23,6 +26,7 @@ function resetKneipenAnekdoten(){
  kneipenAnekdote=null;
  anecdoteDue=0;
  toldAnecdotes.clear();
+ tableConversationTurns.clear();
 }
 
 function anecdoteParticipant(name,t){
@@ -38,20 +42,22 @@ function anecdoteParticipant(name,t){
 function startKneipenAnekdote(story,t){
  if(kneipenAnekdote||state.room!=='ground'||hallwayVisible()||dartFocus()||mustUseWc()||playerAsleep())return false;
  const teller=anecdoteParticipant(story.narrator,t),toady=anecdoteParticipant('Toady',t);
- if(!teller||!toady)return false;
+ if(!teller)return false;
  const distance=point=>Math.hypot(state.x-point[0],state.y-point[1]);
- const at=playerName()==='Toady'?toady.at:playerName()===story.narrator||story.narrator==='Manu'||
-   distance(teller.pos)<distance(toady.pos)?teller.at:toady.at;
+ const at=teller.at;
  const [x,y]=nodes[at];
  if(distance(nodes[at])>110)return false;
  const actors=[];
  for(const [name,person] of [[story.narrator,teller],['Toady',toady]]){
-   if(person.at===at||name===playerName())continue;
+   if(!person||person.at===at||name===playerName())continue;
    const spot=at==='regulars'?[205,233]:at==='stools'?[208,111]:[x-12,y+8];
    const path=[person.pos,nodes[person.at],...route(person.at,at).map(node=>nodes[node]),spot];
    actors.push({name,spot,out:walkPlan(path,68),back:walkPlan([...path].reverse(),68)});
  }
- kneipenAnekdote={story,at,actors,begin:t,next:t+Math.max(0,...actors.map(actor=>actor.out.duration))+.7,
+ let fallback=0;
+ const lines=toady?story.lines:story.lines.map(line=>line[0]!=='Toady'?line:
+   [story.narrator,story.withoutToady[fallback++]]);
+ kneipenAnekdote={story,lines,at,actors,begin:t,next:t+Math.max(0,...actors.map(actor=>actor.out.duration))+.7,
    index:0,returnAt:null,laughAt:null};
  tableTalk.active=null;
  return true;
@@ -83,7 +89,7 @@ function advanceKneipenAnekdoten(t){
    scene.returnAt=t;
    return;
  }
- const line=scene.story.lines[scene.index++];
+ const line=scene.lines[scene.index++];
  if(line){
    const seconds=lineTime(line[1]);
    showPubRemark(...line,t,seconds);
@@ -97,7 +103,7 @@ function advanceKneipenAnekdoten(t){
 }
 
 function anecdoteUses(name){
- return Boolean(kneipenAnekdote&&(name==='Toady'||name===kneipenAnekdote.story.narrator));
+ return Boolean(kneipenAnekdote?.lines.some(([speaker])=>speaker===name));
 }
 
 function anecdoteVisitor(name){
@@ -136,6 +142,115 @@ function anecdoteOption(narrator){
  const story=kneipenAnekdoten.find(entry=>entry.narrator===narrator);
  return [story.title,()=>{
    if(!startKneipenAnekdote(story,performance.now()/1000))
-     speak(narrator,'Erzähl ich dir nachher, wenn Toady dabei ist.',locationActions);
+     speak(narrator,'Wart kurz, ich erzähl’s dir gleich am Tisch.',locationActions);
  }];
+}
+
+const tableConversations={
+ Kai:{
+   open:['Gude, {name}, da biste ja. Hock dich her.','Ei, {name}, bleibste noch auf eins?','Komm rüber, {name}. Ich hab hier noch Platz.'],
+   topics:[
+     ['Wo steckt Holger?', 'Den hab ich grad am Stammtisch gesehen. Ich guck nachher noch mal rüber.','Wenn der noch eins nimmt, bleib ich auch noch sitzen.'],
+     ['Was singst du da?', 'Das mit dem Heidi heido. Auf der Treppe klingt’s doppelt so laut.','Komm nachher mit runter. Da kannste selber mitsingen.'],
+   ],
+ },
+ Raymundo:{
+   open:['Gude, {name}! Hock dich her, ich muss dir was erzählen.','Na, {name}, was trinkste? Ich hol mir auch noch eins.','Ei, {name}, warte mal. Das Beste hab ich dir noch gar nicht erzählt.'],
+   topics:[
+     ['Wie lief’s in der Küche?', 'So viel los, dass ich selber nix gegessen hab. Und dann kommt kurz vor Schluss noch ein ganzer Tisch rein.','Wir haben alles noch mal angeworfen. Danach wollt ich bloß noch hierher und mich hinsetzen.'],
+     ['Mit wem hast du eben geredet?', 'Frag mich was Einfacheres, {name}. Ich war gerade an drei Tischen.','Ich wollte nur kurz Hallo sagen. Dann ham wir wieder ewig gequatscht.'],
+   ],
+ },
+ GastBraun:{
+   open:['Na, {name}, setz dich kurz dazu.','Ei, {name}, warst du drüben am Dart?'],
+   topics:[['Über Dart reden','Wenn du bei der Zwanzig danebenwirfst, zählt das trotzdem. Leider.','Wir gucken uns deine nächste Runde mal an.']],
+ },
+ GastPflaume:{
+   open:['Gude, {name}. Na, was macht der Abend?','Na, {name}, komm ruhig näher.'],
+   topics:[['Über die Musik reden','Wenn du drüben an die Theke kommst, frag mal nach der CD von eben.','Irgendwer kennt den Titel bestimmt. Ich krieg bloß den Refrain nicht ausm Kopf.']],
+ },
+ Holger:{
+   open:['Ei, {name}, da bist du ja!','{name}, komm, setz dich zu mir.','Gude, {name}. Bleibst du heut noch ’ne Weile?'],
+   topics:[
+     ['Über den Stammtisch reden','Ich sitz hier gut. Von hier seh ich, wer alles reinkommt.','Rück den Stuhl ran, dann passt noch einer hin.'],
+     ['Was gibt’s zu trinken?','Frag Werner, ob er noch Asbach hat. Der war vorhin schon knapp.','Wenn der alle ist, gibt’s bei Werner eh Mariacron.'],
+   ],
+ },
+ Elleg:{
+   open:['Los, {name}, setz dich her.','Na, {name}, was geht?','Komm her, {name}, hier ist frei.'],
+   topics:[
+     ['Was hörst du da?', 'Irgendwas mit „Los chicos“. Ich hab schon die ganze Zeit den Refrain im Kopf.','Frag mich lieber net, wie der Rest geht.'],
+     ['Bleibst du noch?', 'Erst mal ja. Ich sitz grad gut hier.','Wenn du Raymundo siehst, sag ihm, er soll rüberkommen.'],
+   ],
+ },
+ Michael:{
+   open:['Gude, {name}. Komm, setz dich.','Na, {name}, was war heut los?','Ei, {name}, warst du schon am Automaten?'],
+   topics:[
+     ['Über Computerspiele reden','Am Wonder Boy probier ich nachher noch ’ne Runde.','Ich muss erst mal wieder raushaben, wann man an dem Drachen vorbeikommt.'],
+     ['Was macht Peti?', 'Der war eben noch hier. Ich glaub, er ist kurz raus.','Wenn du ihn siehst, sag ihm, ich sitz noch hier.'],
+   ],
+ },
+ Manu:{
+   open:['Gude, {name}! Hock dich kurz zu uns.','Ei, {name}, wie war dein Tag?','Na, {name}, willst du dich zu uns setzen?'],
+   topics:[
+     ['Über den Abend reden','Ich wollt heut bloß auf ein Bier rein. Jetzt ist schon der halbe Tisch da.','Vorhin war’s so ruhig, da konntest du Werner bis in die Küche lachen hören.'],
+     ['Was gibt’s zu essen?', 'Ich schwank zwischen der Wurst und Pommes. Was würdest du nehmen, {name}?','Weißte was? Erst mal Peperoni. Danach kann ich immer noch was Warmes bestellen.'],
+   ],
+ },
+ Patrick:{
+   open:['Servus, {name}. Setz dich, da ist noch Platz.','Na, {name}, warst du heut schon beim Flipper?','Ei, {name}, hast du die Lissy schon gesehen?'],
+   topics:[
+     ['Über Dart reden','Ich hab vorhin die Fünf dreimal erwischt. Ziel war die Zwanzig.','Wenn du nachher wirfst, sag Bescheid. Ich guck dir erst mal zu.'],
+     ['Über die Musik reden','Wenn das Lied noch mal kommt, geh ich selber an die Anlage.','Frag mal Werner, was er noch für CDs hinterm Tresen hat.'],
+   ],
+ },
+ Toady:{
+   open:['Gude, {name}, was geht?','Ei, {name}, rück mal her.','Na, {name}, bleibste noch auf ein Bier?'],
+   topics:[
+     ['Was macht Sascha?', 'Den hab ich heut noch nicht gesehen. Wenn er kommt, hörste ihn schon an der Tür.','Wenn er später reinkommt, soll er sich zu uns setzen.'],
+     ['Über die Speisekarte reden','Ich glaub, heute wird’s ein Schnitzel. Ich guck erst mal, ob Lissy noch in der Küche ist.','Bei Lissy kannst du ruhig nach der Soße fragen. Die sagt dir schon, was dazu passt.'],
+   ],
+ },
+ Idde:{
+   open:['Na, {name}, was gibt’s?','Gude, {name}. Ich hab hier noch einen Stuhl frei.','Ei, {name}, bist du auch grad erst gekommen?'],
+   topics:[
+     ['Wie war die Arbeit?', 'Heute hat sich der Nachmittag gezogen. Deswegen bin ich jetzt auch froh, hier zu sein.','Morgen muss ich wieder raus. Aber für ein Bier hab ich noch Zeit.'],
+     ['Über die Runde reden','Wenn ihr noch ’ne Runde bestellt, ruft mich. Ich sitz hier drüben.','Holger hat vorhin schon gefragt, ob der Tisch voll wird. Jetzt sind wir fast alle da.'],
+   ],
+ },
+ Tim:{
+   open:['Gude, {name}, komm her.','Na, {name}, hockste dich dazu?','Ei, {name}, was hab ich verpasst?'],
+   topics:[
+     ['Über Filme reden','Der Michel braucht manchmal drei Wörter. Dann weiß er, welchen Film du meinst.','Das Nächste ist, dass er dir den Satz zu Ende sagt. Da bist du mit deinem Rätsel schon durch.'],
+     ['Was machen wir noch?', 'Frag mal die anderen, ob sie Lust auf Flipper haben.','Oder wir machen noch eine Runde Dart. Ich hab hoffentlich ein bisschen mehr Glück als vorhin.'],
+   ],
+ },
+};
+const tableConversationTurns=new Map();
+
+const kerbConversation={
+ open:['Gude, {name}! Ist bei euch noch ein Platz frei?','Na, {name}, was geht auf der Kerb?','Ei, {name}, setz dich kurz dazu.'],
+ topics:[
+   ['Über die Kerb reden','Vorhin waren alle draußen. Jetzt sind die Tische drinnen schon fast voll.','Später guck ich noch bei der Tanzfläche vorbei. Kommst du mit?'],
+   ['Über das Essen reden','Hast du schon geguckt, was es heute gibt? Ich war noch gar nicht an der Theke.','Ich geh später mal rüber zu Lissy. Die weiß, was noch da ist.'],
+ ],
+};
+function talkAtTable(name,greeting=null,extraOptions=[]){
+ const {open,topics}=tableConversations[name]??kerbConversation;
+ const visit=tableConversationTurns.get(name)??0;
+ tableConversationTurns.set(name,visit+1);
+ const who=name==='Elleg'&&playerName()==='Raymundo'?'Raymundo':displayGuestName(playerName());
+ const withName=text=>text.replace('{name}',who);
+ const end=['Gespräch beenden',()=>setActionMenu(locationActions)];
+ const more=['Weiterreden',()=>talkAtTable(name,null,extraOptions)];
+ const options=topics.map(([title,first,second])=>[title,()=>{
+   speak(name,withName(first),[
+     ['Nachfragen',()=>speak(name,withName(second),[more,end])],
+     more,end,
+   ]);
+ }]);
+ if(name==='Manu')options.push(anecdoteOption(name));
+ if(personAsleep(name))speak(name,'Mmh … ja …', [end]);
+ else speak(name,withName(greeting??open[visit%open.length]),[...options,...extraOptions,more,end]);
+ actionsMenu.open=true;
 }

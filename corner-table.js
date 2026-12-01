@@ -140,7 +140,8 @@ function drawCornerDrinks(t){
    const key=corner.kegs[i];
    if(!key)continue;
    const {level,sip}=cornerDrink(t,i);
-   if(corner.barVisit||personAsleep(cornerGuests[i].name,t)||!glassIsHeld(sip)){
+   if(corner.barVisit||personAsleep(cornerGuests[i].name,t)||!glassIsHeld(sip)||
+     guestOrderPose(cornerGuests[i].name,t,seating.table5[cornerGlassSeats[i]],...cornerSeats[i])){
      const remaining=sip>=glassOnTable&&sip<sipDuration?1/cornerSipTimes.length:0;
      drinkSprite(key,...cornerGlasses[i],Math.max(0,level-remaining));
    }
@@ -171,12 +172,15 @@ function drawCornerTable(t){
    const seat=pose.seated?seatAt('table5',x,y):null;
    ctx.translate(x+sway,y);
    let gesture=seat?null:cornerGesture(i,0);
-   if(drinking){
+   const order=guestOrderPose(guest.name,t,seat,x+sway,y);
+   if(order)gesture=order;
+   else if(drinking){
      const [gx,gy]=cornerGlasses[i];
      gesture=glassSip(corner.kegs[i],sip,[gx-x-sway,gy-y],level,Math.max(0,level-1/cornerSipTimes.length));
    }else if(smokeClock>3.7&&smokeClock<8.3){
      const smoke=smokeClock-3.7;
-     gesture=cornerGesture(i,smoke<.3||smoke>=1.2?2:1,(hx,hy)=>drawHeldCigarette(hx,hy,smoke));
+     const pose=smokingPose(smoke,0,false);
+     gesture={...cornerGesture(i,pose.row,pose.prop),seatGesture:pose.seatGesture};
    }
    sprite(0,0,guest.name,t,false,null,-1,gesture,seat);
    if(cornerFlirtFocus?.name===guest.name&&cornerFlirtActive(t)){

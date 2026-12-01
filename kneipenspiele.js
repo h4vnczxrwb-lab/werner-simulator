@@ -115,8 +115,7 @@ const flirtChoices=[
 function offerCornerFlirt(name){
  if(!cornerGuestReachable())return;
  state.seat=state.node;
- speak(cornerNames[name],'Na, '+playerName()+'?',[['Mit '+cornerNames[name]+' flirten',()=>startCornerFlirt(name)],['Zurück',()=>state.node==='stools'?bar():visitCorner()]]);
- actionsMenu.open=true;
+ talkAtTable(name,null,[['Mit '+cornerNames[name]+' flirten',()=>startCornerFlirt(name)]]);
 }
 function startCornerFlirt(name){
  if(!cornerGuestReachable())return;

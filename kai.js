@@ -3,15 +3,10 @@
 const kaiBench=[230,242];
 const kaiBriefArt=new Image();
 kaiBriefArt.src='./kai-slip.png';
-const kaiLines=[
- 'Gude! Da biste ja. Hock dich her.',
- 'Wenn der Holger noch eins nimmt, nehm ich auch noch eins.',
- 'Warte, ich mach mir erst mal ’ne Zigarette an.',
-];
 const kaiStairLines=['Heidi heido, heidi heida!', 'Auf der Trepp singt’s sich am besten!', 'Holger! Wo bleibste denn?'];
 let kai;
 function resetKai(){
- kai={nextBeer:0,sipAt:-Infinity,beerCount:0,nextSmoke:0,smokeAt:-Infinity,nextStairs:0,stairGag:null,talk:0,playerStairsUntil:0};
+ kai={nextBeer:0,sipAt:-Infinity,beerCount:0,nextSmoke:0,smokeAt:-Infinity,nextStairs:0,stairGag:null,playerStairsUntil:0};
 }
 function kaiVisible(){
  return playerName()!=='Kai'&&onlineGuest()?.role!=='Kai'&&state.room==='ground'&&evening.minutes<closingTimeFor()&&!kai?.stairGag;
@@ -51,17 +46,11 @@ function advanceKai(t){
  }
 }
 function talkKai(){
- const words=kaiLines[kai.talk++%kaiLines.length];
- speak('Kai',words,[
-   ['Weiter mit Kai quatschen',talkKai],
-   ['Mit Kai zur Kellertreppe',()=>restroom('side',()=>{
-     const t=performance.now()/1000;
-     startKaiStairGag(t,true);
-     speak('Kai','Auf der Trepp singt’s sich am besten!',restroomActions());
-   })],
-   ['Gespräch beenden',()=>setActionMenu(locationActions)],
- ]);
- actionsMenu.open=true;
+ talkAtTable('Kai',null,[['Mit Kai zur Kellertreppe',()=>restroom('side',()=>{
+   const t=performance.now()/1000;
+   startKaiStairGag(t,true);
+   speak('Kai','Auf der Trepp singt’s sich am besten!',restroomActions());
+ })]]);
 }
 function openKai(){
  if(playerAsleep()||dartFocus())return;

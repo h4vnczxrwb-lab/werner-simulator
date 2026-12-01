@@ -32,39 +32,36 @@ function drawHolgerSeatLower(view,height){
  const art=holgerSeatLower[view];
  if(!art.complete||!art.naturalWidth)return false;
  const scale=height/108;
- const bounds=view==='side'?[-36,-44,72,44]:view==='front'?[-32,-44,64,44]:[-19,-8/scale,38,19];
+ const bounds=view==='side'?[-36,-45.5,72,45.5]:view==='front'?[-32,-45.5,64,45.5]:[-19,-8/scale,38,19];
  ctx.drawImage(art,...bounds.map(value=>value*scale));
  return true;
 }
 
 const torsoFraction=.59;
-function drawHolgerSideUpper(art,cell,bounds){
- const [sx,sy,sw,sh]=cell??[0,0,art.naturalWidth,art.naturalHeight];
- const [left,,width,height]=bounds;
- const scale=height/sh;
- const waist=cell?51:53;
- const x=left-height*.08;
- const y=-44*scale-waist*scale+.55;
- ctx.drawImage(art,sx,sy,sw,waist,x,y,width,waist*scale+.15);
- // Keep the hanging hands below the waist cut, outside the two thigh areas.
- const handRows=cell?15:16;
- const leftArm=cell?11:8;
- ctx.drawImage(art,sx,sy+waist,leftArm,handRows,x,y+waist*scale,leftArm*width/sw,handRows*scale);
- if(!cell){
-   const rightArm=8,edge=sw-rightArm;
-   ctx.drawImage(art,sx+edge,sy+waist,rightArm,handRows,x+edge*width/sw,y+waist*scale,rightArm*width/sw,handRows*scale);
- }
-}
-
-// Waist rows in the standing sprites, where the seated lap starts.
-const bareSeatWaistRows={Tim:42,Manu:44,Idde:44,Toady:42,Patrick:44,Holger:53};
+// Waist joins in the source sprites, matched to the hip in the seated legs.
+const bareSeatWaists={
+ Tim:[42,14,30],Manu:[44,14,30],Idde:[44,15,32],
+ Toady:[42,12,29],Patrick:[44,15,31],Holger:[53,20,33],
+};
 function bareSideTorso(name,art,[x,y,w,h]){
- const rows=bareSeatWaistRows[name];
- if(!rows)return null;
- const height=art.naturalHeight??art.height;
- const dx=-h*.080;
- const dy=h*(torsoFraction-rows/height)+.55;
+ const waist=bareSeatWaists[name];
+ if(!waist)return null;
+ const [rows,sourceHip,seatHip]=waist;
+ const scale=h/(art.naturalHeight??art.height);
+ const dx=(seatHip-36)*h/108-sourceHip*w/(art.naturalWidth??art.width)-x;
+ const dy=-h*(1-torsoFraction)+1.2-rows*scale-y;
  return {bounds:[x+dx,y+dy,w,h],rows,dx,dy};
+}
+function drawBareSeatTorso(art,torso){
+ const {bounds:[x,y,w,h],rows}=torso;
+ const sw=art.naturalWidth??art.width,sh=art.naturalHeight??art.height;
+ const scale=h/sh;
+ ctx.drawImage(art,0,0,sw,rows,x,y,w,rows*scale);
+ const handRows=Math.min(14,sh-rows);
+ const edge=Math.round(sw*.20);
+ for(const left of [0,sw-edge]){
+   ctx.drawImage(art,left,rows,edge,handRows,x+left*w/sw,y+rows*scale,edge*w/sw,handRows*scale);
+ }
 }
 
 const sipDuration=2.5;
@@ -94,7 +91,7 @@ function gestureHand(name,row){
 function verticalBoxerArt(art,name){
  const start=seatedRoles.indexOf(name)*verticalSeatTileWidth;
  const columns=[start,start+verticalSeatTileWidth];
- return name==='Holger'?briefSprite(art,66,77,poseTileHeight,columns):boxerSprite(art,61,78,94,poseTileHeight,columns);
+ return briefSprite(art,name==='Holger'?66:62,77,poseTileHeight,columns,name);
 }
 function slumpUpperBody(height,pivot,slump,draw){
  ctx.save();
@@ -166,8 +163,7 @@ function drawSeatedLegs(name,height,boxers=false){
  const column=index*seatedTileWidth;
  const columns=[column,column+seatedTileWidth];
  let legs=seatedArt;
- if(boxers)legs=name==='Holger'?briefSprite(seatedArt,0,10,seatedTileHeight,columns):
-   boxerSprite(seatedArt,0,12,33,seatedTileHeight,columns);
+ if(boxers)legs=briefSprite(seatedArt,0,11,seatedTileHeight,columns,name);
  ctx.drawImage(legs,column,0,seatedTileWidth,seatedTileHeight,
    -width/2,-hip,width,hip);
  return true;
@@ -186,12 +182,9 @@ function drawSlumpedSeat(art,cell,bounds,name,height,seat,bare,boxers,slump){
  }
  const separateLegs=drawSeatedLegs(name,height,boxers);
  slumpUpperBody(height,-height*(1-torsoFraction),slump,()=>{
-   if(name==='Holger'&&boxers&&separateLegs)drawHolgerSideUpper(art,cell,bounds);
-   else if(separateLegs&&bare&&!cell&&bareSideTorso(name,art,bounds)){
-     const torso=bareSideTorso(name,art,bounds);
-     const [x,y,w,h]=torso.bounds,rows=art.naturalHeight??art.height;
-     ctx.drawImage(art,0,0,art.naturalWidth??art.width,torso.rows,x,y,w,h*torso.rows/rows);
-   }else drawPoseFrame(art,cell,bounds,separateLegs);
+   const torso=separateLegs&&bare&&!cell?bareSideTorso(name,art,bounds):null;
+   if(torso)drawBareSeatTorso(art,torso);
+   else drawPoseFrame(art,cell,bounds,separateLegs);
  });
 }
 function drawPoseFrame(art,cell,[x,y,w,h],upperBody){

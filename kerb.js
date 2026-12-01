@@ -489,7 +489,7 @@ function drawKerbPerson(guest,i,x,y,t,walking,activity='ambient',face=1,seat=nul
  if(!kerbGuestArt.complete||!kerbGuestArt.naturalWidth)return;
  const cell=[(i%4)*24,Math.floor(i/4)*48,24,48];
  const level=kerbOutfitLevel(guest.name,t);
- const gesture=walking?null:kerbGesture(i,t,activity);
+ const gesture=walking?null:guestOrderPose(guest.name,t,seat,x,y)??kerbGesture(i,t,activity);
  if(gesture?.art?.complete)gesture.art=kerbOutfit(gesture.art,level,48,108);
  drawCharacter(kerbOutfit(kerbGuestArt,level,24,48),x,y,guest.height,t+i*.19,walking,face,cell,false,guest.name,gesture,seat);
 }
@@ -522,7 +522,7 @@ function drawKerbSeated(art,cell,name,height,seat,arm,t,slump=0,bare=false,boxer
  const outfit=index>=0?kerbOutfitLevel(name,t):boxers?2:Number(bare||name==='Hogan');
  const skin=friendRig[name]?.skin[1]??'#bd805d';
  const shirt=outfit?skin:top;
- const width=height*.48,lap=-height*.36;
+ const width=height*.48,lap=-height*(1-torsoFraction);
  const bottom=boxers||outfit===2?'#ddd7c8':pants;
  const drink=arm?.drink;
  const gesture=arm?.seatGesture;
@@ -533,20 +533,24 @@ function drawKerbSeated(art,cell,name,height,seat,arm,t,slump=0,bare=false,boxer
  const mouth=[rear?-width*.21:front?width*.07:width*.10,-height*.815];
  const pose=action?sipArmPose(drink??{age:0,spot:[0,0],held:false},height,view,mouth,gesture):null;
  const artwork=action?seatedArmArtwork(name,Boolean(outfit),shirt):null;
+ const bareLegs=boxers||outfit===2||index===1&&outfit===0;
  for(const leg of [-1,1]){
    const x=leg*width*.20;
-   if(!rear){
-     line([[x*.65,lap-1],[x*1.25,lap+4],[x,-height*.10]],bottom,height*.16);
-     if((index===1&&outfit===0)||boxers||outfit===2)line([[x*1.25,lap+5],[x,-height*.10]],skin,height*.10);
-   }
-   box(x-2,-height*.09,5,3,boxers||outfit===2?skin:shoe);
-   if(!boxers&&outfit!==2)box(x-2,-height*.035,5,1,'#a39486');
+   const heel=rear?[x*1.35,-height*.18]:[x*(front?1.2:1.55)+(front?0:height*.15),-height*.06];
+   const knee=rear?[x*1.6,lap+height*.065]:[x*(front?1.25:1.5)+(front?0:height*.19),lap+height*.13];
+   const hip=[x*.65,lap-1];
+   const shin=bareLegs?skin:pants;
+   const thickness=height*(rear?.108:.133);
+   line([hip,knee,heel],shin,thickness);
+   line([hip,[mix(hip[0],knee[0],.55),mix(hip[1],knee[1],.55)]],bottom,thickness);
+   oval(heel[0]+(rear?0:height*.027),heel[1]+1,height*.065,height*.039,boxers||outfit===2?skin:shoe);
+   if(!boxers&&outfit!==2&&!rear)box(heel[0]-1,heel[1]+2,4,1,'#a39486');
  }
  if(rear&&action)drawSippingArm(artwork,height,drink,pose,gesture);
  const drawTorso=()=>{
    if(pose)ctx.transform(...pose.lean);
    if(rear||action||index<0){
-     box(-width*.33,-height*.73,width*.66,height*.38,shirt);
+     box(-width*.33,-height*.73,width*.66,lap+height*.73+1,shirt);
      box(-width*.36,-height*.69,width*.72,height*.15,shirt);
      box(-width*.28,lap,width*.56,height*.08,bottom);
      box(-width*.16,-height*.80,width*.32,7,skin);
@@ -560,6 +564,9 @@ function drawKerbSeated(art,cell,name,height,seat,arm,t,slump=0,bare=false,boxer
        line([[edge*width*.36,-height*(outfit?.65:.57)],[edge*width*.32,lap]],skin,height*.057);
      }
      if(rear){
+       const dark=outfit?'#92583f':seatedSleeves[name]?.[0]??'#392e38';
+       line([[-width*.27,-height*.66],[-width*.25,lap]],dark,height*.029);
+       line([[width*.24,-height*.66],[width*.26,lap]],dark,height*.025);
        const longHair=[2,5,7].includes(index)||name==='Lissy';
        oval(0,-height*.88,width*.26,height*.102,hair);
        box(-width*.24,-height*.89,width*.48,height*(longHair?.24:.12),hair);

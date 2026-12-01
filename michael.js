@@ -89,7 +89,6 @@ function michaelBeerPose(t,x,y,seat){
  return age<sipDuration&&!personAsleep('Michael',t)?glassSip('beer',age,[gx-x,gy-y],1,.08):null;
 }
 function talkMichael(){
- const options=[['Über Computerspiele reden',()=>speak('Michael','Am Wonder Boy probier ich nachher noch ’ne Runde.',locationActions)]];
- if(playerName()==='Tim')options.unshift(['Film raten',()=>startMichaelFilm(performance.now()/1000)]);
- speak('Michael','Na, mein Bruder Peti war eben noch hier.',options);
+ const options=playerName()==='Tim'?[['Film raten',()=>startMichaelFilm(performance.now()/1000)]]:[];
+ talkAtTable('Michael',null,options);
 }

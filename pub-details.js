@@ -147,7 +147,10 @@ function drawTillWerner(t){
 }
 function talkHolger(){
  const seconds=performance.now()/1000-evening.guestStart;
- speak('Holger',seconds>=holgerGagTime?fractureLine:ledger.day===1&&!ledger.holgerSpent?holgerPaydayLine:'Ich sitz schon eine Weile hier.',locationActions);
+ const extras=seconds>=holgerGagTime?[
+   ['Was war am Zigarettenautomaten?',()=>speak('Holger',fractureLine,[['Weiterreden',talkHolger]])]
+ ]:[];
+ talkAtTable('Holger',null,extras);
 }
 function holgerRoundSize(at){
  return 1+roundDrinkers(at,performance.now()/1000).length;
@@ -387,10 +390,13 @@ const actorSkinCache=new Map();
 function readActorSkin(name){
  if(actorSkinCache.has(name))return actorSkinCache.get(name);
  const werner=name==='Werner';
- const image=werner?characterArt.Werner:shirtlessArt.Holger;
- if(!image.complete||!image.naturalWidth)return null;
- // Werner's near arm and Holger's bare chest are the color and texture references.
- const [x,y,width,height]=werner?[3,20,10,22]:[9,27,22,22];
+ const image=werner?characterArt.Werner:shirtlessArt[name];
+ if(!image?.complete||!image.naturalWidth)return null;
+ // Sample the actor's chest or arm so the legs match the existing sprite.
+ const [x,y,width,height]=werner?[3,20,10,22]:name==='Holger'?[9,27,22,22]:
+   [Math.floor(image.naturalWidth*.30),Math.floor(image.naturalHeight*.29),
+     Math.floor(image.naturalWidth*.40),Math.floor(image.naturalHeight*.15)];
+ const classic=werner||name==='Holger';
  const canvas=document.createElement('canvas');
  canvas.width=width;
  canvas.height=height;
@@ -404,7 +410,7 @@ function readActorSkin(name){
    for(let col=0;col<width;col++){
      const i=(row*width+col)*4;
      const [r,g,b,a]=data.subarray(i,i+4);
-     if(a>=220&&r-b>36&&r-g>24&&g-b>18)pixels.push([r,g,b]);
+     if(a>=220&&r-b>(classic?36:24)&&r-g>(classic?24:12)&&g-b>(classic?18:8))pixels.push([r,g,b]);
    }
    if(pixels.length)rows.push(pixels);
  }
@@ -511,39 +517,6 @@ function briefSprite(art,start,hem,tileHeight,columns=null,name='Holger'){
  briefSpriteCache.set(art,variants);
  return copy;
 }
-const boxerSpriteCache=new WeakMap();
-function boxerSprite(art,start,hem,shoes,tileHeight,columns=null){
- const paints=boxerSpriteCache.get(art)??new Map();
- const key=columns?.[0]??0;
- if(paints.has(key))return paints.get(key);
- const canvas=document.createElement('canvas');
- canvas.width=art.naturalWidth??art.width;canvas.height=art.naturalHeight??art.height;
- const paint=canvas.getContext?.('2d',{willReadFrequently:true});
- if(!paint)return art;
- paint.drawImage(art,0,0);
- const image=paint.getImageData(0,0,canvas.width,canvas.height);
- const {data}=image;
- const [left,right]=columns??[0,canvas.width];
- for(let y=0;y<canvas.height;y++){
-   const row=y%tileHeight;
-   if(row<start||row>=shoes)continue;
-   for(let x=left;x<right;x++){
-     const i=(y*canvas.width+x)*4;
-     const [r,g,b]=[data[i],data[i+1],data[i+2]];
-     if(!data[i+3]||r-b>24&&r-g>16)continue;
-     const shade=Math.min(58,Math.round((r+g+b)/3));
-     const stripe=x%7<2||row%5===0;
-     const colors=row<hem?(stripe?[121,57,44]:[75,27,28]):[126,63,44];
-     data[i]=colors[0]+shade;
-     data[i+1]=colors[1]+shade;
-     data[i+2]=colors[2]+shade;
-   }
- }
- paint.putImageData(image,0,0);
- paints.set(key,canvas);
- boxerSpriteCache.set(art,paints);
- return canvas;
-}
 function drawHolgerSmoking(t,begin,shirtless,face,seat=null){
  const age=t-begin;
  if(age<0||age>5.8||!holgerSmoking.complete||!holgerSmoking.naturalWidth)return false;
@@ -599,7 +572,7 @@ function drawHolger(t){
    drawMachineSip(x,y,'Holger',t,group.at,group.pulse,straw+Number(!group.automatic));
    return;
  }
- const arm=seat?roundGuestSip('Holger','regulars',t,x,y)??guestFoodPose('Holger',t)??smokingPose(smokePhase,8,strip):null;
+ const arm=seat?guestOrderPose('Holger',t,seat,x,y)??roundGuestSip('Holger','regulars',t,x,y)??smokingPose(smokePhase,8,strip):null;
  ctx.save();
  ctx.translate(x+(moving?Math.sin(t*6)*2.3:0),y);
  const face=seat||moving&&elapsed>=holgerOut.duration?-1:1;

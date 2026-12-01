@@ -44,9 +44,10 @@ function servingGlassSpot(at,index){
 }
 
 // Follow the sleeve contour while removing the resting arm from the base sprite.
-function drawSippingBody(art,[sx,sy,sw,sh],[x,y,w,h],side,vertical,fullHeight=sh,lean=null,werner=false,hogan=false,rear=false){
+function drawSippingBody(art,[sx,sy,sw,sh],[x,y,w,h],side,vertical,fullHeight=sh,lean=null,werner=false,hogan=false,rear=false,sideAtlas=false){
  const contour=hogan?[[.32,1],[.35,.85],[.44,.88],[.50,.86],[.53,.81],[.65,.82],[.67,1]]:werner?[[.18,1],[.23,.79],[.32,.86],[.46,.87],[.49,1],[.64,1]]:
    rear?[[.26,1],[.31,.84],[.40,.74],[.52,.68],[.61,.64],[.70,.69]]:
+   sideAtlas?[[.28,1],[.34,.69],[.43,.648],[.51,.64],[.58,.65],[.63,1]]:
    vertical?[[.26,1],[.33,.76],[.43,.65],[.54,.565],[.62,.565],[.68,1]]:
      [[.27,1],[.34,.80],[.44,.73],[.57,.73],[.64,1]];
  const first=Math.round(contour[0][0]*fullHeight);
@@ -85,12 +86,12 @@ function withinReach(from,to,length){
  return [mix(from[0],to[0],length/distance),mix(from[1],to[1],length/distance)];
 }
 function reachTransform(height,face,direction,lean){
- const pivot=-height*.38;
+ const pivot=-height*(1-torsoFraction);
  const angle=direction*lean*(face==='profile'?.66:face==='rear'?.17:.055);
- const a=Math.cos(angle),b=Math.sin(angle),c=-b,d=a;
- // In the front view an approach in depth is a screen-space shift toward the table.
- const forward=face==='front'?height*.25*lean:0;
- return [a,b,c,d,-pivot*c,pivot*(1-d)+forward];
+ const a=Math.cos(angle),b=Math.sin(angle),c=-b;
+ // Foreshorten a face-on reach around the same hip joint used for profile and rear.
+ const d=a*(face==='front'?1-.35*lean:1);
+ return [a,b,c,d,-pivot*c,pivot*(1-d)];
 }
 function transformReachPoint([x,y],[a,b,c,d,e,f]){
  return [a*x+c*y+e,b*x+d*y+f];
@@ -174,8 +175,9 @@ function sipArmPose({key,age,spot,held,transfer=false},height,view,lips=null,ges
  const raised=transfer?0:smooth((age-glassGripAt)/(glassAtMouth-glassGripAt))*
    (1-smooth((age-glassLowerAt)/(glassOnTable-glassLowerAt)));
  const reach=held?0:smooth(age/glassGripAt)*(1-smooth((age-glassOnTable)/.30));
- const rest=bareHip?[height*.10,-height*(1-torsoFraction)+1]:
-   hogan?[height*.23,-height*.35]:[side*height*.16,-height*.43];
+ const armSide=view.armSide??side;
+ const rest=view.rest??(bareHip?[height*.10,-height*(1-torsoFraction)+1]:
+   hogan?[height*.23,-height*.35]:[armSide*height*.16,-height*.43]);
  const mouth=lips??[side*height*(face==='rear'?.095:.06),-height*.82];
  const drinkingAngle=-side*.91;
  const lipOffset=glassLipOffset(side,drinkingAngle,werner,tall);
@@ -193,7 +195,7 @@ function sipArmPose({key,age,spot,held,transfer=false},height,view,lips=null,ges
  const lean=leanToReach(shoulder,target,height,face,armLength*.96);
  const joint=transformReachPoint(shoulder,lean);
  const hand=withinReach(joint,target,armLength);
- return {side,hand,shoulder:joint,elbow:boundedElbow(joint,hand,height,side,werner),raised,tilt,gripped,lean,inReach:pointDistance(hand,target)<.001};
+ return {side,hand,shoulder:joint,elbow:boundedElbow(joint,hand,height,armSide,werner),raised,tilt,gripped,lean,inReach:pointDistance(hand,target)<.001};
 }
 function armArtwork(art,cell,name,bare){
  if(name==='Hogan')return {art,points:[[51,37],[54,48],[55,59],[55,65]],width:2,skin:['#934c2f','#d57b4e'],armScale:.077,opaqueSkin:true};
@@ -340,6 +342,19 @@ function drawGlassSip(art,cell,bounds,name,height,drink,view,bare,masked=false,b
      }
      return;
    }
+ }
+ const index=seatedRoles.indexOf(name);
+ if(seat&&!bare&&!boxers&&index>=0&&sideIdleArt.naturalWidth){
+   const scale=height/poseTileHeight;
+   const source=[index*seatedTileWidth,0,seatedTileWidth,poseTileHeight];
+   const fitted=[-seatedTileWidth*scale/2,-height,seatedTileWidth*scale,height];
+   const seatMouth=[[34,16],[33,17],[36,17],[33,18],[36,18],[39,19],[38,16],[37,16],[38,18]];
+   const mouth=seatMouth[index].map((point,i)=>fitted[i]+point*scale);
+   const seatedPose=sipArmPose(drink??{age:0,spot:[0,0]},height,{...view,armSide:-1,
+     shoulder:[-height*.128,-height*.715],rest:[-height*.105,-height*.455]},mouth,gesture);
+   drawSippingBody(sideIdleArt,source,fitted,-1,false,poseTileHeight,seatedPose.lean,false,false,false,true);
+   drawSippingArm(artwork,height,drink,seatedPose,gesture);
+   return;
  }
  const seated=seat&&drawSeatedLegs(name,height,boxers);
  const source=cell??[0,0,art.naturalWidth??art.width,art.naturalHeight??art.height];

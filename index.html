@@ -6,7 +6,7 @@
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
 <meta name="apple-mobile-web-app-title" content="Werner">
-<link rel="icon" href="./favicon.ico?v=166" sizes="16x16 32x32 48x48">
+<link rel="icon" href="./favicon.ico?v=167" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="robots" content="noindex,nofollow">
@@ -180,9 +180,12 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 #pinball-score{border:1px solid #755046;background:#17141b;color:#ffbe7b;padding:.38rem;font-weight:bold}
 #pinball-board{display:block;width:auto;max-width:100%;height:min(53dvh,520px);aspect-ratio:210/390;margin:0 auto;background:#17141b;cursor:default}
 #pinball-board:focus-visible{outline:2px solid #ffcd87;outline-offset:1px}
-#pinball .flipper-controls{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-top:8px}
+#pinball .flipper-controls,#waldlicht .flipper-controls{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:.55rem 0}
 #pinball button,#waldlicht button{min-height:44px;touch-action:manipulation}
-#pinball [data-flipper]{touch-action:none;user-select:none;-webkit-user-select:none}
+#pinball .arcade-inputs,#waldlicht .arcade-inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%;margin:.65rem auto}
+#pinball button[data-flipper],#waldlicht button[data-waldlicht]{width:100%;min-height:clamp(62px,11dvh,82px);padding:.55rem .25rem;font-size:clamp(1rem,4vw,1.18rem);font-weight:bold;touch-action:none;user-select:none;-webkit-user-select:none}
+#pinball #pinball-launch,#waldlicht #waldlicht-start{min-height:52px;padding-inline:1.15rem}
+#waldlicht button[aria-pressed=true]{background:#e6ac67;color:#261f29}
 #pinball button[aria-pressed=true]{background:#e6ac67;color:#261f29}
 .pinball-records{margin-top:0;border:1px solid #755046;padding:.55rem .7rem;text-align:left;background:#2c242d}
 .pinball-records summary{font-weight:bold;cursor:pointer;color:#f4d49b}
@@ -191,13 +194,15 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 .pinball-records li:last-child{border-bottom:0}
 .pinball-records strong{float:right;margin-left:.35em;color:#ffbd75;font-variant-numeric:tabular-nums}
 #pinball-highscores-empty{color:#d8b99a;font-size:.82rem}
-@media(max-width:540px){.pinball-layout{grid-template-columns:minmax(0,1fr)}.pinball-records{margin-top:.25rem}}
+@media(max-width:540px){
+ .pinball-layout{grid-template-columns:minmax(0,1fr);gap:8px}
+ .pinball-records{margin-top:.25rem}
+ #pinball-board{height:min(50dvh,max(150px,calc(100dvh - 268px)))}
+}
 #waldlicht{width:min(calc(100% - 20px),36rem);max-height:calc(100dvh - 20px);overflow:auto;padding:clamp(10px,2.4vw,20px);background:#201c2b;color:#f5dcad;border:2px solid #af825f;text-align:center}
 #waldlicht h2{margin:0 0 .58rem;color:#ffe4ae;font:700 clamp(1.45rem,5vw,2.1rem)/1 Georgia,serif}
 #waldlicht p{margin:.5rem 0}
 #waldlicht-board{width:100%;height:auto;max-height:54dvh;object-fit:contain;cursor:default;background:#192035;border:2px solid #70505c}
-#waldlicht [data-waldlicht]{touch-action:none;user-select:none;-webkit-user-select:none}
-#waldlicht .flipper-controls{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin:.55rem 0}
  .player-start{grid-column:1/-1;display:grid;gap:6px;margin-bottom:4px}
 .player-start label,#leaderboard label{display:grid;gap:4px;font-size:.86rem}
 .player-start input,.player-start select,#leaderboard select{width:100%;min-height:44px;background:#1f1822;color:#f8dfb5;border:1px solid #9a6b55;padding:.45rem;font:inherit}
@@ -249,7 +254,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 </details>
 <button id="title-music" type="button" aria-pressed="false">Titelmusik an</button>
 <span id="title-audio-status" class="hint" role="status"></span>
-<a id="game-updates" class="game-button" href="./updates.html?v=166">Datei und Updates</a>
+<a id="game-updates" class="game-button" href="./updates.html?v=167">Datei und Updates</a>
 <p id="game-version" class="hint" role="status" hidden></p>
 <details class="save-transfer">
 <summary>Spielstände sichern oder importieren</summary>
@@ -300,13 +305,15 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <div>
 <p id="pinball-score" role="status"></p>
 <canvas id="pinball-board" width="420" height="780" tabindex="0" aria-label="Flipper-Spielfeld mit fünf Bumpern. Mit den Pfeiltasten flippern."></canvas>
-<p id="pinball-status" aria-live="polite"></p>
-<div class="flipper-controls">
+<div class="arcade-inputs" role="group" aria-label="Flipper-Tasten">
 <button type="button" data-flipper="left" aria-pressed="false">← Links</button>
-<button type="button" id="pinball-launch" autofocus>1 DM einwerfen</button>
 <button type="button" data-flipper="right" aria-pressed="false">Rechts →</button>
 </div>
-<div class="flipper-controls"><button type="button" id="pinball-close">Zurück in den Gang</button></div>
+<p id="pinball-status" aria-live="polite"></p>
+<div class="flipper-controls">
+<button type="button" id="pinball-launch" autofocus>1 DM einwerfen</button>
+<button type="button" id="pinball-close">Zurück in den Gang</button>
+</div>
 </div>
 <details class="pinball-records" open>
 <summary>Highscores</summary>
@@ -318,13 +325,13 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <dialog id="waldlicht" aria-labelledby="waldlicht-title">
 <h2 id="waldlicht-title">Waldlicht</h2>
 <canvas id="waldlicht-board" width="360" height="200" tabindex="0" aria-label="Waldlicht. Mit Pfeiltasten laufen, mit Leertaste springen und mit X leuchten."></canvas>
-<p id="waldlicht-status" role="status"></p>
-<div class="flipper-controls">
+<div class="arcade-inputs" role="group" aria-label="Waldlicht-Tasten">
 <button type="button" data-waldlicht="left" aria-pressed="false">← Links</button>
 <button type="button" data-waldlicht="right" aria-pressed="false">Rechts →</button>
 <button type="button" data-waldlicht="jump" aria-pressed="false">Springen</button>
 <button type="button" data-waldlicht="light" aria-pressed="false">Leuchten</button>
 </div>
+<p id="waldlicht-status" role="status"></p>
 <div class="flipper-controls">
 <button type="button" id="waldlicht-start" autofocus>1 DM einwerfen</button>
 <button type="button" id="waldlicht-close">Zurück in den Gang</button>
@@ -671,7 +678,7 @@ const camera={scale:zoom,x:0,y:0};
 const characterArt=Object.fromEntries(['Tim','Werner','Lissy','Toady','Idde','Manu','Elleg','Patrick','Holger','Hogan','Raymundo','Kai','Michael','GastBraun','GastPflaume'].map(name=>{
  const art=new Image();if(name==='GastBraun')art.src='./ecktisch-braun.png';
  else if(name==='GastPflaume')art.src='./ecktisch-pflaume.png';
- else if(name==='Michael')art.src='./michael-sprite.png?v=166';
+ else if(name==='Michael')art.src='./michael-sprite.png?v=167';
  else art.src='./'+name.toLowerCase()+'-sprite.png';
  if(name==='Werner')art.wernerPose='sprite';
  return [name,art];
@@ -923,9 +930,8 @@ function paintCharacter(art,x,y,height,t,walking,face,cell,masked,name,arm,seat,
    const columns=cell?[cell[0],cell[0]+cell[2]]:null;
    body=holgerInBriefs(body,cell)??briefSprite(body,Math.round(rows*.48),Math.round(rows*.625),rows,columns);
  }else if(boxers&&name!=='Kai'&&name!=='Raymundo'){
-   body=boxerSprite(body,Math.round(rows*.47),Math.round(rows*.66),Math.round(rows*.90),rows);
+   body=briefSprite(body,Math.round(rows*.49),Math.round(rows*.65),rows,null,name);
  }
- const holgerSide=bareHolger&&seat&&!vertical;
  registerPerson(name,0,0,width,height);
  if(asleep)arm=null;
  const bare=bareWerner||bareHolger||art===shirtlessArt[name]||boxers&&(name==='Kai'||name==='Raymundo');
@@ -950,11 +956,9 @@ function paintCharacter(art,x,y,height,t,walking,face,cell,masked,name,arm,seat,
  }else if(arm?.drink){
    const view=sipView(seat,height,facing);
    drawGlassSip(body,cell,bounds,name,height,arm.drink,view,bareHolger||art===shirtlessArt[name],masked,boxers);
- }else if(holgerSide&&!arm){
-   drawSeatedLegs(name,height,true);
-   drawHolgerSideUpper(art,cell,bounds);
- }else if(seat&&!vertical&&!arm&&!cell&&art===shirtlessArt[name]){
-   drawGlassSip(body,cell,bounds,name,height,null,sipView(seat,height,facing),true,false,boxers);
+ }else if(seat&&!vertical&&!cell&&bare&&bareSeatWaists[name]){
+   drawSeatedLegs(name,height,boxers);
+   drawBareSeatTorso(art,bareSideTorso(name,art,bounds));
  }else if(!(!boxers&&seat&&!vertical&&!arm&&!cell&&art===characterArt[name]&&drawSideSeatIdle(name,height))&&
     (!vertical||!drawVerticalSeat(name,height,seat,arm,bareHolger||art===shirtlessArt[name],boxers))){
    const upperBody=seat&&drawSeatedLegs(name,height,boxers);
@@ -1255,7 +1259,7 @@ function speak(name,words,options=[]){
  document.querySelector('#speaker').textContent=displayGuestName(name);
  const portrait=document.querySelector('#portrait');
  portrait.hidden=!(name in characterArt);
- if(!portrait.hidden)portrait.src=name==='Michael'?'./michael-portrait.png?v=166':
+ if(!portrait.hidden)portrait.src=name==='Michael'?'./michael-portrait.png?v=167':
    './'+(name==='Werner'?wernerPortraitName():name.toLowerCase())+'-portrait.png';
  const line=slurLine(name,sceneNameWords(name,words));
  document.querySelector('#line').textContent=line;
@@ -1352,7 +1356,7 @@ function clickPerson(name){
  if(kerbGuests.some(guest=>guest.name===name)){
    if(kerbFlirts[name]&&kerb.active){openKerbFlirt(name);return;}
    if(state.room==='street')speakStreet(name,'Endlich Kerb! Kommst du rein?');
-   else if(state.room==='ground')speak(name,'Ist bei euch noch ein Platz frei?',locationActions);
+   else if(state.room==='ground')talkAtTable(name);
    return;
  }
  if(state.room==='street'){if(!frontEntry.disabled)talkOutside(name);return;}
@@ -1467,72 +1471,72 @@ document.querySelector('#advance').addEventListener('click',()=>{
  else speak('Werner','Na, da seid ihr ja.');
 });
 </script>
-<script src="./activities.js?v=166"></script>
-<script src="./kartenblasen.js?v=166"></script>
-<script src="./dart-3d.js?v=166"></script>
-<script src="./gestures.js?v=166"></script>
-<script src="./seating.js?v=166"></script>
-<script src="./trinken.js?v=166"></script>
-<script src="./tablett.js?v=166"></script>
-<script src="./laughter.js?v=166"></script>
-<script src="./table-scenes.js?v=166"></script>
-<script src="./geschirr.js?v=166"></script>
-<script src="./abräumrunde.js?v=166"></script>
-<script src="./phone.js?v=166"></script>
-<script src="./pub-details.js?v=166"></script>
-<script src="./corner-table.js?v=166"></script>
-<script src="./stammtisch-95.js?v=166"></script>
-<script src="./kerb.js?v=166"></script>
-<script src="./title-menu.js?v=166"></script>
-<script src="./save-transfer.js?v=166"></script>
-<script src="./front.js?v=166"></script>
-<script src="./kneipensprueche.js?v=166"></script>
-<script src="./statistik.js?v=166"></script>
-<script src="./promille.js?v=166"></script>
-<script src="./werner-outfit.js?v=166"></script>
-<script src="./saufmaschine.js?v=166"></script>
-<script src="./kneipenspiele.js?v=166"></script>
-<script src="./ecktisch-wetttrinken.js?v=166"></script>
-<script src="./zigarettenautomat.js?v=166"></script>
-<script src="./kneipen-ausstattung.js?v=166"></script>
-<script src="./urinal-game.js?v=166"></script>
-<script src="./toiletten.js?v=166"></script>
-<script src="./bildaktionen.js?v=166"></script>
-<script src="./nachtverlauf.js?v=166"></script>
-<script src="./abendgeschichten.js?v=166"></script>
-<script src="./kerb-dartturnier.js?v=166"></script>
-<script src="./thekendienst.js?v=166"></script>
-<script src="./werner-geschichten.js?v=166"></script>
-<script src="./spaet-in-der-kneipe.js?v=166"></script>
-<script src="./kleine-alltagsszenen.js?v=166"></script>
-<script src="./wuerfel-und-muenze.js?v=166"></script>
-<script src="./regen-und-cds.js?v=166"></script>
-<script src="./stammtisch-andenken.js?v=166"></script>
-<script src="./fasswechsel.js?v=166"></script>
-<script src="./mehrspieler.js?v=166"></script>
-<script src="./kerb-aktivitaeten.js?v=166"></script>
-<script src="./kerb-zugabe.js?v=166"></script>
-<script src="./kerb-notizen.js?v=166"></script>
-<script src="./bananenweizen.js?v=166"></script>
-<script src="./hogan.js?v=166"></script>
-<script src="./hogan-duelle.js?v=166"></script>
-<script src="./fruehschoppen.js?v=166"></script>
-<script src="./kerbgeruechte.js?v=166"></script>
-<script src="./dart-doppel.js?v=166"></script>
-<script src="./stille-post.js?v=166"></script>
-<script src="./deckelstrich.js?v=166"></script>
-<script src="./raymundo.js?v=166"></script>
-<script src="./kai.js?v=166"></script>
-<script src="./flipper.js?v=166"></script>
-<script src="./waldlicht.js?v=166"></script>
-<script src="./retro-automat.js?v=166"></script>
-<script src="./kneipen-abend.js?v=166"></script>
-<script src="./freunde-bewegung.js?v=166"></script>
-<script src="./kneipenbetrieb.js?v=166"></script>
-<script src="./michael.js?v=166"></script>
-<script src="./kneipen-anekdoten.js?v=166"></script>
-<script src="./bestenliste.js?v=166"></script>
-<script src="./evening.js?v=166"></script>
-<script src="./update-check.js?v=166"></script>
+<script src="./activities.js?v=167"></script>
+<script src="./kartenblasen.js?v=167"></script>
+<script src="./dart-3d.js?v=167"></script>
+<script src="./gestures.js?v=167"></script>
+<script src="./seating.js?v=167"></script>
+<script src="./trinken.js?v=167"></script>
+<script src="./tablett.js?v=167"></script>
+<script src="./laughter.js?v=167"></script>
+<script src="./table-scenes.js?v=167"></script>
+<script src="./geschirr.js?v=167"></script>
+<script src="./abräumrunde.js?v=167"></script>
+<script src="./phone.js?v=167"></script>
+<script src="./pub-details.js?v=167"></script>
+<script src="./corner-table.js?v=167"></script>
+<script src="./stammtisch-95.js?v=167"></script>
+<script src="./kerb.js?v=167"></script>
+<script src="./title-menu.js?v=167"></script>
+<script src="./save-transfer.js?v=167"></script>
+<script src="./front.js?v=167"></script>
+<script src="./kneipensprueche.js?v=167"></script>
+<script src="./statistik.js?v=167"></script>
+<script src="./promille.js?v=167"></script>
+<script src="./werner-outfit.js?v=167"></script>
+<script src="./saufmaschine.js?v=167"></script>
+<script src="./kneipenspiele.js?v=167"></script>
+<script src="./ecktisch-wetttrinken.js?v=167"></script>
+<script src="./zigarettenautomat.js?v=167"></script>
+<script src="./kneipen-ausstattung.js?v=167"></script>
+<script src="./urinal-game.js?v=167"></script>
+<script src="./toiletten.js?v=167"></script>
+<script src="./bildaktionen.js?v=167"></script>
+<script src="./nachtverlauf.js?v=167"></script>
+<script src="./abendgeschichten.js?v=167"></script>
+<script src="./kerb-dartturnier.js?v=167"></script>
+<script src="./thekendienst.js?v=167"></script>
+<script src="./werner-geschichten.js?v=167"></script>
+<script src="./spaet-in-der-kneipe.js?v=167"></script>
+<script src="./kleine-alltagsszenen.js?v=167"></script>
+<script src="./wuerfel-und-muenze.js?v=167"></script>
+<script src="./regen-und-cds.js?v=167"></script>
+<script src="./stammtisch-andenken.js?v=167"></script>
+<script src="./fasswechsel.js?v=167"></script>
+<script src="./mehrspieler.js?v=167"></script>
+<script src="./kerb-aktivitaeten.js?v=167"></script>
+<script src="./kerb-zugabe.js?v=167"></script>
+<script src="./kerb-notizen.js?v=167"></script>
+<script src="./bananenweizen.js?v=167"></script>
+<script src="./hogan.js?v=167"></script>
+<script src="./hogan-duelle.js?v=167"></script>
+<script src="./fruehschoppen.js?v=167"></script>
+<script src="./kerbgeruechte.js?v=167"></script>
+<script src="./dart-doppel.js?v=167"></script>
+<script src="./stille-post.js?v=167"></script>
+<script src="./deckelstrich.js?v=167"></script>
+<script src="./raymundo.js?v=167"></script>
+<script src="./kai.js?v=167"></script>
+<script src="./flipper.js?v=167"></script>
+<script src="./waldlicht.js?v=167"></script>
+<script src="./retro-automat.js?v=167"></script>
+<script src="./kneipen-abend.js?v=167"></script>
+<script src="./freunde-bewegung.js?v=167"></script>
+<script src="./kneipenbetrieb.js?v=167"></script>
+<script src="./michael.js?v=167"></script>
+<script src="./kneipen-anekdoten.js?v=167"></script>
+<script src="./bestenliste.js?v=167"></script>
+<script src="./evening.js?v=167"></script>
+<script src="./update-check.js?v=167"></script>
 </body>
 </html>

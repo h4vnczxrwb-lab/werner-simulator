@@ -15,7 +15,7 @@ function advanceGuestSeatSwaps(t){
  nextSeatSwap||=t+46+Math.random()*18;
  if(t<nextSeatSwap)return;
  const guests=guestRoutes.filter(guest=>guest.name!==onlineGuest()?.role&&canJoinTable(guest.name)&&
-   !eggGuestPosition(guest.name,t)&&!anecdoteUses(guest.name)&&!servedHolgerRound.some(glass=>glass.name===guest.name)&&
+   guest.name!==guestServing?.name&&!eggGuestPosition(guest.name,t)&&!anecdoteUses(guest.name)&&!servedHolgerRound.some(glass=>glass.name===guest.name)&&
    (guest.name!=='Michael'||!michaelFilm&&t-michaelBeerAt>=sipDuration));
  const pairs=guests.flatMap((first,i)=>guests.slice(i+1).filter(second=>second.start===first.start).map(second=>[first,second]));
  if(!pairs.length){nextSeatSwap=t+8;return;}

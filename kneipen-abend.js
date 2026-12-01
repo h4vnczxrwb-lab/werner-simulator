@@ -8,20 +8,16 @@ const pubLamps=[
 ];
 let lampMenuAvailable=false;
 let pepperPortions=0;
-const guestOrderSchedule=[
- {key:'pepper',minute:20*60+32,until:22*60},
- {key:'sausage',minute:20*60+49,until:23*60},
- {key:'machine',minute:21*60+6,until:24*60},
- {key:'kochkaesschnitzel',minute:21*60+22,until:25*60},
- {key:'eggs',late:true},
-];
-const guestOrdersServed=new Set();
+const lateSnacks=new Set(['pepper','sausage','chips']);
+const guestOrderCounts=new Map();
+let nextGuestOrder=0;
 let guestServing=null;
 let asbachServed=0;
 
 function resetPubEveningExtras(){
  pepperPortions=0;
- guestOrdersServed.clear();
+ guestOrderCounts.clear();
+ nextGuestOrder=0;
  guestServing=null;
  asbachServed=0;
  lampMenuAvailable=false;
@@ -42,80 +38,166 @@ function queuePepperLines(speaker,t){
  queuePubReaction(speaker,'Werner! Ein Sack Stiele bitte!!!',t,7.8);
 }
 
-function guestOrderDiners(at,t){
- const guests=guestRoutes.filter(guest=>canJoinTable(guest.name)&&guestTable(guest.name,guest.start)===at&&
-   !guestSeat(guest.name,guest.seat,t).walking);
- if(at==='regulars'&&holgerAtTable(t)&&!hasGuestWcTrip('Holger')&&!personAsleep('Holger',t))guests.push({name:'Holger'});
- return guests.filter(guest=>guest.name!==onlineGuest()?.role);
+function guestOrderDiners(at,t,forMachine=false){
+ const guests=[];
+ const add=(name,seat)=>{
+   if(seat&&name!==playerName()&&name!==onlineGuest()?.role&&!personAsleep(name,t)&&
+     !hasGuestWcTrip(name)&&!eggGuestPosition(name,t))guests.push({name,seat});
+ };
+ for(const guest of guestRoutes){
+   if(!canJoinTable(guest.name)||guestTable(guest.name,guest.start)!==at||anecdoteUses(guest.name)||
+     guest.name==='Toady'&&toadyStory.active)continue;
+   const {pos,walking}=guestSeat(guest.name,guest.seat,t);
+   if(!walking)add(guest.name,seatAt(at,...pos));
+ }
+ if(at==='regulars'&&holgerAtTable(t))add('Holger',seating.regulars[2]);
+ if(forMachine)return guests;
+ if(at==='stools'&&evening.arrived.includes('Elleg')&&evening.ellegLeaving===null)
+   add('Elleg',seating.stools[1]);
+ if(at==='table5'&&corner.seated&&!corner.barVisit){
+   cornerGuests.forEach((guest,i)=>{
+     if(wcEscort?.name!==guest.name){
+       const pose=cornerGuestPose(guest,i,t);
+       if(pose.seated)add(guest.name,seatAt(at,...pose.pos));
+     }
+   });
+ }
+ if(kerb.active)for(const guest of kerbGuests){
+   const pose=guest.at===at?kerbGuestPosition(guest,t):null;
+   if(pose?.seat&&!pose.walking)add(guest.name,pose.seat);
+ }
+ return guests;
 }
+
+function guestOrderWeight(key,minute,alcohol,count){
+ const late=minute>=22*60;
+ const item=drinks[key];
+ if(lateSnacks.has(key))return (late?8+Math.min(6,alcohol/21):1.2)/(1+.20*count);
+ const variety=1+count;
+ if(key==='machine')return (minute>=21*60&&minute<25*60?1.8:0)/variety;
+ if(item.drink){
+   const weight=key==='beer'?4:key==='asbach'||item.weizen?2:1;
+   return weight*(item.alcohol&&alcohol>=160?.45:1)/variety;
+ }
+ return (kerbSpecial(key)?3:late?1.3:2.5)/variety;
+}
+
+function chooseGuestOrder(t,random=Math.random){
+ const minute=evening.minutes;
+ const tables=Object.keys(seating).filter(at=>!ledger.servings[at]&&!(at==='stools'&&ledger.selfTapPending));
+ const diners=tables.flatMap(at=>guestOrderDiners(at,t).map(guest=>({...guest,at,alcohol:personAlcohol(guest.name,t)})));
+ if(!diners.length)return null;
+ const meal=isAfterKerbMorning()?'hering':kerbMealAt();
+ const stockOut=host()==='Werner'&&asbachSoldOut();
+ const eggsFrom=kerb.active?29*60+9:26*60+8;
+ const supper=diners.filter(({at})=>at==='regulars');
+ if(minute>=eggsFrom&&!guestOrderCounts.has('eggs')&&!kitchenIsClosed()&&!eggFeast&&supper.length)
+   return {...supper[Math.floor(random()*supper.length)],key:'eggs'};
+ const pots=new Map(tables.map(at=>[at,guestOrderDiners(at,t,true)]));
+ const candidates=[];
+ for(const [key,item] of Object.entries(drinks)){
+   if(key==='eggs'||(kerbSpecial(key)?meal!==key:kitchenOrder(key)&&kitchenIsClosed())||
+     key==='pepperbeer'&&minute<22*60||key==='asbach'&&stockOut||
+     key==='mariacron'&&host()==='Werner'&&!stockOut||
+     (key==='beer'||key==='pepperbeer')&&host()==='Werner'&&keg?.phase==='empty')continue;
+   const people=diners.filter(({name,at,seat})=>{
+     if(key==='machine')return pots.get(at).length>=2&&pots.get(at).some(guest=>guest.name===name);
+     return !item.drink||canReachServing(seat,spriteHeight(name),glassFromSeat(seat),key);
+   });
+   if(!people.length)continue;
+   const count=guestOrderCounts.get(key)??0;
+   // Average per guest so an item keeps the same chance when the pub fills up.
+   const weighted=people.map(guest=>({guest,weight:guestOrderWeight(key,minute,guest.alcohol,count)}));
+   const total=weighted.reduce((sum,entry)=>sum+entry.weight,0);
+   if(total>0)candidates.push({key,weighted,total,weight:total/people.length});
+ }
+ const total=candidates.reduce((sum,candidate)=>sum+candidate.weight,0);
+ let draw=random()*total;
+ const choice=candidates.find(candidate=>(draw-=candidate.weight)<0);
+ if(!choice)return null;
+ draw=random()*choice.total;
+ const selected=choice.weighted.find(entry=>(draw-=entry.weight)<0)?.guest;
+ return selected?{...selected,key:choice.key}:null;
+}
+
 function receiveGuestOrder(order,t){
- const {key,at,guest}=order;
+ const {key,at,guest:name,glassSeat,fill}=order;
  if(key==='eggs'){
    queuePubReaction('Lissy','Hier, zwanzig Eier. Die Pfanne ist für alle!',t,0);
- }else{
-   guestServing={key,at,name:guest,begin:t+(key==='machine'?5:2.6),fill:order.fill};
-   if(key==='sausage')queuePubReaction(guest,'Die ist schön im Zigarettenqualm nachgereift.',t,1.3);
-   if(key==='pepper'){
-     const friend=guestOrderDiners(at,t).find(diner=>diner.name!==guest);
-     if(friend&&++pepperPortions%3===1)queuePepperLines(friend.name,t);
-   }
+   return;
  }
-}
-function advanceGuestOrders(t){
- if(guestServing){
-   const serving=guestServing;
-   const {at,key}=serving;
-   if(ledger.servings[at]!==key||key==='machine'&&evening.group){
-     guestServing=null;
-   }else if(t>=serving.begin){
-     if(key==='machine'){
-       if(guestOrderDiners(at,t).length){
-         evening.group={at,fill:serving.fill,next:t+.3,pulse:null,automatic:true};
-         guestServing=null;
-       }else if(t-serving.begin>18)guestServing=null;
-     }else if(t>=serving.begin+2.3){
-       delete ledger.servings[at];
-       clearServingPreparation(at);
-       queueDirtyDish(at,key);
-       storeLedger();
-       refreshLocationMenu();
-       guestServing=null;
-     }
-   }
- }
- if(guestServing||evening.order||evening.group||cleanupJob||state.room!=='ground'||hallwayVisible()||
-   dartFocus()||onlineSession||evening.minutes>=lastCallFor()||t-evening.guestStart<24)return;
- for(const {key,minute,until,late} of guestOrderSchedule){
-   const first=late?(kerb.active?29*60+9:26*60+8):minute;
-   if(guestOrdersServed.has(key)||evening.minutes<first||evening.minutes>=(until??lastCallFor()))continue;
-   if(kitchenOrder(key)&&kitchenIsClosed()||key==='eggs'&&eggFeast)continue;
-   const tables=late?['regulars']:['regulars','table4','table3','table2'];
-   for(const at of tables){
-     if(ledger.servings[at])continue;
-     const diners=guestOrderDiners(at,t);
-     if(diners.length<(key==='machine'?2:1))continue;
-     const {name}=diners[(ledger.day+guestOrdersServed.size)%diners.length];
-     const fill=ledger.day%2?'asbach':'beer';
-     if(startOrder(key,at,'guest',true,0,fill,null,false,null,{name,time:t})){
-       guestOrdersServed.add(key);
-       return;
-     }
-   }
+ guestServing={key,at,name,glassSeat,fill,begin:t+(key==='machine'?5:2.6)};
+ if(key==='sausage')queuePubReaction(name,'Die ist schön im Zigarettenqualm nachgereift.',t,1.3);
+ if(key==='pepper'){
+   const friend=guestOrderDiners(at,t).find(diner=>diner.name!==name);
+   if(friend&&++pepperPortions%3===1)queuePepperLines(friend.name,t);
  }
 }
 
-function guestFoodPose(name,t){
+function finishGuestServing(t){
+ const {key,at,name,glassSeat}=guestServing;
+ const item=drinks[key];
+ if(item.drink&&guestOrderDiners(at,t).some(guest=>guest.name===name&&seating[at][glassSeat]===guest.seat)){
+   if(item.alcohol)recordGuestDrink(name,item.alcohol);
+   recordGuestFluid(name,item.ml);
+ }
+ if(key!=='chips')queueDirtyDish(at,key,glassSeat);
+ guestServing=null;
+ storeLedger();
+}
+
+function advanceGuestOrders(t){
+ if(guestServing&&t>=guestServing.begin){
+   const {at,key,begin,fill}=guestServing;
+   if(key==='machine'){
+     if(ledger.servings[at]!==key||evening.group)guestServing=null;
+     else if(guestOrderDiners(at,t,true).length){
+       evening.group={at,fill,next:t+.3,pulse:null,automatic:true};
+       guestServing=null;
+     }else if(t-begin>18)guestServing=null;
+   }else if(t-begin>=sipDuration)finishGuestServing(t);
+ }
+ if(guestServing||evening.order||evening.group||cleanupJob||state.room!=='ground'||hallwayVisible()||
+   dartFocus()||onlineSession||selfServiceOpen()||evening.minutes>=lastCallFor()||
+   t-evening.guestStart<24||t<nextGuestOrder)return;
+ const choice=chooseGuestOrder(t);
+ nextGuestOrder=t+2;
+ if(!choice)return;
+ const {key,at,name,seat}=choice;
+ const fill=ledger.day%2?'asbach':'beer';
+ if(!startOrder(key,at,'guest',true,0,fill,null,false,null,{name,seat,time:t}))return;
+ guestOrderCounts.set(key,(guestOrderCounts.get(key)??0)+1);
+ nextGuestOrder=t+11+Math.random()*9;
+}
+
+function guestOrderPose(name,t,seat,x,y){
  if(guestServing?.name!==name||guestServing.key==='machine')return null;
- const {key,begin}=guestServing;
+ const {key,at,glassSeat,begin}=guestServing;
  const age=t-begin;
- if(age<0||age>=2.3)return null;
- const prop=age>=.2&&age<=1.8?(x,y)=>{
-   if(key==='pepper')line([[x,y-1],[x+2,y-3],[x+4,y-4]],'#87a244',2);
-   else if(key==='sausage')line([[x,y],[x+3,y-3]],'#984e37',2);
-   else drawHeldFork(x,y,age<1);
+ if(!seat||seat.at!==at||age<0||age>=sipDuration)return null;
+ if(drinks[key].drink){
+   if(seating[at][glassSeat]!==seat)return null;
+   const [gx,gy]=servingGlassSpot(at,glassSeat);
+   return glassSip(key,age,[gx-x,gy-y],1,0);
+ }
+ const prop=age>=.2&&age<=1.8?(hx,hy)=>{
+   if(key==='pepper')line([[hx,hy-1],[hx+2,hy-3],[hx+4,hy-4]],'#87a244',2);
+   else if(key==='sausage')line([[hx,hy],[hx+3,hy-3]],'#984e37',2);
+   else if(key==='chips')box(hx,hy-2,2,2,'#e7be68');
+   else drawHeldFork(hx,hy,age<1);
  }:null;
  const lift=smooth((age-.25)/.45)*(1-smooth((age-1.45)/.45));
  return {row:age>=.7&&age<1.6?1:0,prop,seatGesture:{lift,prop}};
+}
+
+function drawGuestOrderServing(t){
+ if(!guestServing||guestServing.key==='machine')return;
+ const {key,at,name,glassSeat,begin}=guestServing;
+ if(drinks[key].drink){
+   const age=t-begin;
+   const present=guestOrderDiners(at,t).some(guest=>guest.name===name&&guest.seat===seating[at][glassSeat]);
+   if(!present||!glassIsHeld(age))drinkSprite(key,...servingGlassSpot(at,glassSeat),!present||age<glassOnTable?1:0);
+ }else drinkSprite(key,...roundGlassSpot(at,0));
 }
 
 function asbachSoldOut(){

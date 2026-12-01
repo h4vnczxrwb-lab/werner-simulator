@@ -3,7 +3,7 @@ const drinks = {
  beer:{name:'Bier', call:'Ein Bier!', cost:200, alcohol:32, drink:true,ml:300},
  colaweizen:{name:'Colaweizen',call:'Ein Colaweizen!',cost:300,alcohol:40,drink:true,ml:500,weizen:'#956239',foam:'#e4c1a1'},
  bananenweizen:{name:'Bananenweizen',call:'Ein Bananenweizen!',cost:300,alcohol:40,drink:true,ml:500,weizen:'#cda954',foam:'#f2e4a3'},
- pepperbeer:{name:'Peperoni-Bier',alcohol:32,drink:true,ml:300},
+ pepperbeer:{name:'Peperoni-Bier',call:'Ein Bier mit Peperonibrühe!',alcohol:32,drink:true,ml:300},
  asbach:{name:'Asbach-Cola', call:'Ein Asbach-Cola!', cost:200, alcohol:46, drink:true,ml:200},
  mariacron:{name:'Mariacron-Cola',call:'Einen Mariacron-Cola!',cost:200,alcohol:46,drink:true,ml:200},
  himbi:{name:'Himbi',call:'Einen Himbi!',cost:100,alcohol:18,drink:true,ml:20},
@@ -554,13 +554,13 @@ function startOrder(key,at,payment,call,round=0,fill='asbach',roundBy=null,kitch
  }
  const name=kitchenOrder(key)?'Lissy':host();
  if(key==='asbach'&&!round&&!whisper&&name==='Werner'&&asbachSoldOut()){
-   offerMariacron(at,payment,call);
+   if(!guest)offerMariacron(at,payment,call);
    return false;
  }
- if(key==='beer'&&!round&&!whisper&&name==='Werner'&&kegBlocksBeer(performance.now()/1000,()=>startOrder(key,at,payment,call)))return false;
+ if(!guest&&key==='beer'&&!round&&!whisper&&name==='Werner'&&kegBlocksBeer(performance.now()/1000,()=>startOrder(key,at,payment,call)))return false;
  if(!guest&&name==='Werner'&&(item.drink||key==='machine'))prepareRoomAudio();
  const t=guest?.time??performance.now()/1000;
- const glassSeat=item.drink?seating[at].indexOf(playerSeatAt(at,t)):null;
+ const glassSeat=item.drink?seating[at].indexOf(guest?.seat??playerSeatAt(at,t)):null;
  const begin=name==='Werner'?Math.max(nightProgress.beerStart!==null?wernerDrinkEnds():t,wernerCopyScene?.end??0):
    Math.max(t,sockScene?.end??0);
  evening.order={key,at,payment,name,cost,round,roundBy,fill,glassSeat,begin,kitchenFinale,guest:guest?.name,phase:'call',waitingForCleanup:Boolean(cleanupJob),prep:kitchenOrder(key)?3.1:2.2,plan:planFor(at,key)};
@@ -584,10 +584,17 @@ function startOrder(key,at,payment,call,round=0,fill='asbach',roundBy=null,kitch
  status('Bestellung für '+nameOf(at)+' · '+(round?round+' Bier':item.name));
  return true;
 }
-function deliver(order){
+function deliver(order,t=performance.now()/1000){
  if(order.whisper){deliverWhisper(order);return;}
  const item=drinks[order.key];
  if(order.key==='asbach'&&order.name==='Werner')asbachServed++;
+ if(order.guest&&order.key!=='machine'&&order.key!=='eggs'){
+   order.phase='return';
+   if(order.name==='Werner'&&item.drink)playServingSound();
+   receiveGuestOrder(order,t);
+   refreshLocationMenu();
+   return;
+ }
  if(order.payment==='cash'){
    changeCash(-order.cost,order.at,order.name,order.plan.duration);
    rollAwayCoin(order.at,order.cost);
@@ -627,7 +634,7 @@ function deliver(order){
  status(nameOf(order.at)+' · '+item.name+' ist da. '+order.name+' geht zurück.');
  if(order.key==='eggs')beginEggFeast();
  if(order.guest){
-   receiveGuestOrder(order,performance.now()/1000);
+   receiveGuestOrder(order,t);
    refreshLocationMenu();
    return;
  }
@@ -740,7 +747,7 @@ function advanceGroup(t){
  if(group.final){if(t-group.pulse.begin>machineSipDuration)evening.group=null;return;}
  if((!group.automatic&&!readyAt(group.at))||!ledger.jars[group.at]){evening.group=null;return;}
  if(group.automatic&&t>=group.next){
-   const guests=guestOrderDiners(group.at,t).map(guest=>guest.name).slice(0,4);
+   const guests=guestOrderDiners(group.at,t,true).map(guest=>guest.name).slice(0,4);
    if(!guests.length){evening.group=null;return;}
    group.pulse={begin:t,guests,sipped:false,ml:110};
    group.next=t+2.55;
@@ -770,9 +777,7 @@ function advanceGroup(t){
  storeLedger();
  if(!group.automatic&&actionMenuSource===locationActions)speak(playerName(),rest?'Noch '+rest+' ml in der Saufmaschine.':'Die Saufmaschine ist leer.',locationActions);
 }
-function talkToady(){
- speak('Toady','Na, was geht?',locationActions);
-}
+function talkToady(){talkAtTable('Toady');}
 function startIddeLeaving(t){
  if(playerName()==='Idde'||evening.leaving||hasGuestWcTrip('Idde')||eggFeast?.members.has('Idde')||!evening.arrived.includes('Idde')||
    (activities.dart&&!activities.dart.winner&&activities.dart.players[1]==='Idde'))return;
@@ -788,7 +793,7 @@ function talkIdde(){
    startIddeLeaving(performance.now()/1000);
    if(talkDepartingIdde())return;
  }
- speak('Idde',ledger.stories.bananaDay===ledger.day?bananaIddeLine:'Na, was gibt’s?',[['Zurück zum Tisch',()=>tableVisit(state.node)]]);
+ talkAtTable('Idde',ledger.stories.bananaDay===ledger.day?bananaIddeLine:null);
 }
 const guestRoutes=[
  {name:'Elleg',delay:.6,start:'stools',seat:ellegSeat},
@@ -831,8 +836,9 @@ function drawEllegDrink(t,x,y){
  const sip=age-8;
  const seat=seating.stools[1];
  const [glassX,glassY]=glassFromSeat(seat);
- const gesture=sip>=0&&sip<sipDuration?glassSip('beer',sip,[glassX-x,glassY-y],.85,.38):null;
- if(!glassIsHeld(sip))drinkSprite('beer',glassX,glassY,sip<glassOnTable?.85:.38);
+ const order=guestOrderPose('Elleg',t,seat,x,y);
+ const gesture=order??(sip>=0&&sip<sipDuration?glassSip('beer',sip,[glassX-x,glassY-y],.85,.38):null);
+ if(!order&&!glassIsHeld(sip))drinkSprite('beer',glassX,glassY,sip<glassOnTable?.85:.38);
  sprite(x,y,'Elleg',t,false,null,-1,gesture,seat);
 }
 function advanceEllegAside(t){
@@ -846,11 +852,8 @@ function advanceEllegAside(t){
  evening.ellegAside=t+(sleeping?36:28)+evening.ellegLine%3*5;
 }
 function ellegTalk(){
- if(personAsleep('Elleg')){
-   speak('Elleg','Mmh … los … chicos …',locationActions);
- }else{
-   speak('Elleg',playerName()==='Tim'?'Timmi! Bist du mit de Maschine da? Geht mich nix an.':'Ich hab nirgends reingespritzt.',locationActions);
- }
+ const greeting=playerName()==='Tim'&&!tableConversationTurns.has('Elleg')?'Timmi! Bist du mit de Maschine da?':null;
+ talkAtTable('Elleg',greeting);
 }
 function visitGuest(name){
  if(talkToPlayingGuest(name))return;
@@ -864,8 +867,7 @@ function visitGuest(name){
    else if(name==='Idde')talkIdde();
    else if(name==='Elleg')ellegTalk();
    else if(name==='Michael')talkMichael();
-   else if(name==='Manu')speak('Manu','Gude! Weißte noch, die Sache mit der Furthstraße?',[anecdoteOption('Manu')]);
-   else speak(name,(name==='Manu'?'Manu Kapraun':name)+' hat sich zu den Jungs an den Stammtisch gesetzt.',locationActions);
+   else talkAtTable(name);
  });
 }
 function guestButtons(holder){
@@ -1016,7 +1018,7 @@ function advanceEvening(t){
    status(nameOf(order.at)+' · '+order.name+' bringt die Bestellung.');
  }
  const release=drop+serviceSetDownTime(order);
- if(order.phase==='carry'&&elapsed>=release)deliver(order);
+ if(order.phase==='carry'&&elapsed>=release)deliver(order,t);
  if(order.phase==='return'&&elapsed>=release+order.plan.duration){
    evening.order=null;
    status('');
@@ -1174,7 +1176,7 @@ function drawGuests(t){
        if(!glassIsHeld(drinkAge))drinkSprite('beer',gx,gy,drinkAge<glassGripAt?1:.2);
        gesture=glassSip('beer',drinkAge,[gx-x,gy-y],1,.2);
      }
-     gesture=roundGuestSip(guest.name,at,t,x,y)??bananaGuestSip(guest.name,t,place,x,y)??gesture??guestFoodPose(guest.name,t);
+     gesture=guestOrderPose(guest.name,t,place,x,y)??roundGuestSip(guest.name,at,t,x,y)??bananaGuestSip(guest.name,t,place,x,y)??gesture;
      if(guest.name==='Michael'&&!gesture)gesture=michaelBeerPose(t,x,y,place);
      if(guest.name==='Michael'&&!gesture&&michaelFilm?.index&&michaelFilm.lines[michaelFilm.index-1]?.[0]==='Michael')
        gesture=friendTalkMotion(Math.max(0,4.2-michaelFilm.next+t));
@@ -1186,7 +1188,7 @@ function drawGuests(t){
 }
 function serviceFocus(t){
  const order=evening.order;
- if(!order||!readyAt(order.at)||order.phase==='return')return null;
+ if(!order||order.guest||!readyAt(order.at)||order.phase==='return')return null;
  if(order.phase==='prep')return {x:175,y:137};
  if(order.phase!=='carry')return null;
  const progress=(t-order.begin-order.prep-.62)/order.plan.duration;
@@ -1354,6 +1356,7 @@ function drawEvening(t){
    drinkSprite(key,x,y-3,key==='machine'?ledger.jars[at]/1000:key==='eggs'?eggsLeft(t)/eggPanSize:1,
      key==='machine'&&pulse&&machineSipProgress(t,pulse)>=1?Number(!evening.group.automatic)+pulse.guests.length:false,ledger.jarFills[at]);
  }
+ drawGuestOrderServing(t);
  drawOtherWeizen(t);
  drawWhisperGlasses();
  drawForgottenItem();
