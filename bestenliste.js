@@ -66,9 +66,14 @@ function beginRankingProfile(name){
  name=rankingName(name);
  rankingProfile=null;
  if(!name)return;
- rankingProfile=findRankingProfile(name)??{
-   id:crypto.randomUUID().replaceAll('-',''),proof:(crypto.randomUUID()+crypto.randomUUID()).replaceAll('-',''),name,scores:{},
- };
+ rankingProfile=findRankingProfile(name);
+ if(!rankingProfile){
+   const random=globalThis.crypto;
+   if(!random?.getRandomValues)return;
+   const bytes=random.getRandomValues(new Uint8Array(48));
+   const hex=Array.from(bytes,byte=>byte.toString(16).padStart(2,'0')).join('');
+   rankingProfile={id:hex.slice(0,32),proof:hex.slice(32),name,scores:{}};
+ }
  saveWrite(rankingLastNameKey,name);
  rankingNameField.value=name;
  persistRankingProfile();

@@ -11,6 +11,9 @@ const gameScreen=document.querySelector('#game-screen');
 const loadButton=document.querySelector('#load-game');
 const savedGameList=document.querySelector('#saved-games');
 const titleMusicButton=document.querySelector('#title-music');
+const newGameButton=document.querySelector('#new-game');
+const newKerbButton=document.querySelector('#new-kerb');
+const startStatus=document.querySelector('#start-status');
 const titleAudio=new Audio();
 titleAudio.loop=true;
 titleAudio.preload='auto';
@@ -143,9 +146,22 @@ function stopTitleMusic(){
  titleMusicButton.setAttribute('aria-pressed','false');
 }
 function enterGame(game,roomSession=null,kerbDay=false){
+ if(startStatus)startStatus.textContent='';
+ try{startGame(game,roomSession,kerbDay);}
+ catch(error){
+   console.error('Spielstart fehlgeschlagen',error);
+   gameStarted=false;
+   titleScreen.hidden=false;
+   gameScreen.hidden=true;
+   if(startStatus)startStatus.textContent='Der Spielstart ist fehlgeschlagen. Tippe erneut auf „Neues Spiel“ oder lade die Seite neu.';
+ }
+}
+function startGame(game,roomSession,kerbDay){
  stopTitleMusic();
  prepareRoomAudio();
- if(titleAudio.readyState)titleAudio.currentTime=0;
+ if(titleAudio.readyState){
+   try{titleAudio.currentTime=0;}catch{/* Some embedded browsers cannot seek title music. */}
+ }
  activeRun=game?.manual?newSaveId():game?.id??newSaveId();
  activeRunSeed=game?.seed??game?.manualOf??activeRun;
  if(game?.manual)copyGameLedgers(game.id,activeRun);
@@ -194,8 +210,11 @@ function initTitleMenu(){
  initStereoVolume();
  initRanking();
  updateMenu();
- document.querySelector('#new-game').addEventListener('click',()=>enterGame(null));
- document.querySelector('#new-kerb').addEventListener('click',()=>enterGame(null,null,true));
+ newGameButton.addEventListener('click',()=>enterGame(null));
+ newKerbButton.addEventListener('click',()=>enterGame(null,null,true));
+ newGameButton.disabled=false;
+ newKerbButton.disabled=false;
+ if(startStatus)startStatus.textContent='';
  loadButton.addEventListener('click',()=>{
    savedGameList.hidden=!savedGameList.hidden;
    loadButton.setAttribute('aria-expanded',String(!savedGameList.hidden));

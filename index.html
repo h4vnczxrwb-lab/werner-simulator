@@ -46,6 +46,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 .title-actions button{font-size:1rem;min-height:44px;text-align:left}
 .title-actions button:disabled{opacity:.48;cursor:default}
 .title-actions #new-game{background:#e5b572;border-color:#f3d29a;color:#291924;font-weight:bold}
+#start-status:empty{display:none}
 .title-actions #new-game:hover,.title-actions #new-game:focus-visible{background:#ffda91}
 .saved-games{display:grid;gap:5px;max-height:160px;overflow:auto}
 .saved-games button{font-size:.8rem}
@@ -252,8 +253,9 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <small id="player-alias-hint">Optional. Dein Name steht dann in der öffentlichen Bestenliste.</small>
 <label>Figur <select id="start-role"><option>Tim</option><option>Idde</option><option>Manu</option><option>Toady</option><option>Patrick</option><option>Holger</option><option>Kai</option><option value="Raymundo">Mundi</option></select></label>
 </div>
-<button id="new-game" type="button">Neues Spiel</button>
-<button id="new-kerb" type="button">Rimhorner Kerb starten</button>
+<button id="new-game" type="button" disabled>Neues Spiel</button>
+<button id="new-kerb" type="button" disabled>Rimhorner Kerb starten</button>
+<p id="start-status" class="hint" role="status">Spiel wird geladen …</p>
 <button type="button" data-ranking-mode="overall">Ewige Bestenliste</button>
 <button type="button" data-ranking-mode="personal">Meine Rekorde</button>
 <button id="load-game" type="button" aria-expanded="false" aria-controls="saved-games">Spiel laden</button>
@@ -269,7 +271,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 </details>
 <button id="title-music" type="button" aria-pressed="false">Titelmusik an</button>
 <span id="title-audio-status" class="hint" role="status"></span>
-<a id="game-updates" class="game-button" href="./updates.html?v=172">Datei und Updates</a>
+<a id="game-updates" class="game-button" href="./updates.html?v=173">Datei und Updates</a>
 <p id="game-version" class="hint" role="status" hidden></p>
 <details class="save-transfer">
 <summary>Spielstände sichern oder importieren</summary>
@@ -614,6 +616,15 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 </section>
 <button type="button" id="leaderboard-close">Schließen</button>
 </dialog>
+<script>
+'use strict';
+window.addEventListener('load',()=>{
+ const button=document.querySelector('#new-game');
+ if(button.disabled){
+   document.querySelector('#start-status').textContent='Das Spiel konnte nicht vollständig geladen werden. Lade die Seite bitte neu.';
+ }
+});
+</script>
 <script>
 'use strict';
 const canvas=document.querySelector('#world');
@@ -1559,7 +1570,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./corner-table.js?v=172"></script>
 <script src="./stammtisch-95.js?v=172"></script>
 <script src="./kerb.js?v=172"></script>
-<script src="./title-menu.js?v=172"></script>
+<script src="./title-menu.js?v=173"></script>
 <script src="./save-transfer.js?v=172"></script>
 <script src="./front.js?v=172"></script>
 <script src="./kneipensprueche.js?v=172"></script>
@@ -1607,7 +1618,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kneipenbetrieb.js?v=172"></script>
 <script src="./michael.js?v=172"></script>
 <script src="./kneipen-anekdoten.js?v=172"></script>
-<script src="./bestenliste.js?v=172"></script>
+<script src="./bestenliste.js?v=173"></script>
 <script src="./verstecke.js?v=172"></script>
 <script src="./evening.js?v=172"></script>
 <script src="./update-check.js?v=172"></script>
