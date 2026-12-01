@@ -83,7 +83,7 @@ function openUrinalGame(words){
  urinalScore.textContent='0 Punkte';
  urinalTime.max=duration;
  urinalTime.value=duration;
- urinalRemark.textContent=playerName()+': „'+words+'“';
+ setSpeechBubble(urinalRemark,playerName(),words);
  urinalView.focus?.({preventScroll:true});
 }
 function closeUrinalGame(){

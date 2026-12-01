@@ -56,14 +56,15 @@ function answerCigarette(give){
  if(!request||state.room!==request.room||state.node!==request.node)return;
  pendingCigarette=null;
  cigaretteActions.replaceChildren();
+ let words='Alles klar, ich frag wen anders.';
  if(give&&ledger.cigarettes>0){
    ledger.cigarettes--;
    storeLedger();
    if(actionMenuSource===streetOptions)setActionMenu(streetOptions);
-   cigaretteLine.textContent=request.name+' · Danke, die nächste geht auf mich.';
- }else{
-   cigaretteLine.textContent=request.name+' · Alles klar, ich frag wen anders.';
+   words='Danke, die nächste geht auf mich.';
  }
+ cigaretteLine.textContent=request.name+' · '+words;
+ showSceneAside(request.name,words,4.5);
  responseUntil=performance.now()/1000+4.5;
 }
 function advancePubBanter(t){
@@ -84,6 +85,7 @@ function advancePubBanter(t){
  pendingCigarette={name,room:state.room,node:state.node,until:t+24};
  const words=cigaretteCount===0?'Hast du mal ’ne Zigarette für mich?':'Kann ich dir eine schnorren? Meine Packung ist leer.';
  cigaretteLine.textContent=name+' · '+words;
+ showSceneAside(name,words,5);
  cigaretteActions.replaceChildren();
  if(ledger.cigarettes)addButton(cigaretteActions,'Eine abgeben',()=>answerCigarette(true));
  addButton(cigaretteActions,ledger.cigarettes?'Heute nicht':'Hab keine',()=>answerCigarette(false));

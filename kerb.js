@@ -256,6 +256,7 @@ function advanceKerb(t){
  if(kerb.active&&evening.minutes<closingTimeFor()&&inRoom&&t>=kerb.next){
    const [speaker,words]=kerbChants[kerb.chant++%kerbChants.length];
    kerbPanel.textContent=speaker+' · '+words;
+   showSceneAside(speaker,words,6);
    kerb.until=t+7.5;
    kerb.next=t+17+(kerb.chant%3)*3;
  }

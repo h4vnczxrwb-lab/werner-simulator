@@ -211,6 +211,6 @@ function drawHogan(t){
    sprite(x,y,'Hogan',t,false,null,-1,arm);
  }
  const captionY=y-spriteHeight('Hogan')-4;
- if(age>=.4&&age<2.3)queueSpeechBubble('Hogan','Uff …',x,captionY);
+ if(age>=.4&&age<2.3)queueSceneSpeech('Hogan','Uff …',x,captionY);
  else atActorDepth(y,()=>label('Hogan',x,captionY,'#f1c890',7));
 }

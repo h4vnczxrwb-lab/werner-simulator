@@ -14,6 +14,7 @@ function showPhoneLine(name,line,button){
  phonePanel.hidden=!line;
  phoneSpeaker.textContent=name;
  phoneLine.textContent=line;
+ if(line&&state.room==='ground'&&name!=='Wandtelefon')showSceneAside(name,line,lineTime(line));
  phoneActions.replaceChildren();
  if(button)addButton(phoneActions,button[0],button[1]);
 }

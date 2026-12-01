@@ -589,8 +589,11 @@ function advanceTableTalk(t){
      const follow=tableTalkLines.scrollHeight-tableTalkLines.scrollTop-tableTalkLines.clientHeight<30;
      const row=document.createElement('p');
      const name=document.createElement('strong');
-     name.textContent=active.names[i%active.names.length];
-     row.append(name,document.createTextNode(' '+slurLine(active.names[i%active.names.length],line)));
+     const speaker=active.names[i%active.names.length];
+     const words=slurLine(speaker,line);
+     name.textContent=speaker;
+     row.append(name,document.createTextNode(' '+words));
+     showSceneAside(speaker,words,lineTime(line));
      tableTalkLines.append(row);
      if(follow)tableTalkLines.scrollTop=tableTalkLines.scrollHeight;
      active.shown++;

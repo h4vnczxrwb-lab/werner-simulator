@@ -290,7 +290,7 @@ function drawFront(t){
    ctx.rotate(state.facing*.34*bend);
    sprite(0,0,playerName(),t,false,null,state.facing);
    ctx.restore();
-   if(bend>.65)queueSpeechBubble(playerName(),'Uff …',state.x,state.y-41);
+   if(bend>.65)queueSceneSpeech(playerName(),'Uff …',state.x,state.y-41);
    return;
  }
  const moving=Boolean(state.trail.length||state.freeTarget);
@@ -337,7 +337,7 @@ function drawStreetSick(t){
  if(age>=3&&age<8)ctx.transform(1,0,-.35-.1*Math.sin(t*7),.74,0,0);
  drawKerbPerson(kerbGuests[4],4,0,0,t,age<3||age>8,'none');
  ctx.restore();
- if(age>=3&&age<8)queueSpeechBubble(kerbGuests[4].name,'Uff …',405,256);
+ if(age>=3&&age<8)queueSceneSpeech(kerbGuests[4].name,'Uff …',405,256);
 }
 function drawStreetWalker(x,y,name,t,moving,face,gesture=null){
  ctx.save();
