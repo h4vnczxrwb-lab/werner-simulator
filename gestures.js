@@ -1,0 +1,239 @@
+'use strict';
+
+const poseArt=new Image();
+poseArt.src='./bewegungsposen.png';
+const poseRoles=['Tim','Manu','Idde','Toady','Patrick','Holger'];
+const poseTileWidth=48;
+const poseTileHeight=108;
+const sideIdleArt=new Image();
+sideIdleArt.src='./sitzposen-seitlich.png';
+const seatedArt=new Image();
+seatedArt.src='./sitzposen-aktion.png';
+const seatedRoles=['Tim','Manu','Idde','Toady','Patrick','Holger','GastBraun','GastPflaume','Elleg'];
+const wernerSeatArt=new Image();
+wernerSeatArt.src='./werner-im-sessel.png';
+wernerSeatArt.wernerPose='im-sessel';
+const verticalSeatArt=new Image();
+verticalSeatArt.src='./sitzposen-vorn-hinten.png';
+const verticalBareSeatArt=new Image();
+verticalBareSeatArt.src='./sitzposen-vorn-hinten-ohne-shirt.png';
+const verticalSeatTileWidth=64;
+const seatedTileWidth=72;
+const seatedTileHeight=46;
+const torsoFraction=.59;
+// Waist rows in the standing sprites, where the seated lap starts.
+const bareSeatWaistRows={Tim:42,Manu:44,Idde:44,Toady:42,Patrick:44,Holger:53};
+function bareSideTorso(name,art,[x,y,w,h]){
+ const rows=bareSeatWaistRows[name];
+ if(!rows)return null;
+ const height=art.naturalHeight??art.height;
+ const dx=-h*.080;
+ const dy=h*(torsoFraction-rows/height)+.55;
+ return {bounds:[x+dx,y+dy,w,h],rows,dx,dy};
+}
+
+const sipDuration=2.5;
+const machineSipDuration=1.66;
+const strawColors=['#d99373','#e6ca93','#9fb29d','#c592ae','#bdd8d1'];
+const strawHoles=[3,0,1,4];
+const machineStraws=[];
+const spriteMouths={Tim:[15,11],Manu:[16,13],Idde:[17,12],Toady:[13,12],Patrick:[18,13],Holger:[20,18]};
+const limit=(n)=>Math.max(0,Math.min(1,n));
+const smooth=(n)=>{const p=limit(n);return p*p*(3-2*p);};
+const mix=(a,b,p)=>a+(b-a)*p;
+
+// Positions in the sprite cells, measured from the middle of the foot line.
+const gestureHands=[
+ [[5,-66],[11,-85],[14,-80]],
+ [[6,-66],[8,-86],[13,-82]],
+ [[5,-65],[7,-89],[13,-81]],
+ [[0,-62],[3,-88],[14,-76]],
+ [[-1,-60],[6,-88],[13,-76]],
+ [[2,-62],[4,-89],[13,-77]],
+];
+function gestureHand(name,row){
+ const [x,y]=(gestureHands[poseRoles.indexOf(name)]??gestureHands[0])[row];
+ const scale=spriteHeight(name)/poseTileHeight;
+ return [x*scale,y*scale];
+}
+function verticalBoxerArt(art,name){
+ const start=seatedRoles.indexOf(name)*verticalSeatTileWidth;
+ return boxerSprite(art,61,78,94,poseTileHeight,[start,start+verticalSeatTileWidth]);
+}
+function drawVerticalSeat(name,height,seat,gesture,bare,boxers=false){
+ const index=seatedRoles.indexOf(name);
+ const base=bare?verticalBareSeatArt:verticalSeatArt;
+ if(index<0||!base.complete||index*verticalSeatTileWidth>=base.naturalWidth)return false;
+ const art=boxers?verticalBoxerArt(base,name):base;
+ const front=seat.direction==='south';
+ const width=height*verticalSeatTileWidth/poseTileHeight;
+ const lifted=gesture?.row===1;
+ const handY=-height*(lifted?.80:.44);
+ const column=index*verticalSeatTileWidth;
+ if(!front){
+   // Knees point under the table. Only the shoes and a little ankle show below the seat.
+   if(!lifted)gesture?.prop?.(-width*.35,handY+3);
+   const ankleRows=18;
+   ctx.drawImage(art,column,2*poseTileHeight-ankleRows,verticalSeatTileWidth,ankleRows,
+     -width*.38,-11,width*.76,7);
+   const torsoRows=72;
+   ctx.drawImage(art,column,poseTileHeight,verticalSeatTileWidth,torsoRows,
+     -width/2,-height+2,width,height*torsoRows/poseTileHeight);
+   return true;
+ }
+ const rows=84;
+ ctx.drawImage(art,column,0,verticalSeatTileWidth,rows,-width/2,-height,width,height*rows/poseTileHeight);
+ if(gesture?.prop){
+   const handX=lifted?3:5;
+   if(lifted){
+     line([[6,-height*.67],[7,-height*.57]],'#945942',2);
+     line([[7,-height*.57],[handX,handY]],'#c38b68',2);
+     box(handX-1,handY-1,2,2,'#dfa17c');
+   }
+   gesture.prop(handX,handY);
+ }
+ return true;
+}
+function drawSideSeatIdle(name,height){
+ const index=seatedRoles.indexOf(name);
+ if(index<0||!sideIdleArt.complete||!sideIdleArt.naturalWidth)return false;
+ const width=height*seatedTileWidth/poseTileHeight;
+ ctx.drawImage(sideIdleArt,index*seatedTileWidth,0,seatedTileWidth,poseTileHeight,
+   -width/2,-height,width,height);
+ return true;
+}
+function drawSeatedLegs(name,height,boxers=false){
+ const index=seatedRoles.indexOf(name);
+ if(index<0||!seatedArt.complete||!seatedArt.naturalWidth)return false;
+ const hip=height*(1-torsoFraction);
+ const width=height*seatedTileWidth/poseTileHeight;
+ const column=index*seatedTileWidth;
+ const legs=boxers?boxerSprite(seatedArt,0,12,33,seatedTileHeight,[column,column+seatedTileWidth]):seatedArt;
+ ctx.drawImage(legs,column,0,seatedTileWidth,seatedTileHeight,
+   -width/2,-hip,width,hip);
+ return true;
+}
+function drawPoseFrame(art,cell,[x,y,w,h],upperBody){
+ if(!upperBody){
+   if(cell)ctx.drawImage(art,...cell,x,y,w,h);
+   else ctx.drawImage(art,x,y,w,h);
+   return;
+ }
+ const [sx,sy,sw,sh]=cell??[0,0,art.naturalWidth,art.naturalHeight];
+ const rows=Math.round(sh*torsoFraction);
+ ctx.drawImage(art,sx,sy,sw,rows,x,y,w,h*torsoFraction);
+}
+function drawGesturingSprite(art,[left,top,width,height],name,gesture,upperBody,bareWerner=false){
+ if(gesture.art?.complete&&gesture.art.naturalWidth){
+   const [,,sw,sh]=gesture.cell;
+   const scale=height/sh;
+   drawPoseFrame(bareWerner?wernerWithoutShirt(gesture.art):gesture.art,gesture.cell,[-sw*scale/2,top,sw*scale,height],upperBody);
+   if(gesture.prop)gesture.prop(gesture.hand[0]*scale,gesture.hand[1]*scale);
+   return;
+ }
+ const column=poseRoles.indexOf(name);
+ if(column<0||gesture.shirtless||!poseArt.complete||!poseArt.naturalWidth){
+   const torso=upperBody&&gesture.shirtless?bareSideTorso(name,art,[left,top,width,height]):null;
+   if(torso){
+     const [x,y,w,h]=torso.bounds;
+     const sourceHeight=art.naturalHeight??art.height;
+     ctx.drawImage(art,0,0,art.naturalWidth??art.width,torso.rows,x,y,w,h*torso.rows/sourceHeight);
+   }else drawPoseFrame(art,null,[left,top,width,height],upperBody);
+   return;
+ }
+ const row=gesture.row;
+ const poseWidth=height*poseTileWidth/poseTileHeight;
+ drawPoseFrame(poseArt,[column*poseTileWidth,row*poseTileHeight,poseTileWidth,poseTileHeight],
+   [-poseWidth/2,top,poseWidth,height],upperBody);
+ if(gesture.prop)gesture.prop(...gestureHand(name,gesture.row));
+}
+function attachedPose(art,column,row,width,height,hand,prop){
+ return {art,cell:[column*width,row*height,width,height],hand,prop};
+}
+function drawHeldFork(x,y,food){
+ line([[x-1,y+1],[x+3,y-2]],'#c3c7bb',1);
+ box(x+2,y-3,2,1,'#d8d4ca');
+ if(food)box(x+3,y-4,2,2,'#d59a52');
+}
+function drawHeldCigarette(x,y,age){
+ line([[x,y],[x+4,y-1]],'#eee0c8',1);
+ box(x+4,y-1,1,1,'#e5935f');
+ const exhale=age>=3.62?age-3.62:age>=1.2?age-1.2:-1;
+ for(let i=0;i<6;i++){
+   const rise=exhale*10-i*2.4;
+   if(rise<0||rise>18)continue;
+   oval(x+4+rise*.27,y-rise,1+rise*.08,1.1,'rgba(216,208,200,'+(.43*(1-rise/18))+')');
+ }
+}
+function smokingPose(t,begin,shirtless){
+ const age=t-begin;
+ if(age<0||age>5.8)return null;
+ const raised=age>=.35&&age<1.2||age>=2.85&&age<3.62;
+ return {row:raised?1:0,shirtless,prop:(x,y)=>drawHeldCigarette(x,y,age)};
+}
+function sipPose(sip,t,x,y){
+ const age=t-sip.begin;
+ if(age<0||age>=sipDuration)return null;
+ if(drinks[sip.key].drink){
+   const [glassX,glassY]=servingGlassSpot(sip.at,sip.glassSeat);
+   return glassSip(sip.key,age,[glassX-Math.round(x),glassY-Math.round(y)]);
+ }
+ if(age<.20||age>=2.30)return null;
+ const atMouth=age>=.70&&age<1.48;
+ const holding=age>=.39&&age<1.96;
+ return {row:atMouth?1:0,shirtless:!state.shirtOn,prop:holding?(hx,hy)=>drawHeldFork(hx,hy,age<.90):null};
+}
+function reachForServing(sip,t,name,x,y,face){
+ if(!state.shirtOn)return [x,y];
+ const age=t-sip.begin;
+ const reach=smooth((age-.09)/.31)*(1-smooth((age-.45)/.25))+
+   smooth((age-1.58)/.35)*(1-smooth((age-2.02)/.28));
+ const [,,tableX,tableY]=seats[sip.at];
+ const [handX,handY]=gestureHand(name,0);
+ const drink=drinks[sip.key].drink;
+ const goalX=tableX+(drink?1:4-3*face)-face*handX;
+ const footOffset=Math.round(spriteHeight(name)*(1-torsoFraction)*seatedScale)-2;
+ const goalY=tableY+(drink?1:3)-handY*seatedScale-footOffset;
+ return [mix(x,x+Math.max(-3,Math.min(3,goalX-x)),reach),mix(y,y+Math.max(-3,Math.min(3,goalY-y)),reach)];
+}
+function drawFinishedServing(sip,t){
+ const [,,x,y]=seats[sip.at];
+ const age=t-sip.begin;
+ if(drinks[sip.key].drink){
+   if(age<glassGripAt)drinkSprite(sip.key,...servingGlassSpot(sip.at,sip.glassSeat));
+ }else if(age<.54)drinkSprite(sip.key,x,y-3);
+}
+function machineSipProgress(t,pulse){
+ const age=t-pulse.begin;
+ return smooth(age/.54)*(1-smooth((age-1.15)/.5));
+}
+function drawMachineSip(x,y,name,t,at,pulse,index){
+ const [,,jarX,jarY]=seats[at];
+ const amount=machineSipProgress(t,pulse);
+ const playerSide=Math.sign(jarX+4-(playerSeatAt(at,t)?.pos[0]??seats[at][0]))||-1;
+ const face=index===0||index===3?playerSide:-playerSide;
+ const approachX=jarX+4-face*(index===1||index===3?21:12);
+ const approachY=jarY+(index===1||index===3?5:21);
+ x=mix(x,approachX,amount);
+ y=mix(y,approachY,amount);
+ sprite(x,y,name,t,amount<1,null,face);
+ if(amount<1)return;
+ const art=(name===playerName()&&!state.shirtOn?shirtlessArt[name]:null)??characterArt[name];
+ if(!art?.complete||!art.naturalHeight)return;
+ const [mx,my]=spriteMouths[name]??spriteMouths.Tim;
+ const height=spriteHeight(name);
+ const scale=height/art.naturalHeight;
+ const width=Math.round(art.naturalWidth*scale);
+ const mouth=[x+face*(-Math.round(width/2)+mx*width/art.naturalWidth),y-height+my*scale];
+ const hole=strawHoles[index];
+ const feed=[jarX+hole*2,jarY-5];
+ const pull=Math.sin((t-pulse.begin)*20)*.7;
+ const elbow=[mix(feed[0],mouth[0],.62)-face*(4+pull),mouth[1]+4];
+ machineStraws.push({points:[feed,elbow,mouth],color:strawColors[hole]});
+}
+function drawMachineStraws(){
+ for(const {points,color} of machineStraws){
+   line(points,'#443039',2);
+   line(points,color,1);
+ }
+}

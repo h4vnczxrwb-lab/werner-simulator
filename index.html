@@ -1,0 +1,1102 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Werner Simulator</title>
+<meta name="robots" content="noindex,nofollow">
+<style>
+:root{color-scheme:dark;--ink:#f3d8a9;--muted:#c0a080;--border:#624136;--paper:#251d23}*{box-sizing:border-box}
+body{margin:0;background:#15131b;color:var(--ink);font:16px/1.45 ui-monospace,Menlo,monospace}
+main{max-width:1120px;margin:auto;padding:clamp(10px,3vw,32px)}
+.role-picker{display:flex;align-items:center;gap:7px}.role-picker select{background:#38292d;color:#f7dfb7;border:1px solid #735044;padding:.4rem;font:inherit}.ledger{display:flex;flex-wrap:wrap;gap:5px 16px;margin:0 0 12px;color:#e9bd88;font-size:.86rem}.ledger strong{color:#f7daa8}.phone-call{margin:0 0 10px;padding:8px 9px;background:#362535;border-left:2px solid #e2a76c;color:#f3c997;font-size:.87rem}.phone-call strong{display:block;color:#f9dbb3}.room-reaction{display:flex;align-items:center;gap:9px;padding:6px 8px;margin:0 0 9px;background:#3b2a30;border-left:2px solid #ba815d;color:#f4c897;font-size:.81rem}.room-reaction img{width:34px;height:38px;object-fit:contain;image-rendering:pixelated}.order-status{margin:.3rem 0 .65rem;color:#e5b57f;font-size:.85rem;min-height:0}
+header{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+h1{font:700 clamp(28px,5vw,44px)/1 Georgia,serif;margin:0;letter-spacing:.015em}.time{color:#edb274}
+.layout{display:grid;grid-template-columns:minmax(0,3fr) minmax(295px,1fr);gap:14px;align-items:start}
+.stage{position:relative;overflow:hidden;border:1px solid #8b5945;background:#222438;box-shadow:0 12px 40px #0b0914}
+canvas{background:center/100% 100% no-repeat url('./room.png');display:block;width:100%;height:auto;image-rendering:pixelated;cursor:crosshair;touch-action:manipulation}
+.console{border:1px solid var(--border);background:var(--paper);padding:12px;min-height:174px}
+.speaker-row{display:flex;gap:12px;align-items:flex-start}.portrait{width:88px;height:93px;object-fit:contain;flex:0 0 auto;background:#1a1822;border:1px solid #67463b;image-rendering:pixelated}.speech{min-width:0;flex:1}.console strong{color:#ffc976}.console p{margin:.35rem 0 .75rem;min-height:3em}
+nav,.actions,.setup{display:flex;flex-wrap:wrap;gap:7px}
+button{font:inherit;font-size:.86rem;cursor:pointer;color:#f7dfb7;background:#38292d;border:1px solid #735044;padding:.54rem .65rem}
+button:hover,button:focus-visible,button[aria-pressed=true]{border-color:#ffcf78;background:#624234;color:#fff4da}
+button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
+.setup{margin-top:10px}.mapnav{margin-top:12px}.hint{margin:8px 0 0;color:var(--muted);font-size:.81rem}
+[hidden]{display:none!important}
+@media(max-width:820px){.layout{grid-template-columns:1fr}.console{min-height:0}.console p{min-height:0}}
+.table-talk{margin:12px 0;padding:8px 9px;background:#30252c;border-left:2px solid #af7a62;color:#edd0aa;font-size:.87rem}
+.table-talk h2{font:inherit;font-weight:bold;color:#f6cc8b;margin:0 0 5px}.table-talk p{margin:4px 0;min-height:0}.table-talk p strong{color:#f6cc8b;margin-right:.35em}
+.own-music{display:flex;flex-direction:column;gap:2px;color:#d9b38d;font-size:.8rem}.own-music input{max-width:100%;color:inherit;font:inherit}
+.title-screen{max-width:1280px;min-height:100svh;display:grid;place-items:center;padding:clamp(12px,3vw,40px)}
+.title-frame{width:100%;display:grid;grid-template-columns:minmax(250px,1fr) minmax(0,2.14fr);align-items:stretch;border:1px solid #906951;background:#271d25;box-shadow:0 15px 64px #0c0a10}
+.title-copy{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:clamp(24px,4vw,58px);background:radial-gradient(ellipse at 22% 15%,#4b302e 0,transparent 60%),#271d25}
+.title-setting{margin:0 0 10px;color:#dfa572;font-size:.82rem;letter-spacing:.16em;text-transform:uppercase}
+.title-copy h1{font-size:clamp(42px,6vw,88px);line-height:.89;color:#f6ce84;text-shadow:2px 4px #4b2727;margin:0 0 26px}
+.title-copy h1 span{display:block;font-size:.58em;letter-spacing:.075em;margin-top:.12em;color:#f2d2a8}
+.title-actions{width:min(100%,260px);display:grid;gap:8px}
+.title-actions button{font-size:1rem;min-height:44px;text-align:left}
+.title-actions button:disabled{opacity:.48;cursor:default}
+.title-actions #new-game{background:#e5b572;border-color:#f3d29a;color:#291924;font-weight:bold}
+.title-actions #new-game:hover,.title-actions #new-game:focus-visible{background:#ffda91}
+.saved-games{display:grid;gap:5px;max-height:160px;overflow:auto}
+.saved-games button{font-size:.8rem}
+.title-scene{margin:0;min-width:0;display:grid;align-items:center;background:#261d2a}
+.title-scene img{aspect-ratio:3/2;display:block;width:100%;height:auto;object-fit:cover;image-rendering:pixelated}
+.game-button{display:inline-block;font-size:.86rem;color:#f7dfb7;background:#38292d;border:1px solid #735044;padding:.54rem .65rem;text-decoration:none}
+.game-button:hover,.game-button:focus-visible{border-color:#ffcf78;background:#624234;color:#fff4da}
+@media(max-width:760px){
+ .title-screen{min-height:auto;padding:10px}.title-frame{grid-template-columns:1fr}.title-scene{grid-row:1}
+ .title-copy{padding:20px}.title-copy h1{margin-bottom:16px}.title-copy h1 span{display:inline;margin-left:.18em}
+ .title-actions{width:100%;grid-template-columns:1fr 1fr}.saved-games{grid-column:1/-1}.title-setting{margin-bottom:6px}
+}
+.save-transfer,#game-version{grid-column:1/-1}.save-transfer{font-size:.8rem;color:#d7b392}.save-transfer summary{cursor:pointer}.save-transfer input{max-width:100%;color:inherit}.save-transfer label{display:block;margin-top:8px}.save-transfer button{margin-top:8px;font-size:.8rem;min-height:0}
+.game-fold{margin-top:8px;border:1px solid #735044;background:#2c232a}
+.game-fold > summary{padding:9px 10px;min-height:38px;cursor:pointer;font-size:.9rem;color:#f2d5a7}
+.game-fold > summary:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
+.game-fold[open] > summary{border-bottom:1px solid #624136}
+.game-fold > nav,.game-fold > .actions,.game-fold > .setup{margin:0;padding:8px}
+.game-fold .hint{margin:0 8px 8px}
+#scoreboard .stats{padding:8px;overflow-x:auto} #scoreboard table{width:100%;border-collapse:collapse;font-size:.78rem} #scoreboard th,#scoreboard td{padding:5px 4px;text-align:left;border-bottom:1px solid #624136} #scoreboard p{margin:0 0 7px}
+#dart-3d,#machine-game,#smoke-game,#vending-game,#flirt-race,#wc-cutaway,#urinal-game{background:#1b1821;padding:8px;border:1px solid #755048} .stage:has(#dart-3d:not([hidden]), #machine-game:not([hidden]), #smoke-game:not([hidden]), #vending-game:not([hidden]), #flirt-race:not([hidden]), #wc-cutaway:not([hidden]), #urinal-game:not([hidden])) :is(#world,#scene-actions){display:none} #dart-3d-view{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair} #dart-3d-status{margin:8px 0;font-size:.85rem}
+#actions-count{color:#d8ab84;font-size:.78rem}
+#table-talk-lines{max-height:15rem;overflow:auto}
+#table-talk-next{margin-top:7px;font-size:.78rem}
+@media(max-width:820px){
+ .layout{gap:8px}.scene-column{display:contents}.stage{order:0}.console{order:1;padding:8px} #places-menu{order:2}.speaker-row{gap:8px}
+ .portrait{width:56px;height:61px}.game-fold > summary{min-height:44px;padding:11px 9px}
+ #table-talk-lines{max-height:11rem}
+}
+#front-entry{min-height:44px;margin-top:8px;background:#e5b572;border-color:#f3d29a;color:#291924;font-weight:bold}
+#front-entry:hover,#front-entry:focus-visible{background:#ffda91}
+.at-front #overview,.at-front #stereo-spotify,.at-front #stereo-power,.at-front #stereo-request,.at-front .own-music,.at-front #order-status,.at-front #phone-call,.at-front #corner-aside,.at-front #table-scene,.at-front #table-talk,.at-front #egg-feast,.at-front #room-reaction,.at-front #stereo-track,.at-front #barbie-now{display:none}
+@media(max-width:820px){#front-entry{order:2}}
+#machine-view{display:block;width:100%;height:auto;image-rendering:pixelated} #machine-level{width:100%;accent-color:#d7a75d} #machine-game h2,#smoke-game h2{margin:4px 0 10px} #smoke-view{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair} #machine-pull[aria-disabled=true]{opacity:.55}
+#vending-view{display:block;width:min(100%,54vh);height:auto;margin-inline:auto;background:#2e2027;touch-action:none} #vending-progress{width:100%;accent-color:#d7a75d;margin-bottom:5px} #vending-game h2{margin:4px 0 10px} #vending-brand-field{display:block;margin-top:10px}
+.race-glasses{display:flex;justify-content:space-evenly;gap:16px;text-align:center} .race-glass{position:relative;margin:8px auto;width:42px;height:57px;border:3px solid #d0b5a0;border-top-width:2px;border-radius:3px 3px 9px 9px;overflow:hidden;background:#302732} .race-glass i{position:absolute;inset:auto 0 0;height:100%;background:#92553b;border-top:2px solid #d99d62;transition:height .25s}
+.race-track{height:18px;position:relative;background:#342c3a;border:1px solid #806057;margin:8px 0}.race-track i,.race-track b{position:absolute;top:0;bottom:0}.race-track i{background:#a47745}.race-track b{width:4px;background:#fff0c8}.wc-door{display:grid;justify-items:center;align-content:center;gap:14px;min-height:170px;background:#201c27;border:8px solid #473340}.wc-door strong{background:#110f15;color:#f2d1a5;padding:8px 20px} #race-heading{margin:4px 0 10px}
+#urinal-game h2{margin:4px 0 10px}
+#urinal-view{display:block;width:min(100%,58vh);height:auto;margin-inline:auto;touch-action:none;image-rendering:pixelated;cursor:crosshair}
+#urinal-game progress{width:100%;accent-color:#e4be62}
+#card-blow-game{background:#1b1821;padding:10px;border:1px solid #755048}
+.stage:has(#card-blow-game:not([hidden])) :is(#world,#scene-actions){display:none}
+#card-blow-view{display:block;width:min(100%,540px);height:auto;margin-inline:auto;touch-action:none;image-rendering:pixelated;cursor:crosshair}
+#card-blow-game h2,#card-blow-status{margin:4px 0 8px}
+#card-blow-game button{min-height:44px}
+#coaster-game{background:#1b1821;padding:10px;border:1px solid #755048}
+.stage:has(#coaster-game:not([hidden])) :is(#world,#scene-actions){display:none}
+#coaster-view{display:block;width:min(100%,540px);height:auto;margin-inline:auto;image-rendering:pixelated}
+#coaster-game button,#closing-button{min-height:44px}
+#table-side-game{background:#211b23;padding:10px;border:1px solid #846053}
+.stage:has(#table-side-game:not([hidden])) :is(#world,#scene-actions){display:none}
+#table-side-view{display:block;width:min(100%,520px);height:auto;margin-inline:auto;image-rendering:pixelated;touch-action:manipulation}
+#table-side-game button{min-height:44px;margin:6px 6px 0 0}
+#wrong-coaster{width:max-content;max-width:100%;margin:8px 0;padding:9px 15px;border:2px solid #b89166;border-radius:18px;background:#edd3a0;color:#5d392a;font-family:monospace}
+#wrong-coaster strong,#deck-slip strong{display:block;text-align:center}
+#deck-slip{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+#deck-slip[hidden]{display:none}
+#deck-slip div{padding:7px 12px;border:2px solid #b89166;border-radius:14px;background:#edd3a0;color:#5d392a;font-family:monospace;text-align:center}
+#deck-slip span{letter-spacing:.08em}
+#wrong-coaster span{letter-spacing:.08em}
+#bar-tap-game,#kerb-dart-cup{background:#211b23;padding:12px;border:1px solid #846053}
+.stage:has(#bar-tap-game:not([hidden]),#kerb-dart-cup:not([hidden])) :is(#world,#scene-actions){display:none}
+#bar-tap-game button,#kerb-dart-cup button{min-height:44px}
+#bar-tap-actions{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+#bar-tap-level{width:min(100%,360px);accent-color:#e5ad58}
+#bar-tap-glass{width:53px;height:76px;margin:9px 0;border:3px solid #bcaaa0;border-radius:4px 4px 9px 9px;position:relative;overflow:hidden;background:#3a2f36}
+#bar-tap-beer{position:absolute;inset:auto 0 0;height:0;background:#c58532;border-top:3px solid #f4dcaa}
+#kerb-dart-cup{background:#e8c994;color:#583b2e}
+#kerb-dart-cup li{margin:8px 0}
+#scene-actions{position:absolute;z-index:3;display:grid;gap:4px;max-width:min(48%,188px);padding:7px;background:#211b24f5;border:1px solid #b08461;box-shadow:0 3px 8px #111018a0;transform:translate(8px,var(--tip-offset,-55%))}
+#scene-actions[data-side=left]{transform:translate(calc(-100% - 8px),var(--tip-offset,-55%))} #scene-actions[hidden]{display:none}
+#scene-actions strong{font-size:.76rem;color:#f2d5a7} #scene-actions button{min-height:40px;padding:5px 7px;font-size:.75rem;text-align:left}
+#bladder-status[data-urgency=high]{color:#ffd195} #bladder-status[data-urgency=full]{color:#ff9b88} #bladder-wc{margin:7px 0;min-height:44px;background:#b2644f;border-color:#e2aa84;color:#fff1d3}
+.online-title{grid-column:1/-1;width:100%}.online-title summary{cursor:pointer;padding:9px 10px;border:1px solid #846053}.online-title label:not([hidden]){display:block;margin:10px 0}
+#online-name{display:block;width:100%;margin-top:5px;padding:8px;min-height:44px;background:#30232a;color:#f1d8b5;border:1px solid #846053;font:inherit}
+#online-room{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 7px;font-size:.82rem} #online-room[hidden]{display:none}
+#kerb-side-actions:not([hidden]){display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px} #kerb-side-actions button{min-height:44px}
+#kerb-guess-panel{padding:9px;margin:6px 0;border:1px solid #846053;background:#31252b} #kerb-guess-panel input{width:7ch;margin:0 6px;padding:8px}
+#kerb-grill-screen{display:block;width:min(100%,480px);height:auto;margin:auto;image-rendering:pixelated} #kerb-grill button{min-height:44px}
+#kerb-dance h2{margin:0 0 7px} #kerb-dance-screen{width:min(100%,480px);height:auto;display:block;margin:auto;image-rendering:pixelated}
+#kerb-dance-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:7px 0} #kerb-dance button{min-height:44px} #kerb-dance-steps button[data-cue]{background:#e5b572;color:#291924;border-color:#f3d29a}
+#kerb-sick:not([hidden]){display:inline-block;min-height:44px;margin:0 0 7px}
+#online-room input{max-width:100%;width:32ch}
+#online-match,#keg-game,#kerb-dance,#kerb-grill{background:#211b23;border:1px solid #846053;padding:10px}
+.stage:has(#online-match:not([hidden]),#keg-game:not([hidden]),#kerb-dance:not([hidden]),#kerb-grill:not([hidden])) :is(#world,#scene-actions){display:none}
+#online-board,#keg-view{width:min(100%,480px);height:auto;display:block;margin-inline:auto;touch-action:none;image-rendering:pixelated}
+#online-match button,#keg-game button{min-height:44px}
+</style>
+</head>
+<body>
+<main class="title-screen" id="title-screen">
+<section class="title-frame" aria-labelledby="title-heading">
+<div class="title-copy">
+<p class="title-setting">Rimhorn · 1995</p>
+<h1 id="title-heading">Werner<span>Simulator</span></h1>
+<div class="title-actions">
+<button id="new-game" type="button">Neues Spiel</button>
+<button id="new-kerb" type="button">Rimhorner Kerb starten</button>
+<button id="load-game" type="button" aria-expanded="false" aria-controls="saved-games">Spiel laden</button>
+<div id="saved-games" class="saved-games" hidden></div>
+<details id="online-title" class="online-title">
+<summary>Zusammen spielen</summary>
+<label id="online-name-field">Spielername <input id="online-name" type="text" maxlength="24" autocomplete="nickname" required></label>
+<label>Figur <select id="online-role"><option>Tim</option><option>Idde</option><option>Manu</option><option>Toady</option><option>Patrick</option><option>Holger</option></select></label>
+<label id="online-kerb-option"><input id="online-kerb" type="checkbox"> Rimhorner Kerb</label>
+<button type="button" id="online-enter">Kneipe öffnen</button>
+<button type="button" id="online-new-room" hidden>Neue Runde öffnen</button>
+<p id="online-title-status" class="hint" role="status">Eröffne eine Runde zu zweit und verschicke den Einladungslink.</p>
+</details>
+<button id="title-music" type="button" aria-pressed="false">Titelmusik an</button>
+<a id="game-updates" class="game-button" href="./updates.html">Datei und Updates</a>
+<p id="game-version" class="hint" role="status" hidden></p>
+<details class="save-transfer">
+<summary>Spielstände sichern oder importieren</summary>
+<button id="save-backup" type="button">Spielstände sichern</button>
+<label>Spielstände importieren <input id="save-restore" type="file" accept=".json,application/json"></label>
+<p class="hint" id="save-transfer-status" role="status" hidden></p>
+</details>
+</div>
+<noscript><p>Zum Spielen bitte in einem Browser mit JavaScript öffnen.</p></noscript>
+</div>
+<figure class="title-scene">
+<img src="./titelbild.webp" width="1536" height="1024" alt="Werner, Lissy und die Stammgäste in der Kneipe. Auf dem Tresen stehen 0,3-Liter-Tulpengläser, die Saufmaschine mit fünf Strohhalmen, Toadys Bierdeckel mit Strichliste und Werners Schweinsmaske.">
+</figure>
+</section>
+</main>
+<main id="game-screen" hidden>
+<header><h1 id="game-heading" tabindex="-1">Werner Simulator</h1><div class="time"><span id="evening-year">1995</span> · <span id="time">20:15 Uhr</span></div></header>
+<div class="ledger" aria-label="Geld und Zustand"><label class="role-picker">Spielen als <select id="role"><option>Tim</option><option>Idde</option><option>Manu</option><option>Toady</option><option>Patrick</option><option>Holger</option></select></label><span>Abend <strong id="day">1</strong></span><span>Bargeld <strong id="cash">20,00 DM</strong></span><span>Deckel <strong id="debt">0,00 DM</strong></span><span id="drunkenness">0,00 ‰ · Nüchtern</span><span id="bladder-status">Blase <strong id="bladder-value">0 %</strong></span></div>
+<div id="kerb-side-actions" hidden>
+<button type="button" id="kerb-meet">Kerbgäste ansprechen</button>
+<button type="button" id="kerb-guess-open" hidden>Kerbbaum schätzen</button>
+<button type="button" id="kerb-dance-open" hidden>Tanzfläche</button>
+<button type="button" id="kerb-grill-open" hidden>Am Bratwurstgrill spielen</button>
+<button type="button" id="kerb-last-song" hidden>Letztes Lied wählen</button>
+</div>
+<section id="kerb-guess-panel" aria-label="Kerbbaum schätzen" hidden>
+<form id="kerb-guess-form"><label>Dein Tipp in Metern <input type="text" inputmode="decimal" id="kerb-guess-input" maxlength="5" required></label><button type="submit">Tipp abgeben</button></form>
+<p id="kerb-guess-status" role="status"></p><button id="kerb-guess-close" type="button">Schließen</button>
+</section>
+<button id="kerb-sick" type="button" class="game-button" hidden>Mich draußen übergeben</button>
+<button type="button" id="bladder-wc" hidden>Blase voll · Jetzt aufs WC</button>
+<div id="online-room" hidden><span id="online-presence" role="status"></span> <button type="button" id="online-copy">Einladung kopieren</button><input id="online-invite" aria-label="Einladungslink" readonly hidden></div>
+<div class="layout">
+<div class="scene-column">
+<div class="stage"><canvas id="world" width="440" height="330" aria-label="Pixelansicht der Kneipe mit anklickbaren Orten"></canvas>
+<div id="scene-actions" role="group" aria-label="Aktionen am angeklickten Ort" hidden></div>
+<section id="kerb-grill" aria-labelledby="kerb-grill-title" hidden>
+<h2 id="kerb-grill-title">Die fliegende Bratwurst</h2>
+<canvas id="kerb-grill-screen" width="360" height="154" aria-label="Grill und Brötchen mit einer Markierung für den richtigen Zeitpunkt"></canvas>
+<p id="kerb-grill-status" role="status"></p>
+<button type="button" id="kerb-grill-action">Wenden</button> <button type="button" id="kerb-grill-close">Zurück</button>
+</section>
+<section id="kerb-dance" aria-labelledby="kerb-dance-title" hidden>
+<h2 id="kerb-dance-title">Tanzfläche</h2>
+<canvas id="kerb-dance-screen" width="360" height="170" aria-label="Tanzfläche mit drei Spuren. Sobald ein Pfeil die Linie erreicht, ist der passende Schritt dran."></canvas>
+<p id="kerb-dance-status" role="status"></p>
+<div id="kerb-dance-steps"><button type="button" data-step="0">← Links</button><button type="button" data-step="1">↑ Mitte</button><button type="button" data-step="2">→ Rechts</button></div>
+<button type="button" id="kerb-dance-close">Zurück</button>
+</section>
+<section id="online-match" aria-labelledby="online-heading" hidden>
+<h2 id="online-heading"></h2>
+<p id="online-score" role="status"></p>
+<canvas id="online-board" width="400" height="255" tabindex="0" aria-label="Spielfeld. Mit Finger oder Maus zielen. Mit den Pfeiltasten und Enter spielst du per Tastatur."></canvas>
+<p id="online-help" class="hint"></p>
+<button type="button" id="online-pass" hidden>Weitergeben</button> <button type="button" id="online-close">Zurück in die Kneipe</button>
+</section>
+<section id="keg-game" aria-labelledby="keg-heading" hidden>
+<h2 id="keg-heading">Fasswechsel</h2>
+<canvas width="360" height="174" id="keg-view" aria-label="Fass mit Zapfkopf und Probeglas"></canvas>
+<p id="keg-status" role="status"></p>
+<button type="button" id="keg-next"></button> <button type="button" id="keg-close">Zurück zum Tresen</button>
+</section>
+<section id="dart-3d" aria-label="Dart in 3D" hidden>
+<canvas id="dart-3d-view" width="560" height="365" tabindex="0" aria-label="Dartscheibe. Ziele mit Maus, Touch oder Pfeiltasten. Mit Loslassen oder Enter werfen."></canvas>
+<p class="hint">Auf die Scheibe zielen und beim Loslassen werfen. Mit Tastatur gehen auch Pfeiltasten und Enter.</p>
+<p id="dart-3d-status" aria-live="polite"></p>
+<button type="button" id="dart-3d-throw">Werfen</button> <button type="button" id="dart-3d-close">Kneipe ansehen</button>
+</section>
+<section id="machine-game" aria-labelledby="machine-game-heading" hidden>
+<h2 id="machine-game-heading">Saufmaschine</h2>
+<canvas id="machine-view" width="560" height="300" aria-label="Großaufnahme der Saufmaschine und der Gäste am Strohhalm"></canvas>
+<p class="hint">Tippe auf „Ziehen“, sobald der Zeiger im grünen Feld ist.</p>
+<progress id="machine-level" max="1000" value="1000" aria-label="Milliliter in der Saufmaschine"></progress>
+<p id="machine-status" role="status"></p>
+<button type="button" id="machine-pull">Ziehen</button> <button type="button" id="machine-close">Zurück zum Tisch</button>
+</section>
+<section id="smoke-game" aria-labelledby="smoke-game-heading" hidden>
+<h2 id="smoke-game-heading">Rauchkringel</h2>
+<canvas id="smoke-view" width="400" height="220" aria-label="Zeichenfläche mit gepunktetem Kreis"></canvas>
+<p class="hint">Zeichne den Kreis in einem Zug nach. Je runder, desto länger hält der Kringel.</p>
+<p id="smoke-status" role="status">Zieh mit Finger oder Maus einen Kreis.</p>
+<button type="button" id="smoke-game-close">Zurück</button>
+</section>
+<section id="vending-game" aria-labelledby="vending-heading" hidden>
+<h2 id="vending-heading">Zigarettenautomat</h2>
+<canvas id="vending-view" width="360" height="365" aria-label="Beiger Zigarettenautomat mit Münzschlitz rechts und Ausgabefach unten"></canvas>
+<label id="vending-brand-field">Sorte <select id="vending-brand">
+<option>Marlboro</option><option>Ernte 23</option><option>Reval ohne Filter</option><option>Lucky Strike</option><option>Camel</option>
+</select></label>
+<p id="vending-status" role="status"></p>
+<progress id="vending-progress" max="4" value="0" aria-label="Fortschritt am Automaten"></progress>
+<button type="button" id="vending-move">Münze reiben</button> <button type="button" id="vending-close">Zurück</button>
+</section>
+<section id="flirt-race" aria-labelledby="race-heading" hidden>
+<h2 id="race-heading">Asbach-Cola-Wetttrinken</h2>
+<div class="race-glasses"><div><strong id="race-player"></strong><div class="race-glass" aria-hidden="true"><i id="race-player-fill"></i></div><span id="race-player-score"></span></div><div><strong id="race-opponent"></strong><div class="race-glass" aria-hidden="true"><i id="race-opponent-fill"></i></div><span id="race-opponent-score"></span></div></div>
+<p class="hint">Drück „Schluck“, sobald der Zeiger im goldenen Feld ist. Sechs Durchgänge.</p>
+<div class="race-track" aria-hidden="true"><i id="race-target"></i><b id="race-marker"></b></div>
+<p id="race-status" role="status"></p>
+<button type="button" id="race-sip">Schluck</button> <button type="button" id="race-back">Zurück zum Tisch</button>
+</section>
+<section id="wc-cutaway" aria-label="WC-Szene" hidden>
+<div class="wc-door"><span>WC · Besetzt</span><strong>ZENSIERT</strong></div>
+<p id="wc-cutaway-line" role="status"></p>
+<button type="button" id="wc-cutaway-back">Zurück in die Kneipe</button>
+</section>
+<section id="urinal-game" aria-labelledby="urinal-heading" hidden>
+<h2 id="urinal-heading">Pissoir-Elfmeter</h2>
+<canvas id="urinal-view" width="400" height="300" tabindex="0" aria-label="Zielspiel. Ziehe mit dem Finger oder der Maus. Mit Leertaste beginnen und mit den Pfeiltasten zielen."></canvas>
+<p id="urinal-score" role="status">0 Punkte</p>
+<details id="urinal-records"><summary>Rekordzettel</summary><ol id="urinal-record-rows" aria-label="Die drei besten Punktzahlen"></ol></details>
+<progress id="urinal-time" value="14" max="14" aria-label="Verbleibende Zeit"></progress>
+<p class="hint">Tippe ins Becken und zieh den Strahl auf den Ball.</p>
+<button id="urinal-close" type="button">Fertig</button>
+</section>
+<section id="card-blow-game" aria-labelledby="card-blow-heading" hidden>
+<h2 id="card-blow-heading">Kartenblasen</h2>
+<p id="card-blow-status" role="status"></p>
+<canvas id="card-blow-view" width="400" height="255" tabindex="0" aria-label="Kartenstapel auf einer Flasche. Links oder rechts an den Stapel tippen und kurz halten. Mit den Pfeiltasten zielen und mit Leertaste pusten."></canvas>
+<p class="hint">Tippe oben an den Stapel. Je länger du hältst, desto stärker pustest du. Mindestens eine Karte runterpusten, dann darfst du weitergeben. Fällt der Stapel oder die letzte Karte, zahlst du die Runde.</p>
+<button id="card-blow-pass" type="button">Weitergeben</button>
+<button id="card-blow-again" type="button" hidden>Noch eine Partie</button>
+<button id="card-blow-back" type="button">Zurück zum Tisch</button>
+</section>
+<section id="coaster-game" aria-labelledby="coaster-heading" hidden>
+<h2 id="coaster-heading">Bierdeckelschnippen</h2>
+<p id="coaster-status" role="status"></p>
+<canvas id="coaster-view" width="400" height="220" aria-label="Bierdeckel fliegen über der Tischkante. Die goldene Markierung zeigt den Fangzeitpunkt."></canvas>
+<p class="hint">Schnipp die Deckel hoch und fang sie, wenn der Zeiger im goldenen Feld steht.</p>
+<button id="coaster-flip" type="button">Schnippen</button>
+<button id="coaster-back" type="button">Zurück zum Tisch</button>
+</section>
+<section id="table-side-game" aria-labelledby="table-side-title" hidden>
+<h2 id="table-side-title"></h2>
+<p id="table-side-status" role="status"></p>
+<canvas id="table-side-view" width="400" height="220" aria-label="Ansicht des Tischspiels"></canvas>
+<div id="table-side-actions"></div>
+<button id="table-side-close" type="button">Zurück zum Tisch</button>
+</section>
+<section id="bar-tap-game" aria-labelledby="bar-tap-heading" hidden>
+<h2 id="bar-tap-heading">Werners Theke</h2>
+<p id="bar-tap-time"></p>
+<p id="bar-tap-info" role="status"></p>
+<div id="bar-tap-glass" aria-hidden="true"><i id="bar-tap-beer"></i></div>
+<label for="bar-tap-level">Füllstand</label>
+<progress id="bar-tap-level" value="0" max="1.2"></progress>
+<div id="bar-tap-actions"></div>
+<button id="bar-tap-close" type="button">Zurück zum Tresen</button>
+</section>
+<section id="kerb-dart-cup" aria-labelledby="kerb-cup-heading" hidden>
+<h2 id="kerb-cup-heading">Kerb-Dartturnier</h2>
+<ol id="kerb-cup-bracket"></ol>
+<p id="kerb-cup-info" role="status"></p>
+<button id="kerb-cup-play" type="button">Eintragen</button>
+<button id="kerb-cup-close" type="button">Zurück zum Automaten</button>
+</section></div>
+<div id="evening-story-note" hidden><button id="closing-button" type="button">Letzte Runde</button></div>
+<div id="wrong-coaster" hidden aria-label="Bierdeckel von Toady mit zwölf Strichen">
+<strong>Toady</strong><span aria-hidden="true">╫╫╫╫̸&nbsp; ╫╫╫╫̸&nbsp; ││</span>
+</div>
+<div id="deck-slip" hidden></div>
+<button type="button" id="smoke-game-launch" hidden>Rauchkringel formen</button>
+<button type="button" id="front-entry" hidden>Kneipe betreten</button>
+<button id="after-kerb" type="button" hidden>Am nächsten Morgen zum Frühschoppen</button>
+<details class="game-fold" id="places-menu">
+<summary>Orte</summary>
+<nav class="mapnav" id="destinations" aria-label="Orte in der Kneipe"></nav>
+<p class="hint">Ort im Bild oder in der Liste antippen, um dorthin zu laufen.</p>
+</details>
+<noscript><p>Zum Spielen bitte diese Seite in Safari oder einem anderen Browser mit JavaScript öffnen.</p></noscript>
+</div>
+<section class="console" aria-label="Gespräch und Aktionen">
+<div class="speaker-row"><img class="portrait" id="portrait" src="./tim-portrait.png" alt=""><div class="speech" aria-live="polite"><strong id="speaker">Tim</strong><p id="line">Tür auf. Links der Stammtisch, rechts die Vierertische.</p></div></div>
+<div id="order-status" class="order-status" role="status" hidden></div>
+<div id="pub-remark" class="order-status" role="status" hidden></div>
+<div id="guest-promille" class="order-status" role="status" hidden></div>
+<section id="cigarette-request" class="phone-call" aria-label="Nach einer Zigarette fragen" hidden>
+<div id="cigarette-line" aria-live="polite"></div><div class="actions" id="cigarette-actions"></div>
+</section>
+<section class="phone-call" id="phone-call" role="status" hidden><strong id="phone-speaker"></strong><div id="phone-line"></div><div id="phone-actions"></div></section>
+<div id="corner-aside" class="order-status" role="status" hidden><strong>Werner</strong> „Guck, die Flintenweiber. Da sitzen sie wieder und warten, dass sie einer anspricht.“</div>
+<div id="egg-feast" class="order-status" role="status" hidden></div>
+<div id="table-scene" class="order-status" role="status" hidden></div>
+<div class="room-reaction" id="room-reaction" role="status" hidden><img src="./werner-mask-portrait.png" alt=""><span id="room-reaction-text"></span></div>
+<section class="table-talk" id="table-talk" aria-labelledby="table-talk-place" hidden>
+<h2 id="table-talk-place"></h2><div id="table-talk-lines" aria-live="polite" tabindex="0" aria-label="Stammtischgespräch"></div>
+<button type="button" id="table-talk-next">Nächstes Gespräch</button>
+</section>
+<div id="kerb-chorus" class="phone-call" role="status" hidden></div>
+<div id="stereo-track" class="order-status" role="status" hidden></div>
+<a id="barbie-now" class="game-button" href="https://open.spotify.com/track/5ZrDlcxIDZyjOzHdYW1ydr" target="_blank" rel="noopener noreferrer" hidden>Barbie Girl auf Spotify hören</a>
+<details class="game-fold" id="actions-menu" hidden>
+<summary>Aktionen <span id="actions-count"></span></summary>
+<div class="actions" id="actions"></div>
+</details>
+<details class="game-fold" id="promille-panel"><summary>Promillewerte der Gäste</summary><p class="hint">Spielwerte</p><ul id="promille-guests" class="hint"></ul></details>
+<details class="game-fold" id="scoreboard">
+<summary>Statistik und Dart-Rangliste</summary>
+<div class="stats">
+<p>Verhältnis zu Werner <strong id="werner-mood">Neutral · 0</strong></p>
+<p class="hint">Barzahlung +2 · Deckel −2 · Gespräch +1 pro Abend · Glasbruch −4. Bei +2 oder mehr ist Werner gut drauf, bei −2 oder weniger ist er sauer. Dart zählt hier nicht.</p>
+<table aria-label="Dart-Rangliste">
+<thead><tr><th scope="col">Platz</th><th scope="col">Name</th><th scope="col">Siege</th><th scope="col">Niederl.</th><th scope="col">Beste 3 Darts</th></tr></thead>
+<tbody id="dart-standings"></tbody></table>
+</div>
+</details>
+<details class="game-fold" id="setup-menu">
+<summary>Abend, Musik und Ansicht</summary>
+<div class="setup">
+<button id="kerb-evening" type="button" aria-pressed="false">Rimhorner Kerb</button>
+<a class="game-button" id="stereo-spotify" href="https://open.spotify.com/playlist/4hCvYwf3wBBBJlKqnPCtiw" target="_blank" rel="noopener noreferrer">Werner, mach die Anlage an</a>
+<button id="stereo-power" type="button" aria-pressed="false">Spielmusik anmachen</button>
+<a class="game-button" id="stereo-request" href="https://open.spotify.com/track/5ZrDlcxIDZyjOzHdYW1ydr" target="_blank" rel="noopener noreferrer">Werner um Barbie Girl bitten</a>
+<label class="own-music">Eigene MP3s für die Anlage <input id="stereo-files" type="file" accept="audio/*" multiple></label>
+<button id="main-menu" type="button">Hauptmenü</button>
+<button id="copy-play-link">Spiellink kopieren</button>
+<button id="advance">Später am Abend</button>
+<button id="clothes">T-Shirt ausziehen</button>
+<button id="smoke" hidden>Zigarette rauchen</button>
+<button id="eleven">Auf 23 Uhr</button>
+<button id="next-night">Nächster Abend</button>
+<button id="overview" aria-pressed="false">Raumübersicht</button>
+<button id="routes" aria-pressed="false">WC-Wege zeigen</button>
+</div>
+</details>
+</section>
+</div>
+<div id="play-share-note" class="hint" hidden><span id="play-share-message">Diesen Link können eingeladene Personen öffnen.</span> <input id="play-share-address" type="text" aria-label="Spiellink" readonly hidden></div>
+</main>
+<script>
+'use strict';
+const canvas=document.querySelector('#world');
+const ctx=canvas.getContext('2d');
+const compactMenus=window.matchMedia?.('(max-width:820px)');
+const placesMenu=document.querySelector('#places-menu');
+const actionsMenu=document.querySelector('#actions-menu');
+let actionMenuSource=null;
+function setMenuDefaults(){
+ placesMenu.open=!compactMenus?.matches;
+ actionsMenu.open=!compactMenus?.matches;
+}
+setMenuDefaults();
+compactMenus?.addEventListener?.('change',setMenuDefaults);
+document.querySelector('#destinations').addEventListener('click',event=>{
+ if(compactMenus?.matches&&event.target.closest('button'))placesMenu.open=false;
+});
+let gameStarted=false;
+const state={room:'ground',node:'entry',x:250,y:271,trail:[],freeTarget:null,queued:null,late:false,routes:false,wide:false,facing:1,shirtOn:true,maskUntil:0,seat:null,seatChoice:null,returnNode:'stairs'};
+const nodes={
+ frontStreet:[47,286],frontSteps:[88,269],frontDoor:[99,233],
+ entry:[250,271], foe:[219,296], foyer:[250,296], aisle2:[250,218], aisle3:[250,164], aisle4:[250,108], rear:[250,63],
+ table1:[293,252],table2:[293,221],table3:[293,173],table4:[293,128],table5:[293,84],
+ regulars:[217,228],stools:[194,108],niche:[163,164],dart:[183,161],kitchendoor:[110,140],phone:[120,132],kitchen:[82,140],
+ hatch:[180,150],behind:[133,149],server:[133,108],
+ hall:[274,37],chair:[313,37],side:[108,186],yard:[61,186],corner:[36,186],
+ outside:[37,296],bend:[37,218],turn:[21,218],outer:[21,186],stairs:[21,155],
+ landing:[220,256],lower:[220,169],wcDoor1:[155,149],wcDoor2:[285,149],wc1:[155,121],wc2:[285,121]
+};
+const links=[
+ ['frontStreet','frontSteps'],['frontSteps','frontDoor'],
+ ['entry','foyer'],['foyer','foe'],['entry','aisle2'],['aisle2','aisle3'],['aisle3','aisle4'],['aisle4','rear'],
+ ['entry','table1'],['aisle2','regulars'],['aisle2','table2'],['aisle3','table3'],['aisle4','table4'],['rear','table5'],
+ ['aisle4','stools'],['aisle3','niche'],['niche','dart'],['niche','kitchendoor'],['kitchendoor','kitchen'],['kitchendoor','phone'],
+ ['niche','hatch'],['hatch','behind'],['behind','server'],['rear','hall'],['hall','chair'],
+ ['niche','side'],['side','yard'],['yard','corner'],['corner','outer'],
+ ['foyer','outside'],['outside','bend'],['bend','turn'],['turn','outer'],['outer','stairs'],
+ ['landing','lower'],['lower','wcDoor1'],['lower','wcDoor2'],['wcDoor1','wc1'],['wcDoor2','wc2']
+];
+const graph=Object.fromEntries(Object.keys(nodes).map(id=>[id,[]]));
+for(const [a,b] of links){graph[a].push(b);graph[b].push(a);}
+const places=[
+ {id:'regulars',title:'Stammtisch',hit:[141,183,70,83],act:()=>regulars()},
+ {id:'stools',title:'Tresen',hit:[120,57,87,93],act:()=>bar()},
+ {id:'dart',title:'Dartautomat',hit:[109,137,46,48],act:()=>darts()},
+ {id:'phone',title:'Wandtelefon',hit:[103,114,21,23],act:()=>useWallPhone()},
+ {id:'kitchen',title:'Küche',hit:[49,101,64,47],act:kitchen},
+ {id:'hall',title:'Festsaal',hit:[258,16,27,20],act:hall},
+ {id:'side',title:'WC über die Seitentür',hit:[94,176,27,21],act:()=>restroom('side')},
+ {id:'foe',title:'Zigarettenautomat',hit:[202,274,32,28],act:()=>vending()},
+ {id:'foyer',title:'WC über den Außengang',hit:[170,285,118,19],act:()=>restroom('foyer')},
+ {id:'entry',title:'Eingang',hit:[235,267,31,24]},
+ ...[1,2,3,4,5].map((n,i)=>({id:'table'+n,title:'Vierertisch '+n,hit:[295,[239,201,159,117,76][i],75,35],act:()=>tableVisit('table'+n)}))
+];
+const wcStairs={hit:[10,125,30,43]};
+const foyerExit={hit:[234,292,44,35]};
+const foyerExitFloor={hit:[167,304,111,23]};
+const basementStairs={hit:[173,213,94,83]};
+const lowerPlaces=[
+ {id:'wc1',title:'Herren-WC',hit:[96,76,118,95],act:()=>{speak(playerName(),'Hier unten ist links das Herren-WC.',restroomActions());actionsMenu.open=true;}},
+ {id:'wc2',title:'Damen-WC',hit:[219,76,125,95],act:()=>{speak(playerName(),'Rechts daneben das Damen-WC.',restroomActions('wc2'));actionsMenu.open=true;}},
+ {id:'landing',title:'Zurück nach oben',hit:basementStairs.hit,act:upstairs}
+];
+const floorZones={
+ ground:[
+  [243,15,383,47,['hall','chair']],
+  [214,54,290,275,['entry','aisle2','aisle3','aisle4','rear']],
+  [112,155,214,176,['niche','dart']],
+  [111,198,213,267,['regulars']],
+  [291,54,382,275,['table1','table2','table3','table4','table5']],
+  [18,150,42,301,['outside','bend','turn','outer','stairs']],
+  [44,181,107,192,['yard','side']],
+  [43,290,263,304,['outside','foyer','foe']],
+ ],
+ basement:[[99,77,341,141,['wc1','wc2']],[99,156,341,263,['landing','lower']]],
+};
+const grounds=[0,1,2,3,4,5,6,7,8], tableRows=[84,125,167,209,248];
+const zoom=1.84;
+const camera={scale:zoom,x:0,y:0};
+const characterArt=Object.fromEntries(['Tim','Werner','Lissy','Toady','Idde','Manu','Elleg','Patrick','Holger','Hogan','GastBraun','GastPflaume'].map(name=>{
+ const art=new Image();if(name==='GastBraun')art.src='./ecktisch-braun.png';
+ else if(name==='GastPflaume')art.src='./ecktisch-pflaume.png';
+ else art.src='./'+name.toLowerCase()+'-sprite.png';
+ if(name==='Werner')art.wernerPose='sprite';
+ return [name,art];
+}));
+const shirtlessArt=Object.fromEntries(['Tim','Idde','Manu','Toady','Patrick','Holger'].map(name=>{
+ const sprite=new Image();sprite.src='./'+name.toLowerCase()+'-shirtless.png';return [name,sprite];
+}));
+function updateCamera(dt,first=false){
+ if(state.room==='basement'){
+   camera.scale=state.wide?1:1.35;
+   camera.x=(canvas.width-canvas.width/camera.scale)/2;
+   camera.y=state.wide?0:61;
+   return;
+ }
+ const scale=state.wide?1:zoom;
+ const width=canvas.width/scale,height=canvas.height/scale;
+ const focus=state.room==='ground'?serviceFocus(state.last):null;
+ const cx=focus?.x??(state.trail.length||state.freeTarget||state.freePosition?state.x:Math.max(207,Math.min(259,state.x)));
+ const cy=(focus?.y??state.y)-(state.room==='ground'?36:21);
+ const x=Math.max(0,Math.min(canvas.width-width,cx-width/2));
+ const y=Math.max(0,Math.min(canvas.height-height,cy-height/2));
+ const f=first?1:1-Math.exp(-dt*7);
+ camera.x+=(x-camera.x)*f;camera.y+=(y-camera.y)*f;camera.scale+=(scale-camera.scale)*f;
+}
+function overview(wide){
+ state.wide=wide;
+ const button=document.querySelector('#overview');
+ button.setAttribute('aria-pressed',wide);
+ button.textContent=wide?'Nahansicht':'Raumübersicht';
+}
+
+
+function box(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),w,h);}
+function oval(x,y,rx,ry,color){ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill();}
+function line(points,color,width=1,dash=[]){ctx.setLineDash(dash);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();ctx.setLineDash([]);}
+function label(s,x,y,color='#efc587',size=8){ctx.font='bold '+size+'px monospace';ctx.textAlign='center';ctx.fillStyle='#15131d';ctx.fillText(s,x+1,y+1);ctx.fillStyle=color;ctx.fillText(s,x,y);}
+function outline(x,y,w,h,color){ctx.strokeStyle=color;ctx.lineWidth=1;ctx.strokeRect(x+.5,y+.5,w-1,h-1);}
+function hash(k){return (Math.imul(k+319,2654435761)>>>12)%257/257;}
+function floor(x,y,w,h,wood){
+ box(x,y,w,h,wood?'#654435':'#474452');
+ for(let row=0;row<h;row+=8){
+   box(x,y+row,w,1,wood?'#4c342d':'#343747');
+   for(let col=(row%16)/2;col<w;col+=21){
+      const l=Math.min(20,w-col), q=hash(x+row*3+col*9);
+      box(x+col,y+row+1,l,Math.min(6,h-row-1),wood?(q>.62?'#835641':q>.28?'#77503b':'#6b4739'):(q>.5?'#514b58':'#494654'));
+      if(l>9)box(x+col+3,y+row+3,Math.round(l/2),1,wood?'#91624b':'#5b5662');
+   }
+ }
+}
+function tiles(x,y,w,h){
+ box(x,y,w,h,'#44343a');
+ const colors=['#865b50','#8e6254','#976957','#79534c','#a06c59','#8b6055'];
+ for(let row=0;row<h;row+=15){
+   for(let col=0;col<w;col+=16){
+     const cw=Math.min(15,w-col),ch=Math.min(14,h-row);
+     const paint=colors[Math.floor(hash(row*3+col*7)*colors.length)];
+     box(x+col,y+row,cw,ch,paint);
+     box(x+col+1,y+row+1,Math.max(0,cw-2),1,'#b1836c');
+     if(ch>3)box(x+col+1,y+row+ch-1,Math.max(0,cw-2),1,'#704742');
+     if(cw>6&&ch>6&&hash(col+row*2)>.55)box(x+col+4,y+row+6,3,1,'#af7c65');
+   }
+ }
+}
+function wall(x,y,w,h){box(x,y,w,h,'#302630');box(x,y,w,2,'#ad755a');if(h>5)box(x,y+h-2,w,2,'#674637');}
+function door(x,y,rotate=false){if(rotate){box(x-3,y-8,7,16,'#bf8a5b');box(x-2,y-6,5,12,'#3a3442');box(x+1,y-5,3,10,'#825043');}else{box(x-13,y-3,26,7,'#ba8454');box(x-11,y-2,22,5,'#4a3835');}}
+function light(x,y,rx,ry){
+ for(let i=4;i>=1;i--)oval(x,y,rx*i/4,ry*i/4,'rgba(255,176,83,.052)');
+}
+function lamp(x,y){light(x,y+4,32,16);box(x-10,y-3,20,4,'#6b4132');box(x-8,y-4,16,4,'#e6a454');box(x-5,y-1,10,2,'#ffd688');}
+function pint(x,y){box(x,y,4,5,'#c88a3b');box(x,y,4,2,'#f0d59f');box(x+4,y+1,1,3,'#f4bb71');}
+function table(x,y,long=false,topOnly=false){
+ const w=long?74:43;
+ if(!topOnly)oval(x+w/2,y+10,w*.60,14,'#4a312b');
+ box(x,y,w,15,'#432b29');box(x,y-1,w,13,long?'#a56a46':'#905a41');box(x+1,y-1,w-2,2,'#d08e5e');box(x+2,y+8,w-4,1,'#754637');
+ ashtray(x+(long?53:22),y+6);
+ if(long){for(let j=0;j<4;j++){box(x+29+j*3,y+3+j%2,3,4,'#e9d8b6');box(x+30+j*3,y+4+j%2,1,1,'#844944');}pint(x+9,y+3);pint(x+60,y+4);}
+ else if(y%2){pint(x+9,y+3);box(x+31,y+6,3,2,'#e2bda1');}
+}
+function steps(x,y,w,h){
+ box(x,y,w,h,'#252537');
+ for(let j=1;j<h;j+=4){box(x+2,y+j,w-4,2,'#72666a');box(x+2,y+j+2,w-4,1,'#403c50');}
+ outline(x,y,w,h,'#a39076');
+}
+function fridge(x,y){box(x,y,15,19,'#b5b5a6');box(x+1,y+2,13,6,'#81908c');box(x+11,y+10,2,5,'#695f62');}
+const heightCm=Object.freeze({Elleg:150,Lissy:160,Werner:165,Tim:165,Idde:179,Patrick:180,Manu:180,Toady:190,Holger:165,Hogan:205,GastBraun:164,GastPflaume:169});
+const seatedScale=.86;
+const visiblePeople=[];
+function registerPerson(name,x,y,width,height){
+ if(!name||name===playerName())return;
+ const m=ctx.getTransform();
+ const radius=Math.abs(m.a)*Math.max(7,width/2)+3;
+ const center=m.a*x+m.c*y+m.e,feet=m.b*x+m.d*y+m.f;
+ visiblePeople.push({name,left:center-radius,right:center+radius,top:feet-height*m.d-2,bottom:feet+5});
+}
+function spriteHeight(name){return Math.round((heightCm[name]??174)*43/168);}
+function sprite(x,y,name,t,walking=false,pose=null,face=null,arm=null,seat=null){
+ const bare=name===playerName()?!state.shirtOn:shirtlessArt[name]&&
+   personAlcohol(name,t)>=(name==='Holger'?holgerShirtLevel:shirtLevel);
+ const alt=pose??(bare?shirtlessArt[name]:null);
+ const art=alt?.complete&&alt.naturalWidth?alt:characterArt[name];
+ if(!art?.complete||!art.naturalWidth)return;
+ drawCharacter(art,x,y,spriteHeight(name),t,walking,face??(name===playerName()?state.facing:1),null,false,name,arm,seat);
+}
+let taproomActors=null;
+function atActorDepth(y,draw){
+ if(!taproomActors){draw();return;}
+ const {a,b,c,d,e,f}=ctx.getTransform();
+ taproomActors.push({depth:d*y+f,paint:()=>{
+   ctx.save();
+   ctx.setTransform(a,b,c,d,e,f);
+   draw();
+   ctx.restore();
+ }});
+}
+function seatedFootOffset(height){return Math.round(height*(1-torsoFraction)*seatedScale)-2;}
+function paintTaproomActors(){
+ const layer=taproomActors;
+ taproomActors=null;
+ for(const actor of layer.sort((a,b)=>a.depth-b.depth))actor.paint();
+}
+function drawCharacter(art,x,y,height,t,walking,face,cell=null,masked=false,name=null,arm=null,seat=null){
+ const feet=y+(seat?seatedFootOffset(height):0);
+ const showMask=masked||(name==='Werner'&&t<state.maskUntil);
+ atActorDepth(feet,()=>paintCharacter(art,x,y,height,t,walking,face,cell,showMask,name,arm,seat,feet));
+}
+function paintCharacter(art,x,y,height,t,walking,face,cell,masked,name,arm,seat,feet){
+ const ratio=cell?cell[2]/cell[3]:art.naturalWidth/art.naturalHeight;
+ const vertical=seat&&['north','south'].includes(seat.direction);
+ const width=Math.round(height*(vertical?.48:ratio));
+ const wernerCopy=name==='Werner'&&t<wernerCopyUntil;
+ const asleep=name===playerName()?playerAsleep():name&&!wernerCopy&&personAsleep(name,t);
+ const bob=!asleep&&walking&&Math.sin(t*21)>0?2:0;
+ if(!vertical)oval(x,feet,9,3,'#2b252999');
+ ctx.save();
+ ctx.translate(x,feet-bob);
+ if(seat)ctx.scale(1,seatedScale);
+ const facing=seat?.direction==='west'?-1:seat?.direction==='east'?1:face;
+ if(!vertical&&facing<0)ctx.scale(-1,1);
+ ctx.imageSmoothingEnabled=false;
+ if(asleep){ctx.translate(0,2);ctx.rotate(.24);}
+ const bounds=[-Math.round(width/2),-height,width,height];
+ const bareWerner=name==='Werner'&&t<wernerShirtUntil;
+ const boxers=wearsBoxers(name,t);
+ let body=bareWerner?wernerWithoutShirt(art):art;
+ if(wernerCopy&&art===characterArt.Werner)body=boxerSprite(body,44,57,75,84);
+ if(boxers){
+   const rows=cell?.[3]??art.naturalHeight;
+   body=boxerSprite(body,Math.round(rows*.47),Math.round(rows*.66),Math.round(rows*.90),rows);
+ }
+ registerPerson(name,0,0,width,height);
+ if(asleep)arm=null;
+ if(seat&&drawKerbSeated(body,cell,name,height,seat,arm,t)){
+   // Kerb visitors keep their own outfit as they take a chair.
+ }else if(arm?.drink){
+   const view=sipView(seat,height,facing);
+   drawGlassSip(body,cell,bounds,name,height,arm.drink,view,art===shirtlessArt[name],masked,boxers);
+ }else if(seat&&!vertical&&!arm&&!cell&&art===shirtlessArt[name]){
+   drawGlassSip(body,cell,bounds,name,height,null,sipView(seat,height,facing),true,false,boxers);
+ }else if(!(!boxers&&seat&&!vertical&&!arm&&!cell&&art===characterArt[name]&&drawSideSeatIdle(name,height))&&
+    (!vertical||!drawVerticalSeat(name,height,seat,arm,art===shirtlessArt[name],boxers))){
+   const upperBody=seat&&drawSeatedLegs(name,height,boxers);
+   if(arm&&(!arm.art||arm.art.complete&&arm.art.naturalWidth))drawGesturingSprite(body,bounds,name,arm,upperBody,bareWerner);
+   else drawPoseFrame(body,cell??(bareWerner?[0,0,art.naturalWidth,art.naturalHeight]:null),bounds,upperBody);
+ }
+ if(masked&&!arm?.drink){
+   const active=arm?.art?.complete&&arm.art.naturalWidth;
+   const [,,sw,sh]=active?arm.cell:[0,0,0,0];
+   const poseWidth=height*sw/sh;
+   drawWernerMask(active?arm.art:art,active?arm.cell:cell,active?[-poseWidth/2,-height,poseWidth,height]:bounds);
+ }
+ ctx.restore();
+ if(vertical)drawNearSeatForeground(seat,[x,y]);
+ if(asleep&&Math.sin(t*2)>.05)label('Zz',x+7,feet-height*.60,'#e6c898',8);
+}
+
+function openLights(t){
+ lamp(169,197);lamp(284,62);lamp(185,152);lamp(347,193);
+ light(290,25,45,18);
+ if(Math.sin(t*4)>.35)box(267,22,10,5,'#8ab6bb');
+}
+function drawDartCabinet(t){
+ oval(128,184,15,5,'#523940');
+ box(117,141,25,44,'#15191b');
+ box(119,143,21,40,'#2e3436');
+ box(115,134,29,9,'#1d2325');
+ box(116,135,27,6,'#393234');
+ box(117,141,24,2,'#4b5050');
+ const match=isOnlineDart(onlineSession?.game)?onlineSession.game:activities.dart;
+ const scores=doubleScene?[40,doubleScene.remaining]:match?.remaining??[301,301];
+ digitalDigits(ctx,scores[0],117.5,136,.54,(match?.kind==='doubles'?match.turn>=2:match?.turn===1)?'#bc4744':'#ff665d');
+ digitalDigits(ctx,scores[1],132,136,.54,(match?.kind==='doubles'?match.turn>=2:match?.turn===1)?'#ff665d':'#bc4744');
+ oval(129,157,9,10,'#181b20');
+ oval(129,157,7,8,'#585e60');
+ for(let i=0;i<20;i++){
+   const angle=i*Math.PI/10;
+   line([[129+Math.sin(angle)*2,157+Math.cos(angle)*2],[129+Math.sin(angle)*6,157+Math.cos(angle)*7]],
+     i%2?'#8e494f':'#485b89');
+ }
+ oval(129,157,4,4.5,'#7b5966');
+ oval(129,157,3,3.8,'#252b36');
+ box(128,156,2,2,'#a65b60');
+ for(const [i,c] of ['#df7463','#c4a36c','#7fb494','#b95454'].entries())box(122+i*4,167,2,2,c);
+ box(119,171,21,2,'#4a3436');
+ label('ROYAL',129,173,'#d07b79',4);
+ box(125,176,8,4,'#1d2224');
+ box(127,176,4,1,'#9a8c79');
+ label('LÖWEN',129,184,'#d6c7aa',4);
+}
+
+function ground(t){
+ box(0,0,440,330,'#252839');
+ floor(12,146,35,158,false);floor(15,286,250,20,false);floor(43,177,70,20,false);
+ floor(48,101,64,51,false);tiles(106,48,285,233);floor(240,11,151,40,true);
+ wall(106,48,128,5);wall(106,48,5,88);wall(106,149,5,30);wall(106,194,5,87);
+ wall(386,11,5,274);wall(240,10,151,4);wall(240,13,4,40);
+ wall(241,48,23,5);wall(283,48,106,5);
+ wall(106,277,129,5);wall(266,277,125,5);
+ wall(48,98,64,4);wall(47,100,4,52);wall(48,149,62,4);
+ door(109,140,true);door(109,186,true);drawDraftDoor(t);door(275,50);
+ steps(12,141,20,23);label('WC ↓',26,131,'#bec5d1');
+ box(239,294,25,13,'#332935');
+ box(242,295,19,10,'#5e463c');box(243,303,17,2,'#b08a5d');
+ label('RAUS ↓',251,320,'#f3ca8e',8);label('VORRAUM',180,318,'#bdacaa');
+ label('FESTSAAL',355,22,'#e8b884');
+ box(261,18,20,13,'#342b31');box(264,20,13,8,'#41434e');box(261,33,20,3,'#5c4034');
+ drawTvReception(t);
+ drawTvArmchair();
+ fridge(53,108);box(72,107,29,9,'#898787');box(74,108,10,4,'#b9b6a0');box(74,119,20,4,'#55616a');
+ label('KÜCHE',78,135,'#dfb988');
+ drawBackBarShelf();
+ box(149,56,21,89,'#472c29');box(149,58,19,82,'#9a5a3e');
+ box(150,58,3,80,'#d3955b');box(146,126,71,16,'#4c302e');box(150,127,65,12,'#b0784c');
+ box(150,127,64,2,'#d59760');
+ drawBarFixtures();
+ drawWernerBeerAtRest(t);
+ label('TRESEN',207,73,'#f7c47c');
+ drawWallPhone(t);
+ drawStereo(t);
+ drawVending();
+ drawRegister(t);
+ drawDartCabinet(t);
+ label('DART',149,160,'#e9cc97');
+ ctx.save();
+ ctx.translate(170,221);
+ ctx.rotate(Math.PI/2);
+ table(-37,-6,true);
+ ctx.restore();
+ label('STAMMTISCH',169,269,'#f3ca8e');
+ tableRows.forEach(y=>table(307,y));
+ drawSeating();
+ label('PLATZ',366,126,'#ebc088');
+ for(let j=0;j<grounds.length;j++){const x=410+(j%2)*9,y=22+j*33;oval(x,y,8,8,'#30364a');box(x-3,y,6,2,'#43465a');}
+ drawKerbDanceFloor(t);
+ openLights(t);
+ drawEvening(t);
+ drawDartActivity(t);
+ cashPopups(t);
+ if(state.routes){
+   line(['foyer','outside','bend','turn','outer','stairs'].map(id=>nodes[id]),'#d4a1a7',2,[4,3]);
+   line(['niche','side','yard','corner','outer','stairs'].map(id=>nodes[id]),'#8cdaa8',2,[3,2]);
+ }
+}
+function route(from,to){
+ const queue=[from], parents=new Map([[from,null]]);
+ for(let i=0;i<queue.length;i++){
+   const p=queue[i];
+   if(p===to){const path=[];for(let q=p;parents.get(q)!==null;q=parents.get(q))path.unshift(q);return path;}
+   for(const next of graph[p])if(!parents.has(next)){parents.set(next,p);queue.push(next);}
+ }
+ return null;
+}
+function travel(id,action){
+ if(playerAsleep()||playerStreetSick!==null||mustUseWc()&&!wcTravelAllowed(id))return;
+ const path=route(state.node,id);
+ if(path===null)return;
+ if(id!=='chair')eveningScenes.tvSeated=false;
+ if(id!=='stools'){wrongCoaster.hidden=true;deckSlipPanel.hidden=true;}
+ dismissSceneActions();
+ if(path.length)markClickTarget(...nodes[id]);
+ const fromFloor=state.freeTarget||state.freePosition;
+ if(id!==state.node||fromFloor){state.seat=null;state.seatChoice=null;setActionMenu([]);}
+ if(fromFloor)path.unshift(state.node);
+ state.freeTarget=null;
+ state.freePosition=false;
+ state.trail=path;
+ state.queued=action;
+ if(!path.length){[state.x,state.y]=nodes[id];state.queued=null;action?.();}
+}
+function walkOnFloor(x,y,anchor,action){
+ if(playerAsleep()||playerStreetSick!==null||mustUseWc()&&!wcTravelAllowed(anchor))return;
+ eveningScenes.tvSeated=false;
+ wrongCoaster.hidden=true;
+ deckSlipPanel.hidden=true;
+ if(state.room==='street'&&(state.freePosition||state.freeTarget)&&!state.trail.length){
+   state.freeTarget={x,y,action};
+   return;
+ }
+ state.seat=null;
+ state.seatChoice=null;
+ travel(anchor,()=>{
+   state.freeTarget={x,y,action};
+   markClickTarget(x,y);
+ });
+}
+function clickFloor(x,y){
+ if(dartFocus())return;
+ const zone=floorZones[state.room].find(([l,top,r,b])=>x>=l&&x<=r&&y>=top&&y<=b);
+ if(!zone)return;
+ const anchor=zone[4].reduce((best,id)=>Math.hypot(nodes[id][0]-x,nodes[id][1]-y)<Math.hypot(nodes[best][0]-x,nodes[best][1]-y)?id:best);
+ walkOnFloor(Math.round(x),Math.round(y),anchor);
+}
+function tick(now){
+ if(!gameStarted){state.last=undefined;requestAnimationFrame(tick);return;}
+ const t=now/1000,first=state.last===undefined;
+ const dt=Math.max(0,Math.min(.16,t-(state.last??t)));
+ state.last=t;
+ if(state.trail.length||state.freeTarget){
+   const id=state.trail[0],free=state.freeTarget;
+   const p=id?nodes[id]:[free.x,free.y],dx=p[0]-state.x,dy=p[1]-state.y,d=Math.hypot(dx,dy);
+   const baseSpeed=state.room==='street'?63:state.room==='ground'&&['outside','bend','turn','outer','stairs'].includes(id)?155:100;
+   const speed=baseSpeed*(1-Math.min(ledger.alcohol,245)*.00125);
+   if(Math.abs(dx)>2)state.facing=Math.sign(dx);
+   if(d<=speed*dt){state.x=p[0];state.y=p[1];
+     if(free){
+       state.freeTarget=null;
+       state.freePosition=true;
+       free.action?.();
+     }else{
+       state.node=id;state.trail.shift();
+       if(!state.trail.length){const action=state.queued;state.queued=null;action?.();}
+     }
+   }else{state.x+=dx/d*speed*dt;state.y+=dy/d*speed*dt;}
+ }
+ advanceWcEscort(t);
+ advanceRestroomActions(t);
+ paintUrinalGame(t);
+ paintCardBlow(t);
+ paintCoasterFlip(t);
+ paintTableSideGame(t);
+ paintBarTap(t);
+ paintKeg(t);
+ advanceOnline(t);
+ advanceKerbActivities(t);
+ advanceKerbEncore(t);
+ advanceKerbNote(t);
+ if(!cupPanel.hidden&&!readyForDart())closeKerbCup();
+ if(state.room==='street')advanceFront(t);
+ advancePubBanter(t);
+ advancePubReactions(t);
+ visiblePeople.length=0;
+ machineStraws.length=0;
+ ctx.setTransform(1,0,0,1,0,0);
+ box(0,0,canvas.width,canvas.height,'#252839');
+ if(state.room==='street'){
+   advancePromille(t);
+   drawFront(t);
+   paintMachineGame(t);
+ paintSmokeGame(t);
+ paintVendingGame(t);
+ paintCornerRace(t);
+   requestAnimationFrame(tick);
+   return;
+ }
+ advanceEvening(t);
+ advanceActivities(t);
+ updateCamera(dt,first);
+ ctx.setTransform(camera.scale,0,0,camera.scale,-Math.round(camera.x*camera.scale),-Math.round(camera.y*camera.scale));
+ if(state.room==='ground')ground(t);else{basement();drawWcEscort(t);drawGuestRestroomTrip(t);
+   if(playerWcAction)drawUsingWc(playerName(),playerWcAction.fixture,t-playerWcAction.begin);else drawTim(t);
+   drawOnlineGuest(t);
+ }
+ drawClickTarget(t);
+ if(state.room==='ground')drawMachineStraws();
+ paintDart3d(t);
+ paintMachineGame(t);
+ paintSmokeGame(t);
+ paintVendingGame(t);
+ paintCornerRace(t);
+ ctx.setTransform(1,0,0,1,0,0);
+ requestAnimationFrame(tick);
+}
+function speak(name,words,options=[]){
+ document.querySelector('#speaker').textContent=name;
+ const portrait=document.querySelector('#portrait');
+ portrait.hidden=!(name in characterArt);
+ if(!portrait.hidden)portrait.src='./'+(name==='Werner'?wernerPortraitName():name.toLowerCase())+'-portrait.png';
+ document.querySelector('#line').textContent=slurLine(name,words);
+ setActionMenu(options);
+}
+function setActionMenu(source){
+ actionMenuSource=typeof source==='function'?source:null;
+ const options=mustUseWc()?(state.room==='basement'?urgentRestroomActions():[]):actionMenuSource?actionMenuSource():source;
+ const holder=document.querySelector('#actions');
+ holder.replaceChildren();
+ for(const [text,fn] of options)addButton(holder,text,fn);
+ actionsMenu.hidden=options.length===0;
+ document.querySelector('#actions-count').textContent=options.length?'('+options.length+')':'';
+}
+function refreshLocationMenu(){
+ if(actionMenuSource===locationActions)setActionMenu(locationActions);
+
+}
+function addButton(parent,text,fn){const b=document.createElement('button');b.textContent=text;b.addEventListener('click',fn);parent.append(b);}
+function showMask(){
+ state.maskUntil=performance.now()/1000+10;
+ speak('Werner','Werner zieht die Schweinsmaske auf, grunzt und lacht.',locationActions);
+ document.querySelector('#portrait').src='./werner-mask-portrait.png';
+}
+function kitchen(){
+ speak('Lissy',state.late?'Ich bin vorn am Tresen. Der Werner ist schon hinten.':'Hier macht Lissy die Schnitzel. Zwischendurch bringt sie auch was zu den Tischen.',[
+ ['Am Tresen bestellen',()=>travel('stools',bar)],
+ ['Werners Durchgang ansehen',()=>travel('server',()=>speak(playerName(),'Gleich neben der Küche geht Werner durch die L-Theke zu Zapfhahn und Spüle.'))]
+ ]);
+}
+function hall(){
+ if(state.late)travel('chair',()=>{
+   const t=performance.now()/1000;
+   if(wernerSleepAtTv(t))speak(playerName(),'Werner ist im Sessel eingepennt. Auf dem Fernseher rauscht das Bild.',tvActions);
+   else if(wernerAtTv(t))speak('Werner','Setz dich. Weißt du, wer da spielt? Das Bild rauscht schon wieder.',tvActions);
+   else speak(playerName(),'Werner ist auf dem Weg zum Fernseher.',tvActions);
+ });
+ else speak(playerName(),'Hinten ist der kleine Festsaal. Der Fernseher steht schon bereit.');
+}
+function restroom(via,after=null){
+ state.returnNode=via;
+ showRestroomRemark();
+ speak(playerName(),via==='side'?'Durch die Seitentür, kurz raus, dann links zur Treppe.':'Vom Vorraum geht’s durch den Außengang bis zur Treppe.');
+ travel('stairs',()=>{
+   state.room='basement';placeTim('landing');refresh();
+   if(after)after();
+   else speak(playerName(),'Ein Stockwerk tiefer. Hier sind die beiden WCs.',restroomActions());
+ });
+}
+function upstairs(){
+ if(state.room!=='basement'||playerAsleep()||mustUseWc())return;
+ state.room='ground';placeTim('stairs');refresh();
+ travel(state.returnNode,()=>{
+   if(shouldWarnDirtyHands()){
+     ledger.wcWarned=true;storeLedger();
+     speak('Lissy','Hast du dir nicht die Hände gewaschen? Du Sau!');
+   }else speak(playerName(),'Wieder oben.');
+ });
+}
+function placeTim(id){state.node=id;[state.x,state.y]=nodes[id];state.trail=[];state.freeTarget=null;state.freePosition=false;}
+function refresh(){
+ const holder=document.querySelector('#destinations');holder.replaceChildren();
+ const street=state.room==='street';
+ placesMenu.hidden=street;
+ document.querySelector('#game-screen').classList.toggle('at-front',street);
+ frontEntry.hidden=!street;
+ refreshAfterKerb();
+ refreshKerbSick();
+ canvas.setAttribute('aria-label',street?'Kneipenfront mit anklickbarer Eingangstür':'Pixelansicht der Kneipe mit anklickbaren Orten');
+ const menuPlaces=state.room==='ground'?places.slice(0,9):street?[]:lowerPlaces;
+ for(const p of menuPlaces)addButton(holder,p.title,()=>travel(p.id,p.act));
+ if(state.room==='ground'){if(state.node==='foyer')addButton(holder,'Schankraum betreten',enterTaproom);addButton(holder,'Vor die Kneipe gehen',leavePub);addButton(holder,'Vierertische',tablePicker);guestButtons(holder);if(corner.seated)addButton(holder,'Ecktisch oben rechts',()=>travel('table5',visitCorner));if(playerName()!=='Holger')addButton(holder,'Holger',()=>travel('regulars',()=>{state.seat='regulars';talkHolger();}));}
+ document.querySelector('#routes').hidden=state.room!=='ground';
+ const localNightControlsHidden=state.room!=='ground'||Boolean(onlineSession);
+ for(const id of ['#advance','#next-night','#eleven'])document.querySelector(id).hidden=localNightControlsHidden;
+ kerbButton.hidden=Boolean(onlineSession);
+ refreshClothes();
+ refreshSmoke();
+ refreshLocationMenu();
+}
+function clickPerson(name){
+ inspectPromille(name);
+ if(playerAsleep())return;
+ if(talkToRestroomGuest(name))return;
+ if(kerbReunionName()===name){openKerbReunion();return;}
+ if(kerbGuests.some(guest=>guest.name===name)){
+   if(kerbFlirts[name]&&kerb.active){openKerbFlirt(name);return;}
+   if(state.room==='street')speakStreet(name,'Endlich Kerb! Kommst du rein?');
+   else if(state.room==='ground')speak(name,'Ist bei euch noch ein Platz frei?',locationActions);
+   return;
+ }
+ if(state.room==='street'){if(!frontEntry.disabled)talkOutside(name);return;}
+ if(dartFocus()||state.room!=='ground')return;
+ if(name==='Werner'){travel(state.late?'hall':'stools',state.late?hall:bar);return;}
+ if(name==='Lissy'){travel(state.late?'stools':'kitchen',state.late?bar:kitchen);return;}
+ if(name==='Hogan'){openHogan();return;}
+ if(name==='Idde'&&talkDepartingIdde())return;
+ if(name==='Holger'){travel('regulars',()=>{state.seat='regulars';talkHolger();});return;}
+ if(name==='Kerbgast'){speak('Kerbgast','Endlich Kerb! Ist bei euch noch ein Platz frei?',locationActions);return;}
+ if(Object.hasOwn(cornerNames,name)){travel(corner.barVisit?'stools':'table5',()=>offerCornerFlirt(name));return;}
+ if(evening.arrived.includes(name))visitGuest(name);
+ else speak(name,'Ich setz mich erst mal zu den anderen.');
+}
+function clickServing(at){
+ travel(at,()=>{
+   const item=ledger.servings[at];
+   state.seat=at;
+   if(!item){if(at==='stools')bar();else tableVisit(at);return;}
+   actionsMenu.open=true;
+   if(toadyNeedsInsulin(at)){
+     speak(playerName(),'Erst spritze ich Insulin.',locationActions);
+     return;
+   }
+   if(item==='machine'){if(!evening.group)startGroup(at);return;}
+   if(item==='eggs'){beginEggFeast();return;}
+   consume(at);
+ });
+}
+canvas.addEventListener('click',event=>{
+ dismissSceneActions();
+ const r=canvas.getBoundingClientRect();
+ const sx=(event.clientX-r.left)*canvas.width/r.width;
+ const sy=(event.clientY-r.top)*canvas.height/r.height;
+ const person=visiblePeople.findLast(({left,right,top,bottom})=>sx>=left&&sx<=right&&sy>=top&&sy<=bottom);
+ if(state.room==='street'){
+   if(playerAsleep())return;
+   if(mustUseWc()){hitFrontDoor(sx,sy);return;}
+   if(person)showPersonActions(person);
+   else if(kerb.active&&sx>=332&&sx<=380&&sy>=75&&sy<=278)openKerbGuess();
+   else hitFrontDoor(sx,sy);
+   return;
+ }
+ const x=(sx+Math.round(camera.x*camera.scale))/camera.scale;
+ const y=(sy+Math.round(camera.y*camera.scale))/camera.scale;
+ const items=state.room==='ground'?places:lowerPlaces;
+ const hit=o=>x>=o.hit[0]&&x<=o.hit[0]+o.hit[2]&&y>=o.hit[1]&&y<=o.hit[1]+o.hit[3];
+ if(state.room==='ground'&&hit(wcStairs)){
+   if(compactMenus?.matches)placesMenu.open=false;
+   restroom(['entry','foyer','foe','outside','bend','turn'].includes(state.node)?'foyer':'side');
+   return;
+ }
+ if(state.room==='basement'){
+   if(hit(basementStairs)){if(!mustUseWc())travel('landing',upstairs);return;}
+   if(hit(urinalRecordBoard)){showUrinalRecords();return;}
+   const fixture=restroomFixtureAt(x,y);
+   if(fixture){useWcFixture(fixture,fixture.kind==='urinal');return;}
+   if(person&&!mustUseWc()){showPersonActions(person);return;}
+ }
+ if(state.room==='ground'&&mustUseWc())return;
+ if(state.room==='ground'&&doorDraft&&hit({hit:draftDoorHit})){closeDraftDoor();return;}
+ if(state.room==='ground'&&(hit(foyerExit)||hit(foyerExitFloor))){
+   if(compactMenus?.matches)placesMenu.open=false;
+   leavePub();
+   return;
+ }
+ const p=items.find(o=>o.id==='entry'&&hit(o))??items.find(hit);
+ if(state.room==='ground'){
+   const serving=Object.keys(ledger.servings).find(at=>{
+     if(drinks[ledger.servings[at]].drink){
+       const [left,top]=servingGlassSpot(at,ledger.glassSeats[at]);
+       return x>=left-2&&x<=left+6&&y>=top-2&&y<=top+10;
+     }
+     const [,,left,top]=seats[at];
+     return x>=left-4&&x<=left+20&&y>=top-13&&y<=top+12;
+   });
+   if(serving&&!dartFocus()){clickServing(serving);return;}
+   if(!dartFocus()){
+     if(person&&sy<person.bottom-6&&!['entry','dart','foe'].includes(p?.id)){
+       showPersonActions(person);
+       return;
+     }
+     const seat=seatHit(x,y);
+     if(seat&&sitAt(seat))return;
+   }
+   if(person&&!dartFocus()&&!['entry','dart','foe'].includes(p?.id)){showPersonActions(person);return;}
+ }
+ if(p){
+   if(compactMenus?.matches)placesMenu.open=false;
+   if(p.id==='entry'){
+     if(['foyer','foe','outside'].includes(state.node))enterTaproom();
+     else travel('foyer',speakFoyer);
+   }else travel(p.id,p.act);
+ }else clickFloor(x,y);
+});
+document.querySelector('#overview').addEventListener('click',()=>overview(!state.wide));
+document.querySelector('#routes').addEventListener('click',event=>{
+ state.routes=!state.routes;event.currentTarget.setAttribute('aria-pressed',state.routes);
+ if(state.routes){overview(true);speak(playerName(),'Grün ist die Abkürzung durch die Seitentür. Rosa führt durch den Außengang. Beide Wege nehmen dieselbe Treppe.');}
+});
+document.querySelector('#advance').addEventListener('click',()=>{
+ if(onlineSession)return;
+ if(evening.order){speak(playerName(),'Erst kommt die Bestellung, dann geht’s weiter.',locationActions);return;}
+ const late=!state.late;
+ setLate(late);
+ jumpTo(late?24*60+45:kerb.active?kerbStartTime:firstEveningMinute);
+ if(state.late)speak('Lissy','Macht euch heim. Habt ihr kein Zuhause?',[
+   ['Zum Tresen',()=>travel('stools',bar)],['Werner im Festsaal besuchen',()=>travel('hall',hall)]]);
+ else speak('Werner','Na, da seid ihr ja.');
+});
+</script>
+<script src="./activities.js"></script>
+<script src="./kartenblasen.js"></script>
+<script src="./dart-3d.js"></script>
+<script src="./gestures.js"></script>
+<script src="./seating.js"></script>
+<script src="./trinken.js"></script>
+<script src="./tablett.js"></script>
+<script src="./laughter.js"></script>
+<script src="./table-scenes.js"></script>
+<script src="./geschirr.js"></script>
+<script src="./abräumrunde.js"></script>
+<script src="./phone.js"></script>
+<script src="./pub-details.js"></script>
+<script src="./corner-table.js"></script>
+<script src="./stammtisch-95.js"></script>
+<script src="./kerb.js"></script>
+<script src="./title-menu.js"></script>
+<script src="./save-transfer.js"></script>
+<script src="./front.js"></script>
+<script src="./kneipensprueche.js"></script>
+<script src="./statistik.js"></script>
+<script src="./promille.js"></script>
+<script src="./werner-outfit.js"></script>
+<script src="./saufmaschine.js"></script>
+<script src="./kneipenspiele.js"></script>
+<script src="./ecktisch-wetttrinken.js"></script>
+<script src="./zigarettenautomat.js"></script>
+<script src="./kneipen-ausstattung.js"></script>
+<script src="./urinal-game.js"></script>
+<script src="./toiletten.js"></script>
+<script src="./bildaktionen.js"></script>
+<script src="./nachtverlauf.js"></script>
+<script src="./abendgeschichten.js"></script>
+<script src="./kerb-dartturnier.js"></script>
+<script src="./thekendienst.js"></script>
+<script src="./werner-geschichten.js"></script>
+<script src="./spaet-in-der-kneipe.js"></script>
+<script src="./kleine-alltagsszenen.js"></script>
+<script src="./wuerfel-und-muenze.js"></script>
+<script src="./regen-und-cds.js"></script>
+<script src="./stammtisch-andenken.js"></script>
+<script src="./fasswechsel.js"></script>
+<script src="./mehrspieler.js"></script>
+<script src="./kerb-aktivitaeten.js"></script>
+<script src="./kerb-zugabe.js"></script>
+<script src="./kerb-notizen.js"></script>
+<script src="./bananenweizen.js"></script>
+<script src="./hogan.js"></script>
+<script src="./fruehschoppen.js"></script>
+<script src="./kerbgeruechte.js"></script>
+<script src="./dart-doppel.js"></script>
+<script src="./stille-post.js"></script>
+<script src="./deckelstrich.js"></script>
+<script src="./evening.js"></script>
+<script src="./update-check.js"></script>
+</body>
+</html>

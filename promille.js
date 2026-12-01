@@ -1,0 +1,122 @@
+'use strict';
+
+// Spielwerte in Hundertstel Promille.
+const slurLevel=80,singLevel=135,shirtLevel=185,sleepLevel=300;
+const holgerShirtLevel=85,holgerPantsLevel=135,pantsLevel=260;
+const npcArrivalAlcohol={Elleg:50,Idde:20,Holger:45};
+const npcDrinkUnits={Elleg:25,Idde:13,Holger:23,Toady:12,Patrick:15,Manu:13,Tim:8,GastBraun:21,GastPflaume:22};
+const drinkPace={Elleg:19,Holger:23,Idde:28,Toady:30,Patrick:31,Manu:33,Tim:39,GastBraun:24,GastPflaume:25};
+const guestPromille=new Map();
+const presentPromille=document.querySelector('#promille-guests');
+let nextPromilleRefresh=0,nextSinging=0,lissyNext=0,lissyAside=0;
+
+function playerArrivalAlcohol(name){return npcArrivalAlcohol[name]??0;}
+function formatPromille(value){return (value/100).toFixed(2).replace('.',',')+' ‰';}
+function personAlcohol(name,t=performance.now()/1000){
+ if(name===playerName())return ledger.alcohol;
+ if(name==='Werner')return wernerAlcohol();
+ if(name==='Hogan')return hoganAlcohol();
+ const fest=kerbGuests.find(guest=>guest.name===name);
+ const arrival=guestRoutes.find(guest=>guest.name===name);
+ const since=Math.max(0,t-(fest?kerb.begin+fest.delay:evening.guestStart+(arrival?arrivalDelay(arrival)+arrival.plan.duration:0)));
+ const pace=kerb.active?5:1;
+ const result=fest?(fest.alcohol+Math.floor(since/kerbDrinkInterval(fest))*fest.drink):
+   playerArrivalAlcohol(name)+Math.floor(since/((drinkPace[name]??38)*pace))*(npcDrinkUnits[name]??0);
+ const lateElleg=name==='Elleg'&&evening.minutes>=23*60?sleepLevel:0;
+ return Math.min(sleepLevel,Math.max(lateElleg,result+(guestPromille.get(name)??0)));
+}
+function personAsleep(name,t){return name==='Werner'?wernerSleepAtTv(t??performance.now()/1000):personAlcohol(name,t)>=sleepLevel;}
+function playerAsleep(){return evening.sleeping===true;}
+function wearsBoxers(name,t){
+ if(!shirtlessArt[name])return false;
+ if(name==='Holger'){
+   if(t<holgerBoxersUntil)return true;
+   if(tableTalk.active?.shirtProtest)return false;
+ }
+ return name===playerName()?evening.autoBoxers:personAlcohol(name,t)>=(name==='Holger'?holgerPantsLevel:pantsLevel);
+}
+function recordPlayerDrink(value){
+ ledger.alcohol=Math.min(sleepLevel,ledger.alcohol+value);
+}
+function recordGuestDrink(name,value){guestPromille.set(name,(guestPromille.get(name)??0)+value);}
+function slurLine(name,words){
+ const alcohol=personAlcohol(name);
+ if(alcohol<slurLevel||alcohol>=sleepLevel||typeof words!=='string'||words.includes(' DM')||
+   name==='Idde'&&words.startsWith(iddeHomeLine))return words;
+ return words.replace(/\b(also|noch|nein|schon|komm|ich)\b/i,part=>part+' … '+part.toLowerCase());
+}
+function reflectPromille(){
+ const value=ledger.alcohol;
+ const stateText=playerAsleep()?'Eingeschlafen':value>=shirtLevel?'Stark betrunken':value>=slurLevel?'Angetrunken':value>0?'Beschwipst':'Nüchtern';
+ document.querySelector('#drunkenness').textContent=formatPromille(value)+' · '+stateText;
+}
+function inspectPromille(name){
+ const node=document.querySelector('#guest-promille');
+ node.textContent=name+' · '+formatPromille(personAlcohol(name));
+ node.hidden=false;
+}
+function resetPromille(){
+ guestPromille.clear();
+ evening.sleeping=false;
+ evening.autoShirt=false;
+ evening.autoBoxers=false;
+ nextPromilleRefresh=0;nextSinging=0;lissyNext=0;lissyAside=0;
+ document.querySelector('#guest-promille').hidden=true;
+}
+function refreshGuestPromille(t){
+ if(!document.querySelector('#promille-panel').open||t<nextPromilleRefresh)return;
+ nextPromilleRefresh=t+1;
+ const names=evening.arrived.filter(name=>name!==playerName()&&!(name==='Elleg'&&evening.ellegLeaving!==null)&&!(name==='Idde'&&evening.leaving));
+ if(state.room==='ground'){
+   names.push('Werner');
+   if(hoganVisible())names.push('Hogan');
+ }
+ if(holgerAtTable(t))names.push('Holger');
+ if(corner.seated)names.push('GastBraun','GastPflaume');
+ if(kerb.active)names.push(...kerbGuests.filter(guest=>t>=kerb.begin+guest.delay).map(guest=>guest.name));
+ presentPromille.replaceChildren(...names.map(name=>{
+   const row=document.createElement('li');
+   row.textContent=name+' · '+formatPromille(personAlcohol(name,t));
+   return row;
+ }));
+}
+function advancePromille(t){
+ refreshGuestPromille(t);
+ if(!playerAsleep()&&ledger.alcohol>=sleepLevel&&!evening.sip){
+   evening.sleeping=true;
+   evening.group=null;evening.smoke=null;
+   state.trail=[];state.freeTarget=null;state.queued=null;
+   closeDart3d();
+   storeLedger();
+   speak(playerName(),'Ich … mach kurz die Augen zu.',[['Nächster Abend',nextEvening]]);
+   return;
+ }
+ if(playerAsleep())return;
+ const holger=playerName()==='Holger';
+ if(ledger.alcohol>=(holger?holgerShirtLevel:shirtLevel)&&!evening.autoShirt&&!evening.sip){
+   evening.autoShirt=true;
+   if(state.shirtOn){
+     state.shirtOn=false;
+     refreshClothes();
+     if(actionMenuSource===locationActions)refreshLocationMenu();
+     reactFromTheBar(t);
+   }
+ }
+ if(ledger.alcohol>=(holger?holgerPantsLevel:pantsLevel)&&!evening.autoBoxers&&!evening.sip&&
+   !(holger&&tableTalk.active?.shirtProtest))evening.autoBoxers=true;
+ if(state.room!=='ground'||dartFocus()||!pubRemark.hidden)return;
+ if(evening.minutes>=(kerb.active?closingTimeFor()-55:tvTime)&&evening.minutes<lastCallFor()&&t>=lissyNext&&!phoneActor('Lissy')){
+   const lines=['Macht euch heim!','Habt ihr kein Zuhause?'];
+   showPubRemark('Lissy',lines[lissyAside++%lines.length],t,6);
+   lissyNext=t+27+(lissyAside%3)*6;
+   return;
+ }
+ if(t<nextSinging)return;
+ const names=[playerName(),...evening.arrived.filter(name=>name!=='Elleg')];
+ if(kerb.active)names.push(...kerbGuests.filter(g=>t>=kerb.begin+g.delay+2).map(g=>g.name));
+ const singer=names.find(name=>personAlcohol(name,t)>=singLevel&&!personAsleep(name,t));
+ if(singer){
+   showPubRemark(singer,slurLine(singer,kerb.active?'Heidi heido, heidi heida!':'La la la … kennt ihr den Refrain?'),t,4.8);
+   nextSinging=t+22;
+ }
+}

@@ -1,0 +1,351 @@
+'use strict';
+
+const frontArt=new Image();
+frontArt.src='./kneipenfront.webp';
+const frontEntry=document.querySelector('#front-entry');
+const kerbSickButton=document.querySelector('#kerb-sick');
+let frontDoorAt=null;
+let frontDoorFollowup=null;
+let streetSince=null;
+let streetReturn=false;
+let streetChatNames='';
+const streetVisitSeen=new Set();
+let streetSick=null;
+let nextStreetSick=0;
+let playerStreetSick=null;
+let nextKerbSick=0;
+const streetActors=[];
+const streetArrivals=new Map();
+const holgerPaydayLine='Heute hau ich mein gesamtes erstes Lehrlingsgehalt auf den Kopf!';
+const streetSchedule=[
+ [3,'Elleg',false,role=>role==='Tim'&&ledger.day%2?'Timmi! Bist du mit de Maschine da? Geht mich nix an.':'Ich hab nirgends reingespritzt.'],
+ [9,'Idde',true,()=> 'Ich muss zwar schaffen, aber kurz zum Werner muss sein.'],
+ [14,'Toady',false,role=>'Hey '+role+', komm rein.'],
+ [18,'GastBraun',true,()=> 'Komm, oben rechts ist bestimmt noch frei.'],
+ [19.3,'GastPflaume',true,null],
+ [25,'Holger',false,()=>ledger.day===1?holgerPaydayLine:'Habt ihr drinnen schon bestellt?'],
+ [31,'Manu',true,role=>'Na, '+role+'? Heb mir schon mal einen Platz frei.'],
+ [38,'Patrick',false,role=>'Kommst du rein, '+role+'?'],
+ [45,'Tim',true,role=>'Hey '+role+', komm rein.'],
+];
+
+function resetFront(){
+ frontDoorAt=null;
+ frontDoorFollowup=null;
+ frontEntry.disabled=false;
+ streetSince=null;
+ streetReturn=false;
+ streetChatNames='';
+ streetVisitSeen.clear();
+ streetSick=null;
+ nextStreetSick=0;
+ playerStreetSick=null;
+ nextKerbSick=0;
+ streetActors.length=0;
+ streetArrivals.clear();
+}
+function returningFromPub(){return streetReturn;}
+function restoreStreetVisit(returning){streetReturn=returning;}
+function arrivalDelay(guest){
+ return streetArrivals.has(guest.name)?streetArrivals.get(guest.name)-evening.guestStart:guest.delay;
+}
+function enterPub(after){
+ if(state.room!=='street'||frontEntry.disabled||frontDoorAt!==null||playerAsleep())return;
+ frontEntry.disabled=true;
+ frontDoorFollowup=typeof after==='function'?after:null;
+ travel('frontDoor',()=>{frontDoorAt=performance.now()/1000;});
+}
+function hitFrontDoor(x,y){
+ if(x>=54&&x<=131&&y>=178&&y<=280)enterPub();
+ else if(y>=274&&y<=313&&!frontEntry.disabled)walkOnFloor(Math.max(14,Math.min(426,x)),y,'frontSteps');
+}
+function leavePub(after,companion=null){
+ if(state.room!=='ground'||mustUseWc())return;
+ if(evening.order&&evening.order.payment!=='gift'&&evening.order.phase!=='return'){
+   speak(playerName(),'Ich warte noch auf meine Bestellung.',locationActions);
+   return;
+ }
+ travel('foyer',()=>{
+   streetReturn=true;
+   streetSince=null;
+   const now=performance.now()/1000;
+   streetVisitSeen.clear();
+   const names=guestRoutes.filter(guest=>canJoinTable(guest.name)).map(guest=>guest.name);
+   if(holgerAtTable(now))names.unshift('Holger');
+   if(companion){
+     const index=names.indexOf(companion);
+     if(index>=0)names.splice(index,1);
+     const path=walkPlan([nodes.frontDoor,[86,269],[45,282],[-16,286]],53);
+     const begin=now+.26;
+     streetActors.push({name:companion,path,begin,end:begin+path.duration,greeted:true,fromRight:true});
+     streetVisitSeen.add(companion);
+   }
+   for(const [i,name] of names.slice(0,2).entries())spawnStreetGuest(name,now+2+i*1.1,false,true,true);
+   state.room='street';
+   eveningStoryNote.hidden=true;
+   placeTim('frontDoor');
+   state.facing=-1;
+   refresh();
+   travel('frontStreet',()=>{
+     speakStreet(playerName(),kerb.active?'Vor der Tür ist schon ordentlich was los.':'Erst mal frische Luft.');
+     storeLedger();
+     if(typeof after==='function')after();
+   });
+ });
+}
+function talkOutside(name){
+ if(!streetActors.some(guest=>guest.name===name&&performance.now()/1000<guest.end)&&name!=='Kerbgast')return;
+ if(name==='Kerbgast'){speakStreet(name,'Endlich Kerb! Kommst du mit rein?');return;}
+ if(name.startsWith('Gast')){speakStreet('Gast','Wir gehen gleich rein. Kommst du mit?');return;}
+ const line=streetSchedule.find(row=>row[1]===name)?.[3];
+ speakStreet(name,kerb.active?'Endlich Kerb!':name==='Holger'?'Ich rauch noch eine, dann geh ich wieder rein.':line?.(playerName())??'Kommst du gleich wieder mit rein?');
+}
+function outdoorChatters(t){
+ return streetActors.filter(guest=>guest.pause&&t>=guest.pauseAt&&t<guest.resumeAt);
+}
+function streetOptions(){
+ const chitChat=outdoorChatters(performance.now()/1000).map(guest=>['Mit '+(guest.name.startsWith('Gast')?'dem Gast':guest.name)+' quatschen',()=>talkOutside(guest.name)]);
+ const rumor=kerbRumorStreetAction();
+ if(rumor)chitChat.unshift(rumor);
+ if(ledger.cigarettes)chitChat.unshift(['Zigarette rauchen · '+ledger.cigarettes,startSmoke]);
+ return chitChat;
+}
+function speakStreet(name,words){
+ speak(name,words,streetOptions);
+}
+function spawnStreetGuest(name,begin,fromRight,pause=false,fromPub=false){
+ const at=[name==='Holger'?172:208,293];
+ const wayIn=[[142,286],[92,274],nodes.frontDoor];
+ const start=fromPub?[nodes.frontDoor,[92,274],[142,286]]:[[fromRight?455:-18,288]];
+ const path=walkPlan([...start,...(pause?[at]:wayIn)],fromRight?87:62);
+ const pauseAt=begin+path.duration;
+ const resumeAt=pauseAt+(pause?(name==='Holger'?9:12):0);
+ const finish=pause?walkPlan([at,...wayIn],66):null;
+ const end=resumeAt+(finish?.duration??0);
+ streetActors.push({name,at,path,finish,begin,pause,pauseAt,resumeAt,end,greeted:false,fromRight});
+ streetVisitSeen.add(name);
+ return end;
+}
+function refreshKerbSick(t=performance.now()/1000){
+ if(!kerbSickButton)return;
+ const available=kerb.active&&state.room==='street'&&ledger.alcohol>=100;
+ kerbSickButton.hidden=!available;
+ kerbSickButton.disabled=playerStreetSick!==null||t<nextKerbSick||frontEntry.disabled||frontDoorAt!==null||
+   Boolean(state.trail.length||state.freeTarget)||mustUseWc();
+ kerbSickButton.textContent=playerStreetSick!==null?'Uff …':'Mich draußen übergeben';
+}
+function startKerbSick(){
+ const t=performance.now()/1000;
+ refreshKerbSick(t);
+ if(kerbSickButton.hidden||kerbSickButton.disabled)return;
+ playerStreetSick=t;
+ frontEntry.disabled=true;
+ evening.smoke=null;
+ speakStreet(playerName(),'Mir ist schlecht …');
+ refreshKerbSick(t);
+}
+function advanceKerbSick(t){
+ if(playerStreetSick!==null&&t-playerStreetSick>=2.2){
+   playerStreetSick=null;
+   nextKerbSick=t+15;
+   frontEntry.disabled=false;
+   ledger.alcohol-=100;
+   evening.sleeping=false;
+   evening.autoBoxers=false;
+   ledger.stories.kerbSickDay=ledger.day;
+   storeLedger();
+   const witness=outdoorChatters(t).find(guest=>roles.includes(guest.name))?.name??'Kerbgast';
+   speakStreet(witness,'Ei, '+playerName()+', ich hab doch gesehen, wie du gekotzt hast!');
+ }
+ refreshKerbSick(t);
+}
+function reactToKerbSick(t){
+ if(ledger.stories.kerbSickDay!==ledger.day)return;
+ ledger.stories.kerbSickDay=0;
+ storeLedger();
+ prepareRoomAudio();
+ playRoomSound('./werner-lachen.wav',0,.82);
+ const lines=['Hahaha! Hast du draußen die Hecke gegossen, '+playerName()+'?',
+   'Du Nabb! Schon wieder Farbe im Gesicht? Hahaha!'];
+ showPubRemark('Werner',lines[evening.minutes>=tvTime?1:0],t,5);
+ const guest=onlineGuest()?.role==='Holger'||playerName()==='Holger'?'Toady':'Holger';
+ queuePubReaction(guest,'Jeder hat dich draußen kotzen hören, '+playerName()+'.',t,5.1);
+ queuePubReaction('Lissy','Und jetzt tust du, als wär nix gewesen!',t,9.7);
+}
+function advanceFront(t){
+ streetSince??=t;
+ if(streetReturn||kerb.active||onlineSession||isAfterKerbMorning())advanceClock(t);
+ advanceKerbSick(t);
+ if(ledger.stories.home?.day===ledger.day&&frontDoorAt===null)return;
+ advanceKerb(t);
+ advanceKerbRumorOffer();
+ if(evening.smoke&&t-evening.smoke.begin>=6.4)evening.smoke=null;
+ if(streetReturn&&evening.minutes>=22*60+30&&t>=nextStreetSick&&t>=streetSince+10&&!state.trail.length&&frontDoorAt===null){
+   streetSick=t;
+   nextStreetSick=t+96;
+   speakStreet('Gast','Puh … ich brauch kurz frische Luft.');
+ }
+ for(const [delay,name,fromRight] of streetSchedule){
+   const gone=name==='Elleg'&&evening.ellegLeaving!==null||name==='Idde'&&evening.leaving;
+   if(name===playerName()||gone||t<streetSince+delay||streetVisitSeen.has(name))continue;
+   const end=spawnStreetGuest(name,t,fromRight,name==='Holger');
+   if(!streetReturn)streetArrivals.set(name,end);
+ }
+ advancePubRain(t);
+ for(const guest of streetActors){
+   const greetAt=guest.pause?guest.pauseAt+.6:guest.end-2.1;
+   if(!guest.greeted&&t>=greetAt&&t<guest.end){
+     guest.greeted=true;
+     if(guest.name!=='GastPflaume'&&!state.trail.length&&!state.freeTarget&&frontDoorAt===null){
+       if(guest.name==='Holger'&&!streetReturn&&ledger.day===1)speakStreet('Holger',holgerPaydayLine);
+       else if(guest.name==='GastBraun')speakStreet('Flintenweiber',kerb.active?'Endlich Kerb!':'Komm, oben rechts ist bestimmt noch frei.');
+       else talkOutside(guest.name);
+     }
+   }
+ }
+ const chatNames=outdoorChatters(t).map(guest=>guest.name).join(',');
+ if(chatNames!==streetChatNames&&actionMenuSource===streetOptions)setActionMenu(streetOptions);
+ streetChatNames=chatNames;
+ if(frontDoorAt===null||t-frontDoorAt<.38)return;
+ frontDoorAt=null;
+ frontEntry.disabled=false;
+ if(!streetReturn)for(const guest of streetActors)if(guest.end>t)streetArrivals.delete(guest.name);
+ streetActors.length=0;
+ streetVisitSeen.clear();
+ streetChatNames='';
+ streetSick=null;
+ state.room='ground';
+ placeTim('foyer');
+ evening.smoke=null;
+ if(!streetReturn&&!onlineSession&&!kerb.active){
+   evening.guestStart=t;
+   jumpTo(evening.minutes);
+ }
+ streetReturn=false;
+ updateCamera(0,true);
+ refresh();
+ if(!continueForgottenReturn())speakFoyer();
+ rainAtFoyer();
+ reactToKerbSick(t);
+ storeLedger();
+ const followup=frontDoorFollowup;
+ frontDoorFollowup=null;
+ if(followup)travel('entry',followup);
+}
+function enterTaproom(){
+ if(playerAsleep())return;
+ travel('entry',()=>{
+   if(isAfterKerbMorning())greetAfterKerb();
+   else if(oldTab())tabReminder();
+   else if(!greetFromIdde())speak(playerName(),kerb.active?'Endlich Kerb! Auf zum Stammtisch.':'Tür auf. Links der Stammtisch, rechts die Vierertische.');
+   refresh();
+   storeLedger();
+ });
+}
+function speakFoyer(){
+ speak(playerName(),isAfterKerbMorning()?'Es riecht schon nach Hering.':kerb.active?'Endlich Kerb! Drinnen sind sie schon am Feiern.':'Im Vorraum hört man schon die Leute drinnen.',[
+   ['Schankraum betreten',enterTaproom],
+   ['Zigarettenautomat ansehen',()=>travel('foe',vending)],
+   ['Vor die Kneipe gehen',leavePub],
+ ]);
+ actionsMenu.open=true;
+}
+function drawFront(t){
+ if(frontArt.complete&&frontArt.naturalWidth){
+   const height=canvas.width*frontArt.naturalHeight/frontArt.naturalWidth;
+   ctx.imageSmoothingEnabled=false;
+   ctx.drawImage(frontArt,0,(canvas.height-height)/2,canvas.width,height);
+ }
+ if(frontDoorAt!==null){
+   const gap=Math.round(15*Math.min(1,(t-frontDoorAt)/.28));
+   if(gap>0){
+     box(104-gap,193,gap,40,'#32202b');
+     box(104-gap,230,gap,3,'#d99448');
+     box(104-gap,194,1,37,'#efb557');
+   }
+ }
+ if(kerb.active)drawStreetKerb(t);
+ drawPubRain(t);
+ for(const guest of streetActors){
+   if(guest.name===onlineGuest()?.role||t<guest.begin||t>=guest.end)continue;
+   const standing=guest.pause&&t>=guest.pauseAt&&t<guest.resumeAt;
+   const returning=guest.pause&&t>=guest.resumeAt;
+   const pos=standing?guest.at:returning?along(guest.finish,(t-guest.resumeAt)/guest.finish.duration):along(guest.path,(t-guest.begin)/guest.path.duration);
+   let smoking=false;
+   if(standing&&guest.name==='Holger'){
+     ctx.save();
+     ctx.translate(...pos);
+     smoking=drawHolgerSmoking(t,guest.pauseAt+.55,false,-1);
+     ctx.restore();
+   }
+   if(!smoking)drawStreetWalker(...pos,guest.name,t,!standing,returning||guest.fromRight?-1:1);
+   drawUmbrella(guest.name,...pos,t);
+ }
+ if(streetSick!==null&&t-streetSick<11)drawStreetSick(t);
+ drawOnlineGuest(t);
+ if(playerStreetSick!==null){
+   const bend=smooth((t-playerStreetSick)/.4)*(1-smooth((t-playerStreetSick-1.6)/.6));
+   ctx.save();
+   ctx.translate(state.x,state.y);
+   ctx.rotate(state.facing*.34*bend);
+   sprite(0,0,playerName(),t,false,null,state.facing);
+   ctx.restore();
+   if(bend>.65)label('Uff …',state.x,state.y-45,'#e8cda5',8);
+   return;
+ }
+ const moving=Boolean(state.trail.length||state.freeTarget);
+ ctx.save();
+ ctx.translate(state.x,state.y);
+ const smoking=playerName()==='Holger'&&evening.smoke&&!moving&&drawHolgerSmoking(t,evening.smoke.begin,!state.shirtOn,state.facing);
+ ctx.restore();
+ const gesture=evening.smoke&&!moving?smokingPose(t,evening.smoke.begin,!state.shirtOn):null;
+ if(!smoking)drawStreetWalker(state.x,state.y,playerName(),t,moving,state.facing,gesture);
+}
+function drawStreetKerb(t){
+ const x=356,y=284;
+ const top=151-Math.round((kerbTreeHeight()-8)*5);
+ box(x-2,top,5,y-top,'#775735');
+ box(x-1,top+2,2,y-top-2,'#ad834e');
+ for(let i=0;i<10;i++){
+   const d=i*4,w=2+i*1.65;
+   box(x-w,top-3+d,w*2,4,i%2?'#345a49':'#426950');
+   box(x-w,top-1+d,w*.8,1,'#759365');
+ }
+ const wreath=top+55;
+ oval(x,wreath,17,5,'#305545');
+ oval(x,wreath-2,15,4,'#567b52');
+ line([[x-12,wreath+1],[x-21,wreath+24],[x-16,wreath+32]],'#c06965',2);
+ line([[x+10,wreath+1],[x+20,wreath+18],[x+19,wreath+29]],'#e4bf74',2);
+ line([[124,185],[192,201],[267,190],[x,165],[432,184]],'#6d5754');
+ for(let i=0;i<19;i++){
+   const dx=134+i*16;
+   const dy=dx<x?194-((dx-207)/148)**2*23:166+(dx-x)*.25;
+   box(dx,dy,3,3,['#f7bd66','#df805c','#9ec7bb'][i%3]);
+ }
+ for(const [i,guest] of kerbGuests.entries()){
+   if(hasGuestWcTrip(guest.name))continue;
+   const side=i<3;
+   const pace=(t-kerb.begin+i*.86)%18;
+   drawKerbPerson(guest,i,side?19+i*18+Math.sin(pace*.36)*9:258+(i-3)*31+Math.sin(pace*.35)*11,side?300-i%2*6:290+(i%3)*7,t,i%3===0);
+ }
+}
+function drawStreetSick(t){
+ const age=t-streetSick;
+ const x=405+(age<3?46*(1-age/3):age>8?46*(age-8)/3:0);
+ ctx.save();
+ ctx.translate(x,298);
+ if(age>=3&&age<8)ctx.transform(1,0,-.35-.1*Math.sin(t*7),.74,0,0);
+ drawKerbPerson(kerbGuests[4],4,0,0,t,age<3||age>8,'none');
+ ctx.restore();
+ if(age>=3&&age<8)label('Uff …',410,260,'#e8cda5',8);
+}
+function drawStreetWalker(x,y,name,t,moving,face,gesture=null){
+ ctx.save();
+ ctx.translate(x,y);
+ const distance=y>=274?1:.82+(y-232)*.18/42;
+ ctx.scale(distance,distance);
+ sprite(0,0,name,t,moving,null,face,gesture);
+ ctx.restore();
+}
+frontEntry.addEventListener('click',enterPub);
+kerbSickButton?.addEventListener('click',startKerbSick);

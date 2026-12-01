@@ -1,0 +1,1270 @@
+'use strict';
+const drinks = {
+ beer:{name:'Bier', call:'Ein Bier!', cost:200, alcohol:32, drink:true,ml:300},
+ colaweizen:{name:'Colaweizen',call:'Ein Colaweizen!',cost:300,alcohol:40,drink:true,ml:500,weizen:'#956239',foam:'#e4c1a1'},
+ bananenweizen:{name:'Bananenweizen',call:'Ein Bananenweizen!',cost:300,alcohol:40,drink:true,ml:500,weizen:'#cda954',foam:'#f2e4a3'},
+ pepperbeer:{name:'Peperoni-Bier',alcohol:32,drink:true,ml:300},
+ asbach:{name:'Asbach-Cola', call:'Ein Asbach-Cola!', cost:200, alcohol:46, drink:true,ml:200},
+ himbi:{name:'Himbi',call:'Einen Himbi!',cost:100,alcohol:18,drink:true,ml:20},
+ pepper:{name:'Portion Peperoni',call:'Eine Portion Peperoni!',cost:100},
+ sausage:{name:'Luftgetrocknete Wurst',call:'Eine luftgetrocknete Wurst!',cost:100},
+ chips:{name:'Tüte Chips',call:'Eine Tüte Chips!',cost:100},
+ pepperwater:{name:'Peperoni-Wasser', call:'Ein Peperoni-Wasser!', cost:0, drink:true,ml:150},
+ fries:{name:'Portion Pommes',call:'Eine Portion Pommes!',cost:150},
+ schnitzel:{name:'Schnitzel mit Pommes', call:'Ein Schnitzel mit Pommes!', cost:800},
+ jagerschnitzel:{name:'Jägerschnitzel mit Pommes',call:'Ein Jägerschnitzel mit Pommes!',cost:800,sauce:'#8b6444'},
+ zigeunerschnitzel:{name:'Zigeunerschnitzel mit Pommes',call:'Ein Zigeunerschnitzel mit Pommes!',cost:800,sauce:'#a8513c'},
+ rahmschnitzel:{name:'Rahmschnitzel mit Pommes',call:'Ein Rahmschnitzel mit Pommes!',cost:800,sauce:'#c6a77f'},
+ chicken:{name:'Hähnchen mit Pommes',call:'Lissi, einmal Hähnchen mit Pommes!',cost:550},
+ hering:{name:'Hering mit Pellkartoffeln',call:'Einmal Hering mit Pellkartoffeln!',cost:450},
+ bratwurst:{name:'Bratwurst im Brötchen',call:'Eine Bratwurst im Brötchen!',cost:250},
+ eggs:{name:'Eierpfanne für alle',call:'Lissy, einmal die Eierpfanne für alle!',cost:800},
+ machine:{name:'Saufmaschine',cost:600}
+};
+const drinkMenuItems=['beer','colaweizen','bananenweizen','asbach','himbi','pepperwater','machine'];
+const foodMenuItems=['schnitzel','chicken','fries','pepper','sausage','chips','eggs'];
+const schnitzelChoices=['jagerschnitzel','zigeunerschnitzel','rahmschnitzel'];
+const startingCash=2000;
+const apprenticePay=20000;
+const tvTime=23*60;
+const roles=['Tim','Idde','Manu','Toady','Patrick','Holger'];
+let selectedRole='Tim';
+function playerName(){return selectedRole;}
+function ledgerKey(){return gameLedgerKey(activeRun,selectedRole);}
+
+const serviceShop=[133,108];
+const kitchenService=[82,140];
+const ellegSeat=seating.stools[1].pos;
+const seats={
+ regulars:[188,232,174,218],
+ stools:[182,110,162,110],
+ table1:[316,266,318,252],
+ table2:[316,227,318,213],
+ table3:[316,185,318,171],
+ table4:[316,143,318,129],
+ table5:[316,102,318,88]
+};
+const roomNames={regulars:'Stammtisch',stools:'Tresen'};
+const emptyLedger=()=>({day:1,cash:playerName()==='Holger'?apprenticePay:startingCash,tab:0,tabSince:0,alcohol:playerArrivalAlcohol(playerName()),promilleVersion:1,bladder:0,dirtyHands:false,wcWarned:false,wernerMood:0,wernerTalkDay:0,parentTalkDay:0,dartResults:{},servings:{},glassSeats:{},jars:{},jarFills:{},dirty:{},dirtyGlassSeats:{},cigarettes:0,holgerSpent:0,blowRounds:[],stories:checkedEveningStories(null,1),kerbCup:null,barDutyDay:0,selfTapPending:false,chickenRecipe:false,hoganSceneDay:0,hoganMemory:null,kerbMorningDay:0});
+function checkedLedger(saved){
+ if(!saved||!['day','cash','tab','tabSince','alcohol'].every(key=>Number.isSafeInteger(saved[key])&&saved[key]>=0)||
+   saved.day<1||saved.alcohol>(saved.promilleVersion===1?sleepLevel:100))return null;
+ const servings=Object.fromEntries(Object.entries(saved.servings??{}).filter(([at,item])=>Object.hasOwn(seats,at)&&typeof item==='string'&&Object.hasOwn(drinks,item)));
+ const jars=Object.fromEntries(Object.entries(saved.jars??{}).filter(([at,amount])=>servings[at]==='machine'&&Number.isInteger(amount)&&amount>0&&amount<=1000));
+ for(const at of Object.keys(servings))if(servings[at]==='machine'&&!jars[at])delete servings[at];
+ const jarFills=Object.fromEntries(Object.keys(jars).filter(at=>saved.jarFills?.[at]==='beer').map(at=>[at,'beer']));
+ const cigarettes=Number.isSafeInteger(saved.cigarettes)&&saved.cigarettes>=0?saved.cigarettes:0;
+ const holgerSpent=Number.isSafeInteger(saved.holgerSpent)&&saved.holgerSpent>=0&&saved.holgerSpent<=apprenticePay?saved.holgerSpent:0;
+ const dirty=Object.fromEntries(Object.entries(saved.dirty??{}).flatMap(([at,items])=>{
+   if(!Object.hasOwn(seats,at)||!Array.isArray(items))return [];
+   const valid=items.filter(item=>typeof item==='string'&&Object.hasOwn(drinks,item));
+   return valid.length?[[at,valid]]:[];
+ }));
+ const seatValid=(at,index)=>Number.isInteger(index)&&Boolean(seating[at]?.[index]);
+ const glassSeats=Object.fromEntries(Object.entries(saved.glassSeats??{}).filter(([at,index])=>
+   drinks[servings[at]]?.drink&&seatValid(at,index)));
+ const dirtyGlassSeats=Object.fromEntries(Object.entries(dirty).map(([at,items])=>{
+   const positions=Array.isArray(saved.dirtyGlassSeats?.[at])?saved.dirtyGlassSeats[at]:[];
+   return [at,items.map((key,i)=>drinks[key].drink&&seatValid(at,positions[i])?positions[i]:null)];
+ }));
+ const wernerMood=Number.isSafeInteger(saved.wernerMood)?Math.max(-10,Math.min(10,saved.wernerMood)):0;
+ const wernerTalkDay=Number.isSafeInteger(saved.wernerTalkDay)&&saved.wernerTalkDay>0&&saved.wernerTalkDay<=saved.day?saved.wernerTalkDay:0;
+ const parentTalkDay=Number.isSafeInteger(saved.parentTalkDay)&&saved.parentTalkDay>0&&saved.parentTalkDay<=saved.day?saved.parentTalkDay:0;
+ const dartResults=checkedDartResults(saved.dartResults);
+ const blowRounds=Array.isArray(saved.blowRounds)?saved.blowRounds.filter(round=>
+   round&&Object.hasOwn(seats,round.at)&&Number.isInteger(round.count)&&round.count>=2&&round.count<=4&&roles.includes(round.loser)):[];
+ const {day,cash,tab,tabSince}=saved;
+ const stories=checkedEveningStories(saved.stories,day);
+ const kerbCup=checkedKerbCup(saved.kerbCup,day);
+ const barDutyDay=saved.barDutyDay===day?day:0;
+ const selfTapPending=saved.selfTapPending===true&&!servings.stools;
+ const chickenRecipe=saved.chickenRecipe===true;
+ const hoganSceneDay=saved.hoganSceneDay===day?day:0;
+ const hoganMemory=checkedHoganMemory(saved.hoganMemory,day);
+ const kerbMorningDay=saved.kerbMorningDay===day?day:0;
+ const bladder=Number.isSafeInteger(saved.bladder)&&saved.bladder>=0?Math.min(bladderLimit,saved.bladder):0;
+ const dirtyHands=saved.dirtyHands===true,wcWarned=saved.wcWarned===true;
+ const alcohol=saved.promilleVersion===1?saved.alcohol:saved.alcohol*3;
+ return {day,cash,tab,tabSince,alcohol,promilleVersion:1,bladder,dirtyHands,wcWarned,wernerMood,wernerTalkDay,parentTalkDay,dartResults,servings,glassSeats,jars,jarFills,dirty,dirtyGlassSeats,cigarettes,holgerSpent,blowRounds,stories,kerbCup,barDutyDay,selfTapPending,chickenRecipe,hoganSceneDay,hoganMemory,kerbMorningDay};
+}
+function readLedger(){
+ return checkedLedger(saveJson(ledgerKey(),null))??emptyLedger();
+}
+let ledger=readLedger();
+const evening={order:null,sip:null,arrived:[],guestStart:performance.now()/1000,leaving:null,reminderDay:0,lateStart:null,clockStart:performance.now()/1000,clockBase:20*60+15,minutes:20*60+15,ellegLeaving:null,smoke:null,group:null,laughAt:null};
+function storeLedger(){
+ if(activeRun){
+   saveWrite(ledgerKey(),JSON.stringify(ledger));
+   saveGameCheckpoint();
+ }
+ document.querySelector('#day').textContent=ledger.day;
+ document.querySelector('#cash').textContent=mark(ledger.cash);
+ document.querySelector('#debt').textContent=mark(ledger.tab);
+ refreshSmoke();
+ refreshStatistics();
+ reflectPromille();
+ reflectBladder();
+}
+function mark(n){return (n/100).toFixed(2).replace('.',',')+' DM';}
+function oldTab(){return ledger.tab>0&&ledger.tabSince<ledger.day;}
+function host(){return state.late?'Lissy':'Werner';}
+function readyAt(at){return !playerAsleep()&&!mustUseWc()&&state.room==='ground'&&!state.trail.length&&state.node===at;}
+function status(words){
+ const node=document.querySelector('#order-status');
+ node.hidden=!words;
+ node.textContent=words;
+}
+function cashAvailable(){
+ const order=evening.order;
+ return ledger.cash-(order?.payment==='cash'&&order.phase!=='return'?order.cost:0);
+}
+function settle(){
+ const at=state.seat;
+ if(selfServiceOpen()||!at||!readyAt(at)||!ledger.tab)return;
+ if(cashAvailable()===0){speak(host(),'Du hast gerade kein Bargeld mehr.',locationActions);return;}
+ const payment=Math.min(cashAvailable(),ledger.tab);
+ changeCash(-payment,at,host());
+ rollAwayCoin(at,payment);
+ ledger.tab-=payment;
+ if(!ledger.tab)ledger.tabSince=0;
+ storeLedger();
+ speak(host(),ledger.tab?'Danke. Offen sind noch '+mark(ledger.tab)+'.':'Passt. Dein Deckel ist bezahlt.',locationActions);
+}
+function tabButton(){
+ return !selfServiceOpen()&&ledger.tab&&cashAvailable()?[cashAvailable()>=ledger.tab?'Deckel bezahlen · '+mark(ledger.tab):'Deckel anzahlen · '+mark(cashAvailable()),settle]:null;
+}
+function tabReminder(){
+ const actions=[];
+ const payment=tabButton();
+ if(payment)actions.push(['Zum Tresen und '+(ledger.cash>=ledger.tab?'Deckel bezahlen':'anzahlen'),()=>travel('stools',()=>{state.seat='stools';settle();})]);
+ actions.push(['Später',()=>speak(playerName(),'Ich setze mich erst mal hin.')]);
+ evening.reminderDay=ledger.day;
+ speak('Werner','Hier, bezahl erst mal deinen Deckel, du Nabb.',actions);
+}
+function resetRoom(startOutside=true){
+ stopMachineGame();
+ resetPubMinigames();
+ resetVendingGame();
+ resetEveningScenes();
+ resetLateExtras();
+ resetDeckSlip();
+ resetEverydayScenes();
+ resetTableSideGames();
+ resetRainAndCd();
+ resetBarDuty();
+ resetKeg();
+ wernerStory=null;
+ resetWernerOutfit();
+ resetRestroomActions();
+ pepperPour=null;
+ evening.order=null;
+ evening.sip=null;
+ evening.smoke=null;
+ evening.group=null;
+ clearRoomReaction();
+ clearTableScenes();
+ resetPhoneCall();
+ resetPubDetails();
+ resetCleanup();
+ resetCornerTable();
+ resetTableTalk();
+ resetKerb();
+ resetKerbActivities();
+ resetKerbEncore();
+ resetKerbNote();
+ resetBananaWeizen();
+ resetHogan();
+ resetWhisper();
+ rumorOfferDay=0;
+ morningRemarkAt=0;
+ morningRemarkIndex=0;
+ evening.arrived=[];
+ evening.guestStart=performance.now()/1000;
+ evening.leaving=null;
+ evening.reminderDay=0;
+ evening.ellegLeaving=null;
+ evening.ellegAside=0;
+ evening.ellegLine=0;
+ clearActivities();
+ state.room=startOutside?'street':'ground';state.seat=null;state.seatChoice=null;state.shirtOn=true;state.maskUntil=0;state.facing=1;
+ resetFront();
+ resetPubBanter();
+ resetPubReactions();
+ dismissSceneActions();
+ resetPromille();
+ resetEveningStereo();
+ state.queued=null;placeTim(startOutside?'frontStreet':'entry');
+ setLate(false);
+ jumpTo(20*60+15);
+ status('');
+ storeLedger();
+}
+function eveningGreeting(){
+ if(isAfterKerbMorning()&&state.room==='street'){speakStreet(playerName(),'Morsche. Mal sehen, wer sich nach der Kerb schon wieder blicken lässt.');return;}
+ if(state.room==='street')speakStreet(playerName(),kerb.active?kerbMealAt()==='morning'?'Endlich Kerb! Drinnen geht der Frühschoppen los.':'Endlich Kerb! Drinnen ist schon was los.':playerName()==='Holger'&&ledger.day===1?holgerPaydayLine:'Beim Werner brennt schon Licht.');
+ else if(oldTab())tabReminder();
+ else speak(playerName(),'Neuer Abend beim Werner. '+mark(ledger.cash)+' in der Tasche.');
+}
+function nextEvening(morning=false){
+ morning=morning===true&&afterKerbAvailable();
+ if(onlineSession){
+   speak(playerName(),'Diese Einladung gilt für diesen Abend. Eine neue Runde kannst du im Hauptmenü öffnen.',locationActions);
+   return;
+ }
+ if(mustUseWc()&&!morning)return;
+ if(evening.order&&evening.order.phase!=='return'){speak(playerName(),'Ich warte noch auf meine Bestellung.',locationActions);return;}
+ if(!ledger.stories.kerbDate){
+   const last=kerbActivityState();
+   const partner=Object.keys(last.talks).find(name=>last.talks[name].danced);
+   if(partner)ledger.stories.kerbDate={name:partner,day:ledger.day,hits:last.danceBest,met:false};
+ }
+ ledger={...ledger,day:ledger.day+1,cash:startingCash,alcohol:playerArrivalAlcohol(playerName()),bladder:0,dirtyHands:false,wcWarned:false,servings:{},glassSeats:{},jars:{},jarFills:{},dirty:{},dirtyGlassSeats:{},holgerSpent:0,kerbCup:null,selfTapPending:false,hoganSceneDay:0,kerbMorningDay:morning?ledger.day+1:0};
+ resetRoom();
+ if(morning){jumpTo(afterKerbStart);refresh();storeLedger();}
+ eveningGreeting();
+}
+function switchRole(role){
+ const picker=document.querySelector('#role');
+ if(mustUseWc()||!roles.includes(role)||role===selectedRole){picker.value=selectedRole;return;}
+ if(evening.order&&evening.order.phase!=='return'){
+   picker.value=selectedRole;
+   speak(playerName(),'Ich warte noch auf meine Bestellung.',locationActions);
+   return;
+ }
+ selectedRole=role;
+ if(activeRun==='legacy')saveWrite(oldRoleKey,role);
+ ledger=readLedger();
+ resetRoom();
+ eveningGreeting();
+}
+function nameOf(at){return roomNames[at]??'Vierertisch '+at.slice(-1);}
+function tablePicker(){
+ speak(playerName(),'Wo setze ich mich hin?',Object.keys(seats).filter(at=>at.startsWith('table')).map(at=>[nameOf(at),()=>travel(at,()=>tableVisit(at))]));
+ actionsMenu.open=true;
+}
+function tableVisit(at){
+ state.seat=at;
+ speak(playerName(),at==='regulars'?'Hier ist noch ein Platz am Stammtisch.':'Ich setze mich an '+nameOf(at)+'.',locationActions);
+}
+function regulars(){tableVisit('regulars');}
+function locationActions(){
+ const at=state.seat;
+ if(!Object.hasOwn(seats,at)||!readyAt(at))return [];
+ return at==='stools'?counterActions():tableActions(at);
+}
+function bar(){
+ state.seat='stools';
+ if(ledger.stories.lost&&ledger.stories.lost.day<ledger.day){
+   speak('Lissy','Da liegt noch deine '+lostItemNames[ledger.stories.lost.item]+' von gestern hinterm Tresen.',locationActions);
+   actionsMenu.open=true;
+   return;
+ }
+ if(selfServiceOpen()||ledger.selfTapPending){
+   speak(playerName(),ledger.selfTapPending?'Mein gezapftes Bier steht am Tresen. Der Strich fehlt noch.':
+     'Werner ist hinten. Bis Lissi kommt, zapfen wir selber.',locationActions);
+   actionsMenu.open=true;
+   return;
+ }
+ if(oldTab()&&evening.reminderDay!==ledger.day){
+   evening.reminderDay=ledger.day;
+   speak('Werner','Hier, bezahl erst mal deinen Deckel, du Nabb.',locationActions);
+ }else{
+   const name=host();
+   const greeting=wernerLine('Na, '+playerName()+'. Was darf’s sein?',
+     'Ah, '+playerName()+'! Schön, dass du wieder da bist. Was kriegste?',
+     'Na, '+playerName()+'. Sag, was du willst, ich hab zu tun.');
+   speak(name,state.late?'Der Werner ist hinten vorm Fernseher. Was brauchst du noch?':greeting,locationActions);
+ }
+}
+function actionList(at,call){
+ const actions=[];
+ if(currentKerbNote())actions.push(['Kerbzettel ansehen',openKerbNote]);
+ if(lostCoin)actions.push(['Fünfmarkstück unterm Tisch suchen',openCoinSearch]);
+ if(doorDraft)actions.push(['Tür zumachen',closeDraftDoor]);
+ if(forgottenAt()===at)actions.push([lostItemNames[ledger.stories.lost.item]+' mitnehmen',takeForgottenItem]);
+ const item=ledger.servings[at];
+ if(item==='machine')actions.push(['Jungs rufen',()=>inviteFriends(at)]);
+ if(weizenMixup(at)){
+   actions.push(['Vertauschte Weizen klären',()=>showWrongWeizen(at)]);
+ }else if(item&&toadyNeedsInsulin(at)){
+   if(!toadyPreparing(at))actions.push(['Insulin spritzen',()=>prepareToadyServing(at)]);
+ }else if(item==='machine'){
+   actions.push([evening.group?.at===at?'Trinkrunde anhalten':'An den Strohhalmen trinken · '+ledger.jars[at]+' ml',()=>{
+     if(evening.group?.at===at){stopMachineGame();speak(playerName(),'Kurze Pause.',locationActions);}
+     else startGroup(at);
+   }]);
+ }else if(item==='eggs'){
+   if(!eggFeast)actions.push(['Eierpfanne teilen',()=>beginEggFeast()]);
+ }else if(item&&!sharedLastChicken(at))actions.push([drinks[item].name+(drinks[item].drink?' trinken':' essen'),()=>consume(at)]);
+ if(item==='beer'&&!evening.sip)actions.push(['Peperonibrühe ins Bier kippen',()=>mixPepperBeer(at)]);
+ if(glassToDrop(at))actions.push(['Glas herunterwerfen',()=>dropGlass(at)]);
+ if(!item&&!evening.order&&(!kerb.active||evening.minutes<closingTimeFor())&&!selfServiceOpen()&&!(at==='stools'&&ledger.selfTapPending)){
+   actions.push(['Getränkekarte',()=>drinkMenu(at,call)],['Speisekarte',()=>foodMenu(at,call)]);
+   if(call&&cashAvailable()>=drinks.beer.cost*2){
+     const count=holgerRoundSize(at);
+     if(count>1&&ledger.cash>=drinks.beer.cost*count)actions.push(['Eine Runde Bier ausgeben · '+mark(drinks.beer.cost*count),()=>startHolgerRound(at,true)]);
+   }
+ }
+ if(ledger.chickenRecipe)actions.push(['Lissis Hähnchen-Geheimnis',showChickenRecipe]);
+ return actions;
+}
+function counterActions(){
+ const actions=actionList('stools',false);
+ if(keg?.phase==='empty'&&host()==='Werner')actions.unshift(['Beim Fasswechsel helfen',openKeg]);
+ if(cdSkip)actions.unshift(['Nach der springenden CD schauen',cdSkipMenu]);
+ if(canTellWernerStory())actions.push([storyForToday().option,()=>askForWernerStory(performance.now()/1000)]);
+ if(!ledger.servings.stools&&(!evening.order&&(selfServiceOpen()||ledger.selfTapPending))){
+   actions.unshift([ledger.selfTapPending?'Über den Strich entscheiden':'Selbst ein Bier zapfen',openSelfTap]);
+ }
+ if(barDutyAvailable())actions.unshift(['Werner um die Theke ablösen',askBarDuty]);
+ const pay=tabButton();
+ if(pay)actions.push(pay);
+ if(host()==='Werner')actions.push(['Mit Werner unterhalten',talkToWerner],['Schweinsmaske zeigen',showMask],['Werner, mach die Anlage an',()=>document.querySelector('#stereo-spotify').click()],['Barbie Girl wünschen',()=>songRequest.click()]);
+ const slip=deckSlipAction();
+ if(slip)actions.unshift(slip);
+ else if(ledger.day%3===1&&!ledger.stories.deckSlip&&ledger.stories.deck?.day!==ledger.day&&playerName()!=='Toady'&&host()==='Werner')actions.push(['Bierdeckel ansehen',offerWrongCoaster]);
+ return actions;
+}
+function tableActions(at){
+ const actions=actionList(at,true);
+ const rumor=kerbRumorTableAction(at);
+ if(rumor)actions.unshift(rumor);
+ actions.push(...whisperActions(at));
+ const reunion=at==='regulars'&&kerbReunionName();
+ if(reunion)actions.unshift([reunion.split(' aus ')[0]+' wiedersehen',openKerbReunion]);
+ if(cdSkip)actions.push(['Zur springenden CD',()=>travel('stools',cdSkipMenu)]);
+ if(cardGroup(at).length){
+   actions.push(['Würfeln mit dem Lederbecher',()=>openDiceCup(at)]);
+   if(ledger.stories.quizDay!==ledger.day)actions.push(['Eine Frage am Stammtisch',()=>tableQuiz(at)]);
+ }
+ const roundGuest=returnRoundGuest(at);
+ if(roundGuest)actions.unshift([roundGuest+' möchte dir ein Bier ausgeben',()=>offerReturnRound(roundGuest,at)]);
+ if(selfServiceOpen())actions.push(['Zum Zapfhahn am Tresen',()=>travel('stools',bar)]);
+ if(canAskLastKitchenPlate(at))actions.push(['Lissi um eine letzte Portion bitten',()=>askLastKitchenPlate(at)]);
+ if(at==='table5'&&corner.seated&&!corner.barVisit){
+   for(const [person,name] of Object.entries(cornerNames))actions.push(['Mit '+name+' flirten',()=>startCornerFlirt(person)]);
+ }
+ if(onlineSession)actions.unshift(['Kartenblasen zu zweit',()=>startOnlineGame('cards')]);
+ actions.push(['Karten spielen',()=>cards(at)],['Am Tisch zuhören',()=>listenAtTable(at)]);
+ actions.push(['Bierdeckel schnippen',()=>openCoasterFlip(at)],...tomorrowOptions(at));
+ if(ledger.servings[at]!=='machine')actions.push(['Jungs an den Tisch rufen',()=>inviteFriends(at,'talk')]);
+ const pay=tabButton();
+ if(pay)actions.push(pay);
+ for(const [name, talk] of [['Toady',talkToady],['Idde',talkIdde]]){
+   if(canJoinTable(name)&&guestTable(name,'regulars')===at&&(name!=='Toady'||!phoneActor(name)))actions.push(['Mit '+name+' reden',talk]);
+ }
+ return actions;
+}
+function showMenu(at,call,title,keys){
+ const options=keys.map(key=>{
+   const item=drinks[key];
+   const size=item.weizen?' · 0,5 l':'';
+   return [item.name+size+' · '+mark(item.cost),()=>selectMenuItem(key,at,call)];
+ });
+ options.push(['Zurück',()=>at==='stools'?bar():tableVisit(at)]);
+ speak(playerName(),title,options);
+ actionsMenu.open=true;
+}
+function drinkMenu(at,call){
+ showMenu(at,call,'Getränkekarte',drinkMenuItems);
+}
+function foodMenu(at,call){
+ const meal=isAfterKerbMorning()?'hering':kerbMealAt();
+ const keys=kitchenIsClosed()?foodMenuItems.filter(key=>!kitchenOrder(key)):foodMenuItems;
+ const specials=meal&&meal!=='morning'?[meal]:[];
+ showMenu(at,call,kitchenIsClosed()&&!specials.length?'Speisekarte · Küche ist zu':'Speisekarte',[...specials,...keys]);
+}
+function selectMenuItem(key,at,call){
+ if(key==='schnitzel'){
+   const options=schnitzelChoices.map(choice=>[
+     drinks[choice].name+' · '+mark(drinks[choice].cost),()=>choosePayment(choice,at,call)
+   ]);
+   options.push(['Zurück',()=>foodMenu(at,call)]);
+   speak(playerName(),'Welches Schnitzel?',options);
+   return;
+ }
+ if(key==='machine'){
+   speak(playerName(),'Was kommt in die Saufmaschine?',[
+     ['Mit Asbach-Cola',()=>choosePayment(key,at,call,'asbach')],
+     ['Mit Bier',()=>choosePayment(key,at,call,'beer')],
+     ['Zurück',()=>drinkMenu(at,call)],
+   ]);
+   return;
+ }
+ if(key==='eggs'&&at!=='regulars'){
+   travel('regulars',()=>{
+     state.seat='regulars';
+     if(ledger.servings.regulars)speak(playerName(),'Auf dem Stammtisch steht noch eine Bestellung.',locationActions);
+     else choosePayment(key,'regulars',true);
+   });
+   return;
+ }
+ choosePayment(key,at,call);
+}
+let pepperPour=null;
+function mixPepperBeer(at){
+ if(!readyAt(at)||ledger.servings[at]!=='beer'||evening.sip)return;
+ pepperPour={at,begin:performance.now()/1000};
+ ledger.servings[at]='pepperbeer';
+ storeLedger();
+ speak(playerName(),'Ah, viel besser!',locationActions);
+}
+function choosePayment(key,at,call,fill='asbach'){
+ if(!readyAt(at)||evening.order||ledger.servings[at])return;
+ const item=drinks[key];
+ const actions=[];
+ if(item.cost===0){startOrder(key,at,'cash',call);return;}
+ if(ledger.cash>=item.cost)actions.push(['Bar zahlen · '+mark(item.cost),()=>startOrder(key,at,'cash',call,0,fill)]);
+ actions.push(['Auf den Deckel · '+mark(item.cost),()=>startOrder(key,at,'tab',call,0,fill)]);
+ actions.push(['Zurück',()=>{
+   if(schnitzelChoices.includes(key))selectMenuItem('schnitzel',at,call);
+   else if(key==='machine')selectMenuItem(key,at,call);
+   else if(item.drink)drinkMenu(at,call);
+   else foodMenu(at,call);
+ }]);
+ speak(playerName(),ledger.cash<item.cost?'Das Bargeld reicht nicht. Auf den Deckel?':item.name+' kostet '+mark(item.cost)+'.',actions);
+}
+function walkPlan(path,speed){
+ let length=0;
+ const points=path.map((pos,index)=>{
+   if(index)length+=Math.hypot(pos[0]-path[index-1][0],pos[1]-path[index-1][1]);
+   return {pos,length};
+ });
+ return {points,length,duration:length/speed};
+}
+function along(plan,progress){
+ const distance=Math.max(0,Math.min(1,progress))*plan.length;
+ let previous=plan.points[0];
+ for(const next of plan.points.slice(1)){
+   if(next.length>=distance&&next.length>previous.length){
+     const ratio=(distance-previous.length)/(next.length-previous.length);
+     return previous.pos.map((value,i)=>value+(next.pos[i]-value)*ratio);
+   }
+   previous=next;
+ }
+ return previous.pos;
+}
+function kerbSpecial(key){return key==='hering'||key==='bratwurst';}
+function kitchenOrder(key){return kerbSpecial(key)||key==='schnitzel'||schnitzelChoices.includes(key)||key==='chicken'||key==='eggs'||key==='fries';}
+const chickenSecret='Die Gewürzmischung ist aus der Metro.';
+function showChickenRecipe(){
+ speak('Lissy',chickenSecret,locationActions);
+}
+function planFor(at, key){
+ const from=kitchenOrder(key)?'kitchen':'server';
+ if(at==='stools'&&from==='server')return walkPlan([serviceShop,[147,110]],62);
+ const stops=route(from,at).map(id=>nodes[id]);
+ if(at==='regulars')stops.push([196,225]);
+ return walkPlan([nodes[from],...stops],75);
+}
+function startOrder(key,at,payment,call,round=0,fill='asbach',roundBy=null,kitchenFinale=false,whisper=null){
+ const item=drinks[key];
+ const cost=whisper?0:item.cost*(round||1);
+ if(selfServiceOpen()||tapGame||wernerStory||evening.order||ledger.servings[at]||!readyAt(at)||
+   at==='stools'&&ledger.selfTapPending||(key==='eggs'&&at!=='regulars')||(payment==='cash'&&ledger.cash<cost))return false;
+ if(kerb.active&&evening.minutes>=closingTimeFor()){
+   speak('Lissy','Für heute ist Schluss. Macht euch heim!',locationActions);
+   return false;
+ }
+ if(kerbSpecial(key)&&kerbMealAt()!==key&&!(key==='hering'&&isAfterKerbMorning())){
+   speak('Lissy',key==='hering'?'Den Hering gibt’s nur zum Mittag.':'Bratwurst gibt’s abends ab sechs.',locationActions);
+   return false;
+ }
+ if(kitchenOrder(key)&&!kerbSpecial(key)&&kitchenIsClosed()&&!kitchenFinale){
+   speak('Lissy','Die Küche ist schon zu.',locationActions);
+   return false;
+ }
+ const name=kitchenOrder(key)?'Lissy':host();
+ if(key==='beer'&&!round&&!whisper&&name==='Werner'&&kegBlocksBeer(performance.now()/1000,()=>startOrder(key,at,payment,call)))return false;
+ if(name==='Werner'&&(item.drink||key==='machine'))prepareRoomAudio();
+ const t=performance.now()/1000;
+ const glassSeat=item.drink&&!round?seating[at].indexOf(playerSeatAt(at,t)):null;
+ const begin=name==='Werner'?Math.max(nightProgress.beerStart!==null?wernerDrinkEnds():t,wernerCopyScene?.end??0):
+   Math.max(t,sockScene?.end??0);
+ evening.order={key,at,payment,name,cost,round,roundBy,fill,glassSeat,begin,kitchenFinale,phase:'call',waitingForCleanup:Boolean(cleanupJob),prep:kitchenOrder(key)?3.1:2.2,plan:planFor(at,key)};
+ if(whisper){
+   evening.order.whisper=whisper;
+   evening.order.whisperItems=whisperOrders[whisper.heard].items;
+   speak(name,'So hab ich’s gehört. Kommt gleich.',locationActions);
+   status('Stille Post · '+nameOf(at));
+   return true;
+ }
+ speak(round?roundBy??'Holger':playerName(),round?'Werner! Eine Runde!':key==='machine'?'Werner, eine Saufmaschine mit '+drinks[fill].name+'!':call?item.call:'Für mich bitte '+item.name+'.',locationActions);
+ status('Bestellung für '+nameOf(at)+' · '+(round?round+' Bier':item.name));
+ return true;
+}
+function deliver(order){
+ if(order.whisper){deliverWhisper(order);return;}
+ const item=drinks[order.key];
+ if(order.payment==='cash'){
+   changeCash(-order.cost,order.at,order.name,order.plan.duration);
+   rollAwayCoin(order.at,order.cost);
+   if(order.round)rememberRoundFor(order.roundGuests??[]);
+   if(order.cost>0)adjustWerner('cash');
+ }
+ else if(order.payment==='tab'){
+   if(!ledger.tab)ledger.tabSince=ledger.day;
+   ledger.tab+=order.cost;
+   if(order.cost>0)adjustWerner('tab');
+ }
+ if(order.payment==='gift'&&!order.roundBy&&!order.kitchenFinale)ledger.holgerSpent+=order.cost;
+ if(order.round){
+   recordHolgerRound(order);
+   const payer=order.roundBy??'Holger';
+   const guest=clubAt(order.at).find(({name})=>name!==payer&&name!==playerName());
+   queuePubReaction(guest?.name,'Danke, '+payer+'! Die nächste geht auf mich.',performance.now()/1000,1.6);
+ }
+ clearServingPreparation(order.at);
+ ledger.servings[order.at]=order.key;
+ startWrongWeizen(order,performance.now()/1000);
+ if(order.key==='chicken'){
+   ledger.chickenRecipe=true;
+   if(order.lastChicken)announceLastChickenDelivery(order);
+   else queuePubReaction('Lissy',chickenSecret,performance.now()/1000,3.8);
+ }
+ if(seating[order.at]?.[order.glassSeat])ledger.glassSeats[order.at]=order.glassSeat;
+ if(order.key==='machine'){
+   ledger.jars[order.at]=1000;
+   ledger.jarFills[order.at]=order.fill;
+ }
+ order.phase='return';
+ if(order.returnRound)delete ledger.stories.rounds[order.returnRound];
+ if(order.blowRound)ledger.blowRounds=ledger.blowRounds.filter(round=>round!==order.blowRound);
+ if(order.name==='Werner'&&(item.drink||order.key==='machine'))playServingSound();
+ storeLedger();
+ status(nameOf(order.at)+' · '+item.name+' ist da. '+order.name+' geht zurück.');
+ if(order.key==='eggs')beginEggFeast();
+ if(order.lastChicken&&order.lastChicken.mode!=='self')beginEggFeast('chicken',order.lastChicken);
+ if(readyAt(order.at)&&actionMenuSource===locationActions){
+   if(order.round){
+     const cheer=order.name==='Werner'&&order.key==='beer'?wernerBeerCheers(true)+' ':'';
+     speak(order.name,cheer+'Hier sind die '+order.round+' Bier. Die Runde geht auf '+(order.roundBy??'Holger')+'!',locationActions);
+   }
+   else if(order.key==='eggs')speak('Lissy','Hier, zwanzig Eier. Ruft die anderen, die Pfanne ist für alle!',locationActions);
+   else if(order.lastChicken)speak('Lissy',lastChickenServedLine(order.lastChicken),locationActions);
+   else if(order.key==='chicken'){
+     const praise=['Lissi, wie machst du das nur? Das Gewürz ist großartig!',
+       'Bestes Hähnchen, das es gibt. Lissi, verrätst du mir das Gewürz?',
+       'Lissi, das Hähnchen ist der Hammer. Was machst du da für ein Gewürz dran?'];
+     speak(playerName(),praise[(evening.minutes+ledger.day)%praise.length],locationActions);
+   }
+   else if(order.name==='Werner'&&!item.drink&&order.key!=='machine')speak('Werner','Da fresst, ihr Nabbe!',locationActions);
+   else if(order.name==='Werner'&&order.key==='beer')speak('Werner',wernerBeerCheers(false),locationActions);
+   else if(order.name==='Werner'&&item.alcohol)speak('Werner',wernerLine(
+     'Da sauf, du Nabb.','Na, auf dich! Lass es dir schmecken, du Nabb.','Hier. Und lass das Glas diesmal bitte auf dem Tisch.'),locationActions);
+   else speak(order.name,order.key==='machine'?'Da ist die Saufmaschine. Ein Liter '+drinks[order.fill].name+', fünf Strohhalme.':'Hier ist deine Bestellung.',locationActions);
+ }else refreshLocationMenu();
+}
+function consume(at){
+ const key=ledger.servings[at];
+ if(weizenMixup(at)||sharedLastChicken(at))return;
+ if(!key||key==='machine'||key==='eggs'||!readyAt(at)||evening.sip||toadyNeedsInsulin(at))return;
+ const item=drinks[key];
+ const glassSeat=ledger.glassSeats[at]??null;
+ if(item.drink&&state.seat===at){
+   const time=performance.now()/1000;
+   const preferred=seating[at][glassSeat]??playerSeatAt(at,time);
+   const occupied=occupiedSeats(at,time);
+   const spot=servingGlassSpot(at,glassSeat);
+   const seat=[preferred,...seating[at]].find(candidate=>
+     candidate&&!occupied.has(candidate)&&canReachServing(candidate,spriteHeight(playerName()),spot,key));
+   if(!seat){speak(playerName(),'Von hier komme ich gerade nicht ans Glas.',locationActions);return;}
+   state.seatChoice=seat;
+ }
+ delete ledger.servings[at];
+ delete ledger.glassSeats[at];
+ clearServingPreparation(at);
+ if(item.drink){
+   recordPlayerFluid(item.ml);
+   if(item.alcohol)recordPlayerDrink(item.alcohol);
+ }
+ evening.smoke=null;
+ evening.sip={key,at,glassSeat,begin:performance.now()/1000};
+ if(key==='bananenweizen')spillPlayerBanana(at,evening.sip.begin);
+ if(key!=='chips')queueDirtyDish(at,key,glassSeat);
+ storeLedger();
+ speak(playerName(),item.drink?'Ich nehme einen Schluck.':key==='chicken'?'Mann, das Gewürz ist goldrichtig.':'Das schmeckt.',locationActions);
+}
+function smokingAllowed(){
+ return state.room==='street'||state.room==='ground'&&!['entry','foe','foyer','outside','bend','turn','outer','stairs','side','yard','corner'].includes(state.node);
+}
+function refreshSmoke(){
+ const button=document.querySelector('#smoke');
+ button.hidden=!smokingAllowed()||!ledger.cigarettes;
+ button.textContent='Zigarette rauchen · '+ledger.cigarettes;
+}
+function vending(){
+ speak(playerName(),'Zigarettenautomat. Eine Schachtel kostet vier Mark.',[
+   ['Schachtel kaufen · 4,00 DM',openVendingGame]
+ ]);
+ actionsMenu.open=true;
+}
+function startSmoke(){
+ if(playerAsleep()||mustUseWc())return;
+ if(!ledger.cigarettes||evening.smoke||evening.sip||evening.group)return;
+ if(!smokingAllowed()||state.trail.length||state.freeTarget){
+   if(state.room==='street')return;
+   speak(playerName(),'Ich gehe erst rein und suche mir einen Platz.',locationActions);
+   return;
+ }
+ ledger.cigarettes--;
+ evening.smoke={begin:performance.now()/1000};
+ offerSmokeGame();
+ storeLedger();
+ if(state.room==='street')speakStreet(playerName(),'Ich zünde mir draußen eine Zigarette an.');
+ else speak(playerName(),'Ich zünde mir eine Zigarette an.',locationActions);
+}
+function clubAt(at){
+ const invited=partyReadyAt(at,performance.now()/1000);
+ if(invited)return invited;
+ return guestRoutes.filter(guest=>guestTable(guest.name,guest.start)===at&&canJoinTable(guest.name)).slice(0,3);
+}
+function startGroup(at){
+ if(evening.group||ledger.servings[at]!=='machine'||!readyAt(at)||evening.sip||toadyNeedsInsulin(at))return;
+ evening.smoke=null;
+ const t=performance.now()/1000;
+ const toadyReady=toadyStory.active?toadyStory.active.begin+penDuration+2.45:0;
+ evening.group={at,fill:ledger.jarFills[at]??'asbach',next:Math.max(t+.65,inviteReadyTime(at)+.15,toadyReady),pulse:null,streak:0};
+ closeSmokeGame();
+ openMachineGame();
+ reactFromTheBar(t);
+ speak(playerName(),'Los, jeder nimmt einen Strohhalm.',locationActions);
+}
+function advanceGroup(t){
+ const group=evening.group;
+ if(!group)return;
+ if(group.final){if(t-group.pulse.begin>machineSipDuration)evening.group=null;return;}
+ if(!readyAt(group.at)||!ledger.jars[group.at]){evening.group=null;return;}
+ const pulse=group.pulse;
+ if(!pulse||pulse.sipped||t-pulse.begin<.68)return;
+ pulse.sipped=true;
+ const pull=Math.min(ledger.jars[group.at],(1+pulse.guests.length)*(pulse.ml??70));
+ ledger.jars[group.at]-=pull;
+ const gain=Math.max(1,Math.round((group.fill==='beer'?8:13)*pull/((1+pulse.guests.length)*70)));
+ recordPlayerDrink(gain);
+ const portion=Math.ceil(pull/(1+pulse.guests.length));
+ recordPlayerFluid(portion);
+ for(const name of pulse.guests){recordGuestDrink(name,gain);recordGuestFluid(name,portion);}
+ const rest=ledger.jars[group.at];
+ if(!rest){
+   delete ledger.jars[group.at];delete ledger.jarFills[group.at];delete ledger.servings[group.at];
+   clearServingPreparation(group.at);
+   group.final=true;
+   queueDirtyDish(group.at,'machine');
+ }
+ storeLedger();
+ if(actionMenuSource===locationActions)speak(playerName(),rest?'Noch '+rest+' ml in der Saufmaschine.':'Die Saufmaschine ist leer.',locationActions);
+}
+function talkToady(){
+ speak('Toady','Na, was geht?',locationActions);
+}
+function startIddeLeaving(t){
+ if(playerName()==='Idde'||evening.leaving||hasGuestWcTrip('Idde')||eggFeast?.members.has('Idde')||!evening.arrived.includes('Idde')||
+   (activities.dart&&!activities.dart.winner&&activities.dart.players[1]==='Idde'))return;
+ const guest=guestRoutes.find(member=>member.name==='Idde');
+ evening.leaving=iddeFarewell(t,guest);
+ if(!evening.leaving)return;
+ refresh();
+ if(!evening.order&&readyAt('regulars')&&actionMenuSource===locationActions)speak('Idde',iddeHomeLine,locationActions);
+}
+function talkIdde(){
+ if(playerName()==='Idde'||talkDepartingIdde())return;
+ if(evening.minutes>=24*60){
+   startIddeLeaving(performance.now()/1000);
+   if(talkDepartingIdde())return;
+ }
+ speak('Idde',ledger.stories.bananaDay===ledger.day?bananaIddeLine:'Na, was gibt’s?',[['Zurück zum Tisch',()=>tableVisit(state.node)]]);
+}
+const guestRoutes=[
+ {name:'Elleg',delay:.6,start:'stools',seat:ellegSeat},
+ {name:'Toady',delay:6,start:'regulars',seat:seating.regulars[4].pos},
+ {name:'Idde',delay:13,start:'regulars',seat:seating.regulars[5].pos},
+ {name:'Manu',delay:18,start:'regulars',seat:seating.regulars[7].pos},
+ {name:'Patrick',delay:23,start:'regulars',seat:seating.regulars[1].pos},
+ {name:'Tim',delay:28,start:'regulars',seat:seating.regulars[3].pos}
+].map(guest=>{
+ const approach=[nodes.foyer,nodes.entry,...route('entry',guest.start).map(id=>nodes[id])];
+ if(guest.start==='regulars'&&guest.seat[0]<170)approach.push([199,175],[150,175]);
+ return {...guest,plan:walkPlan([...approach,guest.seat],62)};
+});
+const ellegExit=walkPlan([ellegSeat,nodes.stools,...route('stools','foyer').map(id=>nodes[id])],65);
+const ellegSleepArt=new Image();
+ellegSleepArt.src='./elleg-sleep.png';
+const ellegPoseArt=new Image();
+ellegPoseArt.src='./elleg-posen.png';
+function ellegGuestGesture(row,prop){
+ return attachedPose(ellegPoseArt,0,row,48,108,row?[10,-86]:[9,-56],prop);
+}
+function drawEllegDrink(t,x,y){
+ const age=(t-evening.guestStart+9)%32;
+ const sip=age-8;
+ const seat=seating.stools[1];
+ const [glassX,glassY]=glassFromSeat(seat);
+ const gesture=sip>=0&&sip<sipDuration?glassSip('beer',sip,[glassX-x,glassY-y],.85,.38):null;
+ if(!glassIsHeld(sip))drinkSprite('beer',glassX,glassY,sip<glassOnTable?.85:.38);
+ sprite(x,y,'Elleg',t,false,null,-1,gesture,seat);
+}
+function advanceEllegAside(t){
+ if(!evening.arrived.includes('Elleg')||evening.ellegLeaving!==null||state.room!=='ground'||dartFocus()||
+   !pubRemark.hidden||Math.hypot(state.x-ellegSeat[0],state.y-ellegSeat[1])>95)return;
+ evening.ellegAside||=t+6.5;
+ if(t<evening.ellegAside)return;
+ const sleeping=personAsleep('Elleg',t);
+ const lines=sleeping?['Mmh … ja ja …','Los … chicos … mmm …']:['Los chicos!','Ich hab nirgends reingespritzt.','Na, ihr seid ja immer noch da.','Los chicos!','Geht mich nix an.'];
+ showPubRemark('Elleg',lines[evening.ellegLine++%lines.length],t,4.5);
+ evening.ellegAside=t+(sleeping?36:28)+evening.ellegLine%3*5;
+}
+function ellegTalk(){
+ if(personAsleep('Elleg')){
+   speak('Elleg','Mmh … los … chicos …',locationActions);
+ }else{
+   speak('Elleg',playerName()==='Tim'?'Timmi! Bist du mit de Maschine da? Geht mich nix an.':'Ich hab nirgends reingespritzt.',locationActions);
+ }
+}
+function visitGuest(name){
+ inspectPromille(name);
+ const guest=guestRoutes.find(p=>p.name===name);
+ if(!guest)return;
+ const at=guestTable(name,guest.start);
+ travel(at,()=>{
+   state.seat=at;
+   if(name==='Toady')talkToady();
+   else if(name==='Idde')talkIdde();
+   else if(name==='Elleg')ellegTalk();
+   else speak(name,(name==='Manu'?'Manu Kapraun':name)+' hat sich zu den Jungs an den Stammtisch gesetzt.',locationActions);
+ });
+}
+function guestButtons(holder){
+ addButton(holder,'Hogan',openHogan);
+ if(evening.arrived.includes('Elleg')&&!evening.ellegLeaving)addButton(holder,'Elleg',()=>visitGuest('Elleg'));
+ if(evening.arrived.includes('Toady'))addButton(holder,'Toady',()=>visitGuest('Toady'));
+ if(evening.arrived.includes('Idde')&&!evening.leaving)addButton(holder,'Idde',()=>visitGuest('Idde'));
+ for(const name of ['Manu','Patrick','Tim'])if(evening.arrived.includes(name))addButton(holder,name,()=>visitGuest(name));
+}
+function formatHour(m){
+ const hour=Math.floor(m/60)%24, minute=m%60;
+ return String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0')+' Uhr';
+}
+function setLate(value){
+ state.late=value;
+ evening.selfServiceFrom=value?Math.max(tvTime,evening.minutes):null;
+ if(!value){selfAnnounced=false;selfReturned=false;}
+ evening.wernerToTv=null;
+ evening.lateStart=value?performance.now()/1000:null;
+ document.querySelector('#advance').textContent=value?'Zurück zum frühen Abend':'Später am Abend';
+}
+function jumpTo(minutes){
+ evening.clockBase=minutes;
+ evening.clockStart=performance.now()/1000;
+ evening.minutes=minutes;
+ syncNightProgress(minutes);
+ syncHogan(minutes);
+ document.querySelector('#time').textContent=formatHour(minutes);
+ if(minutes<24*60){evening.ellegLeaving=null;refresh();}
+}
+function advanceClock(t){
+ const previous=evening.minutes;
+ const online=Boolean(onlineSession);
+ const clock=online?Math.max(evening.minutes,onlineEveningMinute(t)):
+   Math.min(lastClockTimeFor(),evening.clockBase+Math.floor((t-evening.clockStart)/eveningMinuteSeconds));
+ if(clock!==evening.minutes){
+   evening.minutes=clock;
+   document.querySelector('#time').textContent=formatHour(clock);
+ }
+ const wernerFree=!tapGame&&!wernerStory&&nightProgress.beerStart===null&&!wernerCopyScene&&!evening.order&&!cleanupJob&&!corner.delivery&&currentTill(t)===null;
+ advanceKerbDay(t);
+ if(clock>=tvTime&&!state.late&&(online||wernerFree)){
+   if(online)finishWernerShift(t);
+   setLate(true);
+   evening.wernerToTv=online?onlineSession.eveningStart+(tvTime-onlineFirstMinute())*eveningMinuteSeconds:t;
+   if(online)evening.selfServiceFrom=tvTime;
+   refreshLocationMenu();
+   storeLedger();
+ }
+ if(clock>=24*60&&evening.ellegLeaving===null){
+   evening.ellegLeaving=t;
+   if(state.room==='ground')refresh();
+ }
+ advanceClosing();
+ advanceAfterKerbMorning(t,previous);
+}
+function finishWernerShift(t){
+ nightProgress.beerStart=null;
+ wernerStory=null;
+ wernerCopyScene=null;
+ wernerCopyPending=0;
+ tillBatches.length=0;
+ resetKeg();
+ if(cleanupJob?.name==='Werner')cleanupJob=null;
+ if(brokenGlass?.name==='Werner')brokenGlass.name='Lissy';
+ if(corner.delivery?.host==='Werner'){
+   if(corner.delivery.served)corner.delivery=null;
+   else corner.delivery.host='Lissy';
+ }
+ const order=evening.order;
+ if(order?.name==='Werner'){
+   if(order.phase==='return'){evening.order=null;status('');}
+   else Object.assign(order,{name:'Lissy',phase:'call',begin:t});
+ }
+}
+function advanceEvening(t){
+ advanceWernerDrinks(t);
+ advanceClock(t);
+ advanceBarDuty(t);
+ advanceWernerStory(t);
+ advancePromille(t);
+ advanceClosingScene(t);
+ advanceKitchenClosing(t);
+ advanceWrongWeizen(t);
+ advanceBananaWeizen(t);
+ advanceDoorDraft(t);
+ advanceCdSkip(t);
+ advanceTvScene(t);
+ expireRoomReaction(t);
+ advanceWernerOutfit(t);
+ if(evening.smoke&&t-evening.smoke.begin>=6.4)evening.smoke=null;
+ advanceGroup(t);
+ advanceToady(t);
+ advanceEggFeast(t);
+ for(const guest of guestRoutes){
+   if(guest.name===playerName()||evening.arrived.includes(guest.name))continue;
+   if(t-evening.guestStart>=arrivalDelay(guest)+guest.plan.duration){
+     evening.arrived.push(guest.name);
+     if(state.room==='ground')refresh();
+     if(readyForDart()&&!dartFocus())darts();
+   }
+ }
+ advancePhoneCall(t);
+ advancePubDetails(t);
+ advanceCornerTable(t);
+ advanceTableTalk(t);
+ advanceStoryFollowup(t);
+ advanceDeckSlip(t);
+ resumeLastChicken(t);
+ advanceReturnRound(t);
+ advanceKerb(t);
+ if(evening.minutes>=24*60&&!evening.leaving)startIddeLeaving(t);
+ if(evening.sip&&t-evening.sip.begin>sipDuration){
+   const at=evening.sip.at;
+   evening.sip=null;
+   if(readyAt(at)&&ledger.alcohol<sleepLevel&&!evening.order&&actionMenuSource===locationActions)speak(playerName(),'Das war gut.',locationActions);
+ }
+ advanceCleanup(t);
+ serveCardBlowRound();
+ advanceMetzger(t);
+ advanceHogan(t);
+ advanceEllegAside(t);
+ advanceWhisper(t);
+ const order=evening.order;
+ if(!order||cleanupJob)return;
+ if(order.waitingForCleanup){
+   order.waitingForCleanup=false;
+   order.begin=t;
+ }
+ const elapsed=t-order.begin;
+ const carry=order.prep+.62;
+ const drop=carry+order.plan.duration;
+ if(order.phase==='call'&&elapsed>=.62){
+   order.phase='prep';
+   if(readyAt(order.at)&&actionMenuSource===locationActions)speak(order.name,order.name==='Werner'?'Jawohl, ich mache alles.':'Kommt gleich.',locationActions);
+   status(nameOf(order.at)+' · '+order.name+(order.key==='beer'?' zapft das Bier.':' macht die Bestellung fertig.'));
+ }
+ if(order.phase==='prep'&&elapsed>=carry){
+   order.phase='carry';
+   status(nameOf(order.at)+' · '+order.name+' bringt die Bestellung.');
+ }
+ const release=drop+serviceSetDownTime(order);
+ if(order.phase==='carry'&&elapsed>=release)deliver(order);
+ if(order.phase==='return'&&elapsed>=release+order.plan.duration){
+   evening.order=null;
+   status('');
+   refreshLocationMenu();
+ }
+}
+function ashtray(x,y){
+ oval(x,y,5,3,'#403546');
+ oval(x,y-1,4,2,'#a69a91');
+ oval(x,y-1,2.8,1.3,'#5d4c52');
+ box(x+1,y-2,3,1,'#daceb9');
+}
+function drawVending(){
+ box(202,276,32,26,'#32262c');box(205,274,26,25,'#d9bf8b');
+ box(207,277,16,13,'#494139');box(226,280,3,6,'#918a7e');
+ for(let i=0;i<5;i++)box(208+i*3,285,2,4,['#dad3bc','#da923b','#d3c7ae','#b9703e','#983f43'][i]);
+ box(207,292,17,4,'#ae9f82');box(207,296,17,1,'#57463c');
+ box(226,294,3,3,'#756c61');
+}
+function drinkSprite(item,x,y,level=1,activeStraws=false,fillType='asbach'){
+ if(item==='machine'){
+   oval(x+4,y+8,6,2,'#443847');
+   box(x+7,y+1,4,6,'#918a84');box(x+8,y+2,2,4,'#52404a');
+   box(x,y,8,9,'#9ba09b');
+   const fill=Math.round(7*level);
+   box(x+1,y+8-fill,6,fill,fillType==='beer'?'#cb8a36':'#754a34');
+   if(fill&&fillType==='beer')box(x+1,y+8-fill,6,1,'#ebd39e');
+   box(x+1,y+1,1,7,'#e6d1ae');box(x+6,y+2,1,6,'#c5a48d');
+   box(x-1,y-2,10,2,'#b8ad9b');box(x,y-2,8,1,'#e7d9c3');
+   for(let i=0;i<5;i++){
+     if(activeStraws&&strawHoles.indexOf(i)>=0&&strawHoles.indexOf(i)<activeStraws)continue;
+     line([[x+i*2,y-2],[x-5+i*4,y-[10,13,15,13,10][i]],[x-7+i*5,y-[17,20,23,22,18][i]]],strawColors[i]);
+   }
+ }else if(item==='eggs'){
+   oval(x+7,y+4,10,6,'#3c2d35');
+   line([[x+12,y+4],[x+21,y+1]],'#51444a',3);
+   oval(x+7,y+3,8,4,'#686063');
+   for(let i=0;i<Math.round(eggPanSize*level);i++){
+     const col=i%5,row=Math.floor(i/5);
+     box(x+col*3,y+row*2,2,2,'#f0dfb6');box(x+col*3+1,y+row*2,1,1,'#dda458');
+   }
+ }else if(item==='beer'||item==='pepperbeer'){
+   box(x,y,4,4,'#b6b5a1');box(x+1,y+4,2,1,'#c5b99f');
+   if(level>0)box(x+1,y+4-Math.round(3*level),2,Math.round(3*level),item==='beer'?'#ce892d':'#b99a46');
+   if(level>.8)box(x,y,4,1,'#f4e2ac');
+   box(x,y+1,1,2,'#e1cf9c');box(x+2,y+5,1,1,'#d3c9b4');box(x+1,y+6,3,1,'#c4b091');
+ }else if(drinks[item]?.weizen){
+   const {weizen,foam}=drinks[item];
+   const fill=Math.round(10*level);
+   for(let row=0;row<12;row++){
+     const waist=row>=5&&row<10;
+     const left=x+(waist?1:0);
+     const width=waist?4:6;
+     const top=y-5+row;
+     box(left,top,width,1,'#a3abb0');
+     if(row>=11-fill&&row<11)box(left+1,top,width-2,1,row===11-fill?foam:weizen);
+     if(row<10)box(left,top,1,1,'#e4d9ba');
+   }
+ }else if(item==='himbi'){
+   box(x+1,y+1,3,3,'#bfc9be');
+   if(level>0)box(x+2,y+2,1,1,'#ebdbc7');
+   box(x+1,y+1,3,1,'#e6e8d3');
+   box(x+1,y+4,3,1,'#ddd1b7');
+ }else if(item==='asbach'||item==='pepperwater'){
+   box(x,y,4,5,'#b4b6b9');box(x+1,y+4-Math.round(3*level),2,Math.round(3*level),item==='asbach'?'#563331':'#8ea162');
+   box(x,y+1,1,2,'#e1d2b7');
+ }else if(item==='chips'){
+   box(x+1,y,7,7,'#ad6237');
+   box(x+1,y,7,1,'#e9a34b');box(x+1,y+6,7,1,'#ca8a42');
+   box(x+2,y+2,5,2,'#eac763');box(x+3,y+4,3,1,'#b84639');
+ }else{
+   oval(x+4,y+3,6,4,'#bea794');
+   if(item==='hering'){
+     line([[x,y+3],[x+5,y+2],[x+7,y+3]],'#72838d',2);
+     box(x+3,y+1,3,1,'#c9d3c9');box(x+7,y+3,2,2,'#dab77a');
+     box(x+6,y+4,2,1,'#ead09a');
+   }else if(item==='bratwurst'){
+     oval(x+4,y+3,5,2.5,'#c58b52');
+     line([[x-1,y+3],[x+3,y+2],[x+9,y+3]],'#77503d',2);
+   }else if(item==='chicken'){
+     oval(x+3,y+3,4,2.4,'#a85e38');
+     oval(x+2,y+2,3,1.2,'#d08c49');
+     box(x-1,y+4,2,1,'#e6c6a1');
+   }else if(item!=='fries')box(x+2,y+2,5,3,drinks[item]?.sauce??(item==='pepper'?'#7c913e':'#8f4d43'));
+   if(item==='schnitzel'||schnitzelChoices.includes(item)||item==='fries'||item==='chicken'){
+     const start=item==='fries'?x+1:x+6;
+     for(let i=0;i<(item==='fries'?6:3);i++)box(start+i,y+i%2,1,4,i%2?'#dba552':'#efd287');
+   }
+ }
+}
+function drawPepperPour(x,y,age){
+ const tipped=smooth(age/.28)*smooth((.85-age)/.25);
+ ctx.save();
+ ctx.translate(x+8,y-4-tipped*3);
+ ctx.rotate(-tipped*1.12);
+ box(-3,-3,6,7,'#c0bf9e');box(-2,-1,4,4,'#8e9f55');
+ box(1,0,3,2,'#bd8b69');
+ ctx.restore();
+ if(age>.25&&age<.65)line([[x+4,y-6],[x+3,y-3],[x+2,y]],'#adb877');
+}
+function drawGuests(t){
+ for(const guest of guestRoutes){
+   if(doubleSceneHides(guest.name,t)||guest.name===playerName()||guest.name===onlineGuest()?.role||hasGuestWcTrip(guest.name)||guest.name==='Toady'&&phoneActor('Toady'))continue;
+   if(guest.name==='Idde'&&drawKerbWingman(t))continue;
+   if(drawEggGuest(guest.name,t))continue;
+   const elapsed=t-evening.guestStart-arrivalDelay(guest);
+   if(elapsed<0)continue;
+   if(dartFocus()&&guest.name===activities.dart.players[1])continue;
+   if(guest.name==='Elleg'&&evening.ellegLeaving!==null){
+     const out=t-evening.ellegLeaving;
+     if(out>ellegExit.duration)continue;
+     const [x,y]=along(ellegExit,out/ellegExit.duration);
+     sprite(x,y,'Elleg',t,true);
+     continue;
+   }
+   if(guest.name==='Idde'&&evening.leaving){drawIddeFarewell(t,evening.leaving);continue;}
+   const reached=elapsed>=guest.plan.duration;
+   const position=reached?guestSeat(guest.name,guest.seat,t):{pos:along(guest.plan,elapsed/guest.plan.duration),walking:true};
+   const [x,y]=position.pos;
+   const seated=reached&&!position.walking;
+   const height=spriteHeight(guest.name);
+   const feet=y+(seated?seatedFootOffset(height):0);
+   if(seated&&guest.name==='Elleg'&&personAsleep('Elleg',t)&&ellegSleepArt.complete&&ellegSleepArt.naturalWidth){
+     atActorDepth(feet,()=>{
+       ctx.imageSmoothingEnabled=false;
+       const w=Math.round(ellegSleepArt.naturalWidth*28/ellegSleepArt.naturalHeight);
+       ctx.drawImage(ellegSleepArt,x-w/2,y-15,w,28);
+       registerPerson(guest.name,x,y+13,w,28);
+       if(Math.sin(t*2)>.1)label('Zz',x+12,y-27,'#e4bc93',7);
+     });
+   }else if(seated&&guest.name==='Elleg'){
+     drawEllegDrink(t,x,y);
+   }else if(seated){
+     const pulse=evening.group?.pulse;
+     const straw=pulse?.guests.indexOf(guest.name)??-1;
+     if(straw>=0&&machineSipProgress(t,pulse)>0&&!(guest.name==='Toady'&&toadyStory.active)){
+       drawMachineSip(x,y,guest.name,t,evening.group.at,pulse,straw+1);
+       continue;
+     }
+     const at=guestTable(guest.name,guest.start);
+     const place=seatAt(at,x,y);
+     const face=place?.direction==='west'?-1:1;
+     const act=guest.name==='Toady'?toadyStory.active:null;
+     const drinkAge=act?.key==='beer'?t-act.begin-penDuration:-1;
+     let gesture=null;
+     if(drinkAge>=0&&drinkAge<sipDuration){
+       const [gx,gy]=place?glassFromSeat(place):servingGlassSpot(at);
+       if(!glassIsHeld(drinkAge))drinkSprite('beer',gx,gy,drinkAge<glassGripAt?1:.2);
+       gesture=glassSip('beer',drinkAge,[gx-x,gy-y],1,.2);
+     }
+     gesture=bananaGuestSip(guest.name,t,place,x,y)??gesture;
+     sprite(x,y,guest.name,t,false,null,face,gesture,place);
+     if(act&&drinkAge<0)atActorDepth(feet,()=>{
+       ctx.save();
+       ctx.translate(x,y);
+       ctx.scale(1,seatedScale);
+       drawToadyGuestAction(t,act);
+       ctx.restore();
+     });
+   }else sprite(x,y,guest.name,t,position.walking);
+   atActorDepth(feet,()=>label(guest.name,x,y-Math.round(height*(seated?.53:1))-6,'#f1c890',7));
+ }
+}
+function serviceFocus(t){
+ const order=evening.order;
+ if(!order||!readyAt(order.at)||order.phase==='return')return null;
+ if(order.phase==='prep')return {x:175,y:137};
+ if(order.phase!=='carry')return null;
+ const progress=(t-order.begin-order.prep-.62)/order.plan.duration;
+ const [x,y]=along(order.plan,progress);
+ return {x:(x+state.x)*.5,y:(y+state.y)*.5};
+}
+const wernerPoses=Object.fromEntries(['carry-a','carry-b','set-down','wash','wash-b'].map(name=>{
+ const pose=new Image();pose.src='./werner-'+name+'.png';pose.wernerPose=name;return [name,pose];
+}));
+function elapsePose(name){const pic=wernerPoses[name];return pic.complete&&pic.naturalWidth?pic:null;}
+const glassWorkSpot=[149,116];
+function polishGlasses(t,position=serviceShop){
+ const pose=elapsePose(Math.sin(t*12)>.05?'wash':'wash-b');
+ sprite(...position,'Werner',t,false,pose);
+}
+function rinseGlasses(t,age,key){
+ const pose=trayPose(t,false,true);
+ const press=smooth(age/.25)-smooth((age-1.04)/.35);
+ sprite(glassWorkSpot[0],glassWorkSpot[1]+2*press,'Werner',t,false,null,1,pose);
+ atActorDepth(118,()=>washGlassOnGrid(t,age,key));
+}
+function drawWernerAtWork(t){
+ if(nightProgress.beerStart!==null)drawWernerBeer(t);
+ else if(wernerStory)sprite(...serviceShop,'Werner',t,false,null,1);
+ else polishGlasses(t);
+}
+function drawStaff(t){
+ const order=evening.order;
+ const copying=drawWernerCopy(t);
+ const byStereo=lissyAtStereo();
+ const lissyBusy=drawHoganLissy(t)||sockScene||phoneActor('Lissy')||byStereo||selfServiceOpen()||wernerStory;
+ if(wernerStory)drawWernerStoryLissy(t);
+ if(selfServiceOpen()&&!phoneActor('Lissy')&&!sockScene)sprite(80,130,'Lissy',t);
+ if(byStereo)sprite(...closingPosition,'Lissy',t,false,null,-1);
+ if(sockScene)drawSockLissy(t);
+ if(copying&&order?.name==='Werner'){
+   if(!lissyBusy)sprite(80,130,'Lissy',t);
+   return;
+ }
+ if(!copying&&state.late&&order?.name!=='Werner'&&cleanupJob?.name!=='Werner')drawWernerAtTv(t);
+ if(sockScene&&order?.name==='Lissy'&&t<order.begin){
+   if(!state.late)drawWernerAtWork(t);
+   return;
+ }
+ if(cleanupJob){
+   if(!state.late&&cleanupJob.name==='Lissy')drawWernerAtWork(t);
+   if(cleanupJob.name==='Werner'&&!lissyBusy)sprite(80,130,'Lissy',t);
+   drawCleanup(t);
+   return;
+ }
+ if(!order){
+   if(!state.late&&nightProgress.beerStart!==null){
+     drawWernerBeer(t);
+     if(!lissyBusy)sprite(80,130,'Lissy',t);
+     return;
+   }
+   if(!drawTillWerner(t)&&!drawCornerService(t)){
+     if(!state.late){if(!copying)drawWernerAtWork(t);}
+     else if(!lissyBusy)sprite(...serviceShop,'Lissy',t);
+   }
+   if(!state.late&&!lissyBusy)sprite(80,130,'Lissy',t);
+   return;
+ }
+ if(order.name==='Werner'&&t<order.begin&&nightProgress.beerStart!==null){
+   drawWernerBeer(t);
+   if(!lissyBusy)sprite(80,130,'Lissy',t);
+   return;
+ }
+ if(kitchenOrder(order.key)&&!state.late&&!copying)drawWernerAtWork(t);
+ const elapsed=t-order.begin;
+ const carry=order.prep+.62;
+ const drop=carry+order.plan.duration;
+ if(order.name==='Werner'&&!lissyBusy)sprite(80,130,'Lissy',t);
+ if(elapsed<carry){
+   if(kitchenOrder(order.key)){
+     const [x,y]=kitchenService;sprite(x,y,order.name,t);
+     atActorDepth(y,()=>{
+       armMotion(x+3,y-22,94,122,'#435470','#c18b72',spriteHeight(order.name));
+       drinkSprite(order.key,93,121);
+     });
+     return;
+   }
+   const fill=Math.max(0,Math.min(1,(elapsed-.62)/order.prep));
+   const [x,y]=serviceShop;
+   sprite(x,y,order.name,t,false,order.name==='Werner'&&order.key==='beer'?elapsePose(fill<.75?'set-down':'carry-a'):null);
+   if(order.key==='beer'&&elapsed>=.62&&fill<1){
+     const [tapX,tapY]=beerTapOutlet;
+     atActorDepth(y,()=>{
+       line([[tapX,tapY],[tapX,tapY+4]],'#e3ae53');
+       drinkSprite('beer',tapX-2,tapY+4,fill);
+     });
+   }
+   return;
+ }
+ const release=drop+serviceSetDownTime(order);
+ const returning=elapsed>=release;
+ const progress=returning?1-(elapsed-release)/order.plan.duration:(elapsed-carry)/order.plan.duration;
+ const [x,y]=along(order.plan,progress);
+ const [ahead]=along(order.plan,Math.min(1,progress+.015));
+ const [behind]=along(order.plan,Math.max(0,progress-.015));
+ const orientation=elapsed>=drop&&!returning?(seats[order.at][2]>=x?1:-1):Math.abs(ahead-behind)<.1?1:Math.sign(ahead-behind)*(returning?-1:1);
+ const walking=progress>0&&progress<1;
+ if(!returning&&usesTray(order)){
+   const items=order.whisperItems??Array(order.round||1).fill(order.key);
+   const spots=!order.whisperItems&&seating[order.at]?.[order.glassSeat]?[servingGlassSpot(order.at,order.glassSeat)]:items.map((_,i)=>roundGlassSpot(order.at,i));
+   drawWernerTray({x,y,t,walking,face:orientation,items,spots,fill:order.fill,unloading:elapsed>=drop?elapsed-drop:null});
+ }else{
+   sprite(x,y,order.name,t,walking,null,orientation);
+   if(!returning)atActorDepth(y,()=>{
+     drinkSprite(order.key,x+orientation*7,y-19);
+     for(let i=1;i<order.round;i++)drinkSprite('beer',x+orientation*(8+5*i),y-19);
+   });
+ }
+}
+const walkToTv=walkPlan([serviceShop,...route('server','chair').map(id=>nodes[id]),[328,39]],62);
+function wernerAtTv(t){
+ return state.late&&(evening.wernerToTv===null||t-evening.wernerToTv>=walkToTv.duration);
+}
+function drawWernerAtTv(t){
+ if(!wernerAtTv(t)){
+   sprite(...along(walkToTv,(t-evening.wernerToTv)/walkToTv.duration),'Werner',t,true);
+   return;
+ }
+ sprite(...tvSeat.pos,'Werner',t,false,wernerSeatArt,-1,null,tvSeat);
+}
+function drawEvening(t){
+ if(!dartFocus()){
+   taproomActors=[];
+   for(const y of tableRows)atActorDepth(y+14,()=>table(307,y,false,true));
+   drawGuests(t);
+   if(!doubleSceneHides('Hogan',t))drawHogan(t);
+   drawDartDouble(t);
+   drawGuestRestroomTrip(t);
+   drawCornerTable(t);
+   drawKerbCrowd(t);
+   drawKerbReunion(t);
+   if(onlineGuest()?.role!=='Holger'&&!doubleSceneHides('Holger',t))drawHolger(t);
+   drawOnlineGuest(t);
+   drawStaff(t);
+   drawBananaSplash(t);
+   drawPhoneActors(t);
+   drawWcEscort(t);
+   drawTim(t);
+   paintTaproomActors();
+   drawLaughs(t);
+   drawTableLaughter(t);
+   drawWernerStoryLaughter(t);
+ }
+ for(const [at,key] of Object.entries(ledger.servings)){
+   if(drinks[key].drink){
+     const [x,y]=servingGlassSpot(at,ledger.glassSeats[at]);
+     const age=pepperPour?.at===at?t-pepperPour.begin:Infinity;
+     drinkSprite(weizenMixup(at)?.other??(key==='pepperbeer'&&age<.48?'beer':key),x,y);
+     if(key==='pepperbeer'&&age<.85)drawPepperPour(x,y,age);
+     continue;
+   }
+   const [,,x,y]=seats[at];
+   const pulse=evening.group?.at===at?evening.group.pulse:null;
+   drinkSprite(key,x,y-3,key==='machine'?ledger.jars[at]/1000:key==='eggs'?eggsLeft(t)/eggPanSize:1,
+     key==='machine'&&pulse&&machineSipProgress(t,pulse)>=1?1+pulse.guests.length:false,ledger.jarFills[at]);
+ }
+ drawOtherWeizen(t);
+ drawWhisperGlasses();
+ drawForgottenItem();
+ if(evening.group?.final){
+   const [,,x,y]=seats[evening.group.at];
+   drinkSprite('machine',x,y-3,0,machineSipProgress(t,evening.group.pulse)>=1?1+evening.group.pulse.guests.length:false,evening.group.fill);
+ }
+ drawDishesOnTables(t);
+ if(brokenGlass)drawBrokenGlass(t,brokenGlass);
+ if(evening.sip)drawFinishedServing(evening.sip,t);
+ drawHolgerRound(t);
+}
+function drawTim(t){
+ const seat=state.node==='chair'&&eveningScenes.tvSeated?tvViewerSeat:
+   state.seat&&state.room==='ground'?playerSeatAt(state.seat,t):null;
+ const [x,y]=seat?.pos??[state.x,state.y];
+ const group=evening.group;
+ if(group?.at===state.seat&&group.pulse&&machineSipProgress(t,group.pulse)>0){
+   drawMachineSip(x,y,playerName(),t,group.at,group.pulse,0);
+   return;
+ }
+ const sway=state.trail.length&&ledger.alcohol>=slurLevel?Math.sin(t*9)*Math.min(2.8,ledger.alcohol*.012):0;
+ const sip=evening.sip?.at===state.seat?evening.sip:null;
+ const face=seat?.direction==='west'?-1:seat?.direction==='east'?1:state.facing;
+ const side=seat&&['west','east'].includes(seat.direction);
+ const isDrink=drinks[sip?.key]?.drink;
+ const [px,py]=sip&&side&&!isDrink?reachForServing(sip,t,playerName(),x,y,face):[x,y];
+ ctx.save();
+ ctx.translate(Math.round(px+sway),Math.round(py));
+ const moving=Boolean(state.trail.length||state.freeTarget);
+ const throwArm=dartThrowPose(activities.dart?.flight,0,t,!state.shirtOn);
+ const smoking=evening.smoke&&!moving?smokingPose(t,evening.smoke.begin,!state.shirtOn):null;
+ const bites=state.seat==='regulars'&&eggFeast?.withPlayer?eggBiteGesture(playerName(),t,0,!state.shirtOn):null;
+ const gesture=sip?sipPose(sip,t,px+sway,py):throwArm??bites??smoking;
+ const holgerSmoking=playerName()==='Holger'&&evening.smoke&&!moving&&(!seat||side)&&
+   drawHolgerSmoking(t,evening.smoke.begin,!state.shirtOn,face,seat);
+ if(!holgerSmoking){
+   sprite(0,0,playerName(),t,moving,null,throwArm?-1:face,gesture,seat);
+ }
+ const preparation=toadyStory.player;
+ if(preparation?.at===state.seat)atActorDepth(seat?seatedFootOffset(spriteHeight(playerName())):0,()=>{
+   ctx.save();
+   if(seat)ctx.scale(1,seatedScale);
+   drawToadyPen(t,preparation.begin,state.facing);
+   ctx.restore();
+ });
+ ctx.restore();
+}
+const rolePicker=document.querySelector('#role');
+rolePicker.value=playerName();
+rolePicker.addEventListener('change',event=>switchRole(event.currentTarget.value));
+document.querySelector('#smoke').addEventListener('click',startSmoke);
+document.querySelector('#clothes').addEventListener('click',toggleShirt);
+document.querySelector('#next-night').addEventListener('click',nextEvening);
+document.querySelector('#eleven').addEventListener('click',()=>{
+ if(onlineSession)return;
+ if(evening.order){speak(playerName(),'Ich warte noch auf meine Bestellung.',locationActions);return;}
+ setLate(false);
+ jumpTo(23*60);
+ if(evening.arrived.includes('Elleg'))travel('stools',()=>{state.seat='stools';ellegTalk();});
+});
+initPubDetails();
+initCornerTable();
+initKerb();
+initTitleMenu();
+tick(performance.now());

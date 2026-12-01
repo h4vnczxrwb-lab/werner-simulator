@@ -1,0 +1,299 @@
+'use strict';
+
+const bladderLimit=850;
+const bladderStatus=document.querySelector('#bladder-status');
+const bladderValue=document.querySelector('#bladder-value');
+const bladderButton=document.querySelector('#bladder-wc');
+const urinalLine='Aaaahh, das tut gut!';
+const wcFixtures={
+ urinalLeft:{room:'wc1',pos:[113,136],hit:[104,91,18,35],kind:'urinal'},
+ urinalRight:{room:'wc1',pos:[133,136],hit:[124,91,18,35],kind:'urinal'},
+ toiletMen:{room:'wc1',pos:[200,121],hit:[188,100,23,36],kind:'toilet'},
+ sinkMen:{room:'wc1',pos:[167,131],hit:[155,94,24,34],kind:'wash'},
+ toiletWomen:{room:'wc2',pos:[314,121],hit:[303,100,22,36],kind:'toilet'},
+ sinkWomen:{room:'wc2',pos:[247,131],hit:[235,94,24,34],kind:'wash'},
+};
+const guestFluids=new Map();
+let playerWcAction=null;
+const guestWcTrips=new Map();
+let nextBladderWarning=0;
+let bladderWarningIndex=0;
+let wasWcLocked=false;
+let nextGuestWc=0;
+function resetRestroomActions(){
+ closeUrinalGame();
+ guestFluids.clear();
+ playerWcAction=null;
+ guestWcTrips.clear();
+ nextBladderWarning=0;
+ bladderWarningIndex=0;
+ wasWcLocked=false;
+ nextGuestWc=0;
+}
+function recordPlayerFluid(volume){
+ ledger.bladder=Math.min(bladderLimit,(ledger.bladder??0)+volume);
+}
+function bladderPercent(){
+ return Math.min(100,Math.floor((ledger.bladder??0)/bladderLimit*100));
+}
+function mustUseWc(){
+ return bladderPercent()>=100&&!playerAsleep();
+}
+function wcTravelAllowed(id){
+ return ['frontDoor','stairs','landing','lower','wcDoor1','wcDoor2','wc1','wc2'].includes(id);
+}
+function reflectBladder(){
+ const percent=bladderPercent();
+ bladderValue.textContent=percent+' %';
+ bladderStatus.setAttribute('data-urgency',percent>=100?'full':percent>=75?'high':'normal');
+ const locked=mustUseWc();
+ bladderButton.hidden=!locked||urinalGame!==null||playerWcAction!==null;
+ bladderButton.disabled=Boolean(state.trail.length||state.freeTarget);
+ if(locked)bladderButton.textContent=state.room==='street'?'Blase voll · Rein zum WC':state.room==='basement'?'Blase voll · Ans Pissoir':'Blase voll · Jetzt aufs WC';
+ document.querySelector('#role').disabled=locked;
+ document.querySelector('#setup-menu').inert=locked;
+ document.querySelector('#destinations').inert=locked;
+}
+function urgentRestroomActions(){
+ return [
+   ['Ans Pissoir · Fußball-Zielspiel',()=>useWcFixture(wcFixtures.urinalLeft,true)],
+   ['Toilette benutzen',()=>useWcFixture(wcFixtures.toiletMen)],
+ ];
+}
+bladderButton.addEventListener('click',()=>{
+ if(!mustUseWc())return;
+ if(state.room==='street')enterPub();
+ else if(state.room==='basement')useWcFixture(wcFixtures.urinalLeft,true);
+ else restroom(['foyer','foe','outside','bend','turn'].includes(state.node)?'foyer':'side');
+});
+function recordGuestFluid(name,volume){
+ const fluid=guestFluids.get(name)??{volume:0,ambient:0};
+ fluid.volume=Math.max(0,fluid.volume+volume);
+ guestFluids.set(name,fluid);
+}
+function hasGuestWcTrip(name){return guestWcTrips.has(name);}
+function restroomFixtureAt(x,y){
+ return Object.values(wcFixtures).find(({hit:[left,top,w,h]})=>x>=left&&x<=left+w&&y>=top&&y<=top+h);
+}
+function restroomActions(room='wc1'){
+ const action=room==='wc2'?[
+   ['Toilette benutzen',()=>useWcFixture(wcFixtures.toiletWomen)],
+   ['Hände waschen',()=>useWcFixture(wcFixtures.sinkWomen)],
+ ]:[
+   ['Ans Pissoir · Fußball-Zielspiel',()=>useWcFixture(wcFixtures.urinalLeft,true)],
+   ['Toilette benutzen',()=>useWcFixture(wcFixtures.toiletMen)],
+   ['Hände waschen',()=>useWcFixture(wcFixtures.sinkMen)],
+ ];
+ return [...action,['Wieder nach oben',()=>travel('landing',upstairs)]];
+}
+function useWcFixture(fixture,play=false){
+ if(state.room!=='basement'||playerAsleep()||wcCutawayOpen||mustUseWc()&&fixture.kind==='wash')return;
+ const t=performance.now()/1000;
+ if(wcFixtureOccupied(fixture,t)){
+   const alternate=fixture===wcFixtures.urinalLeft?wcFixtures.urinalRight:wcFixtures.urinalLeft;
+   if(fixture.kind==='urinal'&&!wcFixtureOccupied(alternate,t))useWcFixture(alternate,play);
+   else speak(playerName(),'Besetzt. Ich warte kurz.',restroomActions(fixture.room));
+   return;
+ }
+ walkOnFloor(...fixture.pos,fixture.room,()=>{
+   if(wcFixtureOccupied(fixture,performance.now()/1000)){
+     speak(playerName(),'Da war jemand schneller. Ich warte kurz.',restroomActions(fixture.room));
+     return;
+   }
+   const duration=fixture.kind==='urinal'?3.3:fixture.kind==='toilet'?4.2:2;
+   playerWcAction={fixture,begin:performance.now()/1000,duration};
+   if(fixture.kind!=='wash'){
+     ledger.dirtyHands=true;
+     ledger.wcWarned=false;
+     storeLedger();
+   }
+   const words=fixture.kind==='wash'?'Ich wasche mir kurz die Hände.':fixture.kind==='urinal'?urinalLine:'Ich mach mal die Kabinentür zu.';
+   speak(playerName(),words);
+   if(fixture.kind==='urinal'){
+     playUrinalLine();
+     if(play)openUrinalGame();
+   }
+ });
+}
+function playUrinalLine(){
+ const {speechSynthesis:synth,SpeechSynthesisUtterance:Voice}=window;
+ if(!synth||!Voice||!canPlayAlongsideSpotify())return;
+ const line=new Voice('Aaaah … das tut gut!');
+ line.lang='de-DE';
+ line.pitch=.76;
+ line.rate=.87;
+ line.volume=.68;
+ const voice=synth.getVoices().find(item=>/^de[-_]/i.test(item.lang)&&/Markus|Hans|Stefan|Conrad|Male/i.test(item.name));
+ if(voice)line.voice=voice;
+ synth.speak(line);
+}
+function shouldWarnDirtyHands(){
+ return ledger.dirtyHands&&!ledger.wcWarned;
+}
+function finishPlayerWcAction(summary=''){
+ if(!playerWcAction)return;
+ const {fixture}=playerWcAction;
+ playerWcAction=null;
+ if(fixture.kind==='wash'){ledger.dirtyHands=false;ledger.wcWarned=false;}
+ else{ledger.bladder=0;nextBladderWarning=0;}
+ storeLedger();
+ speak(playerName(),summary||(fixture.kind==='wash'?'Hände sauber.':'So, fertig.'),restroomActions(fixture.room));
+ actionsMenu.open=true;
+}
+function advanceRestroomActions(t){
+ if(playerWcAction){
+   if(state.room!=='basement'||state.trail.length||state.freeTarget){
+     playerWcAction=null;
+     closeUrinalGame();
+   }else if(!urinalGame&&t>=playerWcAction.begin+playerWcAction.duration)finishPlayerWcAction();
+ }
+ const locked=mustUseWc();
+ if(locked!==wasWcLocked){
+   wasWcLocked=locked;
+   if(locked){
+     dismissSceneActions();
+     closeDart3d();
+     stopMachineGame();
+     closeSmokeGame();
+     closeVendingGame();
+     if(!wcTravelAllowed(state.trail.at(-1))&&state.room!=='basement'){
+       state.trail=[];state.freeTarget=null;state.queued=null;
+     }
+     speak(playerName(),'Jetzt muss ich aufs Klo. Sofort.');
+   }
+   reflectBladder();
+ }
+ if(locked)reflectBladder();
+ if(bladderPercent()>=75&&!playerAsleep()&&!playerWcAction&&!urinalGame&&t>=nextBladderWarning){
+   nextBladderWarning=t+13;
+   const words=['Ich muss so aufs Klo.','Ich muss so schiffen.'];
+   showPubRemark(playerName(),words[bladderWarningIndex++%words.length],t,4);
+ }
+ advanceGuestRestroom(t);
+}
+function restroomGuestUsing(trip,t){
+ return t>=trip.useAt&&t<trip.leaveAt;
+}
+function wcFixtureOccupied(fixture,t){
+ return [...guestWcTrips.values()].some(trip=>trip.fixture===fixture&&restroomGuestUsing(trip,t));
+}
+function talkToRestroomGuest(name,t=performance.now()/1000){
+ const trip=guestWcTrips.get(name);
+ if(!trip||state.room!=='basement')return false;
+ speak(cornerNames[name]??name,restroomGuestUsing(trip,t)?'Bin gleich fertig.':
+   slurLine(name,kerb.active?'Ganz schön Betrieb hier unten. Oben sehen wir uns wieder.':'Na, du auch hier unten?'));
+ return true;
+}
+function advanceGuestRestroom(t){
+ for(const [name,trip] of guestWcTrips){
+   if(t>=trip.end){guestWcTrips.delete(name);continue;}
+   if(state.room==='basement'&&restroomGuestUsing(trip,t)&&!trip.remarked&&pubRemark.hidden){
+     trip.remarked=true;
+     showPubRemark(cornerNames[name]??name,trip.fixture.kind==='urinal'?urinalLine:'Bin gleich fertig hier.',t,3);
+     if(trip.fixture.kind==='urinal')playUrinalLine();
+   }
+ }
+ const limit=kerb.active?3:1;
+ if(t<nextGuestWc||guestWcTrips.size>=limit)return;
+ nextGuestWc=t+1.2;
+ const tappers=guestRoutes.filter(guest=>guest.name!==playerName()&&evening.arrived.includes(guest.name));
+ if(!sockScene&&playerName()!=='Holger'&&holgerAtTable(t))tappers.push({name:'Holger',start:'regulars',seat:holgerSeat,delay:0,plan:{duration:0}});
+ if(corner.seated&&!corner.barVisit&&!cornerFlirtActive(t))tappers.push(...cornerGuests.map(guest=>({...guest,start:'table5',plan:guest.path})));
+ if(kerb.active)tappers.push(...kerbGuests.filter(guest=>t>=kerb.begin+guest.delay+guest.walk.duration));
+ const ready=[];
+ for(const guest of tappers){
+   const {name}=guest;
+   const fest=Boolean(guest.walk);
+   const festIndex=fest?kerbGuests.indexOf(guest):-1;
+   if(name===onlineGuest()?.role||hasGuestWcTrip(name)||personAsleep(name,t)||phoneActor(name)||
+     name==='Idde'&&(evening.leaving||kerbWingman)||name==='Elleg'&&evening.ellegLeaving!==null||
+     name==='Toady'&&toadyStory.active||eggFeast?.members.has(fest?'kerb-'+festIndex:name)||
+     evening.group?.pulse?.guests.includes(name)||activities.dart?.players.includes(name)&&!activities.dart.winner)continue;
+   recordGuestFluid(name,0);
+   const fluid=guestFluids.get(name);
+   const arrived=fest?kerb.begin+guest.delay+guest.walk.duration:evening.guestStart+arrivalDelay(guest)+guest.plan.duration;
+   const ambient=Math.max(0,Math.floor((t-arrived)/(fest?kerbDrinkInterval(guest):(drinkPace[name]??30)*(kerb.active?3:1))));
+   if(ambient>fluid.ambient){fluid.volume+=(ambient-fluid.ambient)*300;fluid.ambient=ambient;}
+   if(fluid.volume<bladderLimit){
+     if(fluid.volume>=bladderLimit*.75&&t>=(fluid.nextWarning??0)&&state.room==='ground'){
+       queuePubReaction(cornerNames[name]??name,'Ich muss so aufs Klo.',t);
+       fluid.nextWarning=t+(kerb.active?65:17);
+     }
+     continue;
+   }
+   const position=fest?kerbGuestPosition(guest,t):guestSeat(name,guest.seat,t);
+   const at=fest?position.at:guestTable(name,guest.start);
+   if(!position.walking)ready.push({name,at,pos:position.pos,fluid,ambient,women:fest?guest.wc==='wc2':Object.hasOwn(cornerNames,name)});
+ }
+ ready.sort((a,b)=>b.fluid.volume-a.fluid.volume);
+ for(const {name,at,pos,fluid,ambient,women} of ready){
+   const men=[wcFixtures.urinalRight,wcFixtures.toiletMen,wcFixtures.urinalLeft];
+   if(ambient%3===1)men.unshift(men.splice(1,1)[0]);
+   const fixtures=women?[wcFixtures.toiletWomen]:men;
+   const fixture=fixtures.find(item=>playerWcAction?.fixture!==item&&
+     ![...guestWcTrips.values()].some(trip=>trip.fixture===item&&t<trip.leaveAt));
+   if(!fixture)continue;
+   const upstairsPoints=[pos,nodes[at],...route(at,'stairs').map(id=>nodes[id])];
+   const downstairsPoints=[nodes.landing,...route('landing',fixture.room).map(id=>nodes[id]),fixture.pos];
+   const out=walkPlan(upstairsPoints,75),down=walkPlan(downstairsPoints,79);
+   const up=walkPlan([...downstairsPoints].reverse(),79),back=walkPlan([...upstairsPoints].reverse(),75);
+   const useAt=t+out.duration+down.duration,leaveAt=useAt+(kerb.active?6:4);
+   guestWcTrips.set(name,{name,fixture,t,out,down,up,back,useAt,leaveAt,end:leaveAt+up.duration+back.duration});
+   fluid.volume=0;
+   nextGuestWc=kerb.active?t+2.7:leaveAt+up.duration+back.duration+12;
+   if(state.room==='ground'&&pubRemark.hidden)showPubRemark(cornerNames[name]??name,'Bin gleich wieder da. Muss mal runter.',t,4);
+   break;
+ }
+}
+function drawGuestRestroomTrip(t){
+ for(const trip of guestWcTrips.values()){
+   const {name,fixture,out,down,up,back,useAt,leaveAt}=trip;
+   if(state.room==='basement'&&restroomGuestUsing(trip,t)){
+     drawUsingWc(name,fixture,t-useAt,t);
+     continue;
+   }
+   const downAt=trip.t+out.duration,backAt=leaveAt+up.duration;
+   const upstairs=t<downAt||t>=backAt;
+   if((state.room==='ground')!==upstairs||restroomGuestUsing(trip,t))continue;
+   const [path,start]=t<downAt?[out,trip.t]:t<useAt?[down,downAt]:t<backAt?[up,leaveAt]:[back,backAt];
+   const p=limit((t-start)/path.duration);
+   const [x,y]=along(path,p),[ahead]=along(path,Math.min(1,p+.03));
+   drawWcGuest(name,x,y,t,true,Math.sign(ahead-x)||1);
+ }
+}
+function drawWcGuest(name,x,y,t,walking=false,face=1,seat=null){
+ const i=kerbGuests.findIndex(guest=>guest.name===name);
+ if(i>=0)drawKerbPerson(kerbGuests[i],i,x,y,t,walking,'none',face,seat);
+ else sprite(x,y,name,t,walking,null,face,null,seat);
+}
+function drawUsingWc(name,fixture,age,t=performance.now()/1000){
+ const [x,y]=fixture.pos;
+ if(fixture.kind==='toilet'){
+   const seat={at:fixture.room,pos:[x,y],direction:'south'};
+   drawWcGuest(name,x,y,t,false,1,seat);
+   atActorDepth(y+20,()=>{
+     box(x-11,y-16,22,11,'#28232a');
+     label('ZENSIERT',x,y-8,'#ead6b8',5);
+   });
+   return;
+ }
+ const h=spriteHeight(name);
+ const rearColumn=seatedRoles.indexOf(name)*verticalSeatTileWidth;
+ if(rearColumn>=0&&verticalSeatArt.complete&&verticalSeatArt.naturalWidth){
+   const art=characterArt[name],w=h*.49,upper=h*.63;
+   oval(x,y,8,2,'#33303788');
+   ctx.drawImage(verticalSeatArt,rearColumn,poseTileHeight,verticalSeatTileWidth,62,x-w/2,y-h,w,upper+1);
+   if(art?.complete&&art.naturalWidth){
+     const sh=Math.round(art.naturalHeight*.38);
+     ctx.drawImage(art,0,art.naturalHeight-sh,art.naturalWidth,sh,x-w*.38,y-h+upper,w*.76,h-upper);
+   }
+ }else drawWcGuest(name,x,y,t);
+ if(fixture.kind==='urinal'&&age>.33){
+   const edge=x+9;
+   line([[edge,y-17],[x+8,y-20],[x+4,y-21]],'#dbb740');
+   box(x+3,y-20+(Math.sin(age*16)>0?1:0),1,1,'#edca58');
+ }else if(fixture.kind==='wash'){
+   line([[x+3,y-23],[x+3,y-17]],'#c0e0dd');
+   box(x+3+Math.round(Math.sin(age*19)),y-16,1,1,'#e1f2e6');
+ }
+}

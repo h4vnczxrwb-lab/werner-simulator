@@ -1,0 +1,209 @@
+'use strict';
+
+const freshCorner=()=>({seated:false,round:0,nextOrder:0,delivery:null,pourAt:null,last:null,kegs:null,asideUntil:0,barVisit:null,nextVisit:0});
+const corner=freshCorner();
+const cornerOrderWait=[49,61,43,54];
+const cornerBarSpots=[[193,85],[204,112]];
+const cornerSipTimes=[2,8.4,15.8,24,33.4,40.2];
+let cornerGuests,cornerRoute;
+const cornerSeats=[seating.table5[1].pos,seating.table5[3].pos];
+const cornerGlasses=[glassFromSeat(seating.table5[1]),[343,glassFromSeat(seating.table5[3])[1]]];
+const cornerPoseArt=new Image();
+cornerPoseArt.src='./ecktisch-posen.png';
+const cornerHands=[
+ [[17,-71],[14,-83],[18,-90]],
+ [[10,-71],[3,-88],[-10,-92]],
+];
+const cornerAside=document.querySelector('#corner-aside');
+
+function initCornerTable(){
+ cornerGuests=cornerSeats.map((seat,i)=>{
+   const path=[nodes.foyer,nodes.entry,...route('entry','table5').map(id=>nodes[id]),seat];
+   const toBar=[seat,nodes.table5,...route('table5','stools').map(id=>nodes[id]),cornerBarSpots[i]];
+   return {name:i===0?'GastBraun':'GastPflaume',delay:17+i*1.25,path:walkPlan(path,66),seat,
+     toBar:walkPlan(toBar,60),fromBar:walkPlan(toBar.slice().reverse(),60)};
+ });
+ cornerRoute=walkPlan([serviceShop,...route('server','table5').map(id=>nodes[id]),[302,91]],74);
+}
+function resetCornerTable(){
+ Object.assign(corner,freshCorner());
+ cornerAside.hidden=true;
+}
+function visitCorner(name){
+ if(!readyAt('table5'))return;
+ state.seat='table5';
+ if(name&&cornerNames[name]){offerCornerFlirt(name);return;}
+ speak(playerName(),corner.barVisit?'Die beiden sind gerade kurz drüben am Tresen.':'Die beiden sitzen oben rechts am Ecktisch.',locationActions);
+ actionsMenu.open=true;
+}
+function selectCornerOrder(round){
+ return round%3===2?['beer','asbach']:['beer','beer'];
+}
+function cornerCanServe(t){
+ return !selfServiceOpen()&&!tapGame&&!wernerStory&&!evening.order&&!cleanupJob&&!wernerCopyScene&&!sockScene&&nightProgress.beerStart===null&&currentTill(t)===null&&!dartFocus()&&state.room==='ground'&&!(host()==='Lissy'&&phoneActor('Lissy'));
+}
+function advanceCornerTable(t){
+ const elapsed=t-evening.guestStart;
+ const dt=corner.last===null?0:Math.min(.25,Math.max(0,t-corner.last));
+ corner.last=t;
+ if(!corner.seated&&cornerGuests.every(guest=>elapsed>=arrivalDelay(guest)+guest.path.duration)){
+   corner.seated=true;
+   corner.nextOrder=t+8;
+   corner.nextVisit=t+34;
+   if(state.room==='ground')refresh();
+ }
+ cornerAside.hidden=dartFocus()||state.room!=='ground'||t>=corner.asideUntil;
+ if(!corner.seated)return;
+ if(eggFeast?.members.has('GastBraun')){
+   corner.nextOrder+=dt;
+   corner.nextVisit+=dt;
+   if(corner.delivery)corner.delivery.begin+=dt;
+   if(corner.barVisit)for(const key of ['begin','returnAt','end'])corner.barVisit[key]+=dt;
+   return;
+ }
+ if(corner.barVisit&&cornerFlirtActive(t)){
+   for(const key of ['begin','returnAt','end'])corner.barVisit[key]+=dt;
+ }
+ if(corner.barVisit&&t>=corner.barVisit.end){
+   corner.barVisit=null;
+   corner.nextVisit=t+110+corner.round%3*19;
+ }
+ if(corner.barVisit&&corner.pourAt!==null)corner.pourAt+=dt;
+ if(!brokenGlass&&!corner.delivery&&!corner.barVisit&&t>=corner.nextVisit&&!cornerFlirtActive(t)&&cornerCanServe(t))beginCornerBarVisit(t);
+ if(!cornerCanServe(t)){
+   if(corner.delivery)corner.delivery.begin+=dt;
+   return;
+ }
+ if(!brokenGlass&&!corner.delivery&&!corner.barVisit&&t>=corner.nextOrder){
+   corner.delivery={begin:t,items:selectCornerOrder(corner.round),served:false,host:host()};
+ }
+ const order=corner.delivery;
+ if(!order)return;
+ const age=t-order.begin;
+ const setDown=order.host==='Werner'?trayStep*order.items.length+.13:.20;
+ if(!order.served&&age>=1.65+cornerRoute.duration+setDown){
+   order.served=true;
+   corner.round++;
+   corner.kegs=order.items;
+   corner.pourAt=t;
+   if(order.host==='Werner')playServingSound();
+   if(corner.round===2&&order.host==='Werner'){
+     corner.asideUntil=t+6;
+     cornerAside.hidden=false;
+   }
+ }
+ if(age>1.65+setDown+cornerRoute.duration*2){
+   corner.delivery=null;
+   corner.nextOrder=t+cornerOrderWait[(corner.round-1)%cornerOrderWait.length];
+ }
+}
+function beginCornerBarVisit(t){
+ const walk=Math.max(...cornerGuests.map(guest=>guest.toBar.duration));
+ const returnAt=t+walk+17+corner.round%3*3;
+ corner.barVisit={begin:t,returnAt,end:returnAt+walk};
+ corner.nextOrder=Math.max(corner.nextOrder,corner.barVisit.end+8);
+}
+function cornerGuestPose(guest,i,t){
+ const visit=corner.barVisit;
+ if(!visit)return {pos:guest.seat,seated:true};
+ const elapsed=t-visit.begin-i*.25;
+ if(elapsed<0)return {pos:guest.seat,seated:true};
+ if(elapsed<guest.toBar.duration)return {pos:along(guest.toBar,elapsed/guest.toBar.duration),walking:true};
+ if(t<visit.returnAt)return {pos:cornerBarSpots[i],seated:false};
+ const returned=(t-visit.returnAt)/guest.fromBar.duration;
+ return {pos:along(guest.fromBar,returned),walking:returned<1,seated:returned>=1};
+}
+function cornerDrink(t,i){
+ if(!corner.kegs)return {level:0,sip:Infinity};
+ const elapsed=t-corner.pourAt-i*1.05;
+ const finished=cornerSipTimes.filter(time=>elapsed>=time+sipDuration).length;
+ const sip=finished<cornerSipTimes.length?elapsed-cornerSipTimes[finished]:Infinity;
+ return {level:Math.max(0,1-finished/cornerSipTimes.length),sip};
+}
+function cornerGesture(i,row,prop){
+ return attachedPose(cornerPoseArt,i,row,48,108,cornerHands[i][row],prop);
+}
+function drawCornerTable(t){
+ const elapsed=t-evening.guestStart;
+ if(corner.kegs){
+   for(let i=0;i<cornerGuests.length;i++){
+     const {level,sip}=cornerDrink(t,i);
+     if(corner.barVisit||!glassIsHeld(sip)){
+       const remaining=sip>=glassOnTable&&sip<sipDuration?1/cornerSipTimes.length:0;
+       drinkSprite(corner.kegs[i],...cornerGlasses[i],Math.max(0,level-remaining));
+     }
+   }
+ }
+ for(let i=0;i<cornerGuests.length;i++){
+   const guest=cornerGuests[i];
+   if(wcEscort?.name===guest.name||hasGuestWcTrip(guest.name))continue;
+   if(drawEggGuest(guest.name,t))continue;
+   const delay=arrivalDelay(guest);
+   if(elapsed<delay)continue;
+   const progress=(elapsed-delay)/guest.path.duration;
+   const pos=along(guest.path,progress);
+   if(progress<1){sprite(...pos,guest.name,t,true);continue;}
+   const pose=cornerGuestPose(guest,i,t);
+   const [x,y]=pose.pos;
+   const {level,sip}=cornerDrink(t,i);
+   const drinking=pose.seated&&!corner.barVisit&&sip>=0&&sip<sipDuration;
+   if(pose.walking){
+     sprite(x,y,guest.name,t,true);
+     continue;
+   }
+   const smokeClock=(elapsed+i*4.4)%9.8;
+   ctx.save();
+   const sway=corner.round>=3?Math.sin(t*3.6+i)*Math.min(2.1,(corner.round-2)*.6):0;
+   const seat=pose.seated?seatAt('table5',x,y):null;
+   ctx.translate(x+sway,y);
+   let gesture=null;
+   if(drinking){
+     const [gx,gy]=cornerGlasses[i];
+     gesture=glassSip(corner.kegs[i],sip,[gx-x-sway,gy-y],level,Math.max(0,level-1/cornerSipTimes.length));
+   }else if(smokeClock>3.7&&smokeClock<8.3){
+     const smoke=smokeClock-3.7;
+     gesture=cornerGesture(i,smoke<.3||smoke>=1.2?2:1,(hx,hy)=>drawHeldCigarette(hx,hy,smoke));
+   }
+   sprite(0,0,guest.name,t,false,null,-1,gesture,seat);
+   if(cornerFlirtFocus?.name===guest.name&&cornerFlirtActive(t)){
+     atActorDepth(seat?seatedFootOffset(spriteHeight(guest.name)):0,()=>label('♥',0,-spriteHeight(guest.name)-1,'#f2a6af',11));
+   }
+   ctx.restore();
+ }
+ if(corner.delivery&&t-corner.delivery.begin<1.65){
+   label(corner.delivery.items[1]==='beer'?'Zwei Bier, Werner!':'Ein Bier und Asbach-Cola!',329,36,'#f3c295',8);
+ }
+}
+function drawCornerService(t){
+ const order=corner.delivery;
+ if(!order||!cornerCanServe(t))return false;
+ const age=t-order.begin;
+ const move=age-1.65;
+ const setDown=order.host==='Werner'?trayStep*order.items.length+.13:.20;
+ const returning=move>=cornerRoute.duration+setDown;
+ const progress=returning?1-(move-cornerRoute.duration-setDown)/cornerRoute.duration:Math.max(0,move/cornerRoute.duration);
+ const [x,y]=along(cornerRoute,progress);
+ const host=order.host;
+ const walking=progress>0&&progress<1;
+ if(host==='Werner'&&!returning&&move>=0)drawWernerTray({x,y,t,walking,face:1,items:order.items,spots:cornerGlasses,
+   unloading:move>=cornerRoute.duration?move-cornerRoute.duration:null});
+ else sprite(x,y,host,t,walking,null,returning?-1:1);
+ return true;
+}
+
+const shareButton=document.querySelector('#copy-play-link');
+const shareNote=document.querySelector('#play-share-note');
+const shareAddress=document.querySelector('#play-share-address');
+shareButton.addEventListener('click',async()=>{
+ const address=new URL('./',location.href).href;
+ shareNote.hidden=false;
+ shareAddress.value=address;
+ try{await navigator.clipboard.writeText(address);}
+ catch{
+   shareAddress.hidden=false;
+   shareAddress.focus();
+   shareAddress.select();
+   return;
+ }
+ document.querySelector('#play-share-message').textContent='Link kopiert. Eingeladene Personen können ihn mit ihrer freigegebenen E‑Mail-Adresse öffnen.';
+});

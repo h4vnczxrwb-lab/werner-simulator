@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<title>Werner Simulator – Datei und Updates</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#15131b;color:#f3d8a9;font:16px/1.5 ui-monospace,monospace}main{max-width:38rem;margin:clamp(1rem,8vw,5rem) auto;padding:clamp(1rem,5vw,2rem);background:#251d23;border:1px solid #8b5945}h1{font:700 2.4rem/1.05 Georgia,serif;color:#f6ce84;margin:0 0 1rem}p{margin:.7rem 0}a{color:#f8d29f}nav{display:flex;flex-wrap:wrap;gap:.6rem;margin:1.25rem 0}nav a{padding:.65rem .8rem;border:1px solid #9b6b45;text-decoration:none}nav a:first-child{background:#e5b572;color:#291924;font-weight:bold}a:focus-visible{outline:2px solid #f9b964;outline-offset:3px}
+</style>
+</head>
+<body>
+<main>
+<h1>Werner Simulator</h1>
+<p id="release-status" role="status">Aktuelle Version 127</p>
+<nav aria-label="Download und Spiel">
+<a href="./download/Werner-Simulator.html" download="Werner-Simulator.html">HTML-Datei laden</a>
+<a href="./">Im Browser spielen</a>
+</nav>
+<p>Wenn du mit einer lokalen Datei spielst, kannst du die neue Datei beim Speichern an die Stelle der alten setzen. Sichere vorher im Hauptmenü deine Spielstände, wenn du sie in eine neue Datei übernehmen möchtest.</p>
+</main>
+<script>
+'use strict';
+const build=127;
+const params=new URLSearchParams(location.search);
+if(window.parent!==window){
+ window.parent.postMessage({type:'werner-simulator-release',build},'*');
+}
+const installed=Number(params.get('installiert'));
+if(Number.isSafeInteger(installed)&&installed>0){
+ document.querySelector('#release-status').textContent=installed<build?
+   'Neue Version '+build+' verfügbar. Deine Datei hat Version '+installed+'.':
+   'Deine Version '+installed+' ist aktuell.';
+}
+</script>
+</body>
+</html>

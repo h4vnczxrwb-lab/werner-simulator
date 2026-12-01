@@ -1,0 +1,372 @@
+'use strict';
+
+const plansForTomorrow=[
+ {title:'Videothek',proposal:'Morgen zur Videothek? Ich guck, ob Speed wieder da ist.',reply:'Und? Warst du gestern noch in der Videothek? Ich hab vorm Laden gewartet.',answer:'Beim nächsten Mal leih ich den Film aus.'},
+ {title:'PlayStation',proposal:'Morgen bei mir eine Runde PlayStation? Ich hab Ridge Racer da.',reply:'Wo warst du gestern? Ich hatte Ridge Racer schon drin.',answer:'Heute nach der Schule kriegst du deine Revanche.'},
+ {title:'Kerb im Nachbarort',proposal:'Fährst du morgen mit zur Kerb im Nachbarort?',reply:'Wo bist du gestern geblieben? Ich hab dich auf der Kerb gesucht.',answer:'Nächstes Mal fahren wir zusammen los.'},
+];
+const eveningStoryNote=document.querySelector('#evening-story-note');
+const wrongCoaster=document.querySelector('#wrong-coaster');
+const closingPosition=[137,69];
+const tvViewerSeat=makeSeat('hall',302,39,'east','chair');
+const flipPanel=document.querySelector('#coaster-game');
+const flipView=document.querySelector('#coaster-view');
+const flipCtx=flipView.getContext?.('2d');
+const flipStatus=document.querySelector('#coaster-status');
+const flipButton=document.querySelector('#coaster-flip');
+let flips=null;
+const eveningScenes={};
+
+function checkedEveningStories(source,day){
+ const name=value=>roles.includes(value);
+ const validDay=value=>Number.isInteger(value)&&value>=1&&value<=day;
+ const plan=source?.plan,deck=source?.deck,home=source?.home,lost=source?.lost;
+ const matches=source?.matches??{};
+ const lastDart=source?.lastDart;
+ return {
+   plan:plan&&name(plan.name)&&validDay(plan.day)&&Number.isInteger(plan.kind)&&Object.hasOwn(plansForTomorrow,plan.kind)
+     ?{name:plan.name,day:plan.day,kind:plan.kind,asked:plan.asked===true}:null,
+   deck:deck&&validDay(deck.day)&&['corrected','called','gift'].includes(deck.answer)
+     ?{day:deck.day,answer:deck.answer,mentioned:deck.mentioned===true}:null,
+   home:home&&validDay(home.day)&&(home.name===null||name(home.name))?{day:home.day,name:home.name,mentioned:home.mentioned===true}:null,
+   lost:lost&&validDay(lost.day)&&Object.hasOwn(seats,lost.at)&&Object.hasOwn(lostItemNames,lost.item)
+     ?{day:lost.day,at:lost.at,item:lost.item,cigarettes:lost.item==='cigarettes'&&Number.isSafeInteger(lost.cigarettes)&&lost.cigarettes>0?lost.cigarettes:0}:null,
+   forgotDay:validDay(source?.forgotDay)?source.forgotDay:0,
+   coinDay:validDay(source?.coinDay)?source.coinDay:0,
+   quizDay:validDay(source?.quizDay)?source.quizDay:0,
+   rounds:Object.fromEntries(roles.filter(person=>validDay(source?.rounds?.[person])).map(person=>[person,source.rounds[person]])),
+   dartDoubleDay:validDay(source?.dartDoubleDay)?source.dartDoubleDay:0,
+   kerbRumor:readKerbRumor(source?.kerbRumor,day),
+   lastDart:lastDart&&validDay(lastDart.day)&&Array.isArray(lastDart.players)&&lastDart.players.length===2&&
+     lastDart.players.every(name)&&lastDart.players.includes(lastDart.winner)
+     ?{day:lastDart.day,players:lastDart.players,winner:lastDart.winner}:null,
+   kitchenDay:validDay(source?.kitchenDay)?source.kitchenDay:0,
+   lastChicken:checkedLastChicken(source?.lastChicken,day),
+   deckSlip:checkedDeckSlip(source?.deckSlip,day),
+   kerbActivities:readKerbActivities(source?.kerbActivities,day),
+   kerbDate:readKerbDate(source?.kerbDate,day),
+   kerbNote:readKerbNote(source?.kerbNote,day),
+   kerbWingDay:validDay(source?.kerbWingDay)?source.kerbWingDay:0,
+   bananaDay:validDay(source?.bananaDay)?source.bananaDay:0,
+   iddeWeizenDay:validDay(source?.iddeWeizenDay)?source.iddeWeizenDay:0,
+   guestWeizenDay:validDay(source?.guestWeizenDay)?source.guestWeizenDay:0,
+   kerbSickDay:validDay(source?.kerbSickDay)?source.kerbSickDay:0,
+   kegCheckDay:validDay(source?.kegCheckDay)?source.kegCheckDay:0,
+   onlineCardResult:Number.isSafeInteger(source?.onlineCardResult)&&source.onlineCardResult>0?source.onlineCardResult:0,
+   weizenDay:validDay(source?.weizenDay)?source.weizenDay:0,
+   matches:Object.fromEntries(['dart','blasen'].flatMap(kind=>{
+     const match=matches[kind];
+     return match&&name(match.name)&&validDay(match.day)&&typeof match.won==='boolean'
+       ?[[kind,{name:match.name,day:match.day,won:match.won,announced:match.announced===true}]]:[];
+   })),
+   flipBest:Number.isInteger(source?.flipBest)&&source.flipBest>=1&&source.flipBest<=5?source.flipBest:0,
+ };
+}
+function resetEveningScenes(){
+ Object.assign(eveningScenes,{company:new Map(),last:null,lastSeat:null,closingTalk:0,homeward:false,tvSeated:false,tvClearUntil:0,tvSnoozed:false,roundAnnounced:null});
+ eveningStoryNote.hidden=true;
+ wrongCoaster.hidden=true;
+ closeCoasterFlip();
+}
+function lastRoundOpen(){
+ return evening.minutes>=lastCallFor()&&evening.minutes<closingTimeFor();
+}
+function canFinishEvening(){
+ return evening.minutes>=lastCallFor()&&ledger.stories.home?.day!==ledger.day;
+}
+function isHere(name,t){
+ return name&&name!==playerName()&&(name==='Holger'?holgerAtTable(t)&&!hasGuestWcTrip(name)&&!personAsleep(name,t):canJoinTable(name));
+}
+function companyTonight(t){
+ return [...eveningScenes.company].filter(([name])=>isHere(name,t)).sort((a,b)=>b[1]-a[1]).map(([name])=>name);
+}
+function advanceClosingScene(t){
+ const {company,last}=eveningScenes;
+ const dt=Math.min(.25,t-(last??t));
+ eveningScenes.last=t;
+ if(state.room!=='ground'){
+   eveningStoryNote.hidden=true;
+   return;
+ }
+ if(state.seat&&readyAt(state.seat)){
+   if(Object.hasOwn(seats,state.seat))eveningScenes.lastSeat=state.seat;
+   for(const name of cardGroup(state.seat))company.set(name,(company.get(name)??0)+dt);
+ }
+ const closing=canFinishEvening();
+ if(eveningScenes.homeward&&!state.trail.length)eveningScenes.homeward=false;
+ eveningStoryNote.hidden=!closing||dartFocus()||Boolean(cardBlow||flips);
+ if(closing){
+   const title=lastRoundOpen()?'Letzte Runde':'Feierabend';
+   document.querySelector('#closing-button').textContent=title;
+ }
+ const minute=evening.minutes;
+ if(!closing||dartFocus()||cardBlow||flips)return;
+ const names=companyTonight(t);
+ const guest=names[0]??roles.find(name=>isHere(name,t));
+ if(lastRoundOpen()&&minute>=lastCallFor()+4&&eveningScenes.closingTalk===0&&guest){
+   eveningScenes.closingTalk=1;
+   showPubRemark(guest,'Lissy, eins geht noch, oder?',t,4);
+ }else if(lastRoundOpen()&&minute>=lastCallFor()+9&&eveningScenes.closingTalk===1){
+   eveningScenes.closingTalk=2;
+   showPubRemark(names[1]??guest??'Lissy',guest?'Moment, wer schuldet hier wem noch ein Bier?':'Jetzt brauch ich erst mal die Deckel.',t,4);
+ }else if(lastRoundOpen()&&minute>=closingTimeFor()-2&&eveningScenes.closingTalk===2&&guest&&ledger.day%3!==0){
+   eveningScenes.closingTalk=3;
+   showPubRemark(guest,stairliftLine,t,5);
+ }
+}
+function showLastRound(){
+ if(state.room!=='ground'||!canFinishEvening()||playerAsleep()||dartFocus()||cardBlow||flips)return;
+ const t=performance.now()/1000;
+ const choices=[];
+ const at=Object.hasOwn(seats,state.seat)&&readyAt(state.seat)?state.seat:'stools';
+ if(lastRoundOpen()&&!evening.order&&!ledger.servings[at])choices.push(['Letztes Bier · '+mark(drinks.beer.cost),()=>{
+   const order=()=>{state.seat=at;if(lastRoundOpen())choosePayment('beer',at,at!=='stools');else showLastRound();};
+   if(readyAt(at))order();else travel(at,order);
+ }]);
+ if(ledger.tab&&cashAvailable())choices.push(['Deckel begleichen',()=>travel('stools',()=>{
+   state.seat='stools';settle();
+ })]);
+ const friends=companyTonight(t);
+ const companion=friends[0]??roles.find(name=>isHere(name,t));
+ if(companion)choices.push(['Mit '+companion+' heimlaufen',()=>finishEveningWith(companion)]);
+ choices.push(['Allein heimlaufen',()=>finishEveningWith(null)]);
+ speak('Lissy',lastRoundOpen()?'Letzte Runde. Wer läuft nachher mit wem heim?':'Musik ist aus. Macht euch heim!',choices);
+ actionsMenu.open=true;
+}
+function finishEveningWith(name){
+ if(eveningScenes.homeward||state.room!=='ground'||!canFinishEvening()&&!canLeaveWithIdde(name))return;
+ if(evening.order&&evening.order.payment!=='gift'&&evening.order.phase!=='return'){
+   speak(playerName(),'Ich warte noch auf meine Bestellung.',[['Zur letzten Runde',showLastRound]]);
+   return;
+ }
+ if(mustUseWc())return;
+ if(evening.minutes>=closingTimeFor()){
+   stopStereo();
+   nightProgress.closed=true;
+ }
+ eveningScenes.homeward=true;
+ const lastSeat=state.seat??eveningScenes.lastSeat;
+ leavePub(()=>{
+   ledger.stories.home={day:ledger.day,name,mentioned:false};
+   recordForgottenItem(lastSeat);
+   storeLedger();
+   const line=name==='Idde'?iddeHomeLine+' Aber bis zur Kreuzung erzähl ich dir die Geschichte noch fertig.':
+     name==='Holger'?'Wart am Zigarettenautomaten. Da fass ich diesmal nix mehr an.':
+     name?'Komm, wir laufen zusammen. Ich hätt da noch eine Geschichte.':'Na dann. Bis morgen beim Werner.';
+   const back=forgottenReturnActions();
+   const note=back.length?' Wart mal, ich hab meine '+lostItemNames[ledger.stories.lost.item]+' liegen lassen.':'';
+   speak(name??playerName(),line+note,[...back,['Nächster Abend',nextEvening]]);
+   actionsMenu.open=true;
+ },name);
+}
+function canLeaveWithIdde(name,t=performance.now()/1000){
+ return name==='Idde'&&evening.leaving&&state.node==='entry'&&
+   t<evening.leaving.leaveAt&&ledger.stories.home?.day!==ledger.day;
+}
+function lissyAtStereo(){
+ return state.room==='ground'&&evening.minutes>=closingTimeFor()-3&&evening.minutes<=closingTimeFor()+2&&
+   !evening.order&&!cleanupJob&&!sockScene&&!phoneActor('Lissy');
+}
+function offerWrongCoaster(){
+ if(!readyAt('stools')||ledger.day%3!==1||ledger.stories.deck?.day===ledger.day||playerName()==='Toady')return;
+ wrongCoaster.hidden=false;
+ deckSlipPanel.hidden=true;
+ const actions=[['Werner, da steht Toady drauf',()=>resolveWrongCoaster('corrected')]];
+ if(isHere('Toady',performance.now()/1000))actions.push(['Toady dazurufen',()=>resolveWrongCoaster('called')]);
+ if(cashAvailable()>=drinks.beer.cost)actions.push(['Toady ein Bier spendieren · '+mark(drinks.beer.cost),()=>resolveWrongCoaster('gift')]);
+ actions.push(['Zurück zum Tresen',()=>{wrongCoaster.hidden=true;bar();}]);
+ speak(host(),'Hier ist dein Deckel. Zwölf Striche, zähl nach.',actions);
+ actionsMenu.open=true;
+}
+function resolveWrongCoaster(answer){
+ if(!readyAt('stools')||wrongCoaster.hidden||ledger.stories.deck?.day===ledger.day)return;
+ if(answer==='gift'){
+   if(cashAvailable()<drinks.beer.cost)return;
+   changeCash(-drinks.beer.cost,'stools',host());
+   rememberRoundFor(['Toady']);
+   if(isHere('Toady',performance.now()/1000))recordGuestDrink('Toady',32);
+ }
+ ledger.stories.deck={day:ledger.day,answer,mentioned:false};
+ wrongCoaster.hidden=true;
+ storeLedger();
+ if(answer==='called')speak('Toady','Ei, das ist meiner. Bei zwölf Strichen hör ich auf zu zählen.',locationActions);
+ else speak(host(),answer==='gift'?'Ein Bier für den Toady. Den großen Deckel darf er trotzdem behalten.':'Ach, der Toady. Zeig her, du Nabb, deiner liegt hier.',locationActions);
+}
+function tomorrowOptions(at){
+ if(!readyAt(at)||state.seat!==at||!cardGroup(at).length||ledger.stories.plan?.day===ledger.day||
+   ledger.stories.plan&&!ledger.stories.plan.asked&&ledger.day-ledger.stories.plan.day<=1)return [];
+ return [['Was machen wir morgen?',()=>talkAboutTomorrow(at)]];
+}
+function talkAboutTomorrow(at){
+ if(!tomorrowOptions(at).length)return;
+ const names=cardGroup(at);
+ const name=names[(ledger.day-1)%names.length];
+ const kind=(ledger.day-1)%plansForTomorrow.length;
+ const plan=plansForTomorrow[kind];
+ speak(name,plan.proposal,[
+   ['Zusagen · '+plan.title,()=>{
+     if(!tomorrowOptions(at).length)return;
+     ledger.stories.plan={name,kind,day:ledger.day,asked:false};
+     storeLedger();
+     speak(name,'Abgemacht. Ich zähl auf dich.',locationActions);
+   }],
+   ['Mal schauen',()=>speak(playerName(),'Mal schauen, wie lang’s heut noch geht.',locationActions)],
+ ]);
+}
+function advanceStoryFollowup(t){
+ if(state.room!=='ground'||state.trail.length||!pubRemark.hidden||dartFocus()||cardBlow||flips||evening.minutes>=lastCallFor())return;
+ const {plan,deck,home,matches}=ledger.stories;
+ if(plan&&ledger.day>plan.day&&!plan.asked&&isHere(plan.name,t)){
+   plan.asked=true;
+   storeLedger();
+   const words=plansForTomorrow[plan.kind];
+   showPubRemark(plan.name,words.reply,t,7);
+   if(state.seat&&readyAt(state.seat)&&actionMenuSource===locationActions){
+     const at=state.seat;
+     speak(plan.name,words.reply,[['Antworten',()=>speak(playerName(),words.answer,locationActions)],['Zurück zum Tisch',()=>tableVisit(at)]]);
+   }
+   return;
+ }
+ if(deck&&ledger.day>deck.day&&!deck.mentioned&&isHere('Toady',t)){
+   deck.mentioned=true;
+   storeLedger();
+   const lines={gift:'Das Bier gestern ging auf dich. Eins hab ich gut bei dir – nee, du bei mir.',
+     called:'Mein Deckel ist heut bei mir. Ich hab meinen Namen extra größer draufgeschrieben.',
+     corrected:'Heute hat Werner meinen Deckel gleich gefunden. Den mit den zwölf Strichen.'};
+   showPubRemark('Toady',lines[deck.answer],t,6);
+   return;
+ }
+ if(home&&ledger.day>home.day&&!home.mentioned&&isHere(home.name,t)){
+   home.mentioned=true;
+   storeLedger();
+   showPubRemark(home.name,home.name==='Idde'?'Wo war ich gestern stehengeblieben? Ach ja, an der Kreuzung …':
+     'Sind wir gestern wirklich den ganzen Heimweg noch am Quatschen gewesen?',t,6);
+   return;
+ }
+ for(const [kind,match] of Object.entries(matches)){
+   if(ledger.day<=match.day||match.announced||!isHere(match.name,t))continue;
+   match.announced=true;
+   storeLedger();
+   showPubRemark(match.name,kind==='dart'?'Heut spielst du noch mal gegen mich. Ich hab andere Pfeile dabei.':
+     'Eine Rückrunde Kartenblasen! Diesmal stell ich die Flasche hin.',t,6);
+   break;
+ }
+}
+function rememberRematch(kind,name,won){
+ if(!roles.includes(name)||name===playerName()||kind==='dart'&&name==='Idde')return;
+ ledger.stories.matches[kind]={name,won,day:ledger.day,announced:false};
+}
+function rematchFor(kind){
+ const match=ledger.stories.matches[kind];
+ return match&&ledger.day>match.day?match:null;
+}
+function tvActions(){
+ const t=performance.now()/1000;
+ const options=[];
+ if(wernerAtTv(t)){
+   if(!eveningScenes.tvSeated)options.push(['Zu Werner setzen',()=>{
+     eveningScenes.tvSeated=true;
+     speak(playerName(),wernerSleepAtTv(performance.now()/1000)?'Ich setz mich leise dazu.':'Was läuft denn da?',tvActions);
+   }]);
+   options.push(['Auf den Fernseher klopfen',()=>{
+     eveningScenes.tvClearUntil=performance.now()/1000+16;
+     speak(wernerSleepAtTv(performance.now()/1000)?playerName():'Werner',
+       wernerSleepAtTv(performance.now()/1000)?'Das Bild ist besser. Werner schnarcht weiter.':'Na also. Jetzt sieht man wenigstens, wer den Ball hat.',tvActions);
+   }]);
+   if(!wernerSleepAtTv(t))options.push(['Mit Werner unterhalten',talkToWerner]);
+ }
+ options.push(['Zurück zum Stammtisch',()=>travel('regulars',regulars)]);
+ return options;
+}
+function drawTvReception(t){
+ if(!wernerAtTv(t))return;
+ box(264,20,13,8,'#7495a2');
+ if(t<eveningScenes.tvClearUntil){
+   box(265,23,11,4,'#6d856c');
+   box(267+Math.floor(t*3)%6,23,1,3,'#ede8d1');
+   box(274-Math.floor(t*2)%5,25,1,1,'#f4d59a');
+ }else{
+   for(let y=20;y<28;y+=2)box(264+Math.floor(t*65+y*7)%4,y,9,1,'#a4b9b9');
+ }
+}
+function advanceTvScene(t){
+ if(state.node!=='chair'||state.room!=='ground'||!eveningScenes.tvSeated||eveningScenes.tvSnoozed||!wernerSleepAtTv(t))return;
+ eveningScenes.tvSnoozed=true;
+ showPubRemark('Werner','Chrrrr …',t,5);
+}
+
+function openCoasterFlip(at){
+ if(!readyAt(at)||state.seat!==at||cardBlow||activities.cards||tableSideGame)return;
+ const group=cardGroup(at);
+ const counter=evening.arrived.find(name=>canJoinTable(name)&&!group.includes(name))??group.find(name=>name!=='Holger');
+ flips={at,count:1,phase:'ready',start:0,counter};
+ flipPanel.hidden=false;
+ updateCoasterFlip(group.includes('Holger')?'Holger: „Fünf übereinander schaff ich locker.“':'Leg einen Deckel an den Tischrand.');
+}
+function closeCoasterFlip(){
+ flips=null;
+ flipPanel.hidden=true;
+}
+function flipTiming(game){
+ const alcohol=ledger.alcohol/300;
+ return {duration:1.22+game.count*.065,target:.77+game.count*.014,window:(.18-game.count*.017)*(1-.48*alcohol)};
+}
+function updateCoasterFlip(words){
+ flipStatus.textContent=words;
+ flipButton.textContent=flips.phase==='airborne'?'Fangen!':flips.phase==='done'?'Nochmal mit einem':'Schnippen';
+}
+function useCoasterButton(t){
+ const game=flips;
+ if(!game)return;
+ if(game.phase==='done'){
+   openCoasterFlip(game.at);
+ }else if(game.phase==='ready'){
+   game.phase='airborne';game.start=t;
+   updateCoasterFlip(game.count+' Deckel in der Luft.');
+ }else{
+   const {duration,target,window}=flipTiming(game);
+   const progress=(t-game.start)/duration;
+   finishCoasterCatch(Math.abs(progress-target)<=window);
+ }
+}
+function finishCoasterCatch(caught){
+ const game=flips;
+ if(caught){
+   if(game.count>ledger.stories.flipBest){ledger.stories.flipBest=game.count;storeLedger();}
+   if(game.count<5){
+     const count=['','Einer','Zwei','Drei','Vier'][game.count];
+     const comment=game.counter?game.counter+': „'+count+'!“':'Gefangen!';
+     game.count++;game.phase='ready';
+     updateCoasterFlip(comment+' Jetzt '+game.count+' übereinander.');
+     return;
+   }
+ }
+ game.phase='done';
+ updateCoasterFlip(caught?'Fünf gefangen! Das hat jeder am Tisch gesehen.':'Daneben. Dein Rekord: '+ledger.stories.flipBest+' Deckel.');
+}
+function paintCoasterFlip(t){
+ const game=flips;
+ if(!game)return;
+ if(!readyAt(game.at)||state.seat!==game.at){closeCoasterFlip();return;}
+ const {duration,target,window}=flipTiming(game);
+ const airborne=game.phase==='airborne';
+ const progress=airborne?limit((t-game.start)/duration):0;
+ if(airborne&&progress>=1)finishCoasterCatch(false);
+ if(!flipCtx)return;
+ const c=flipCtx,r=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h);};
+ r(0,0,400,220,'#211d27');r(0,162,400,58,'#714637');r(0,162,400,3,'#c1855c');
+ const height=airborne?Math.sin(progress*Math.PI)*105:0;
+ const x=airborne?125+progress*93:125;
+ for(let i=game.count-1;i>=0;i--){
+   c.save();c.translate(x,155-height-i*3);c.rotate(airborne?Math.PI*2*progress:0);
+   r(-24,-7,48,14,'#bd965f');r(-22,-7,45,10,'#e2caa0');r(-15,-5,28,2,'#ac644d');c.restore();
+ }
+ if(airborne){
+   r(71,190,258,6,'#3c2d37');r(71+258*(target-window),189,516*window,8,'#c09d60');r(71+258*progress,186,3,14,'#f6e2bb');
+ }
+}
+document.querySelector('#closing-button').addEventListener('click',showLastRound);
+flipButton.addEventListener('click',()=>useCoasterButton(performance.now()/1000));
+document.querySelector('#coaster-back').addEventListener('click',()=>{
+ const at=flips?.at;closeCoasterFlip();if(at&&readyAt(at))tableVisit(at);
+});
