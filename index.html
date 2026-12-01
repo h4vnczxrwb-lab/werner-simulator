@@ -313,7 +313,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 </details>
 <button id="title-music" type="button" aria-pressed="false">Titelmusik an</button>
 <span id="title-audio-status" class="hint" role="status"></span>
-<a id="game-updates" class="game-button" href="./updates.html?v=184">Datei und Updates</a>
+<a id="game-updates" class="game-button" href="./updates.html?v=185">Datei und Updates</a>
 <p id="game-version" class="hint" role="status" hidden></p>
 <details class="save-transfer">
 <summary>Spielstände sichern oder importieren</summary>
@@ -1311,6 +1311,7 @@ function tick(now){
  box(0,0,canvas.width,canvas.height,'#252839');
  if(state.room==='street'){
    advancePromille(t);
+   advanceHomeTalk(t);
    advanceStereo(t);
    wcRecordSlip.hidden=true;
    updateCamera(dt,first);
@@ -1735,7 +1736,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./urinal-game.js?v=172"></script>
 <script src="./toiletten.js?v=172"></script>
 <script src="./bildaktionen.js?v=184"></script>
-<script src="./nachtverlauf.js?v=172"></script>
+<script src="./nachtverlauf.js?v=185"></script>
 <script src="./abendgeschichten.js?v=172"></script>
 <script src="./kerb-dartturnier.js?v=172"></script>
 <script src="./thekendienst.js?v=172"></script>
@@ -1772,7 +1773,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./verstecke.js?v=175"></script>
 <script src="./kondomautomat.js?v=179"></script>
 <script src="./heimtraum.js?v=183"></script>
-<script src="./evening.js?v=184"></script>
+<script src="./evening.js?v=185"></script>
 <script src="./update-check.js?v=172"></script>
 </body>
 </html>

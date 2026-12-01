@@ -971,7 +971,7 @@ function advanceClock(t){
    evening.ellegLeaving=t;
    if(state.room==='ground')refresh();
  }
- advanceClosing();
+ advanceClosing(t);
  advanceAfterKerbMorning(t,previous);
 }
 function finishWernerShift(t){

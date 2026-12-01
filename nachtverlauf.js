@@ -106,21 +106,48 @@ function drawWernerRefill(t,age){
  if(age>=.85&&age<1.70)atActorDepth(y,()=>line([[tx,ty],[tx,ty+4]],'#e3ae53'));
  sprite(x,y,'Werner',t,false,null,1,gesture);
 }
-function advanceClosing(){
+const lissyHomeLines=['Mach dich jetzt heim!','Es langt!','Ich will ins Bett!'];
+const tiredHomeLines=['Ich geh besser nach Hause.','Ich bin müde. Ich mach heim.','Für heute reicht’s. Ich gehe heim.'];
+const drunkHomeLines=['Es reicht. Ich kann kaum noch stehen.','Ich geh besser nach Hause. Bevor ich noch umfalle.',
+ 'Mir reicht’s. Ich mach mich langsam auf den Heimweg.'];
+const homeTalk={day:0,lissyAt:0,playerAt:0,lissyLines:0,playerLines:0};
+function advanceHomeTalk(t){
+ const {minutes,order,group}=evening;
+ const afterThree=minutes>=closingTime;
+ const strong=ledger.alcohol>=shirtLevel;
+ if(homeTalk.day!==ledger.day)Object.assign(homeTalk,{day:ledger.day,lissyAt:0,playerAt:0,lissyLines:0,playerLines:0});
+ if(!['ground','street'].includes(state.room)||eveningScenes.homeward||state.trail.length||state.freeTarget||
+   playerAsleep()||order&&order.phase!=='return'||group||dartFocus()||dialogueIsPending(t)||
+   document.querySelector('dialog[open]'))return;
+ const lissy=afterThree&&state.room==='ground'&&!hallwayVisible()&&!phoneActor('Lissy')&&t>=homeTalk.lissyAt;
+ const player=(minutes>=24*60+30||strong&&minutes>=22*60)&&t>=homeTalk.playerAt;
+ if(lissy&&(!player||homeTalk.lissyAt<=homeTalk.playerAt)){
+   const turn=homeTalk.lissyLines++;
+   showPubRemark('Lissy',lissyHomeLines[turn%lissyHomeLines.length],t,5,true);
+   homeTalk.lissyAt=t+Math.max(10,24-4*turn);
+ }else if(player){
+   const lines=strong?drunkHomeLines:tiredHomeLines;
+   showPubRemark(playerName(),lines[homeTalk.playerLines++%lines.length],t,5,true);
+   homeTalk.playerAt=t+(afterThree?21:strong?27:38);
+ }
+}
+function advanceClosing(t){
  if(evening.minutes>=closingTimeFor()&&!nightProgress.closed){
    nightProgress.closed=true;
    stopStereo();
    refreshAfterKerb();
    if(state.room==='ground'){
-     showPubRemark('Lissy','So, Feierabend! Jetzt mach ich die Musik aus.',performance.now()/1000,12);
+     showPubRemark('Lissy','So, Feierabend! Jetzt mach ich die Musik aus.',t,7,true);
    }
    storeLedger();
    return;
  }
  if(evening.minutes>=lastCallFor()&&!nightProgress.lastCall&&state.room==='ground'){
    nightProgress.lastCall=true;
-   showPubRemark('Lissy',kerb.active?'Letzte Runde! Um sechs mach ich die Anlage aus.':'Letzte Runde! Um drei mach ich die Anlage aus.',performance.now()/1000,8);
+   showPubRemark('Lissy',kerb.active?'Letzte Runde! Um sechs mach ich die Anlage aus.':'Letzte Runde! Um drei mach ich die Anlage aus.',t,8);
+   return;
  }
+ advanceHomeTalk(t);
 }
 function iddeFarewell(t,guest){
  const at=guestTable('Idde',guest.start);
