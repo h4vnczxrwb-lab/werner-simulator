@@ -362,7 +362,7 @@ function advanceKerb(t){
  const inRoom=state.room==='ground'&&!hallwayVisible()&&!dartFocus();
  const on=kerb.active&&evening.minutes<closingTimeFor();
  if(!on||kerb.chorus?.room!==state.room)kerb.chorus=null;
- if(on&&inRoom&&!kerb.chorus&&t>=kerb.next&&!evening.order&&(!timedSpeech||t>=timedSpeech.until)){
+ if(on&&inRoom&&!kerb.chorus&&t>=kerb.next&&!evening.order&&!dialogueIsPending(t)){
    const turn=kerb.chant++%4;
    if(turn===0||turn===2){
      const guests=kerbGuests.filter(guest=>!hasGuestWcTrip(guest.name)&&!kerbGuestPosition(guest,t)?.walking&&
@@ -375,7 +375,7 @@ function advanceKerb(t){
    }
  }
  const chorus=kerb.chorus;
- if(chorus&&t>=chorus.next){
+ if(chorus&&t>=chorus.next&&!dialogueIsPending(t)){
    const words=chorus.lines[chorus.index];
    if(words){
      const speaker=chorus.index%2?'Alle':chorus.speaker;

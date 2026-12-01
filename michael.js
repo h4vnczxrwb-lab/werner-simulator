@@ -58,10 +58,10 @@ function advanceMichaelFilm(t){
    michaelEncounter=true;
    if(t>=michaelFilmNext&&Math.random()<.65)startMichaelFilm(t);
  }
- if(!michaelFilm||t<michaelFilm.next)return;
+ if(!michaelFilm||t<michaelFilm.next||dialogueIsPending(t))return;
  const [speaker,words]=michaelFilm.lines[michaelFilm.index++];
  const seconds=Math.max(2.4,words.length/23);
- showPubRemark(speaker,words,t,seconds);
+ showPubRemark(speaker,words,t,seconds,true);
  if(michaelFilm.index===michaelFilm.lines.length)michaelFilm=null;
  else michaelFilm.next=t+seconds+.18;
 }

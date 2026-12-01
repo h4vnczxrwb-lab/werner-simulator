@@ -159,6 +159,7 @@ function resetRoom(startOutside=true){
  resetKneipenAnekdoten();
  arrangeGuestTables();
  stopMachineGame();
+ resetMachineTables();
  resetPubMinigames();
  resetVendingGame();
  resetEveningScenes();
@@ -782,6 +783,16 @@ function startGroup(at){
  reactFromTheBar(t);
  speak(playerName(),'Los, jeder nimmt einen Strohhalm.',locationActions);
 }
+function finishMachineServing(at){
+ if(ledger.servings[at]!=='machine')return;
+ delete ledger.jars[at];
+ delete ledger.jarFills[at];
+ delete ledger.servings[at];
+ clearServingPreparation(at);
+ queueDirtyDish(at,'machine');
+ storeLedger();
+ refreshLocationMenu();
+}
 function advanceGroup(t){
  const group=evening.group;
  if(!group)return;
@@ -809,13 +820,9 @@ function advanceGroup(t){
  for(const name of pulse.guests){recordGuestDrink(name,gain);recordGuestFluid(name,portion);}
  const rest=ledger.jars[group.at];
  if(!rest){
-   delete ledger.jars[group.at];delete ledger.jarFills[group.at];delete ledger.servings[group.at];
-   clearServingPreparation(group.at);
    group.final=true;
-   queueDirtyDish(group.at,'machine');
-   if(group.automatic)refreshLocationMenu();
- }
- storeLedger();
+   finishMachineServing(group.at);
+ }else storeLedger();
  if(!group.automatic&&actionMenuSource===locationActions)speak(playerName(),rest?'Noch '+rest+' ml in der Saufmaschine.':'Die Saufmaschine ist leer.',locationActions);
 }
 function talkToady(){talkAtTable('Toady');}
@@ -1002,6 +1009,7 @@ function advanceEvening(t){
  advanceWernerOutfit(t);
  if(evening.smoke&&t-evening.smoke.begin>=6.4)evening.smoke=null;
  advanceGroup(t);
+ advanceIdleMachines(t);
  advanceToady(t);
  advanceEggFeast(t);
  for(const guest of guestRoutes){

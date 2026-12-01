@@ -108,7 +108,7 @@ function tellWernerStoryLine(t){
 function advanceWernerStory(t){
  if(!wernerStory)return;
  if(!readyAt('stools')||state.late){wernerStory=null;return;}
- if(t>=wernerStory.next)tellWernerStoryLine(t);
+ if(t>=wernerStory.next&&!dialogueIsPending(t))tellWernerStoryLine(t);
 }
 function drawWernerStoryLissy(t){
  const story=wernerStory;

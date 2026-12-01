@@ -48,9 +48,9 @@ function advancePepperJoke(t){
  const [x,y]=seats[at].slice(0,2);
  if(t>=expires||state.room!=='ground'||hallwayVisible()||
    state.seat!==at&&Math.hypot(state.x-x,state.y-y)>95){pepperJoke=null;return;}
- if(t<next||!pubRemark.hidden||dartFocus())return;
+ if(t<next||dialogueIsPending(t)||dartFocus())return;
  const [speaker,words]=lines[pepperJoke.index++];
- showPubRemark(speaker,words,t,3.8);
+ showPubRemark(speaker,words,t,3.8,true);
  if(pepperJoke.index===lines.length)pepperJoke=null;
  else pepperJoke.next=t+4;
 }

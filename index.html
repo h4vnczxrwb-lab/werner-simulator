@@ -313,7 +313,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 </details>
 <button id="title-music" type="button" aria-pressed="false">Titelmusik an</button>
 <span id="title-audio-status" class="hint" role="status"></span>
-<a id="game-updates" class="game-button" href="./updates.html?v=183">Datei und Updates</a>
+<a id="game-updates" class="game-button" href="./updates.html?v=184">Datei und Updates</a>
 <p id="game-version" class="hint" role="status" hidden></p>
 <details class="save-transfer">
 <summary>Spielstände sichern oder importieren</summary>
@@ -1351,8 +1351,13 @@ function tick(now){
  requestAnimationFrame(tick);
 }
 const sceneSpeech=document.querySelector('#scene-speech');
-const frameSpeech=[];
-let timedSpeech=null,sceneAside=null;
+const frameSpeech=[],pendingSpeech=[];
+let timedSpeech=null,lastSpeechEnd=0,frameSpeechKeys=new Set(),speechFromClick=false;
+document.addEventListener('click',event=>{
+ if(!event.target.closest?.('button,#world'))return;
+ speechFromClick=true;
+ queueMicrotask(()=>{speechFromClick=false;});
+},true);
 function displayGuestName(name){return name==='Raymundo'?'Mundi':cornerNames[name]??name;}
 function sceneNameWords(name,words){
  const usesFullName=name==='Werner'||name==='Elleg'||name==='Ellek';
@@ -1365,43 +1370,116 @@ function setSpeechBubble(bubble,name,words){
  if(title.textContent!==name)title.textContent=name;
  if(body.textContent!==words)body.textContent=words;
 }
-function showSceneSpeech(name,words,duration=5){
- timedSpeech={name,words,room:state.room,until:performance.now()/1000+duration};
- setSpeechBubble(sceneSpeech,name,words);
+function speechIsActive(t){
+ return timedSpeech?.room===state.room&&t<timedSpeech.until;
+}
+function dialogueIsPending(t){
+ return speechIsActive(t)||pendingSpeech.some(entry=>!entry.ambient&&entry.room===state.room&&entry.expires>t);
+}
+function resetSceneSpeech(){
+ timedSpeech=null;
+ frameSpeech.length=0;
+ pendingSpeech.length=0;
+ frameSpeechKeys.clear();
+ lastSpeechEnd=performance.now()/1000;
+ sceneSpeech.hidden=true;
+}
+function speechReadTime(words,seconds){
+ return Math.max(seconds,4.2,1.3+String(words).length/13);
+}
+function startSceneSpeech(entry,t){
+ pubRemark.hidden=true;
+ timedSpeech={...entry,until:t+entry.duration};
+ entry.onStart?.(timedSpeech.until);
+ setSpeechBubble(sceneSpeech,entry.name,entry.words);
  sceneSpeech.hidden=false;
 }
+function showSceneSpeech(name,words,duration=5,options={}){
+ if(!name||!words)return;
+ const t=performance.now()/1000;
+ const {ambient=false,onStart=null,x,y}=options;
+ const entry={name,words,room:state.room,duration:speechReadTime(words,duration),
+   ambient,onStart,x,y,expires:t+(ambient?11:35)};
+ if(speechFromClick&&!ambient){
+   startSceneSpeech(entry,t);
+   return;
+ }
+ if((speechIsActive(t)&&timedSpeech.name===name&&timedSpeech.words===words)||
+   pendingSpeech.some(line=>line.name===name&&line.words===words&&line.room===entry.room))return;
+ if(pendingSpeech.length>=18){
+   const oldestAmbient=pendingSpeech.findIndex(line=>line.ambient);
+   if(oldestAmbient<0&&ambient)return;
+   pendingSpeech.splice(Math.max(0,oldestAmbient),1);
+ }
+ pendingSpeech.push(entry);
+}
 function showSceneAside(name,words,duration){
- sceneAside={name,words,room:state.room,until:performance.now()/1000+duration};
+ showSceneSpeech(name,words,duration,{ambient:true});
 }
 function queueSceneSpeech(name,words,x,y){
  const sx=x*camera.scale-Math.round(camera.x*camera.scale);
  const sy=y*camera.scale-Math.round(camera.y*camera.scale);
  if(sx<0||sx>canvas.width||sy< -32*camera.scale||sy>canvas.height+32*camera.scale)return;
- frameSpeech.push({name,words,sx,sy});
+ frameSpeech.push({name,words,x,y});
+}
+function sceneSpeechActor(name){
+ return visiblePeople.findLast(person=>person.name===name||displayGuestName(person.name)===name);
+}
+function sceneSpeechDistance(entry){
+ if(entry.name===playerName())return 0;
+ if(entry.x!==undefined)
+   return Math.hypot(entry.x-state.x,entry.y+spriteHeight(entry.name)*.75-state.y);
+ const actor=sceneSpeechActor(entry.name);
+ if(!actor)return Infinity;
+ const x=((actor.left+actor.right)/2+Math.round(camera.x*camera.scale))/camera.scale;
+ const y=(actor.bottom-5+Math.round(camera.y*camera.scale))/camera.scale;
+ return Math.hypot(x-state.x,y-state.y);
 }
 function positionSceneSpeech(t){
- const isCurrent=entry=>entry&&entry.room===state.room&&t<entry.until;
- const speech=isCurrent(timedSpeech)?timedSpeech:frameSpeech.at(-1)??(isCurrent(sceneAside)?sceneAside:null);
+ const keys=new Set();
+ for(const cue of frameSpeech){
+   const key=cue.name+'\0'+cue.words;
+   keys.add(key);
+   if(!frameSpeechKeys.has(key))showSceneSpeech(cue.name,cue.words,4.2,{ambient:true,x:cue.x,y:cue.y});
+ }
+ frameSpeechKeys=keys;
  frameSpeech.length=0;
+ if(timedSpeech&&!speechIsActive(t)){
+   timedSpeech=null;
+   lastSpeechEnd=t;
+ }
+ for(let i=pendingSpeech.length-1;i>=0;i--){
+   if(pendingSpeech[i].room!==state.room||t>=pendingSpeech[i].expires)pendingSpeech.splice(i,1);
+ }
+ if(!timedSpeech&&!document.querySelector('dialog[open]')){
+   let next=pendingSpeech.findIndex(entry=>!entry.ambient);
+   if(next<0)next=pendingSpeech.findIndex(entry=>sceneSpeechDistance(entry)<=88);
+   if(next<0&&t-lastSpeechEnd>=2.2){
+     next=pendingSpeech.findIndex(entry=>sceneSpeechDistance(entry)<=235);
+   }
+   if(next>=0)startSceneSpeech(pendingSpeech.splice(next,1)[0],t);
+ }
+ const speech=timedSpeech;
  sceneSpeech.hidden=!speech;
  if(!speech)return;
- setSpeechBubble(sceneSpeech,speech.name,speech.words);
- const actor=visiblePeople.findLast(person=>person.name===speech.name);
- const sx=speech.sx??(actor?(actor.left+actor.right)/2:state.x*camera.scale-Math.round(camera.x*camera.scale));
- const sy=speech.sy??actor?.top;
+ const actor=sceneSpeechActor(speech.name);
+ const sx=speech.x!==undefined?speech.x*camera.scale-Math.round(camera.x*camera.scale):
+   actor?(actor.left+actor.right)/2:state.x*camera.scale-Math.round(camera.x*camera.scale);
+ const sy=speech.y!==undefined?speech.y*camera.scale-Math.round(camera.y*camera.scale):actor?.top;
  const top=sy===undefined?8:sy/canvas.height*canvas.clientHeight-sceneSpeech.offsetHeight-8;
  sceneSpeech.style.setProperty('--speech-x',Math.max(40,Math.min(60,sx/canvas.width*100))+'%');
  sceneSpeech.style.setProperty('--speech-y',Math.max(8,top)+'px');
 }
 function speak(name,words,options=[]){
- document.querySelector('#speaker').textContent=displayGuestName(name);
- const portrait=document.querySelector('#portrait');
- portrait.hidden=!(name in characterArt);
- if(!portrait.hidden)portrait.src=name==='Michael'?'./michael-portrait.png?v=172':
-   './'+(name==='Werner'?wernerPortraitName():name.toLowerCase())+'-portrait.png';
  const line=slurLine(name,sceneNameWords(name,words));
- document.querySelector('#line').textContent=line;
- showSceneSpeech(name,line);
+ showSceneSpeech(name,line,5,{onStart:()=>{
+   document.querySelector('#speaker').textContent=displayGuestName(name);
+   const portrait=document.querySelector('#portrait');
+   portrait.hidden=!(name in characterArt);
+   if(!portrait.hidden)portrait.src=name==='Michael'?'./michael-portrait.png?v=172':
+     './'+(name==='Werner'?wernerPortraitName():name.toLowerCase())+'-portrait.png';
+   document.querySelector('#line').textContent=line;
+ }});
  setActionMenu(options);
 }
 function setActionMenu(source){
@@ -1635,37 +1713,37 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./tablett.js?v=181"></script>
 <script src="./laughter.js?v=172"></script>
 <script src="./table-scenes.js?v=181"></script>
-<script src="./geschirr.js?v=181"></script>
+<script src="./geschirr.js?v=184"></script>
 <script src="./abräumrunde.js?v=172"></script>
 <script src="./phone.js?v=172"></script>
 <script src="./pub-details.js?v=172"></script>
 <script src="./corner-table.js?v=172"></script>
-<script src="./stammtisch-95.js?v=172"></script>
-<script src="./kerb.js?v=181"></script>
+<script src="./stammtisch-95.js?v=184"></script>
+<script src="./kerb.js?v=184"></script>
 <script src="./title-menu.js?v=177"></script>
 <script src="./save-transfer.js?v=172"></script>
-<script src="./front.js?v=177"></script>
-<script src="./kneipensprueche.js?v=172"></script>
+<script src="./front.js?v=184"></script>
+<script src="./kneipensprueche.js?v=184"></script>
 <script src="./statistik.js?v=172"></script>
 <script src="./promille.js?v=172"></script>
 <script src="./werner-outfit.js?v=172"></script>
-<script src="./saufmaschine.js?v=172"></script>
+<script src="./saufmaschine.js?v=184"></script>
 <script src="./kneipenspiele.js?v=172"></script>
 <script src="./ecktisch-wetttrinken.js?v=181"></script>
 <script src="./zigarettenautomat.js?v=172"></script>
 <script src="./kneipen-ausstattung.js?v=179"></script>
 <script src="./urinal-game.js?v=172"></script>
 <script src="./toiletten.js?v=172"></script>
-<script src="./bildaktionen.js?v=176"></script>
+<script src="./bildaktionen.js?v=184"></script>
 <script src="./nachtverlauf.js?v=172"></script>
 <script src="./abendgeschichten.js?v=172"></script>
 <script src="./kerb-dartturnier.js?v=172"></script>
 <script src="./thekendienst.js?v=172"></script>
-<script src="./werner-geschichten.js?v=175"></script>
+<script src="./werner-geschichten.js?v=184"></script>
 <script src="./spaet-in-der-kneipe.js?v=172"></script>
 <script src="./kleine-alltagsszenen.js?v=172"></script>
 <script src="./wuerfel-und-muenze.js?v=172"></script>
-<script src="./regen-und-cds.js?v=172"></script>
+<script src="./regen-und-cds.js?v=184"></script>
 <script src="./stammtisch-andenken.js?v=172"></script>
 <script src="./fasswechsel.js?v=172"></script>
 <script src="./mehrspieler.js?v=172"></script>
@@ -1685,16 +1763,16 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./flipper.js?v=172"></script>
 <script src="./waldlicht.js?v=172"></script>
 <script src="./retro-automat.js?v=172"></script>
-<script src="./kneipen-abend.js?v=181"></script>
+<script src="./kneipen-abend.js?v=184"></script>
 <script src="./freunde-bewegung.js?v=172"></script>
 <script src="./kneipenbetrieb.js?v=179"></script>
-<script src="./michael.js?v=179"></script>
-<script src="./kneipen-anekdoten.js?v=183"></script>
+<script src="./michael.js?v=184"></script>
+<script src="./kneipen-anekdoten.js?v=184"></script>
 <script src="./bestenliste.js?v=175"></script>
 <script src="./verstecke.js?v=175"></script>
 <script src="./kondomautomat.js?v=179"></script>
 <script src="./heimtraum.js?v=183"></script>
-<script src="./evening.js?v=183"></script>
+<script src="./evening.js?v=184"></script>
 <script src="./update-check.js?v=172"></script>
 </body>
 </html>

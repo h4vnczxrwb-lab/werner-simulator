@@ -24,6 +24,7 @@ function resetPubBanter(){
  pendingCigarette=null;
  responseUntil=0;
  pubRemark.hidden=true;
+ resetSceneSpeech();
  cigaretteRequest.hidden=true;
 }
 function showRestroomRemark(){
@@ -31,12 +32,13 @@ function showRestroomRemark(){
  const name=state.late?'Lissy':index%3===2&&holgerAtTable(performance.now()/1000)?'Holger':'Werner';
  showPubRemark(name,toiletLines[index%toiletLines.length],performance.now()/1000,8);
 }
-function showPubRemark(name,words,t,duration){
+function showPubRemark(name,words,t,duration,dialogue=false){
  words=sceneNameWords(name,words);
- pubRemark.textContent=displayGuestName(name)+' · '+words;
- pubRemark.hidden=false;
- remarkUntil=t+duration;
- showSceneSpeech(name,words,duration);
+ showSceneSpeech(name,words,duration,{ambient:!dialogue,onStart:until=>{
+   pubRemark.textContent=displayGuestName(name)+' · '+words;
+   pubRemark.hidden=false;
+   remarkUntil=until;
+ }});
 }
 function cigaretteCandidate(t){
  if(state.trail.length||state.freeTarget||evening.smoke||evening.sip||evening.group||evening.order||dartFocus())return null;

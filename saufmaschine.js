@@ -16,6 +16,23 @@ const machineMouths={Tim:[26,35],Toady:[43,38],Idde:[33,38],Manu:[38,38],Patrick
 const pullCycle=1.7;
 const pullWindow=[.46,.71];
 let machineGame=null;
+const idleMachines=new Map();
+const machineIdleTime=32;
+function resetMachineTables(){idleMachines.clear();}
+function advanceIdleMachines(t){
+ const tables=Object.keys(ledger.jars);
+ for(const at of idleMachines.keys())if(!tables.includes(at))idleMachines.delete(at);
+ for(const at of tables){
+   if(evening.group?.at===at||guestServing?.at===at||state.seat===at&&readyAt(at)){
+     idleMachines.delete(at);
+     continue;
+   }
+   if(!idleMachines.has(at))idleMachines.set(at,t);
+   if(t-idleMachines.get(at)<machineIdleTime)continue;
+   idleMachines.delete(at);
+   finishMachineServing(at);
+ }
+}
 
 function openMachineGame(){
  const group=evening.group;
@@ -49,7 +66,10 @@ function attemptMachinePull(t){
 function paintMachineGame(t){
  if(!machineGame)return;
  const {group}=machineGame;
- if(!readyAt(group.at)||(!group.final&&evening.group!==group)){stopMachineGame();return;}
+ if(!readyAt(group.at)||(!group.final&&evening.group!==group)||group.final&&t-group.pulse.begin>=3.4){
+   stopMachineGame();
+   return;
+ }
  const c=machineCtx;
  const rest=ledger.jars[group.at]??0;
  const busy=group.pulse&&t-group.pulse.begin<machineSipDuration;

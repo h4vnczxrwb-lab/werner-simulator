@@ -186,9 +186,8 @@ function queuePubReaction(name,text,t,delay=.5){
 function advancePubReactions(t){
  if(state.room!=='ground')return;
  pubReactions=pubReactions.filter(({expires})=>t<expires);
- if(!pubRemark.hidden)return;
- const index=pubReactions.findIndex(({start})=>t>=start);
- if(index<0)return;
- const [{name,text}]=pubReactions.splice(index,1);
- showPubRemark(name,text,t,4.5);
+ const due=pubReactions.filter(({start})=>t>=start);
+ if(!due.length)return;
+ pubReactions=pubReactions.filter(({start})=>t<start);
+ for(const {name,text} of due)showPubRemark(name,text,t,4.5);
 }

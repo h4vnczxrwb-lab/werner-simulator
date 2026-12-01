@@ -8,17 +8,18 @@ let cdSkipPlayed=false;
 function resetRainAndCd(){
  pubRain=null;rainVisited=false;cdSkip=null;cdSkipPlayed=false;
 }
+function isRainEvening(day){return day%5===3;}
 function advancePubRain(t){
  if(pubRain){
    if(t>=pubRain.until)pubRain=null;
    return;
  }
- if(rainVisited||ledger.day%3===0||t-streetSince<7||frontDoorAt!==null)return;
+ if(rainVisited||!isRainEvening(ledger.day)||t-streetSince<7||frontDoorAt!==null)return;
  const inFront=streetActors.filter(guest=>t>=guest.begin&&t<guest.end&&!Object.hasOwn(cornerNames,guest.name)).slice(-4);
  if(inFront.length<2)return;
  rainVisited=true;
  const umbrella=inFront.find(guest=>guest.pause)??inFront[0];
- pubRain={until:t+16,umbrella:umbrella.name,scolded:false};
+ pubRain={until:t+10,umbrella:umbrella.name,scolded:false};
  for(const [index,guest] of inFront.entries()){
    const standing=guest.pause&&t>=guest.pauseAt&&t<guest.resumeAt;
    const returning=guest.pause&&t>=guest.resumeAt;
@@ -33,7 +34,7 @@ function advancePubRain(t){
    guest.fromRight=true;
    if(!streetReturn)streetArrivals.set(guest.name,guest.end);
  }
- if(!state.trail.length&&!state.freeTarget)speakStreet(inFront.at(-1).name,'Jetzt schüttet’s! Rück ein Stück rüber unter den Schirm.');
+ if(!state.trail.length&&!state.freeTarget)showSceneAside(inFront.at(-1).name,'Jetzt schüttet’s! Rück ein Stück rüber unter den Schirm.',5);
 }
 function rainAtFoyer(){
  if(!pubRain||pubRain.scolded)return;
@@ -42,7 +43,7 @@ function rainAtFoyer(){
 }
 function drawPubRain(t){
  if(!pubRain||t>=pubRain.until)return;
- for(let i=0;i<42;i++){
+ for(let i=0;i<28;i++){
    const x=(i*67+Math.floor(t*58))%448;
    const y=(i*89+Math.floor(t*157))%318;
    line([[x,y],[x-3,y+9]],'#b4c3ce88');

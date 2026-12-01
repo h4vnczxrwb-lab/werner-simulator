@@ -208,8 +208,8 @@ function advanceFront(t){
    if(!guest.greeted&&t>=greetAt&&t<guest.end){
      guest.greeted=true;
      if(guest.name!=='GastPflaume'&&!state.trail.length&&!state.freeTarget&&frontDoorAt===null){
-       if(guest.name==='Holger'&&!streetReturn&&ledger.day===1)speakStreet('Holger',holgerPaydayLine);
-       else if(guest.name==='GastBraun')speakStreet('Flintenweiber',kerb.active?'Endlich Kerb!':'Komm, oben rechts ist bestimmt noch frei.');
+       if(guest.name==='Holger'&&!streetReturn&&ledger.day===1)showSceneAside('Holger',holgerPaydayLine,5);
+       else if(guest.name==='GastBraun')showSceneAside(guest.name,kerb.active?'Endlich Kerb!':'Komm, oben rechts ist bestimmt noch frei.',5);
        else talkOutside(guest.name);
      }
    }

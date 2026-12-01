@@ -418,7 +418,7 @@ const tableTalkLines = document.querySelector('#table-talk-lines');
 const tableTalkNext = document.querySelector('#table-talk-next');
 
 function lineTime(line){
- return Math.max(2.4,line.length/18)+.45;
+ return speechReadTime(line,0);
 }
 function nearby(a,b){
  return a.table===b.table&&Math.hypot(a.pos[0]-b.pos[0],a.pos[1]-b.pos[1])<=50;
@@ -454,7 +454,7 @@ function tableTalkPairs(speakers){
 
 function nearTableTalk(at){
  const [x,y]=nodes[at];
- return state.wide||state.seat===at||Math.hypot(state.x-x,state.y-y)<=135;
+ return state.seat===at||Math.hypot(state.x-x,state.y-y)<=88;
 }
 
 function tableTalkBlocked(){

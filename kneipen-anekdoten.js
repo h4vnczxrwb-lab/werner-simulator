@@ -83,7 +83,7 @@ function advanceKneipenAnekdoten(t){
    }
    return;
  }
- if(t<scene.next)return;
+ if(t<scene.next||dialogueIsPending(t))return;
  const [x,y]=nodes[scene.at];
  if(Math.hypot(state.x-x,state.y-y)>130||dartFocus()||mustUseWc()||playerAsleep()){
    scene.returnAt=t;
@@ -92,7 +92,7 @@ function advanceKneipenAnekdoten(t){
  const line=scene.lines[scene.index++];
  if(line){
    const seconds=lineTime(line[1]);
-   showPubRemark(...line,t,seconds);
+   showPubRemark(...line,t,seconds,true);
    scene.next=t+seconds;
  }else if(scene.laughAt===null){
    toldAnecdotes.add(scene.story);

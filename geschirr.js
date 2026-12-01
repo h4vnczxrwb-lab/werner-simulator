@@ -37,6 +37,7 @@ function dishOffset(at,index,dishIndex){
    return [gx+(earlier+Number(fullGlass))*5,gy+3];
  }
  const [x,y]=serviceItemSpot(at,key);
+ if(key==='machine')return [x,y+3];
  if(at==='regulars')return [x+index%2*4,y+11+Math.floor(index/2)%3*8];
  if(at.startsWith('table'))return [x+index%4*7,y+6+Math.floor(index/4)%2*4];
  return [x-index%3*5,y+5];
@@ -76,7 +77,7 @@ function advanceCleanup(t){
      cleanupJob.pickupShown=true;
      const [x,y]=cleanupJob.batch?.[0].stop??dishOffset(at,0,0);
      if(state.room==='ground'&&Math.hypot(state.x-x,state.y-y)<105&&dishIsGlass(cleanupJob.key)){
-       showPubRemark(name,'Ich räume die leeren Gläser ab.',t,3.8);
+       showPubRemark(name,cleanupJob.key==='machine'?'Ich räume die Saufmaschine ab.':'Ich räume die leeren Gläser ab.',t,3.8);
        if(!cleanupJob.batch)playGlassClink(x,y);
      }
    }
@@ -94,8 +95,9 @@ function advanceCleanup(t){
    storeLedger();
    refreshLocationMenu();
  }
- if(tapGame?.type==='shift'||selfServiceOpen()||wernerStory)return;
+ if(tapGame?.type==='shift'||wernerStory)return;
  if(brokenGlass){
+   if(selfServiceOpen())return;
    if(t>=brokenGlass.begin+glassFallTime&&!brokenGlass.remarked){
      brokenGlass.remarked=true;
      if(state.room==='ground')showPubRemark(brokenGlass.name,'Mensch, '+playerName()+'! Jetzt darf ich die Scherben kehren.',t,4.6);
@@ -109,7 +111,9 @@ function advanceCleanup(t){
  }
  if(t<nextCleanup||state.room!=='ground'||evening.order||evening.sip||evening.group||
    dartFocus()||corner.delivery||wernerCopyScene||sockScene||nightProgress.beerStart!==null||currentTill(t)!==null)return;
- const entry=Object.entries(ledger.dirty).find(([,keys])=>keys.length);
+ const tables=Object.entries(ledger.dirty);
+ const machine=tables.find(([,keys])=>keys.includes('machine'));
+ const entry=machine??(!selfServiceOpen()?tables.find(([,keys])=>keys.length):null);
  if(!entry)return;
  const [at,[key]]=entry;
  const toBar=dishIsGlass(key);
