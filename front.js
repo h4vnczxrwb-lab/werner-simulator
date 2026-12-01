@@ -109,7 +109,7 @@ function streetOptions(){
  if(rumor)chitChat.unshift(rumor);
  if(ledger.cigarettes)chitChat.unshift(['Zigarette rauchen · '+ledger.cigarettes,startSmoke]);
  if(streetReturn)chitChat.push(['Heimgehen',walkHomeFromStreet]);
- return chitChat;
+ return [...outsideSoilActions(),...chitChat];
 }
 function walkHomeFromStreet(){
  if(state.room!=='street'||playerAsleep()||mustUseWc()||frontEntry.disabled)return;

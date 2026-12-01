@@ -46,12 +46,14 @@ function drawKitchenCabinet(t){
 }
 
 const outsideSoil={x:180,y:278,rx:46,ry:20};
+const outsideSoilStand=[177,285];
 const restroomBin=[178,117,10,14];
 const vendingReturn=[225,288,6,9];
-const secretSearches={schein:0,muenzfach:0,stuhlmuenze:0};
+const secretSearches={kastanie:0,schein:0,muenzfach:0,stuhlmuenze:0};
 
 function resetSecretSearches(){
  Object.assign(kitchenCabinet,{taps:0,touched:-Infinity,openAt:null});
+ secretSearches.kastanie=0;
  secretSearches.schein=0;
  secretSearches.muenzfach=0;
  secretSearches.stuhlmuenze=0;
@@ -72,21 +74,56 @@ function sellSecret(id,amount,at){
 }
 function drawOutsideSoil(){
  const {x,y}=outsideSoil;
+ const exposed=secretSearches.kastanie===2;
  oval(x+2,y,16,2.4,'#563c29');
  line([[x-12,y],[x-8,y-1],[x-3,y],[x+3,y-1],[x+8,y]],'#967248');
  box(x-5,y+1,2,1,'#74553b');
  box(x+6,y+.5,2,1,'#99744d');
+ if(exposed){
+   oval(x,y+1,5,1.8,'#382923');
+   oval(x,y,2.6,1.7,'#ad7630');
+   box(x-1,y-1,2,1,'#edc473');
+ }
+}
+function canSearchOutsideSoil(){
+ return state.room==='street'&&frontDoorAt===null&&!frontEntry.disabled&&
+   !playerAsleep()&&!mustUseWc()&&playerStreetSick===null;
+}
+function isAtOutsideSoil(){
+ return !state.trail.length&&!state.freeTarget&&Math.hypot(state.x-outsideSoilStand[0],state.y-outsideSoilStand[1])<10;
+}
+function outsideSoilActions(){
+ if(!canSearchOutsideSoil()||!isAtOutsideSoil()||foundSecrets().found.includes('kastanie'))return [];
+ const step=secretSearches.kastanie;
+ if(step===1)return [['In der Erde graben',searchOutsideSoil]];
+ if(step===2)return [['Kastanie aufheben',searchOutsideSoil]];
+ return [];
+}
+function searchOutsideSoil(){
+ if(!canSearchOutsideSoil()||!isAtOutsideSoil())return;
+ let words;
+ if(foundSecrets().found.includes('kastanie')){
+   secretSearches.kastanie=0;
+   words=hasSecretItem('kastanie')?'Die goldene Kastanie hab ich schon eingesteckt.':'Hier liegt nur noch Erde unter dem Baum.';
+ }else if(secretSearches.kastanie===0){
+   secretSearches.kastanie=1;
+   words='Moment mal, da steckt doch was in der Erde.';
+ }else if(secretSearches.kastanie===1){
+   secretSearches.kastanie=2;
+   words='Jetzt seh ich’s. Die Kastanie glänzt ja golden!';
+ }else if(unlockSecret('kastanie')){
+   secretSearches.kastanie=0;
+   words='Ich steck die goldene Kastanie ein.';
+ }
+ if(!words)return;
+ speakStreet(playerName(),words);
+ if(secretSearches.kastanie)actionsMenu.open=true;
 }
 function clickOutsideSoil(x,y){
  const soil=outsideSoil;
- if(((x-soil.x)/soil.rx)**2+((y-soil.y)/soil.ry)**2>1||frontDoorAt!==null||frontEntry.disabled)return false;
- walkOnFloor(177,285,'frontSteps',()=>{
-   if(unlockSecret('kastanie')){
-     speakStreet(playerName(),'Was ist das? Die Kastanie ist ja golden!');
-     return;
-   }
-   speakStreet(playerName(),'Hier liegt nur noch Erde unter dem Baum.');
- });
+ if(!canSearchOutsideSoil()||((x-soil.x)/soil.rx)**2+((y-soil.y)/soil.ry)**2>1)return false;
+ if(isAtOutsideSoil())searchOutsideSoil();
+ else walkOnFloor(...outsideSoilStand,'frontSteps',searchOutsideSoil);
  return true;
 }
 function clickRestroomBin(x,y){
