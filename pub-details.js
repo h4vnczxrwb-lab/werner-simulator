@@ -11,6 +11,7 @@ const holgerSeat=seating.regulars[2].pos;
 const fractureLine='Ich habe mir am Zigarettenautomat einen offenen Bruch geholt.';
 const holgerTripStart=25;
 let holgerStripReacted=false;
+let holgerFractureShown=false;
 let holgerProtestUntil=0;
 let holgerBoxersUntil=0;
 let wernerCopyPending=0;
@@ -27,6 +28,7 @@ function resetPubDetails(){
  cashEffects.length=0;
  tillBatches.length=0;
  holgerStripReacted=false;
+ holgerFractureShown=false;
  holgerProtestUntil=0;
  holgerBoxersUntil=0;
  wernerCopyPending=0;
@@ -79,10 +81,19 @@ function advancePubDetails(t){
  if(playerName()!=='Holger'&&elapsed>=nextHolgerRound&&holgerAtTable(t)&&at&&at!=='stools'&&readyAt(at)&&
    actionMenuSource===locationActions&&!dartFocus()&&!evening.sip&&!evening.group&&!evening.smoke)startHolgerRound(at,false);
  if(playerName()==='Holger')return;
+ advanceHolgerFracture(t);
  if(!holgerStripReacted&&state.room==='ground'&&!dartFocus()&&holgerShirtOff(t)){
    holgerStripReacted=true;
    reactFromTheBar(t);
  }
+}
+function advanceHolgerFracture(t){
+ const elapsed=t-evening.guestStart-holgerGagTime;
+ if(holgerFractureShown||elapsed<0||elapsed>=7||state.room!=='ground'||dartFocus()||
+   !holgerAtTable(t)||hasGuestWcTrip('Holger')||eggGuestPosition('Holger',t)||
+   onlineGuest()?.role==='Holger'||doubleSceneHides('Holger',t))return;
+ holgerFractureShown=true;
+ showPubRemark('Holger',fractureLine,t,7-elapsed);
 }
 function cashPopups(t){
  for(const item of cashEffects){
@@ -469,7 +480,4 @@ function drawHolger(t){
  ctx.restore();
  const height=spriteHeight('Holger');
  atActorDepth(y+(seat?seatedFootOffset(height):0),()=>label('Holger',x,y-Math.round(height*(seat?.53:1))-6,'#f1c890',7));
- if(seconds>=holgerGagTime&&seconds<holgerGagTime+7){
-   queueSpeechBubble('Holger',fractureLine,x+55,y-43);
- }
 }
