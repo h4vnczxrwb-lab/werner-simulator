@@ -137,6 +137,7 @@ function enterGame(game,roomSession=null,kerbDay=false){
  if(kerbDay)startKerbDay();
  if(roomSession){
    onlineSession=roomSession;
+   arrangeGuestTables(roomSession.invite??activeRun);
    startOnlineEvening(performance.now()/1000);
  }
  if(gameMusicWanted&&!stereo.on&&!externalGameMusic)startStereo(performance.now()/1000,0);

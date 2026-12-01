@@ -47,6 +47,7 @@ function mundiTalking(t){
  return arrived!=null&&t>=arrived&&t-arrived<4.2;
 }
 function advanceRaymundo(t){
+ if(anecdoteVisitor('Raymundo'))return;
  if(!raymundoVisible())return;
  const ray=raymundo;
  const changing=t-ray.npcShirtMotion?.begin<friendShirtDuration;
@@ -96,6 +97,7 @@ function talkRaymundo(){
  const words=raymundoLines[raymundo.talkLine++%raymundoLines.length];
  speak('Raymundo',words,[
    ['Weiter mit Mundi quatschen',talkRaymundo],
+   anecdoteOption('Raymundo'),
    ['Gespräch beenden',()=>setActionMenu(locationActions)],
  ]);
  actionsMenu.open=true;
@@ -120,6 +122,7 @@ function mundiPlayerTalk(){
  actionsMenu.open=true;
 }
 function drawRaymundo(t){
+ if(drawAnecdoteVisitor('Raymundo',t))return;
  if(!raymundoVisible())return;
  const ray=raymundo;
  const [x,y]=raymundoPosition(t);

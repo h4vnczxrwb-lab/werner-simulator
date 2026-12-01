@@ -42,13 +42,13 @@ function cigaretteCandidate(t){
  if(state.trail.length||state.freeTarget||evening.smoke||evening.sip||evening.group||evening.order||dartFocus())return null;
  if(state.room==='street'){
    if(frontEntry.disabled)return null;
-   return outdoorChatters(t).find(({at})=>Math.hypot(state.x-at[0],state.y-at[1])<95)?.name??
+   return outdoorChatters(t).find(({at,name})=>name!=='Michael'&&Math.hypot(state.x-at[0],state.y-at[1])<95)?.name??
      (kerb.active&&state.x>=154?'Gast vor der Kneipe':null);
  }
  if(state.room==='ground'&&state.seat){
    if(state.seat==='regulars'&&holgerAtTable(t))return 'Holger';
    if(state.seat==='table5'&&corner.seated&&!corner.barVisit)return 'Gast am Ecktisch';
-   return clubAt(state.seat).find(({name})=>name!=='Toady'||!toadyStory.active)?.name??null;
+   return clubAt(state.seat).find(({name})=>name!=='Michael'&&(name!=='Toady'||!toadyStory.active))?.name??null;
  }
  return null;
 }

@@ -4,6 +4,9 @@ const mundiBriefArt=new Image();
 mundiBriefArt.src='./raymundo-slip.png';
 const friendShirtDuration=1.65;
 const friendRig={
+ Michael:{shoulder:[7,27],bareShoulder:[7,27],rest:[6,63],mouth:[18,15],width:5.7,upper:18,lower:19,sleeveEnd:37,
+   cut:[[24,8],[30,11],[37,10],[45,9],[56,9],[66,11],[69,10]],skin:['#814833','#b77551','#db936b']},
+
  Kai:{shoulder:[8,29],bareShoulder:[7,30],rest:[7,63],mouth:[22,17],width:6.7,upper:18,lower:20,sleeveEnd:39,
    cut:[[26,10],[31,11],[39,11],[44,10],[50,8],[66,10],[69,10]],skin:['#8e4d32','#c08055','#e1a071']},
  Raymundo:{shoulder:[9,30],bareShoulder:[8,30],rest:[9,64],mouth:[26,17],width:8.2,upper:20,lower:21,sleeveEnd:42,

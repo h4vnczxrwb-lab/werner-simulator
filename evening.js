@@ -148,6 +148,9 @@ function tabReminder(){
 }
 function resetRoom(startOutside=true){
  resetGuestActivities();
+ resetMichael();
+ resetKneipenAnekdoten();
+ arrangeGuestTables();
  stopMachineGame();
  resetPubMinigames();
  resetVendingGame();
@@ -713,12 +716,28 @@ const guestRoutes=[
  {name:'Idde',delay:13,start:'regulars',seat:seating.regulars[5].pos},
  {name:'Manu',delay:18,start:'regulars',seat:seating.regulars[7].pos},
  {name:'Patrick',delay:23,start:'regulars',seat:seating.regulars[1].pos},
- {name:'Tim',delay:28,start:'regulars',seat:seating.regulars[3].pos}
-].map(guest=>{
- const approach=[nodes.foyer,nodes.entry,...route('entry',guest.start).map(id=>nodes[id])];
- if(guest.start==='regulars'&&guest.seat[0]<170)approach.push([199,175],[150,175]);
- return {...guest,plan:walkPlan([...approach,guest.seat],62)};
-});
+ {name:'Tim',delay:28,start:'regulars',seat:seating.regulars[3].pos},
+ {name:'Michael',delay:15,start:'regulars',seat:seating.regulars[6].pos}
+];
+function arrangeGuestTables(key=activeRun){
+ const seed=[...String(key)].reduce((value,letter)=>Math.imul(value^letter.charCodeAt(0),16777619),ledger.day+17);
+ const tables=['table2','table3','table4'];
+ const table=tables[(seed>>>0)%tables.length];
+ const reserved=kerbGuests.flatMap((guest,i)=>guest.at===table?[kerbTableChairs[i]]:[]);
+ const second=seating[table].filter((_,i)=>!reserved.includes(i));
+ const main=[1,4,7].map(i=>seating.regulars[i]);
+ const friends=guestRoutes.slice(1).map(guest=>({guest,order:hash(seed+guest.delay*391)}))
+   .sort((a,b)=>a.order-b.order);
+ friends.forEach(({guest},i)=>{
+   guest.start=i<3?table:'regulars';
+   guest.seat=(i<3?second[i]:main[i-3]).pos;
+ });
+ for(const guest of guestRoutes){
+   const approach=[nodes.foyer,nodes.entry,...route('entry',guest.start).map(id=>nodes[id])];
+   if(guest.start==='regulars'&&guest.seat[0]<170)approach.push([199,175],[150,175]);
+   guest.plan=walkPlan([...approach,guest.seat],62);
+ }
+}
 const ellegExit=walkPlan([ellegSeat,nodes.stools,...route('stools','foyer').map(id=>nodes[id])],65);
 const ellegSleepArt=new Image();
 ellegSleepArt.src='./elleg-sleep.png';
@@ -764,6 +783,8 @@ function visitGuest(name){
    if(name==='Toady')talkToady();
    else if(name==='Idde')talkIdde();
    else if(name==='Elleg')ellegTalk();
+   else if(name==='Michael')talkMichael();
+   else if(name==='Manu')speak('Manu','Gude! Weißte noch, die Sache mit der Furthstraße?',[anecdoteOption('Manu')]);
    else speak(name,(name==='Manu'?'Manu Kapraun':name)+' hat sich zu den Jungs an den Stammtisch gesetzt.',locationActions);
  });
 }
@@ -774,7 +795,7 @@ function guestButtons(holder){
  if(evening.arrived.includes('Elleg')&&!evening.ellegLeaving)addButton(holder,'Elleg',()=>visitGuest('Elleg'));
  if(evening.arrived.includes('Toady'))addButton(holder,'Toady',()=>visitGuest('Toady'));
  if(evening.arrived.includes('Idde')&&!evening.leaving)addButton(holder,'Idde',()=>visitGuest('Idde'));
- for(const name of ['Manu','Patrick','Tim'])if(evening.arrived.includes(name))addButton(holder,name,()=>visitGuest(name));
+ for(const name of ['Manu','Patrick','Tim','Michael'])if(evening.arrived.includes(name))addButton(holder,name,()=>visitGuest(name));
 }
 function formatHour(m){
  const hour=Math.floor(m/60)%24, minute=m%60;
@@ -872,6 +893,7 @@ function advanceEvening(t){
  advancePubDetails(t);
  advanceGuestPepper(t);
  advanceCornerTable(t);
+ advanceKneipenAnekdoten(t);
  advanceTableTalk(t);
  advanceStoryFollowup(t);
  advanceDeckSlip(t);
@@ -891,6 +913,7 @@ function advanceEvening(t){
  advanceHogan(t);
  advanceRaymundo(t);
  advanceEllegAside(t);
+ advanceMichaelFilm(t);
  advanceWhisper(t);
  const order=evening.order;
  if(!order||cleanupJob)return;
@@ -1020,7 +1043,7 @@ function drawGuests(t){
  for(const guest of guestRoutes){
    if(doubleSceneHides(guest.name,t)||guest.name===playerName()||guest.name===onlineGuest()?.role||hasGuestWcTrip(guest.name)||guest.name==='Toady'&&phoneActor('Toady'))continue;
    if(guest.name==='Idde'&&drawKerbWingman(t))continue;
-   if(drawEggGuest(guest.name,t)||drawGuestActivity(guest.name,t))continue;
+   if(drawEggGuest(guest.name,t)||drawGuestActivity(guest.name,t)||drawAnecdoteVisitor(guest.name,t))continue;
    const elapsed=t-evening.guestStart-arrivalDelay(guest);
    if(elapsed<0)continue;
    if(dartFocus()&&guest.name===activities.dart.players[1])continue;
@@ -1068,6 +1091,8 @@ function drawGuests(t){
        gesture=glassSip('beer',drinkAge,[gx-x,gy-y],1,.2);
      }
      gesture=roundGuestSip(guest.name,at,t,x,y)??bananaGuestSip(guest.name,t,place,x,y)??gesture??guestPepperPose(guest.name,t);
+     if(guest.name==='Michael'&&!gesture&&michaelFilm?.index&&michaelFilm.lines[michaelFilm.index-1]?.[0]==='Michael')
+       gesture=friendTalkMotion(Math.max(0,4.2-michaelFilm.next+t));
      sprite(x,y,guest.name,t,false,null,face,gesture,place);
      if(act&&drinkAge<0)atActorDepth(feet,()=>{
        ctx.save();
@@ -1232,6 +1257,7 @@ function drawEvening(t){
    paintTaproomActors();
    drawLaughs(t);
    drawTableLaughter(t);
+   drawAnecdoteLaughter(t);
    drawWernerStoryLaughter(t);
  }
  for(const [at,key] of Object.entries(ledger.servings)){

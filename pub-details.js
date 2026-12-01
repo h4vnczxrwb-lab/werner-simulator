@@ -161,7 +161,7 @@ function startHolgerRound(at,paid){
  else nextHolgerRound=performance.now()/1000-evening.guestStart+56;
 }
 function roundDrinkers(at,t){
- const guests=clubAt(at).map(({name})=>{
+ const guests=clubAt(at).filter(({name})=>name!=='Michael').map(({name})=>{
    const guest=guestRoutes.find(candidate=>candidate.name===name);
    const seat=guest?seatAt(at,...guestSeat(name,guest.seat,t).pos):null;
    return {name,seat};

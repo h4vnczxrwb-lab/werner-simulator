@@ -2,6 +2,7 @@
 
 const houseScoreKey='werner.kneipenrekorde.v1';
 const houseScoreTypes=['flipper','wonderboy','waldlicht','dart'];
+const nonPlayers=new Set(['Elleg','Hogan','Werner','Lissy']);
 const guestActivities=['pinball','dart','foe','retro','pinball','waldlicht'];
 const hallwayPlaces=new Set(['foe','pinball','retro','waldlicht','foyer']);
 let guestActivity=null,guestActivityIndex=0,guestActivityDue=null,houseScores=null;
@@ -10,7 +11,7 @@ function readHouseScores(){
  if(houseScores)return houseScores;
  const saved=saveJson(houseScoreKey,[]);
  houseScores=Array.isArray(saved)?saved.filter(row=>row&&houseScoreTypes.includes(row.category)&&
-   guestRoutes.some(guest=>guest.name===row.role)&&Number.isSafeInteger(row.score)&&row.score>0):[];
+   guestRoutes.some(guest=>guest.name===row.role)&&!nonPlayers.has(row.role)&&Number.isSafeInteger(row.score)&&row.score>0):[];
  return houseScores;
 }
 
@@ -33,7 +34,7 @@ function resetGuestActivities(){
 
 function guestCanPlay(name,t){
  return evening.arrived.includes(name)&&name!==playerName()&&name!==onlineGuest()?.role&&
-   !personAsleep(name,t)&&!hasGuestWcTrip(name)&&!phoneActor(name)&&
+   !personAsleep(name,t)&&!anecdoteUses(name)&&!hasGuestWcTrip(name)&&!phoneActor(name)&&
    !evening.group?.pulse?.guests.includes(name)&&!drawnAwayFromGuestActivity(name,t)&&
    (name!=='Elleg'||evening.ellegLeaving===null)&&(name!=='Idde'||!evening.leaving);
 }
@@ -50,10 +51,14 @@ function guestActivityBusy(kind){
 }
 
 function beginGuestActivity(kind,t){
- const choices=guestRoutes.filter(({name})=>guestCanPlay(name,t)&&(kind!=='dart'||name in dartSkills));
+ const choices=guestRoutes.filter(({name})=>guestCanPlay(name,t)&&
+   (kind==='foe'?name!=='Michael':!nonPlayers.has(name))&&(kind!=='dart'||name in dartSkills));
  if(choices.length<(kind==='dart'?2:1)||guestActivityBusy(kind))return false;
  const count=kind==='dart'?2:kind==='foe'?1:Math.min(choices.length,Math.random()<.42?3:2);
- const guests=Array.from({length:count},()=>choices.splice(Math.floor(Math.random()*choices.length),1)[0]);
+ const guests=[];
+ const michael=choices.findIndex(guest=>guest.name==='Michael');
+ if(kind==='retro'&&michael>=0&&Math.random()<.72)guests.push(choices.splice(michael,1)[0]);
+ while(guests.length<count)guests.push(choices.splice(Math.floor(Math.random()*choices.length),1)[0]);
  const [x,y]=nodes[kind];
  const spots=kind==='dart'?[nodes.dart,opponentSpot]:[[x-3,y],[x+14,y+7],[x-19,y+6]];
  const actors=guests.map(({name,start,seat},i)=>{

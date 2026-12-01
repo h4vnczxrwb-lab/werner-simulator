@@ -458,7 +458,7 @@ function nearTableTalk(at){
 }
 
 function tableTalkBlocked(){
- return state.room!=='ground'||sockScene!==null||dartFocus()||activities.cards?.at===state.seat;
+ return state.room!=='ground'||sockScene!==null||dartFocus()||activities.cards?.at===state.seat||kneipenAnekdote?.returnAt===null;
 }
 
 function storyFits(story,count){
