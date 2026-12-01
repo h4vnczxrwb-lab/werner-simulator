@@ -4,20 +4,20 @@ const raymundoHome={at:'stools',pos:[227,120]};
 const raymundoLines=[
  'Gude! Komm, hock dich her. Ich muss dir was erzählen.',
  'Heut in der Küche war wieder so viel los, ich hab selber nix gegessen.',
- 'Ich hab noch ’ne Kassette im Kopf, die musst du hören!',
+ 'Ach, warte, das Beste hab ich dir noch gar nicht erzählt!',
  'Setz dich her! Ich kenn hier fast jeden. Und den Rest lern ich noch kennen.',
  'Was trinkste? Ich hol mir auch noch eins.',
 ];
 const raymundoKerbLines=[
  'Warte mal, ich muss dir noch was erzählen!',
- 'Pass auf, die Kassette musst du hören!',
+ 'Pass auf, und jetzt kommt erst der beste Teil!',
  'Weißte, was uns in der Küche passiert ist?',
  'Ich war noch gar nicht fertig mit der Geschichte!',
 ];
 let raymundo;
 function resetRaymundo(){
  raymundo={...raymundoHome,path:null,face:1,listen:null,nextStop:0,nextBeer:0,
-   turn:0,rounds:0,drinks:0,sipAt:-Infinity,talkLine:0,holdUntil:0,cassetteUntil:0,npcShirtOff:false,npcShirtMotion:null,playerShirtMotion:null};
+   turn:0,rounds:0,drinks:0,sipAt:-Infinity,talkLine:0,holdUntil:0,talkUntil:0,npcShirtOff:false,npcShirtMotion:null,playerShirtMotion:null};
 }
 function raymundoVisible(){
  return playerName()!=='Raymundo'&&onlineGuest()?.role!=='Raymundo'&&state.room==='ground'&&evening.minutes<closingTimeFor();
@@ -42,7 +42,7 @@ function raymundoKerbTarget(t){
  }
  return null;
 }
-function mundiCassetteActive(t){
+function mundiTalking(t){
  const arrived=raymundo.listen?.arrived;
  return arrived!=null&&t>=arrived&&t-arrived<4.2;
 }
@@ -51,7 +51,7 @@ function advanceRaymundo(t){
  const ray=raymundo;
  const changing=t-ray.npcShirtMotion?.begin<friendShirtDuration;
  ray.nextBeer||=t+6;
- if(t>=ray.nextBeer&&!ray.path&&!mundiCassetteActive(t)&&!changing){
+ if(t>=ray.nextBeer&&!ray.path&&!mundiTalking(t)&&!changing){
    ray.drinks++;
    ray.sipAt=t;
    ray.nextBeer=t+(kerb.active?12:19)+ray.drinks%3*3;
@@ -63,7 +63,7 @@ function advanceRaymundo(t){
    if(ray.listen)ray.listen.arrived=t;
  }
  if(!ray.npcShirtOff&&raymundoAlcohol()>=shirtLevel&&t-ray.sipAt>=sipDuration&&
-    !mundiCassetteActive(t)){
+    !mundiTalking(t)){
    ray.npcShirtOff=true;
    mundiShirtMotion(t,false,true);
    ray.nextStop=Math.max(ray.nextStop,t+friendShirtDuration);
@@ -114,18 +114,10 @@ function openRaymundo(){
 }
 function mundiPlayerTalk(){
  if(playerName()!=='Raymundo'||!kerb.active||state.room!=='ground'||playerAsleep()||mustUseWc())return;
- raymundo.cassetteUntil=performance.now()/1000+4.2;
+ raymundo.talkUntil=performance.now()/1000+4.2;
  const words=raymundoKerbLines[raymundo.talkLine++%raymundoKerbLines.length];
  speak('Raymundo',words,locationActions);
  actionsMenu.open=true;
-}
-function drawRaymundoCassette(x,y,face){
- box(x-4,y-2,8,5,'#2c252c');
- box(x-3,y-1,6,2,'#d7c6a9');
- box(x-2,y-1,1,1,'#65525a');
- box(x+1,y-1,1,1,'#65525a');
- box(x-1,y+1,2,1,'#8e6667');
- box(x-face*4,y+1,2,1,'#bd7958');
 }
 function drawRaymundo(t){
  if(!raymundoVisible())return;
@@ -136,9 +128,9 @@ function drawRaymundo(t){
    const [nextX]=raymundoPosition(t+.1);
    if(Math.abs(nextX-x)>.1)ray.face=Math.sign(nextX-x);
  }
- const listening=mundiCassetteActive(t);
+ const listening=mundiTalking(t);
  const face=listening?-ray.listen.side:ray.face;
- const gesture=listening?friendCassetteMotion(t-ray.listen.arrived):walking?null:friendBeerMotion(t,ray.sipAt);
+ const gesture=listening?friendTalkMotion(t-ray.listen.arrived):walking?null:friendBeerMotion(t,ray.sipAt);
  sprite(x,y,'Raymundo',t,walking,null,face,gesture);
  const height=spriteHeight('Raymundo');
  atActorDepth(y,()=>{

@@ -1274,8 +1274,8 @@ function drawTim(t){
  const smoking=evening.smoke&&!moving?smokingPose(t,evening.smoke.begin,!state.shirtOn):null;
  const bites=state.seat==='regulars'&&eggFeast?.withPlayer?eggBiteGesture(playerName(),t,0,!state.shirtOn):null;
  const specialSmoke=Object.hasOwn(friendRig,playerName())&&evening.smoke&&!moving?friendSmokeMotion(t-evening.smoke.begin):null;
- const cassette=playerName()==='Raymundo'&&!moving?friendCassetteMotion(t-raymundo.cassetteUntil+4.2):null;
- const gesture=sip?sipPose(sip,t,px+sway,py):throwArm??bites??specialSmoke??smoking??cassette;
+ const talking=playerName()==='Raymundo'&&!moving?friendTalkMotion(t-raymundo.talkUntil+4.2):null;
+ const gesture=sip?sipPose(sip,t,px+sway,py):throwArm??bites??specialSmoke??smoking??talking;
  const holgerSmoking=playerName()==='Holger'&&evening.smoke&&!moving&&(!seat||side)&&
    drawHolgerSmoking(t,evening.smoke.begin,!state.shirtOn,face,seat);
  if(!holgerSmoking){
