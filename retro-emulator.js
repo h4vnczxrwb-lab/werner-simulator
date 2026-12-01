@@ -7,6 +7,7 @@ const retroKeys={ArrowUp:1,ArrowDown:2,ArrowLeft:4,ArrowRight:8,KeyX:16,KeyZ:32}
 const retroTouch=[...document.querySelectorAll('[data-bit]')];
 const heldKeys=new Set();
 const heldPointers=new Map();
+const actionFrames=new Map();
 let consoleEmulator=null;
 let nextAudioTime=0;
 let frameDue=0;
@@ -15,7 +16,16 @@ function RetroEmulatorUI(sms){
  this.canvasImageData=retroImage;
  this.updateStatus=()=>{};
  this.reset=()=>{};
- this.writeFrame=()=>retroContext.putImageData(retroImage,0,0);
+ this.writeFrame=()=>{
+   retroContext.putImageData(retroImage,0,0);
+   for(const [bit,remaining] of actionFrames){
+     if(remaining>1)actionFrames.set(bit,remaining-1);
+     else{
+       actionFrames.delete(bit);
+       reflectRetroControls();
+     }
+   }
+ };
  this.requestAnimationFrame=callback=>requestAnimationFrame(function tick(now){
    if(!sms.isRunning)return;
    if(now+.5<frameDue){requestAnimationFrame(tick);return;}
@@ -44,6 +54,7 @@ function reflectRetroControls(){
  let active=0;
  for(const code of heldKeys)active|=retroKeys[code];
  for(const button of heldPointers.values())active|=Number(button.dataset.bit);
+ for(const bit of actionFrames.keys())active|=bit;
  consoleEmulator.keyboard.controller1=255&~active;
  for(const button of retroTouch)button.setAttribute('aria-pressed',String(Boolean(active&Number(button.dataset.bit))));
 }
@@ -77,17 +88,27 @@ for(const type of ['keydown','keyup'])window.addEventListener(type,event=>{
  if(type==='keydown'&&event.code==='Escape'){reportRetro('retro-close');return;}
  if(!retroKeys[event.code])return;
  event.preventDefault();
- if(type==='keydown')heldKeys.add(event.code);
+ if(type==='keydown'){
+   heldKeys.add(event.code);
+   if(retroKeys[event.code]>=16&&!event.repeat)actionFrames.set(retroKeys[event.code],8);
+ }
  else heldKeys.delete(event.code);
  reflectRetroControls();
 });
 window.addEventListener('blur',()=>{
- heldKeys.clear();heldPointers.clear();reflectRetroControls();
+ heldKeys.clear();heldPointers.clear();actionFrames.clear();reflectRetroControls();
 });
 for(const button of retroTouch){
  button.addEventListener('pointerdown',event=>{
    button.setPointerCapture(event.pointerId);
    heldPointers.set(event.pointerId,button);
+   const bit=Number(button.dataset.bit);
+   if(bit>=16)actionFrames.set(bit,8);
+   reflectRetroControls();
+ });
+ button.addEventListener('click',event=>{
+   if(event.detail!==0)return;
+   actionFrames.set(Number(button.dataset.bit),8);
    reflectRetroControls();
  });
  button.addEventListener('lostpointercapture',event=>{
