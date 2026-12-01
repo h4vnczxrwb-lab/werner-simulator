@@ -94,7 +94,7 @@ function advancePromille(t){
    state.trail=[];state.freeTarget=null;state.queued=null;
    closeDart3d();
    storeLedger();
-   speak(playerName(),'Ich … mach kurz die Augen zu.',[['Nächster Abend',nextEvening]]);
+   speak(playerName(),'Ich … mach kurz die Augen zu.',[['Nächster Abend',startHomeDream]]);
    return;
  }
  if(playerAsleep())return;

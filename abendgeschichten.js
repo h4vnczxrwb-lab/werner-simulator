@@ -17,6 +17,51 @@ const flipButton=document.querySelector('#coaster-flip');
 let flips=null;
 const eveningScenes={};
 
+const lissyParentNames={
+ Holger:'em Seppel',Kai:'em Andreas',Michael:'de Lotte',Raymundo:'de Lupita',
+ Tim:'em Leo',Patrick:'em Ronny',Manu:'em Ronny',Toady:'em Gerd',Idde:'de Petra',
+};
+const lissyGreeting={player:false,michael:false,next:0};
+
+function resetLissyGreeting(){
+ Object.assign(lissyGreeting,{player:false,michael:false,next:0});
+}
+function advanceLissyGreeting(t){
+ const here=state.room==='ground'&&!hallwayVisible()&&!dartFocus()&&!playerAsleep()&&!phoneActor('Lissy');
+ const lissy=here?sceneSpeechActor('Lissy'):null;
+ if(!lissy){
+   lissyGreeting.player=false;
+   lissyGreeting.michael=false;
+   return;
+ }
+ const role=playerName();
+ const distance=sceneSpeechDistance({name:'Lissy'});
+ const michael=role==='Michael'?null:sceneSpeechActor('Michael');
+ const michaelDistance=michael?Math.hypot(
+   (michael.left+michael.right-lissy.left-lissy.right)/2,michael.bottom-lissy.bottom)/camera.scale:Infinity;
+ if(distance>41)lissyGreeting.player=false;
+ if(michaelDistance>39||distance>78)lissyGreeting.michael=false;
+ if(t<lissyGreeting.next||dialogueIsPending(t)||document.querySelector('dialog[open]'))return;
+ const target=distance<=28&&!lissyGreeting.player?'player':
+   michaelDistance<=25&&distance<=69&&!lissyGreeting.michael&&!personAsleep('Michael',t)?'michael':null;
+ if(!target)return;
+ const name=target==='player'?role:'Michael';
+ const {day,stories}=ledger;
+ const history=stories.lissyParents??={};
+ const lastDay=history[name];
+ const parent=lissyParentNames[name];
+ const aboutParent=parent&&(!lastDay||day-lastDay>=4);
+ const words='Hi, '+displayGuestName(name)+'! '+(aboutParent?'Wie geht’s '+parent+'?':'Wie gäiders donn?');
+ showSceneSpeech('Lissy',words,5,{onStart:()=>{
+   lissyGreeting[target]=true;
+   lissyGreeting.next=t+45;
+   if(aboutParent){
+     history[name]=day;
+     storeLedger();
+   }
+ }});
+}
+
 function checkedEveningStories(source,day){
  const name=value=>roles.includes(value);
  const validDay=value=>Number.isInteger(value)&&value>=1&&value<=day;
@@ -31,6 +76,8 @@ function checkedEveningStories(source,day){
    home:home&&validDay(home.day)&&(home.name===null||name(home.name))?{day:home.day,name:home.name,mentioned:home.mentioned===true}:null,
    lost:lost&&validDay(lost.day)&&Object.hasOwn(seats,lost.at)&&Object.hasOwn(lostItemNames,lost.item)
      ?{day:lost.day,at:lost.at,item:lost.item,cigarettes:lost.item==='cigarettes'&&Number.isSafeInteger(lost.cigarettes)&&lost.cigarettes>0?lost.cigarettes:0}:null,
+   lissyParents:Object.fromEntries(Object.keys(lissyParentNames).filter(person=>validDay(source?.lissyParents?.[person]))
+     .map(person=>[person,source.lissyParents[person]])),
    forgotDay:validDay(source?.forgotDay)?source.forgotDay:0,
    coinDay:validDay(source?.coinDay)?source.coinDay:0,
    quizDay:validDay(source?.quizDay)?source.quizDay:0,
@@ -155,7 +202,7 @@ function finishEveningWith(name){
      name?'Komm, wir laufen zusammen. Ich hätt da noch eine Geschichte.':'Na dann. Bis morgen beim Werner.';
    const back=forgottenReturnActions();
    const note=back.length?' Wart mal, ich hab meine '+lostItemNames[ledger.stories.lost.item]+' liegen lassen.':'';
-   speak(name??playerName(),line+note,[...back,['Nächster Abend',nextEvening]]);
+   speak(name??playerName(),line+note,[...back,['Nächster Abend',startHomeDream]]);
    actionsMenu.open=true;
  },name);
 }

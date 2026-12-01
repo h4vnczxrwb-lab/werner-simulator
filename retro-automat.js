@@ -7,14 +7,15 @@ const retroStatus=document.querySelector('#retro-status');
 const retroHouseRecords=document.querySelector('#retro-house-records');
 let retroSession=null;
 
-function drawRetroCabinet(){
+function drawRetroCabinet(t){
  const x=nodes.retro[0];
  oval(x,299,14,2,'#382d39');
  box(x-11,253,22,44,'#1b2437');
  box(x-11,253,2,44,'#d4a654');box(x+9,253,2,44,'#d4a654');
  box(x-8,254,16,6,'#244766');box(x-7,256,14,1,'#eed888');
- box(x-8,262,16,12,'#334d79');box(x-6,263,12,10,'#243f55');
- line([[x-5,270],[x-1,266],[x+2,269],[x+5,267]],'#89a592');
+ const bright=Math.floor(t*4)%2===0;
+ box(x-8,262,16,12,'#334d79');box(x-6,263,12,10,bright?'#355a70':'#243f55');
+ line([[x-5,270],[x-1,266],[x+2,269],[x+5,267]],bright?'#b8d7a9':'#89a592');
  box(x-11,275,22,5,'#2f3445');box(x-5,274,2,3,'#da6860');box(x+5,277,2,1,'#f2cd7e');
  box(x-8,281,16,13,'#2d4d69');box(x-4,285,8,7,'#252938');box(x-3,286,2,2,'#df8053');
  label('WONDER BOY',x,250,'#eac48b',6);

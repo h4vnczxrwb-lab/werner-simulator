@@ -331,18 +331,26 @@ function friendlyBeerAction(name){
 }
 function claimFriendlyBeer(name){
  if(!friendlyBeerAction(name).length||mustUseWc()||playerAsleep())return;
- const at=state.seat&&readyAt(state.seat)?state.seat:'regulars';
+ const withHogan=name==='Hogan';
+ const at=withHogan?'stools':state.seat&&readyAt(state.seat)?state.seat:'regulars';
  const serve=()=>{
    const retry=friendlyBeerAction(name);
    if(!retry.length)return;
-   if(evening.order||ledger.servings[at]||!startOrder('beer',at,'gift',false,0,'asbach',name)){
-     speak(name,'Warte, bis wieder Platz am Tisch ist.',retry);
+   const origin=withHogan?state.node:at;
+   if(evening.order||ledger.servings[at]||!startOrder('beer',at,'gift',false,0,'asbach',name,false,null,null,origin)){
+     speak(name,withHogan?'Warte, bis wieder Platz am Tresen ist.':'Warte, bis wieder Platz am Tisch ist.',retry);
      return;
    }
+   if(withHogan&&state.seat!=='stools')evening.order.glassSeat=seating.stools.length-1;
    ledger.social[name].beerDay=ledger.day;
    storeLedger();
-   speak(name,name==='Hogan'?'Da, du Labbing, hast du ein Bier.':'Komm, ich geb dir eins aus. Setz dich her.',locationActions);
+   speak(name,withHogan?'Da, du Labbing. Dein Bier kommt an den Tresen.':'Komm, ich geb dir eins aus. Setz dich her.',locationActions);
  };
+ if(withHogan){
+   if(hoganVisible()&&state.room==='ground'&&!state.trail.length&&
+     Math.hypot(state.x-hoganSpot[0],state.y-hoganSpot[1])<=55)serve();
+   return;
+ }
  if(readyAt(at))serve();
  else travel(at,()=>{state.seat=at;serve();});
 }

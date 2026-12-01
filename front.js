@@ -24,7 +24,7 @@ const streetSchedule=[
  [18,'GastBraun',true,()=> 'Komm, oben rechts ist bestimmt noch frei.'],
  [19.3,'GastPflaume',true,null],
  [25,'Holger',false,()=>ledger.day===1?holgerPaydayLine:'Habt ihr drinnen schon bestellt?'],
- [31,'Manu',true,role=>'Na, '+role+'? Heb mir schon mal einen Platz frei.'],
+ [31,'Manu',true,role=>'Na, '+role+'? Halt mir schon mal einen Platz frei.'],
  [38,'Patrick',false,role=>'Kommst du rein, '+role+'?'],
  [45,'Tim',true,role=>'Hey '+role+', komm rein.'],
 ];

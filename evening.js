@@ -163,6 +163,7 @@ function resetRoom(startOutside=true){
  resetPubMinigames();
  resetVendingGame();
  resetEveningScenes();
+ resetLissyGreeting();
  resetLateExtras();
  resetDeckSlip();
  resetEverydayScenes();
@@ -239,7 +240,7 @@ function nextEvening(morning=false,openingLine=null){
    if(partner)ledger.stories.kerbDate={name:partner,day:ledger.day,hits:last.danceBest,met:false};
  }
  const day=ledger.day+1;
- ledger={...ledger,day,social:checkedSocial(ledger.social,day),condomPack:null,cash:startingCash,alcohol:playerArrivalAlcohol(playerName()),bladder:0,rankingBeer:0,dirtyHands:false,wcWarned:false,servings:{},glassSeats:{},jars:{},jarFills:{},dirty:{},dirtyGlassSeats:{},holgerSpent:0,kerbCup:null,selfTapPending:false,hoganSceneDay:0,kerbMorningDay:morning?day:0};
+ ledger={...ledger,day,social:checkedSocial(ledger.social,day),condomPack:null,cash:ledger.cash+startingCash,alcohol:playerArrivalAlcohol(playerName()),bladder:0,rankingBeer:0,dirtyHands:false,wcWarned:false,servings:{},glassSeats:{},jars:{},jarFills:{},dirty:{},dirtyGlassSeats:{},holgerSpent:0,kerbCup:null,selfTapPending:false,hoganSceneDay:0,kerbMorningDay:morning?day:0};
  resetRoom();
  if(morning){jumpTo(afterKerbStart);refresh();}
  storeLedger();
@@ -274,9 +275,11 @@ function switchRole(role){
  dismissSceneActions();
  storeLedger();
  selectedRole=role;
+ resetLissyGreeting();
  if(activeRun==='legacy')saveWrite(oldRoleKey,role);
  const next=readLedger();
- ledger={...next,...shared,alcohol:Math.max(next.day===personalDay?next.alcohol:0,incomingAlcohol)};
+ ledger={...next,...shared,cash:next.cash+Math.max(0,personalDay-next.day)*startingCash,
+   alcohol:Math.max(next.day===personalDay?next.alcohol:0,incomingAlcohol)};
  if(next.day!==personalDay){
    ledger.rankingBeer=0;
    ledger.bladder=0;
@@ -1491,7 +1494,7 @@ rolePicker.value=playerName();
 rolePicker.addEventListener('change',event=>switchRole(event.currentTarget.value));
 document.querySelector('#smoke').addEventListener('click',startSmoke);
 document.querySelector('#clothes').addEventListener('click',toggleShirt);
-document.querySelector('#next-night').addEventListener('click',nextEvening);
+document.querySelector('#next-night').addEventListener('click',startHomeDream);
 document.querySelector('#eleven').addEventListener('click',()=>{
  if(onlineSession)return;
  if(evening.order){speak(playerName(),'Ich warte noch auf meine Bestellung.',locationActions);return;}

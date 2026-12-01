@@ -229,34 +229,63 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 #home-dream::backdrop{background:#100c19eb}
 #home-dream h2{font-size:1.04rem;margin:5px 5px 9px}
 .dream-stage{height:min(64vw,300px);min-height:180px;position:relative;overflow:hidden;background:radial-gradient(ellipse at 42% 52%,#62435a,#191425 74%);isolation:isolate}
-.dream-stage > img{position:absolute;height:106%;width:100%;object-fit:contain;inset:0;filter:blur(3px) saturate(.8);opacity:0}
-#home-dream[open] .dream-stage > img{animation:dream-frame 2.8s both}
-#home-dream[open] .dream-stage > img:nth-child(2){animation-delay:2.1s}
-#home-dream[open] .dream-stage > img:nth-child(3){animation-delay:4.2s}
-@keyframes dream-frame{0%,100%{opacity:0;transform:scale(.92)}26%,70%{opacity:.83;transform:scale(1.09)}}
-.dream-runner{position:absolute;top:43%;left:-90px;display:grid;justify-items:center;gap:8px;opacity:0;white-space:nowrap;color:#ffe0e8;text-shadow:1px 2px #4c243a;filter:drop-shadow(0 0 6px #f082b8)}
+.dream-frame{position:absolute;inset:0;overflow:hidden;opacity:0;
+ background:radial-gradient(ellipse at 42% 52%,var(--dream-light,#64505d),#241728 63%,#171423 92%)}
+.dream-frame::before{content:'';position:absolute;inset:0;opacity:.34;
+ background:repeating-linear-gradient(90deg,transparent 0 42px,#251b26 44px 47px,#98706833 48px 50px)}
+.dream-frame::after{content:'';position:absolute;left:2%;right:2%;bottom:-25%;height:64%;border-radius:50%;
+ border-top:2px solid #bb886896;background:repeating-linear-gradient(174deg,#562d36 0 15px,#653842 16px 31px,#784b4a 32px 35px);
+ box-shadow:0 -4px 28px #1e162894}
+.dream-portrait{position:absolute;z-index:1;left:9%;bottom:22%;height:76%;max-width:62%;object-fit:contain;object-position:bottom;
+ image-rendering:pixelated;mask-image:linear-gradient(to bottom,#000 64%,#0000 100%)}
+.dream-prop{position:absolute;z-index:2;right:8%;bottom:16%;width:43%;aspect-ratio:4/3;
+ background-repeat:no-repeat;
+ image-rendering:pixelated;filter:drop-shadow(3px 4px 2px #1b122080)}
+.dream-prop:has(span){display:flex;align-items:center;justify-content:center;gap:6%}
+.dream-prop span{display:grid;place-items:center;width:22%;aspect-ratio:3/4;border:1px solid #d6af99;
+ border-radius:3px;background:#f8e7d2;color:#59313c;font:700 clamp(10px,2.6vw,19px) monospace;transform:rotate(-12deg)}
+.dream-prop span:nth-child(2){transform:translateY(-13%)}
+.dream-prop span:nth-child(3){transform:rotate(12deg)}
+.dream-caption{position:absolute;z-index:3;left:5%;right:5%;bottom:4%;margin:0;padding:5px 8px;
+ color:#f9ddc9;background:#241924e8;border-left:2px solid #d29888;font-size:clamp(.72rem,3.8vw,1rem);line-height:1.28}
+.dream-stage[data-setting="rain"] .dream-frame::before{opacity:.55;
+ background:repeating-linear-gradient(111deg,transparent 0 15px,#a9ccdb5c 16px 17px,transparent 18px 26px)}
+.dream-stage[data-setting="closing"] .dream-frame::before{opacity:.65;
+ background:linear-gradient(90deg,#140f1d 0 31%,transparent 42% 60%,#140f1d 73%)}
+.dream-stage[data-setting="cards"] .dream-frame::after{background:repeating-linear-gradient(150deg,#284a44 0 13px,#30564b 14px 28px)}
+.dream-stage[data-setting="spill"] .dream-frame::after{background:repeating-radial-gradient(ellipse at 63% 0,#93633d 0 3px,#583644 5px 13px)}
+.dream-stage[data-setting="till"] .dream-frame::after{background:repeating-linear-gradient(90deg,#46313b 0 22px,#655146 23px 26px)}
+.dream-frame:nth-child(2) .dream-portrait{left:auto;right:9%;height:67%}
+.dream-frame:nth-child(2) .dream-prop{left:10%;right:auto;width:52%}
+#home-dream[open] .dream-frame{animation:dream-frame 3.32s both}
+#home-dream[open] .dream-frame:first-child{animation-name:dream-first-frame}
+#home-dream[open] .dream-frame:nth-child(2){animation-delay:2.4s}
+#home-dream[open] .dream-frame:nth-child(3){animation-delay:4.85s}
+@keyframes dream-first-frame{0%,25%{opacity:1}78%{opacity:.9}100%{opacity:0}}
+@keyframes dream-frame{0%,100%{opacity:0;transform:scale(.94);filter:blur(4px)}
+ 23%,73%{opacity:1;transform:scale(1.025);filter:blur(.65px)}}
+.dream-runner{position:absolute;z-index:4;top:43%;left:-90px;display:grid;justify-items:center;gap:8px;opacity:0;white-space:nowrap;color:#ffe0e8;text-shadow:1px 2px #4c243a;filter:drop-shadow(0 0 6px #f082b8)}
 #home-dream[open] .dream-runner{animation:dream-cross 3.75s linear 5.5s both}
 .dream-runner svg{width:63px;height:80px;overflow:visible}
 #home-dream[open] .dream-runner .leg{transform-box:fill-box;transform-origin:center top;animation:dream-step .34s ease-in-out infinite alternate}
 #home-dream[open] .dream-runner .leg:last-child{animation-direction:alternate-reverse}
 @keyframes dream-cross{0%{opacity:0;left:-90px}12%,87%{opacity:1}100%{opacity:0;left:100%}}
 @keyframes dream-step{from{transform:rotate(-26deg)}to{transform:rotate(26deg)}}
-.dream-bubbles{position:absolute;inset:0;pointer-events:none}
+.dream-bubbles{position:absolute;z-index:5;inset:0;pointer-events:none}
 .dream-bubbles i{position:absolute;left:var(--left);bottom:4%;width:var(--size);aspect-ratio:1;border-radius:50%;
  border:1px solid #f1b3d5a0;background:radial-gradient(circle at 30% 25%,#ffe8edb8 0 8%,#cc84b724 19% 66%,#e0a6d865 100%);
  box-shadow:0 0 7px #eca2d35c;opacity:0}
 #home-dream[open] .dream-bubbles i{animation:dream-bubble var(--speed) ease-out var(--delay) infinite}
 @keyframes dream-bubble{0%{opacity:0;transform:translate(0,12px) scale(.65)}
  22%{opacity:.68}82%{opacity:.44}100%{opacity:0;transform:translate(var(--drift),calc(-1 * min(56vw,270px))) scale(1.14)}}
-.dream-call{position:absolute;display:flex;align-items:center;gap:8px;top:11%;right:7%;padding:5px 9px 5px 5px;
+.dream-call{position:absolute;z-index:6;top:11%;right:7%;padding:5px 10px;
  color:#fbd7e8;background:#4d2a49e8;border:1px solid #cc83aa;box-shadow:2px 3px #2016269e;opacity:0}
-.dream-call img{width:37px;height:37px;object-fit:cover;image-rendering:pixelated}
 .dream-call strong{display:block;color:#ffbdda;font-size:.73rem}
-#home-dream[open] .dream-call{animation:dream-call 2.4s ease 2.2s both}
+#home-dream[open] .dream-call{animation:dream-call 2.75s ease 5s both}
 @keyframes dream-call{0%,100%{opacity:0}10%,78%{opacity:1}}
 #dream-continue{display:block;margin:10px 0 0 auto}
 @media (prefers-reduced-motion:reduce){
- @keyframes dream-frame{0%,100%{opacity:0}26%,70%{opacity:.83}}
+ @keyframes dream-frame{0%,100%{opacity:0}23%,73%{opacity:1}}
  @keyframes dream-cross{0%,100%{opacity:0;left:calc(50% - 35px)}12%,87%{opacity:1;left:calc(50% - 35px)}}
  #home-dream[open] .dream-runner .leg{animation:none}
  #home-dream[open] .dream-bubbles i{animation:none;bottom:var(--rest);opacity:.25}
@@ -550,10 +579,10 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 </dialog>
 <dialog id="home-dream" aria-labelledby="dream-heading">
 <h2 id="dream-heading">Daheim · Im Traum</h2>
-<div class="dream-stage" role="img" aria-label="Werner, Hogan und Elleg verschwimmen im Traum. Blasen steigen auf, Lissy ruft Wännäää und Barbie Girl huscht durchs Bild.">
-<img src="./werner-portrait.png" alt="">
-<img src="./hogan-portrait.png" alt="">
-<img src="./elleg-portrait.png" alt="">
+<div class="dream-stage" role="img" aria-label="Werner und Lissy im Traum.">
+<div class="dream-frame"><img class="dream-portrait" src="./werner-portrait.png" alt=""><i class="dream-prop"></i><p class="dream-caption"></p></div>
+<div class="dream-frame"><img class="dream-portrait" id="dream-guest" src="./hogan-portrait.png" alt=""><i class="dream-prop"></i><p class="dream-caption"></p></div>
+<div class="dream-frame"><img class="dream-portrait" src="./lissy-portrait.png" alt=""><i class="dream-prop"></i><p class="dream-caption"></p></div>
 <div class="dream-runner" aria-hidden="true">
 <svg viewBox="0 0 36 49">
 <path d="M12 14V8h3V5h10v3h3v7h-3v4h-5v-3h-5l-4 4H5v-5h7Z" fill="#eac16e"/>
@@ -572,7 +601,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <i style="--left:73%;--size:21px;--speed:5.2s;--delay:.9s;--drift:18px;--rest:35%"></i>
 <i style="--left:88%;--size:14px;--speed:4.4s;--delay:2.1s;--drift:-16px;--rest:65%"></i>
 </div>
-<div class="dream-call" aria-hidden="true"><img src="./lissy-portrait.png" alt=""><span><strong>Lissy</strong>Wännäää!</span></div>
+<div class="dream-call" aria-hidden="true"><strong>Lissy</strong>Wännäää!</div>
 </div>
 <button id="dream-continue" type="button" autofocus>Zum nächsten Abend</button>
 </dialog>
@@ -1265,7 +1294,7 @@ function clickFloor(x,y){
  walkOnFloor(Math.round(x),Math.round(y),anchor);
 }
 function tick(now){
- if(!gameStarted){state.last=undefined;requestAnimationFrame(tick);return;}
+ if(!gameStarted||homeDream.open){state.last=undefined;requestAnimationFrame(tick);return;}
  const t=now/1000,first=state.last===undefined;
  const dt=Math.max(0,Math.min(.16,t-(state.last??t)));
  state.last=t;
@@ -1340,6 +1369,7 @@ function tick(now){
    if(playerWcAction)drawUsingWc(playerName(),playerWcAction.fixture,t-playerWcAction.begin);else drawTim(t);
    drawOnlineGuest(t);
  }
+ advanceLissyGreeting(t);
  positionSceneSpeech(t);
  drawClickTarget(t);
  if(state.room==='ground'){drawMachineStraws();drawHoganDuelLaughter(t);}
@@ -1714,7 +1744,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./tablett.js?v=181"></script>
 <script src="./laughter.js?v=172"></script>
 <script src="./table-scenes.js?v=181"></script>
-<script src="./geschirr.js?v=184"></script>
+<script src="./geschirr.js?v=189"></script>
 <script src="./abräumrunde.js?v=172"></script>
 <script src="./phone.js?v=172"></script>
 <script src="./pub-details.js?v=172"></script>
@@ -1723,10 +1753,10 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kerb.js?v=184"></script>
 <script src="./title-menu.js?v=177"></script>
 <script src="./save-transfer.js?v=172"></script>
-<script src="./front.js?v=184"></script>
+<script src="./front.js?v=189"></script>
 <script src="./kneipensprueche.js?v=184"></script>
 <script src="./statistik.js?v=172"></script>
-<script src="./promille.js?v=172"></script>
+<script src="./promille.js?v=189"></script>
 <script src="./werner-outfit.js?v=172"></script>
 <script src="./saufmaschine.js?v=184"></script>
 <script src="./kneipenspiele.js?v=172"></script>
@@ -1737,12 +1767,12 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./toiletten.js?v=172"></script>
 <script src="./bildaktionen.js?v=184"></script>
 <script src="./nachtverlauf.js?v=185"></script>
-<script src="./abendgeschichten.js?v=172"></script>
+<script src="./abendgeschichten.js?v=189"></script>
 <script src="./kerb-dartturnier.js?v=172"></script>
-<script src="./thekendienst.js?v=172"></script>
+<script src="./thekendienst.js?v=189"></script>
 <script src="./werner-geschichten.js?v=184"></script>
 <script src="./spaet-in-der-kneipe.js?v=172"></script>
-<script src="./kleine-alltagsszenen.js?v=172"></script>
+<script src="./kleine-alltagsszenen.js?v=189"></script>
 <script src="./wuerfel-und-muenze.js?v=172"></script>
 <script src="./regen-und-cds.js?v=184"></script>
 <script src="./stammtisch-andenken.js?v=172"></script>
@@ -1763,17 +1793,17 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kai.js?v=172"></script>
 <script src="./flipper.js?v=172"></script>
 <script src="./waldlicht.js?v=172"></script>
-<script src="./retro-automat.js?v=172"></script>
-<script src="./kneipen-abend.js?v=184"></script>
+<script src="./retro-automat.js?v=189"></script>
+<script src="./kneipen-abend.js?v=189"></script>
 <script src="./freunde-bewegung.js?v=172"></script>
 <script src="./kneipenbetrieb.js?v=179"></script>
 <script src="./michael.js?v=184"></script>
-<script src="./kneipen-anekdoten.js?v=184"></script>
+<script src="./kneipen-anekdoten.js?v=189"></script>
 <script src="./bestenliste.js?v=175"></script>
 <script src="./verstecke.js?v=175"></script>
 <script src="./kondomautomat.js?v=179"></script>
-<script src="./heimtraum.js?v=183"></script>
-<script src="./evening.js?v=185"></script>
+<script src="./heimtraum.js?v=189"></script>
+<script src="./evening.js?v=189"></script>
 <script src="./update-check.js?v=172"></script>
 </body>
 </html>
