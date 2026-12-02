@@ -53,7 +53,7 @@ const villagePlaces={
    door:{actions:[ringToFindHolger,ringWithHolger,takeHolgerUpstairs],focus:[32,60],path:[[24,93],[26,81],[29,72],[31,67]]},
    option:'Zu Holgers Elternhaus',walk:[420,294],anchor:'frontSteps',arrive:visitHolgersHome},
  pubYard:{title:'Hof hinterm Werner',path:'werner-hof.webp?v=236',
-   image:'Gepflasterter Hof hinter der Kneipe. Der WC-Eingang liegt am Ende der Einfahrt neben dem weißen Auto.',
+   image:'Gepflasterter Hof hinter der Kneipe mit zwei WC-Türen neben dem weißen Auto.',
    option:'Um die Kneipe in den Hof',anchor:'frontYard',arrive:visitPubYard},
  neighbors:{title:'Bei Idde und Toady',path:'idde-toady-haeuser.webp',
    image:'Zwei Nachbarhäuser im Abendlicht. Toady wohnt links, Idde rechts am Garten mit dem Blumenbalkon.',
@@ -96,7 +96,6 @@ function openVillageRoute(route=null){
    if(canVisitVillagePlaces())action();
  });
  if(!route)add('Zum Werner',goToWernerFromVillage);
- if(route===villageRoutes[0]||!route)add(homeDayLabel,finishDayHome);
  for(const key of route?.places??villageRoutes.flatMap(({places})=>places)){
    const place=villagePlaces[key];
    if(place===currentVillagePlace)continue;
@@ -130,9 +129,9 @@ function walkToVillagePlace(place,arrive=place.arrive){
 }
 function showVillagePlace(place,arrive=place.arrive,fromVillage=false){
  if(villageDialog.open!==fromVillage)return;
- const yardAfterClosing=place===villagePlaces.pubYard&&!fromVillage&&gameStarted&&state.room==='street'&&
-   pubClosedForNight()&&!playerAsleep();
- if(!canVisitVillagePlaces()&&!yardAfterClosing)return;
+ const yardAtFootOfStairs=place===villagePlaces.pubYard&&!fromVillage&&gameStarted&&state.room==='street'&&
+   state.node==='frontYard'&&!playerAsleep();
+ if(!canVisitVillagePlaces()&&!yardAtFootOfStairs)return;
  resetVillagePlace();
  currentVillagePlace=place;
  if(fromVillage)placeTim(place.anchor);
@@ -225,6 +224,7 @@ function finishVillageDoorVisit(pause=4000){
 function performVillageAction(action){
  if(!villageDialog.open||!action||villageWalkFrame!==null)return;
  if(action===finishDayHome){action();return;}
+ if(currentVillagePlace===villagePlaces.pubYard&&(action===walkToPubYardMen||action===walkToPubYardWomen)){action();return;}
  if(pubClosedForNight()){openVillageRoute();return;}
  if(!canVisitVillagePlaces())return;
  const door=currentVillagePlace?.door;
@@ -253,8 +253,7 @@ function setVillageScene(speaker,words,action='',next=null,alternative=null){
  michaelHomeBell.hidden=next!==ringAtMichaelsHome;
  raymundoHomeBell.hidden=next!==ringAtRaymundosHome;
  kaiHomeBell.hidden=next!==ringAtKaisHome;
- pubYardWc.hidden=true;
- pubYardBackDoor.hidden=true;
+ hidePubYardControls();
 }
 villageAction.addEventListener('click',()=>performVillageAction(villageAct));
 villageAlternative.addEventListener('click',()=>performVillageAction(villageOtherAct));

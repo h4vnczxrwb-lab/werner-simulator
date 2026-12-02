@@ -1633,7 +1633,6 @@ rolePicker.value=playerName();
 rolePicker.addEventListener('change',event=>switchRole(event.currentTarget.value));
 document.querySelector('#smoke').addEventListener('click',startSmoke);
 document.querySelector('#clothes').addEventListener('click',toggleShirt);
-document.querySelector('#next-night').addEventListener('click',startHomeDream);
 document.querySelector('#eleven').addEventListener('click',()=>{
  if(onlineSession)return;
  if(evening.order){speak(playerName(),'Ich warte noch auf meine Bestellung.',locationActions);return;}

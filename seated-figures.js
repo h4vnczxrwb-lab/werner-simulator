@@ -14,6 +14,19 @@ const seatedSpriteCuts={
 const rearHeadRows=[26,26,27,25,26,27,29,27,26];
 const seatedSpriteCache=new WeakMap();
 
+// Pixel joints in the original 40 × 108 Holger sprite, including the briefs variant.
+const holgerSeatJoints={
+ hip:57,shoulder:31,armTop:27,armBottom:69,torsoEnd:68,
+ arms:[[[8,31],[4.5,49],[6,64]],[[32,31],[36,49],[35.5,64]]],
+ legs:[[[14,57],[12.5,81],[12.5,98],[10,107]],[[26,57],[27.5,81],[27,98],[29,107]]],
+};
+function holgerArmAt(x,y,centerOffset){
+ const left=y<45?mix(10,8,limit((y-31)/14)):y<61?7.5:9;
+ const right=y<45?mix(30,33,limit((y-31)/14)):y<61?33:32;
+ return x<left+centerOffset?0:x>=right+centerOffset?1:-1;
+}
+
+
 function figurePath(points,color,c=ctx){
  c.beginPath();
  c.moveTo(...points[0]);
@@ -44,18 +57,20 @@ function seatedStandingSprite(art,cell,name){
  const sourcePaint=source.getContext('2d',{willReadFrequently:true});
  sourcePaint.drawImage(art,...frame,0,0,width,height);
  const original=sourcePaint.getImageData(0,0,width,height).data;
+ const joints=name==='Holger'&&height===108&&width>=39&&width<=40?holgerSeatJoints:null;
+ const centerOffset=(width-40)/2;
  const [shoulderAt,hipAt,handAt,leftCut,rightCut]=seatedSpriteCuts[name]??[.25,.49,.63,.29,.73];
- const shoulder=Math.round(height*shoulderAt);
- const hip=Math.round(height*hipAt);
+ const shoulder=joints?.shoulder??Math.round(height*shoulderAt);
+ const hip=joints?.hip??Math.round(height*hipAt);
  const hand=Math.min(height-1,Math.round(height*handAt));
- const armTop=Math.round(height*(shoulderAt-.04));
- const armBottom=Math.min(height,hand+Math.max(1,Math.round(height*.04)));
- const thigh=Math.round(height*(hipAt+.06));
+ const armTop=joints?.armTop??Math.round(height*(shoulderAt-.04));
+ const armBottom=joints?.armBottom??Math.min(height,hand+Math.max(1,Math.round(height*.04)));
+ const thigh=joints?.hip??Math.round(height*(hipAt+.06));
  const knee=Math.round(height*(hipAt+.84)/2);
  const ankle=Math.round(height*.93);
  const leftEdge=Math.round(width*leftCut),rightEdge=Math.round(width*rightCut);
- const torsoEnd=thigh+Math.ceil(height*.035);
- const splitRow=Math.floor((leftEdge+rightEdge)/2);
+ const torsoEnd=joints?.torsoEnd??thigh+Math.ceil(height*.035);
+ const splitRow=joints?Math.floor(width/2):Math.floor((leftEdge+rightEdge)/2);
  const layers=Array.from({length:5},surface);
  const data=layers.map(layer=>layer.getContext('2d').createImageData(width,height));
  const center=(pixels,y,fallback)=>{
@@ -74,25 +89,28 @@ function seatedStandingSprite(art,cell,name){
    for(let x=0;x<width;x++){
      const i=(y*width+x)*4;
      if(!original[i+3])continue;
-     const arm=y>=armTop&&y<armBottom&&(x<leftEdge||x>=rightEdge);
-     const side=Number(x>=rightEdge);
+     const side=y<armTop||y>=armBottom?-1:joints?holgerArmAt(x,y,centerOffset):
+       x<leftEdge?0:x>=rightEdge?1:-1;
+     const arm=side!==-1;
      const pixel=original.subarray(i,i+4);
      if(arm)data[1+side].data.set(pixel,i);
-     if(y<torsoEnd&&(!arm||y<=shoulder||x===leftEdge-1||x===rightEdge))data[0].data.set(pixel,i);
+     if(y<torsoEnd&&(!arm||y<=shoulder||!joints&&(x===leftEdge-1||x===rightEdge)))data[0].data.set(pixel,i);
      if(y>=thigh&&!arm)data[x<mid?3:4].data.set(pixel,i);
    }
  }
  layers.forEach((layer,i)=>layer.getContext('2d').putImageData(data[i],0,0));
  const points=(pixels,rows,fallback)=>rows.map(y=>[center(pixels,y,fallback),y]);
+ const align=points=>points.map(([x,y])=>[x+centerOffset,y]);
  const sprite={
-   width,height,hip,shoulder,armTop,armBottom,torsoEnd,center:center(data[0].data,hip,splitRow),
+   width,height,hip,shoulder,armTop,armBottom,torsoEnd,joints,
+   center:joints?width/2:center(data[0].data,hip,splitRow),
    torso:layers[0],rearTorso:null,torsoPixels:data[0].data,
    arms:layers.slice(1,3).map((layer,i)=>{
      const bend=Math.round((shoulder+hand)/2);
-     return {layer,points:points(data[i+1].data,[shoulder,bend,hand],i?rightEdge:leftEdge-1)};
+     return {layer,points:joints?align(joints.arms[i]):points(data[i+1].data,[shoulder,bend,hand],i?rightEdge:leftEdge-1)};
    }),
    legs:layers.slice(3).map((layer,i)=>({
-     layer,points:points(data[i+3].data,[thigh,knee,ankle,height-1],splitRow+(i?1:-1)*width*.15),
+     layer,points:joints?align(joints.legs[i]):points(data[i+3].data,[thigh,knee,ankle,height-1],splitRow+(i?1:-1)*width*.15),
    })),
  };
  cache.set(key,sprite);
@@ -146,7 +164,7 @@ function seatedFigureView(name,seat,height,facing,forwardReach=false,model=null)
  const profile=view.face==='profile';
  const rear=view.face==='rear';
  const sx=model?height/model.height*(profile?.86:1):0;
- const sy=model?height*.58/model.hip:0;
+ const sy=model?height*(model.joints?torsoFraction:.58)/model.hip:0;
  const shoulders=model?model.arms.map(({points:[point]})=>[(point[0]-model.center)*sx,point[1]*sy-height]):
    [[-height*.115,-height*.71],[height*.115,-height*.71]];
  const wrists=profile?[[height*.13,-height*.40],[height*.19,-height*.42]]:
@@ -181,7 +199,42 @@ function paintSeatedStrip(layer,from,to,start,end,widthScale,sourceStart,sourceE
  ctx.restore();
 }
 
-function paintSeatedLeg(part,model,height,sx,hip,side,face){
+// Both sides of a joint use the same cross-section, so the original pixels stay
+// connected when the elbow or knee bends. The limb layer contains the source art.
+function paintJointedLimb({layer,points},targets,scale,firstRow,lastRow){
+ const axes=targets.slice(1).map(([x,y],i)=>{
+   const [px,py]=targets[i];
+   const length=Math.hypot(x-px,y-py)||1;
+   return [(y-py)/length,(px-x)/length];
+ });
+ const across=targets.map((_,i)=>{
+   if(i===0)return axes[0];
+   if(i===targets.length-1)return axes.at(-1);
+   const x=axes[i-1][0]+axes[i][0],y=axes[i-1][1]+axes[i][1];
+   const magnitude=Math.hypot(x,y);
+   return magnitude<.001?axes[i-1]:[x/magnitude,y/magnitude];
+ });
+ let segment=0;
+ for(let row=firstRow;row<lastRow;row++){
+   if(segment<points.length-2&&row>=points[segment+1][1])segment++;
+   const [x,y]=points[segment], [nx,ny]=points[segment+1];
+   const [px,py]=targets[segment], [qx,qy]=targets[segment+1];
+   const from=(row-y)/(ny-y),to=(row+1-y)/(ny-y),middle=(from+to)/2;
+   const sourceX=mix(x,nx,from);
+   const ax=mix(across[segment][0],across[segment+1][0],limit(middle))*scale;
+   const ay=mix(across[segment][1],across[segment+1][1],limit(middle))*scale;
+   const dx=(qx-px)*(to-from),dy=(qy-py)*(to-from);
+   const sourceDx=(nx-x)*(to-from);
+   if(Math.abs(ax*dy-ay*dx)<.00001)continue;
+   ctx.save();
+   ctx.transform(ax,ay,dx-ax*sourceDx,dy-ay*sourceDx,mix(px,qx,from),mix(py,qy,from));
+   ctx.drawImage(layer,0,row,layer.width,1,-sourceX,-.12,layer.width,1.24);
+   ctx.restore();
+ }
+}
+
+function paintSeatedLeg(part,model,height,sx,hip,side,face,connectHip){
+
  const [top,knee,ankle,sole]=part.points;
  const x=(top[0]-model.center)*sx;
  const profile=face==='profile';
@@ -191,12 +244,23 @@ function paintSeatedLeg(part,model,height,sx,hip,side,face){
    [x+side*height*.045,-height*(back?.32:.23)];
  const foot=[lower[0]+(profile?height*.012:0),-height*(back?.12:.08)];
  const end=[foot[0],foot[1]+(sole[1]-ankle[1])*height/model.height];
+ if(model.joints){
+   const jointKnee=profile?[height*(side<0?.075:.16),-height*(side<0?.27:.22)]:lower;
+   const jointAnkle=profile?[jointKnee[0]-height*.025,-height*(side<0?.12:.07)]:foot;
+   const jointFoot=[jointAnkle[0],jointAnkle[1]+(sole[1]-ankle[1])*height/model.height];
+   paintJointedLimb(part,[connectHip(thigh),jointKnee,jointAnkle,jointFoot],sx,top[1],model.height);
+   return;
+ }
  paintSeatedStrip(part.layer,top,knee,thigh,lower,sx,top[1],knee[1]+2);
  paintSeatedStrip(part.layer,knee,ankle,lower,foot,sx,knee[1]-1,ankle[1]+1);
  paintSeatedStrip(part.layer,ankle,sole,foot,end,sx,ankle[1]-1,model.height);
 }
 
 function paintSeatedArm(part,model,shoulder,elbow,hand,sx){
+ if(model.joints){
+   paintJointedLimb(part,[shoulder,elbow,hand],sx,model.armTop,model.armBottom);
+   return;
+ }
  const [top,bend,end]=part.points;
  paintSeatedStrip(part.layer,top,bend,shoulder,elbow,sx,model.armTop,bend[1]+2);
  paintSeatedStrip(part.layer,bend,end,elbow,hand,sx,bend[1]-1,model.armBottom);
@@ -216,12 +280,19 @@ function paintSeatedFigure(art,cell,name,height,seat,arm,t,facing,slump,bare,mas
  const {face,shoulders,wrists,active}=view;
  const profile=face==='profile',rear=face==='rear';
  const sx=height/model.height*(profile?.86:1);
- const sy=height*.58/model.hip;
- const hip=-height*.42;
+ const sy=height*(model.joints?torsoFraction:.58)/model.hip;
+ const hip=-height*(model.joints?1-torsoFraction:.42);
  const mouth=[height*(profile?.07:rear?-.06:.02),-height*.84];
  const posing=drink||gesture?sipArmPose(drink??{age:0,spot:[0,0],held:false},height,view,mouth,gesture):null;
- paintSeatedLeg(model.legs[0],model,height,sx,hip,-1,face);
- paintSeatedLeg(model.legs[1],model,height,sx,hip,1,face);
+ const connectHip=point=>{
+   const [x,y]=posing?transformReachPoint(point,posing.lean):point;
+   if(!slump)return [x,y];
+   const angle=.27*slump;
+   const rise=(y-hip)*(1-.17*slump);
+   return [x*Math.cos(angle)-rise*Math.sin(angle),hip+height*.035*slump+x*Math.sin(angle)+rise*Math.cos(angle)];
+ };
+ paintSeatedLeg(model.legs[0],model,height,sx,hip,-1,face,connectHip);
+ paintSeatedLeg(model.legs[1],model,height,sx,hip,1,face,connectHip);
  const restArm=i=>{
    if(posing&&i===active)return;
    const shoulder=shoulders[i],side=i===0?-1:1;

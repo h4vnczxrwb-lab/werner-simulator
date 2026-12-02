@@ -144,14 +144,19 @@ function walkToWcCutaway(name){
  const index=cornerGuests.findIndex(guest=>guest.name===name);
  if(index<0)return;
  const origin=cornerGuestPose(cornerGuests[index],index,t).pos;
- wcEscort={name,origin,originNode:state.node};
+ wcEscort={name};
  speak(cornerNames[name],'Ja, komm mit. Aber sag Werner nichts.');
- state.returnNode='side';
  moveWcEscort(origin,'stairs',[25,157],()=>{
-   state.room='basement';placeTim('landing');refresh();
-   moveWcEscort([233,257],'wc2',[274,122],arrived=>{
-     wcEscort.arriveAt=arrived+.4;
-     wcEscort.next=()=>showWcCutaway(name);
+   const escort=wcEscort;
+   wcEscort=null;
+   restoreStreetVisit(true);
+   showPubYardFromInside(pubYardStairArrival,room=>{
+     if(room!=='wc2')return;
+     wcEscort=escort;
+     moveWcEscort(nodes.wcDoor2,'wc2',[274,122],arrived=>{
+       wcEscort.arriveAt=arrived+.4;
+       wcEscort.next=()=>showWcCutaway(name);
+     });
    });
  });
 }
@@ -200,13 +205,6 @@ function closeWcCutaway(){
 }
 document.querySelector('#wc-cutaway-back').addEventListener('click',()=>{
  closeWcCutaway();
- if(!wcEscort){upstairs();return;}
- moveWcEscort([274,122],'landing',[233,257],()=>{
-   const {origin,originNode}=wcEscort;
-   state.room='ground';placeTim('stairs');refresh();
-   const path=walkPlan([[25,157],...route('stairs',originNode).map(id=>nodes[id]),origin],94);
-   const begin=performance.now()/1000;
-   Object.assign(wcEscort,{room:'ground',path,begin,arriveAt:begin+path.duration,destination:'side',next:()=>{wcEscort=null;}});
-   travel('side',()=>speak(playerName(),'Wieder oben.'));
- });
+ wcEscort=null;
+ travel('landing',returnToPubYard);
 });

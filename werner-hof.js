@@ -1,7 +1,8 @@
 'use strict';
 
-const pubYardBackDoor=document.querySelector('#pub-yard-back-door');
-const pubYardWc=document.querySelector('#pub-yard-wc');
+const pubYardUp=document.querySelector('#pub-yard-up');
+const pubYardMen=document.querySelector('#pub-yard-men');
+const pubYardWomen=document.querySelector('#pub-yard-women');
 const pubYardScene=document.querySelector('#pub-yard-scene');
 const pubYardPaint=pubYardScene.getContext('2d');
 const pubYardMotion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -11,42 +12,55 @@ const pubYardGuests=[
  [0,208,225,32,1],[3,230,232,34,-1],
 ];
 const pubYardPlayerStart=[165,227];
+const pubYardStairArrival=[145,188];
+const pubYardWcArrival=[165,194];
 const pubYardPaths={
- wc:[pubYardPlayerStart,[180,201],[174,180]],
- back:[pubYardPlayerStart,[173,205],[160,180]],
- front:[pubYardPlayerStart,[118,232],[60,232],[8,238]],
+ wc1:[[160,185],[158,181]],
+ wc2:[[170,188],[174,181]],
+ up:[[140,190],[137,181]],
+ front:[[118,232],[60,232],[8,238]],
 };
 let pubYardFrame=null,pubYardWalk=null,pubYardEnteredAt=0;
+let pubYardPosition=pubYardPlayerStart,pubYardAfterWc=null;
+
+function hidePubYardControls(){
+ pubYardMen.hidden=pubYardWomen.hidden=pubYardUp.hidden=true;
+}
 
 function resetPubYard(){
  cancelAnimationFrame(pubYardFrame);
  pubYardFrame=null;
  pubYardWalk=null;
- pubYardWc.hidden=true;
- pubYardBackDoor.hidden=true;
+ hidePubYardControls();
  pubYardScene.hidden=true;
+ pubYardPosition=pubYardPlayerStart;
+ pubYardAfterWc=null;
 }
 function showPubYardEntrances(words){
- setVillageScene(playerName(),words,'Durch den Hintereingang',walkToPubYardBackDoor,
-   ['Zum WC',walkToPubYardWc]);
- pubYardWc.hidden=false;
- pubYardBackDoor.hidden=false;
+ setVillageScene(playerName(),words,'Herren-WC',walkToPubYardMen,['Damen-WC',walkToPubYardWomen]);
+ pubYardMen.hidden=pubYardWomen.hidden=false;
+ pubYardUp.hidden=pubClosedForNight()||mustUseWc();
 }
-function visitPubYard(){
- if(pubClosedForNight())setVillageScene(playerName(),'Die Kneipe ist zu. Ich gehe heim.',homeDayLabel,finishDayHome);
- else showPubYardEntrances(kerb.active?'Ei, heut steht ja die halbe Kerb im Hof!':'Links geht’s durch den Hintereingang rein, rechts zu den Toiletten.');
+function visitPubYard(position=pubYardPlayerStart,afterWc=null){
+ if(pubClosedForNight()&&!mustUseWc())setVillageScene(playerName(),'Die Kneipe ist zu. Ich gehe heim.',homeDayLabel,finishDayHome);
+ else showPubYardEntrances(mustUseWc()?'Ich muss aufs WC.':position===pubYardPlayerStart&&kerb.active?
+   'Ei, heut steht ja die halbe Kerb im Hof!':'Vor mir sind die WC-Türen. Links daneben geht’s wieder hoch zum Werner.');
+ pubYardPosition=position;
+ pubYardAfterWc=afterWc;
  pubYardEnteredAt=performance.now();
  pubYardScene.hidden=false;
  pubYardFrame=requestAnimationFrame(drawPubYard);
 }
-function walkToPubYardWc(){walkAcrossPubYard('wc','Da hinten geht’s zum WC.',enterPubYardWc);}
+function walkToPubYardMen(){walkToPubYardWc('wc1','Zum Herren-WC.');}
+function walkToPubYardWomen(){walkToPubYardWc('wc2','Zum Damen-WC.');}
+function walkToPubYardWc(room,words){
+ if(pubClosedForNight()&&!mustUseWc()){openVillageRoute();return;}
+ walkAcrossPubYard(room,words,()=>enterPubYardWc(room));
+}
 function walkToPubYardBackDoor(){
  if(mustUseWc()){showPubYardEntrances('Ich muss erst aufs WC.');return;}
- if(pubClosedForNight()){
-   showPubYardEntrances('Der Hintereingang ist schon abgeschlossen.');
-   return;
- }
- walkAcrossPubYard('back','Links neben dem WC geht’s rein.',enterPubFromYard);
+ if(pubClosedForNight()){openVillageRoute();return;}
+ walkAcrossPubYard('up','Ich geh die Treppe hoch zum Werner.',enterPubFromYard);
 }
 function walkAroundPubFront(){
  if(mustUseWc())return;
@@ -54,7 +68,7 @@ function walkAroundPubFront(){
 }
 function walkAcrossPubYard(key,words,arrive){
  if(pubYardWalk||pubYardScene.hidden||!villageDialog.open||state.room!=='street'||playerAsleep())return;
- pubYardWalk={start:performance.now(),plan:walkPlan(pubYardPaths[key],65),arrive};
+ pubYardWalk={start:performance.now(),plan:walkPlan([pubYardPosition,...pubYardPaths[key]],65),arrive};
  setVillageScene(playerName(),words);
 }
 function drawPubYard(now){
@@ -62,7 +76,7 @@ function drawPubYard(now){
  const elapsed=(now-pubYardEnteredAt)/1000;
  const motion=pubYardWalk;
  const walk=motion?Math.min(1,(now-motion.start)/1000/motion.plan.duration):0;
- const [x,y]=motion?along(motion.plan,walk):pubYardPlayerStart;
+ const [x,y]=motion?along(motion.plan,walk):pubYardPosition;
  const nextX=motion?along(motion.plan,Math.min(1,walk+.05))[0]:x;
  pubYardPaint.clearRect(0,0,pubYardScene.width,pubYardScene.height);
  pubYardPaint.imageSmoothingEnabled=false;
@@ -86,19 +100,22 @@ function drawPubYard(now){
  if(motion&&(walk>=1||pubYardMotion.matches)){motion.arrive();return;}
  pubYardFrame=requestAnimationFrame(drawPubYard);
 }
-function enterPubYardWc(){
+function enterPubYardWc(room){
  if(state.room!=='street'||playerAsleep()||!villageDialog.open)return;
+ const afterWc=pubYardAfterWc;
  villageDialog.close();
  state.returnNode='frontYard';
  state.room='basement';
- placeTim('landing');
+ placeTim(room==='wc2'?'wcDoor2':'wcDoor1');
+ updateCamera(0,true);
  refresh();
  storeLedger();
- speak(playerName(),'Durch die Hoftür direkt zu den Toiletten.',restroomActions());
+ speak(playerName(),room==='wc2'?'Hier ist das Damen-WC.':'Hier ist das Herren-WC.',restroomActions(room));
+ afterWc?.(room);
 }
 function enterPubFromYard(){
  if(state.room!=='street'||playerAsleep()||!villageDialog.open)return;
- if(mustUseWc()){enterPubYardWc();return;}
+ if(mustUseWc()){pubYardWalk=null;visitPubYard(pubYardPosition,pubYardAfterWc);return;}
  if(pubClosedForNight()){
    pubYardWalk=null;
    visitPubYard();
@@ -111,21 +128,24 @@ function enterPubFromYard(){
  placeTim('stairs');
  updateCamera(0,true);
  refresh();
+ if(shouldWarnDirtyHands()){
+   ledger.wcWarned=true;
+   speak('Lissy','Hast du dir nicht die Hände gewaschen? Du Sau!',foyerActions);
+ }else speak(playerName(),'Wieder oben im Gang.',foyerActions);
  storeLedger();
- speak(playerName(),'Durch den Hintereingang bin ich wieder im Gang an der WC-Treppe.',foyerActions);
  actionsMenu.open=true;
 }
-function showPubYardFromInside(){
+function showPubYardFromInside(position,afterWc=null){
  state.room='street';
  placeTim('frontYard');
  refresh();
  storeLedger();
  speakStreet(playerName(),'Wieder im Hof.');
- showVillagePlace(villagePlaces.pubYard);
+ showVillagePlace(villagePlaces.pubYard,()=>visitPubYard(position,afterWc));
 }
 function returnToPubYard(){
  if(state.room!=='basement'||playerAsleep()||mustUseWc())return;
- showPubYardFromInside();
+ showPubYardFromInside(pubYardWcArrival);
 }
 function leavePubThroughBackDoor(){
  if(state.room!=='ground'||playerAsleep()||mustUseWc())return;
@@ -135,8 +155,9 @@ function leavePubThroughBackDoor(){
  }
  travel('stairs',()=>{
    restoreStreetVisit(true);
-   showPubYardFromInside();
+   showPubYardFromInside(pubYardStairArrival);
  });
 }
-pubYardWc.addEventListener('click',walkToPubYardWc);
-pubYardBackDoor.addEventListener('click',walkToPubYardBackDoor);
+pubYardMen.addEventListener('click',walkToPubYardMen);
+pubYardWomen.addEventListener('click',walkToPubYardWomen);
+pubYardUp.addEventListener('click',walkToPubYardBackDoor);

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="236">
+<meta name="werner-build" content="237">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -296,9 +296,10 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 #holger-home-actor{position:absolute;left:23%;bottom:19%;height:18%;aspect-ratio:39/108;background-size:contain;background-repeat:no-repeat;image-rendering:pixelated;transform-origin:50% 100%;transform:rotate(-5deg);pointer-events:none}
 #holger-home-actor[data-walking]{left:27%;bottom:32%;transform:scale(.79);transition:left .85s,bottom .85s,transform .85s}
 #pub-yard-scene{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}
-#pub-yard-wc,#pub-yard-back-door{position:absolute;top:64%;width:6%;height:12%;min-height:0;background:transparent;border:0;padding:0;-webkit-tap-highlight-color:transparent}
-#village-place #pub-yard-back-door{left:46.5%;min-height:0}
-#village-place #pub-yard-wc{left:52.5%;min-height:0}
+#village-place .pub-yard-wc{position:absolute;top:64%;width:5%;height:12%;min-height:0;background:transparent;border:0;padding:0}
+#pub-yard-men{left:47%} #pub-yard-women{left:52%}
+#village-place #pub-yard-up{position:absolute;left:40%;top:71%;transform:translate(-50%,-50%);width:44px;padding:0;background:#30252d;color:#ffe0a2;border:1px solid #ce9e63;font-size:1.55rem}
+#village-place #pub-yard-up:hover,#village-place #pub-yard-up:focus-visible{background:#e5b572;color:#291924;border-color:#f3d29a;outline:2px solid #f3d29a}
 #village-place-picture.holger-thump{animation:holger-thump .35s ease-out}
 @keyframes holger-thump{25%{transform:translate(3px,2px)}55%{transform:translate(-3px,-1px)}}
 @media(prefers-reduced-motion:reduce){#village-place-picture.holger-thump,#holger-home-actor[data-walking]{animation:none;transition:none}}
@@ -314,7 +315,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 #raymundo-home-bell{left:52%;top:54%;width:14%;height:30%}
 #raymundo-home-flag{position:absolute;left:62%;top:46%;width:5.8%;height:auto;image-rendering:pixelated;filter:drop-shadow(1px 2px 1px #211a2170);pointer-events:none}
 #kai-home-bell{left:38%;top:42%;width:12%;height:16%}
-#kai-grandmother-call{position:absolute;left:47%;top:30%;z-index:4;font-size:clamp(.65rem,2.1vw,.8rem);opacity:.88;pointer-events:none}
+#kai-grandmother-call{margin-inline-start:auto;background:#f3e1c7;overflow-wrap:anywhere}
 #fire-station-bell{left:49%;top:55%;width:10%;height:23%}
 #leo-on-balcony{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}
 #village-place-picture button:is(:hover,:active,:focus-visible){outline:none;border-color:transparent;background:transparent;box-shadow:none}
@@ -609,11 +610,11 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 </dialog>
 <dialog id="waldlicht" aria-labelledby="waldlicht-title">
 <h2 id="waldlicht-title">Rimhorner Heimweg</h2>
-<canvas id="waldlicht-board" width="360" height="200" tabindex="0" aria-label="Rimhorner Heimweg. Mit Pfeiltasten laufen, mit Leertaste springen und mit X leuchten."></canvas>
+<canvas id="waldlicht-board" width="360" height="200" tabindex="0" aria-label="Rimhorner Heimweg. Mit Pfeiltasten den Treppenlift fahren, mit Leertaste die Schiene ausklappen und mit X leuchten."></canvas>
 <div class="arcade-inputs" role="group" aria-label="Heimweg-Tasten">
 <button type="button" data-waldlicht="left" aria-pressed="false">← Links</button>
 <button type="button" data-waldlicht="right" aria-pressed="false">Rechts →</button>
-<button type="button" data-waldlicht="jump" aria-pressed="false">Springen</button>
+<button type="button" data-waldlicht="rail" aria-pressed="false">Schiene ausklappen</button>
 <button type="button" data-waldlicht="light" aria-pressed="false">Leuchten</button>
 </div>
 <p id="waldlicht-status" role="status"></p>
@@ -809,8 +810,9 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <div id="village-place-photo"><div id="village-place-picture">
 <img id="village-place-art" width="640" height="480" alt="">
 <canvas id="pub-yard-scene" width="320" height="240" aria-hidden="true" hidden></canvas>
-<button type="button" id="pub-yard-back-door" aria-label="Hintereingang links neben dem WC" hidden></button>
-<button type="button" id="pub-yard-wc" aria-label="Zum WC-Eingang beim weißen Auto" hidden></button>
+<button type="button" id="pub-yard-up" aria-label="Nach oben zum Werner" hidden>↑</button>
+<button type="button" class="pub-yard-wc" id="pub-yard-men" aria-label="Linke WC-Tür" hidden></button>
+<button type="button" class="pub-yard-wc" id="pub-yard-women" aria-label="Rechte WC-Tür" hidden></button>
 <canvas id="leo-on-balcony" width="640" height="480" role="img" aria-label="Leo läuft auf den Balkon" hidden></canvas>
 <button type="button" id="tim-home-bell" aria-label="Bei Tim klingeln" hidden></button>
 <button type="button" id="patrick-manuel-home-bell" aria-label="Bei Patrick und Manuel klingeln" hidden></button>
@@ -820,7 +822,6 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <button type="button" id="raymundo-home-bell" aria-label="Bei Raymundo klingeln" hidden></button>
 <canvas id="raymundo-home-flag" width="26" height="20" role="img" aria-label="Kleine Mexiko-Flagge an Raymundos Haus" hidden></canvas>
 <button type="button" id="kai-home-bell" aria-label="Bei Kai klingeln" hidden></button>
-<div id="kai-grandmother-call" class="speech-bubble" role="status" hidden><strong>Kais Oma · aus dem Haus</strong><span>Kaaaaaaaaaiiiii!</span></div>
 <div id="neighbor-houses" hidden>
 <img id="neighbor-walker" alt="">
 <button type="button" class="neighbor-door" id="toady-home-door" aria-label="Bei Toady klingeln"></button>
@@ -847,6 +848,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 </div></div>
 <div id="sport-shout" class="speech-bubble" role="status" hidden><strong></strong><span></span></div>
 <div id="village-place-dialogue" class="speech-bubble" role="status"><strong id="village-place-speaker"></strong><span id="village-place-line"></span></div>
+<div id="kai-grandmother-call" class="speech-bubble" role="status" hidden><strong>Kais Oma · aus dem Haus</strong><span>Kaaaaaaaaaiiiii!</span></div>
 <button type="button" id="village-place-action"></button>
 <button type="button" id="village-place-alternative" hidden></button>
 <div class="village-place-links">
@@ -946,7 +948,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <div id="deck-slip" hidden></div>
 <button type="button" id="smoke-game-launch" hidden>Rauchkringel formen</button>
 <button type="button" id="front-entry" hidden>Kneipe betreten</button>
-<button type="button" id="home-day">Nach Hause · Tag beenden</button>
+<button type="button" id="home-day" hidden>Nach Hause · Tag beenden</button>
 <button id="after-kerb" type="button" hidden>Am nächsten Morgen zum Frühschoppen</button>
 <details class="game-fold" id="places-menu">
 <summary>Orte</summary>
@@ -1033,7 +1035,6 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <button id="clothes">T-Shirt ausziehen</button>
 <button id="smoke" hidden>Zigarette rauchen</button>
 <button id="eleven">Auf 23 Uhr</button>
-<button id="next-night">Nächster Abend</button>
 <button id="overview" aria-pressed="false">Raumübersicht</button>
 <button id="routes" aria-pressed="false">WC-Wege zeigen</button>
 </div>
@@ -1139,12 +1140,12 @@ function hitRegion([left,top,w,h],x,y){
 function onHallwayExit(x,y){
  return hitRegion(hallwayExit,x,y);
 }
-const basementStairs={hit:[193,221,54,42]};
+const wcYardExit={hit:[193,244,54,27]};
 const lowerPlaces=[
  {id:'condoms',title:'Kondomautomat im WC-Vorraum',hit:condomCabinet,act:()=>inspectCondomMachine()},
  {id:'wc1',title:'Herren-WC',hit:[96,76,118,95],act:()=>{speak(playerName(),'Hier unten ist links das Herren-WC.',restroomActions());actionsMenu.open=true;}},
  {id:'wc2',title:'Damen-WC',hit:[219,76,125,95],act:()=>{speak(playerName(),'Rechts daneben das Damen-WC.',restroomActions('wc2'));actionsMenu.open=true;}},
- {id:'landing',title:'Zurück nach oben',hit:basementStairs.hit,act:upstairs}
+ {id:'landing',title:'In den Hof',hit:wcYardExit.hit,act:()=>returnToPubYard()}
 ];
 const grounds=[0,1,2,3,4,5,6,7,8], tableRows=[84,125,167,209,248];
 const zoom=1.84;
@@ -1944,22 +1945,9 @@ function restroom(after=null){
  const passage=inOuterPassage(state.x,state.y);
  if(!passage)showRestroomRemark();
  travel('stairs',()=>{
-   state.returnNode='stairs';
-   state.room='basement';placeTim('landing');refresh();
-   if(after)after();
-   else speak(playerName(),'Ein Stockwerk tiefer. Hier sind die beiden WCs.',restroomActions());
+   restoreStreetVisit(true);
+   showPubYardFromInside(pubYardStairArrival,after);
  },passage);
-}
-function upstairs(){
- if(state.room!=='basement'||playerAsleep()||mustUseWc())return;
- const destination=state.returnNode==='frontYard'?'stairs':state.returnNode;
- state.room='ground';placeTim('stairs');refresh();
- travel(destination,()=>{
-   if(shouldWarnDirtyHands()){
-     ledger.wcWarned=true;storeLedger();
-     speak('Lissy','Hast du dir nicht die Hände gewaschen? Du Sau!');
-   }else speak(playerName(),'Wieder oben.');
- });
 }
 function placeTim(id){state.node=id;[state.x,state.y]=nodes[id];state.trail=[];state.queued=null;state.freeTarget=null;state.freePosition=false;}
 function refresh(){
@@ -1970,6 +1958,7 @@ function refresh(){
  updateMobileLocationMenu();
  document.querySelector('#game-screen').classList.toggle('at-front',street);
  frontEntry.hidden=!street;
+ homeDayButton.hidden=!pubClosedForNight();
  refreshAfterKerb();
  refreshKerbSick();
  canvas.setAttribute('aria-label',street?'Kneipenfront mit anklickbarer Eingangstür':'Pixelansicht der Kneipe mit anklickbaren Orten');
@@ -1981,13 +1970,12 @@ function refresh(){
  if(state.room==='ground')addButton(holder,'In den Gang gehen',()=>travel('foyer',speakFoyer)).classList.add('to-hallway');
  if(canPlayLamps())addButton(holder,...lampAction());
  if(state.room==='basement'){
-   addButton(holder,'In den Hof',()=>travel('landing',returnToPubYard));
    addButton(holder,'Rekordzettel am Pissoir',showUrinalRecords);
  }
  if(state.room==='ground'){if(state.node==='foyer')addButton(holder,'Schankraum betreten',enterTaproom);addButton(holder,'Vor die Kneipe gehen',leavePub);addButton(holder,'Vierertische',tablePicker);guestButtons(holder);if(corner.seated)addButton(holder,'Ecktisch oben rechts',()=>travel('table5',visitCorner));if(playerName()!=='Holger'&&!holgerWasEscorted())addButton(holder,'Holger',()=>travel('regulars',()=>{state.seat='regulars';talkHolger();}));}
  document.querySelector('#routes').hidden=state.room!=='ground';
  const localNightControlsHidden=state.room!=='ground'||Boolean(onlineSession)||pubClosedForNight();
- for(const id of ['#advance','#next-night','#eleven'])document.querySelector(id).hidden=localNightControlsHidden;
+ for(const id of ['#advance','#eleven'])document.querySelector(id).hidden=localNightControlsHidden;
  kerbButton.hidden=Boolean(onlineSession);
  refreshClothes();
  refreshSmoke();
@@ -2093,7 +2081,7 @@ canvas.addEventListener('click',event=>{
    return;
  }
  if(state.room==='basement'){
-   if(hit(basementStairs)){if(!mustUseWc())travel('landing',upstairs);return;}
+   if(hit(wcYardExit)){if(!mustUseWc())travel('landing',returnToPubYard);return;}
    if(hitRegion(condomCabinet,x,y)){travel('condoms',inspectCondomMachine);return;}
    if(clickRestroomBin(x,y)||clickSimoneTile(x,y))return;
    const fixture=restroomFixtureAt(x,y);
@@ -2146,7 +2134,8 @@ canvas.addEventListener('click',event=>{
    }else travel(p.id,p.act);
  }else clickFloor(x,y);
 });
-document.querySelector('#home-day').addEventListener('click',()=>finishDayHome());
+const homeDayButton=document.querySelector('#home-day');
+homeDayButton.addEventListener('click',()=>finishDayHome());
 document.querySelector('#overview').addEventListener('click',()=>overview(targetZoom()>cameraZoomMin));
 document.querySelector('#routes').addEventListener('click',event=>{
  state.routes=!state.routes;event.currentTarget.setAttribute('aria-pressed',state.routes);
@@ -2171,7 +2160,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./gestures.js?v=181"></script>
 <script src="./seating.js?v=216"></script>
 <script src="./trinken.js?v=183"></script>
-<script src="./seated-figures.js?v=218"></script>
+<script src="./seated-figures.js?v=237"></script>
 <script src="./tablett.js?v=181"></script>
 <script src="./laughter.js?v=227"></script>
 <script src="./table-scenes.js?v=216"></script>
@@ -2185,21 +2174,21 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kerb-puppe.js?v=218"></script>
 <script src="./title-menu.js?v=225"></script>
 <script src="./save-transfer.js?v=172"></script>
-<script src="./front.js?v=236"></script>
+<script src="./front.js?v=237"></script>
 <script src="./kneipensprueche.js?v=184"></script>
 <script src="./statistik.js?v=218"></script>
 <script src="./promille.js?v=211"></script>
 <script src="./werner-outfit.js?v=172"></script>
 <script src="./saufmaschine.js?v=184"></script>
 <script src="./kneipenspiele.js?v=172"></script>
-<script src="./ecktisch-wetttrinken.js?v=223"></script>
+<script src="./ecktisch-wetttrinken.js?v=237"></script>
 <script src="./zigarettenautomat.js?v=172"></script>
-<script src="./kneipen-ausstattung.js?v=223"></script>
+<script src="./kneipen-ausstattung.js?v=237"></script>
 <script src="./urinal-game.js?v=172"></script>
-<script src="./toiletten.js?v=236"></script>
+<script src="./toiletten.js?v=237"></script>
 <script src="./bildaktionen.js?v=218"></script>
-<script src="./nachtverlauf.js?v=236"></script>
-<script src="./abendgeschichten.js?v=225"></script>
+<script src="./nachtverlauf.js?v=237"></script>
+<script src="./abendgeschichten.js?v=237"></script>
 <script src="./kerb-dartturnier.js?v=172"></script>
 <script src="./thekendienst.js?v=216"></script>
 <script src="./werner-geschichten.js?v=216"></script>
@@ -2222,9 +2211,9 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./stille-post.js?v=223"></script>
 <script src="./deckelstrich.js?v=172"></script>
 <script src="./raymundo.js?v=172"></script>
-<script src="./kai.js?v=226"></script>
+<script src="./kai.js?v=237"></script>
 <script src="./flipper.js?v=197"></script>
-<script src="./waldlicht.js?v=172"></script>
+<script src="./waldlicht.js?v=237"></script>
 <script src="./retro-automat.js?v=220"></script>
 <script src="./kneipen-abend.js?v=223"></script>
 <script src="./freunde-bewegung.js?v=172"></script>
@@ -2245,11 +2234,11 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./asbach-vorrat.js?v=223"></script>
 <script src="./sportheim.js?v=224"></script>
 <script src="./holger-heimweg.js?v=236"></script>
-<script src="./werner-hof.js?v=236"></script>
-<script src="./nachbarhaeuser.js?v=236"></script>
+<script src="./werner-hof.js?v=237"></script>
+<script src="./nachbarhaeuser.js?v=237"></script>
 <script src="./elternhaeuser.js?v=236"></script>
-<script src="./dorf-orte.js?v=236"></script>
-<script src="./evening.js?v=226"></script>
+<script src="./dorf-orte.js?v=237"></script>
+<script src="./evening.js?v=237"></script>
 <script src="./update-check.js?v=236"></script>
 </body>
 </html>

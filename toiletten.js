@@ -98,8 +98,8 @@ function restroomActions(room='wc1'){
    ['Toilette benutzen',()=>useWcFixture(wcFixtures.toiletMen)],
    ['Hände waschen',()=>useWcFixture(wcFixtures.sinkMen)],
  ];
- if(playerName()==='Kai')action.push(['Im Slip auf der Kellertreppe grölen',kaiPlayerStairGag]);
- return [...action,['Wieder nach oben',()=>travel('landing',upstairs)],['In den Hof',()=>travel('landing',returnToPubYard)]];
+ if(playerName()==='Kai')action.push(['Im Slip im WC-Vorraum grölen',kaiPlayerStairGag]);
+ return [...action,['In den Hof',()=>travel('landing',returnToPubYard)]];
 }
 function useRoomUrinal(){
  const t=performance.now()/1000;

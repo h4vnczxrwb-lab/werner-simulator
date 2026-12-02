@@ -239,13 +239,15 @@ function showLastRound(){
  })]);
  const friends=companyTonight(t);
  const companion=friends[0]??roles.find(name=>isHere(name,t));
- if(companion)choices.push(['Mit '+companion+' heimlaufen',()=>finishEveningWith(companion)]);
- choices.push(['Allein heimlaufen',()=>finishEveningWith(null)]);
+ if(pubClosedForNight()){
+   if(companion)choices.push(['Mit '+companion+' heimlaufen',()=>finishEveningWith(companion)]);
+   choices.push(['Allein heimlaufen',()=>finishEveningWith(null)]);
+ }
  speak('Lissy',lastRoundOpen()?'Letzte Runde. Wer läuft nachher mit wem heim?':'Musik ist aus. Macht euch heim!',choices);
  actionsMenu.open=true;
 }
 function finishEveningWith(name){
- if(eveningScenes.homeward||state.room!=='ground'||!canFinishEvening()&&!canLeaveWithIdde(name))return;
+ if(!pubClosedForNight()||eveningScenes.homeward||state.room!=='ground'||!canFinishEvening()&&!canLeaveWithIdde(name))return;
  if(evening.order&&evening.order.payment!=='gift'&&evening.order.phase!=='return'){
    speak(playerName(),'Ich warte noch auf meine Bestellung.',[['Zur letzten Runde',showLastRound]]);
    return;
@@ -271,7 +273,7 @@ function finishEveningWith(name){
  },name);
 }
 function canLeaveWithIdde(name,t=performance.now()/1000){
- return name==='Idde'&&evening.leaving&&state.node==='entry'&&
+ return pubClosedForNight()&&name==='Idde'&&evening.leaving&&state.node==='entry'&&
    t<evening.leaving.leaveAt&&ledger.stories.home?.day!==ledger.day;
 }
 function lissyAtStereo(){

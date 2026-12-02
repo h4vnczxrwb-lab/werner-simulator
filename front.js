@@ -124,12 +124,12 @@ function streetOptions(){
  const rumor=kerbRumorStreetAction();
  if(rumor)chitChat.unshift(rumor);
  if(ledger.cigarettes)chitChat.unshift(['Zigarette rauchen · '+ledger.cigarettes,startSmoke]);
- chitChat.push(...villageRouteActions(),homeDayAction());
+ chitChat.push(...villageRouteActions());
  return [...outsideSoilActions(),...chitChat];
 }
 function finishDayHome(){
- if(eveningScenes.homeward||mustUseWc())return;
- if(pubClosedForNight()&&evening.order?.phase!=='return')evening.order=null;
+ if(!pubClosedForNight()||eveningScenes.homeward||mustUseWc())return;
+ if(evening.order?.phase!=='return')evening.order=null;
  if(playerAsleep()){startHomeDream();return;}
  if(state.room==='street'){
    if(villageRouteDialog.open)villageRouteDialog.close();
@@ -322,7 +322,7 @@ function foyerActions(){
      });
    }]),
    ['Zigarettenautomat ansehen',()=>travel('foe',vending)],
-   ['Durch den Hintereingang in den Hof',leavePubThroughBackDoor],
+   ['Die Treppe runter in den Hof',leavePubThroughBackDoor],
    ['Vor die Kneipe gehen',leavePub],
  ];
 }

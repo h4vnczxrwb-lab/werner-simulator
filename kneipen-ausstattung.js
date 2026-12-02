@@ -223,9 +223,9 @@ function basement(){
  drawBathroomSink(158,113);drawRestroomBin();drawCubicle(186,112);
  drawBathroomSink(238,113);drawCubicle(300,112);
  door(155,147);door(286,147);
- steps(196,221,49,41);
+ door(220,268);
  drawCondomMachine();
  label('HERREN',155,163,'#dac6a7');label('DAMEN',286,163,'#dac6a7');
  label('WC · UNTERGESCHOSS',220,192,'#c5b7ab');
- label('ZURÜCK ↑',220,288);
+ label('ZUM HOF ↓',220,286);
 }

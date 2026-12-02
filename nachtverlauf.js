@@ -1,11 +1,9 @@
 'use strict';
 
-const lastCallTime=26*60+45;
-const closingTime=27*60;
-const lastClockTime=closingTime+15;
+const closingTime=27*60+15;
 function closingTimeFor(isKerb=kerb.active){return isKerb?30*60:closingTime;}
 function lastCallFor(){return closingTimeFor()-15;}
-function lastClockTimeFor(isKerb=kerb.active){return isKerb?closingTimeFor(true)+15:lastClockTime;}
+function lastClockTimeFor(isKerb=kerb.active){return isKerb?closingTimeFor(true)+15:closingTime;}
 const wernerSleepTime=23*60+18;
 const wernerBeerSchedule=[1224,1244,1265,1286,1307,1328,1347,1374];
 const iddeLoiter=15*1.24;
@@ -136,6 +134,7 @@ function advanceClosing(t){
    nightProgress.closed=true;
    stopStereo();
    refreshAfterKerb();
+   homeDayButton.hidden=false;
    if(state.room==='ground'){
      refresh();
      setActionMenu([homeDayAction()]);
@@ -146,7 +145,7 @@ function advanceClosing(t){
  }
  if(evening.minutes>=lastCallFor()&&!nightProgress.lastCall&&state.room==='ground'){
    nightProgress.lastCall=true;
-   showPubRemark('Lissy',kerb.active?'Letzte Runde! Um sechs mach ich die Anlage aus.':'Letzte Runde! Um drei mach ich die Anlage aus.',t,8);
+   showPubRemark('Lissy',kerb.active?'Letzte Runde! Um sechs mach ich die Anlage aus.':'Letzte Runde! Um Viertel nach drei mach ich die Anlage aus.',t,8);
    return;
  }
  advanceHomeTalk(t);

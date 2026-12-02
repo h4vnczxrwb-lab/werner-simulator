@@ -68,9 +68,10 @@ function petraCallsMarkus(){
 }
 function setNeighborDoors(enabled){
  iddeHomeDoor.hidden=toadyHomeDoor.hidden=!enabled;
- clearTimeout(petraCallTimer);
- petraCallTimer=null;
- if(enabled)schedulePetraCall(10000,petraCallsMarkus);
+ if(!enabled){
+   clearTimeout(petraCallTimer);
+   petraCallTimer=null;
+ }
 }
 function visitNeighborHouses(){
  neighborHouses.hidden=false;
@@ -99,7 +100,10 @@ function walkToIddesDoor(){
 }
 function returnFromNeighborDoor(path){
  clearVillageDoorFocus();
- walkAtNeighborHouses([...path.slice(0,-1).reverse(),neighborSidewalk],()=>setNeighborDoors(true));
+ walkAtNeighborHouses([...path.slice(0,-1).reverse(),neighborSidewalk],()=>{
+   setNeighborDoors(true);
+   petraCallsMarkus();
+ });
 }
 function ringAtToadysDoor(){
  setNeighborDoors(false);

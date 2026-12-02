@@ -27,11 +27,17 @@ const heimwegLevels=[
  {name:'Bis zur Haustür',sign:'ZU HAUSE',road:[[0,136],[222,165],[475,161],[722,178],[985,193],[1268,126]],
    dogs:[[260,365],[512,602],[750,869],[1017,1118],[1289,1358]],checkpoints:[28,247,500,746,1011,1291],
    lamps:[72,290,555,799,1070,1364],goal:1370},
-];
+].map(stage=>({
+ ...stage,
+ gaps:stage.road.slice(1).map(([right],index)=>{
+   const [start,width]=stage.road[index];
+   return [start+width,right];
+ }),
+}));
 const heimwegScoreBase=10000;
 function heimwegScore(level){return heimwegScoreBase+level;}
 
-const waldlichtKeys={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Space:'jump',ArrowUp:'jump',KeyX:'light'};
+const waldlichtKeys={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Space:'rail',ArrowUp:'rail',KeyX:'light'};
 let waldlicht=null;
 
 function drawWaldlichtCabinet(t){
@@ -56,7 +62,7 @@ function showWaldlichtStatus(message){
 function openWaldlicht(){
  if(state.room!=='ground'||state.node!=='waldlicht'||mustUseWc()||playerAsleep()||waldlichtPanel.open)return;
  waldlichtStart.hidden=false;
- showWaldlichtStatus('Finde von Werner heim. Spring über die Löcher und leuchte, wenn ein Hund kommt.');
+ showWaldlichtStatus('Fahr mit dem Treppenlift vom Werner heim. Klapp die Schiene an den Lücken aus und leuchte, wenn ein Hund kommt.');
  paintWaldlicht();
  waldlichtPanel.showModal();
 }
@@ -71,7 +77,7 @@ function closeWaldlicht(){
 }
 function setHeimwegLevel(game,level){
  const stage=heimwegLevels[level];
- Object.assign(game,{level,x:28,y:174,vx:0,vy:0,face:1,grounded:true,checkpoint:28,light:0,
+ Object.assign(game,{level,x:28,vx:0,face:1,checkpoint:28,light:0,bridges:new Set(),blockedGap:-1,
    invincible:.8,intro:level===0?.35:.85,
    dogs:stage.dogs.map(([left,right],i)=>({left,right,x:i%2?left+18:right-15,face:i%2?1:-1,stunned:0}))});
  showWaldlichtStatus();
@@ -95,27 +101,34 @@ function waldlichtAction(action,active){
  const game=waldlicht;
  if(!game?.running)return;
  if(active&&!game.input.has(action)){
-   if(action==='jump'&&game.grounded&&!game.intro){game.vy=-329;game.grounded=false;}
+   if(action==='rail'&&!game.intro)extendHeimwegRail(game);
    if(action==='light'&&!game.light)game.light=.78;
  }
  if(active)game.input.add(action);
  else game.input.delete(action);
 }
-function hurtWaldlicht(game,fallen){
+function extendHeimwegRail(game){
+ const gap=heimwegLevels[game.level].gaps.findIndex(([left,right],index)=>
+   !game.bridges.has(index)&&game.x>=left-34&&game.x<=right+34);
+ if(gap<0)return;
+ game.bridges.add(gap);
+ game.blockedGap=-1;
+ showWaldlichtStatus('Schiene eingerastet. Weiter geht’s!');
+}
+function heimwegRailY(x){
+ return 170-18*(.5-.5*Math.cos(x*.012));
+}
+function hurtWaldlicht(game){
  game.hearts--;
  if(!game.hearts){
    finishWaldlicht(game.completed?'Level '+game.completed+' geschafft.':'Spiel vorbei. Du bist bis Level 1 gekommen.');
    return;
  }
  game.invincible=1.25;
- if(fallen){
-   game.x=game.checkpoint;
-   game.y=174;game.vx=0;game.vy=0;game.grounded=true;
- }else{
-   game.vx=-game.face*120;
-   game.vy=-147;
- }
- showWaldlichtStatus(fallen?'Loch erwischt. Weiter ab der letzten Laterne.':'Der Hund hat dich erwischt. Spring drüber oder leuchte.');
+ game.x=game.checkpoint;
+ game.vx=0;
+ game.blockedGap=-1;
+ showWaldlichtStatus('Der Hund hat dich erwischt. Weiter ab der letzten Laterne.');
 }
 function stepWaldlicht(game,dt){
  game.clock+=dt;
@@ -127,36 +140,38 @@ function stepWaldlicht(game,dt){
  const direction=Number(game.input.has('right'))-Number(game.input.has('left'));
  if(direction)game.face=direction;
  game.vx+=(direction*132-game.vx)*Math.min(1,dt*17);
- game.x=Math.max(9,Math.min(stage.goal+12,game.x+game.vx*dt));
- const before=game.y;
- game.vy+=780*dt;
- game.y+=game.vy*dt;
- game.grounded=false;
- for(const [x,width] of stage.road){
-   if(game.x+4<=x||game.x-4>=x+width||before>174||game.y<174)continue;
-   game.y=174;game.vy=0;game.grounded=true;
-   break;
+ const nextX=Math.max(9,Math.min(stage.goal+12,game.x+game.vx*dt));
+ const gap=stage.gaps.findIndex(([left,right],index)=>nextX>left&&nextX<right&&!game.bridges.has(index));
+ if(gap>=0){
+   game.x=stage.gaps[gap][game.vx>0?0:1];
+   game.vx=0;
+   if(game.blockedGap!==gap){
+     game.blockedGap=gap;
+     showWaldlichtStatus('Schienenlücke. Klapp das nächste Stück aus.');
+   }
+ }else{
+   game.x=nextX;
+   if(game.blockedGap>=0&&direction)game.blockedGap=-1;
  }
- if(game.y>208){hurtWaldlicht(game,true);return;}
- if(game.grounded)game.checkpoint=stage.checkpoints.findLast(position=>position<=game.x)??28;
+ game.checkpoint=stage.checkpoints.findLast(position=>position<=game.x)??28;
  for(const dog of game.dogs){
    dog.stunned=Math.max(0,dog.stunned-dt);
    const beam=(dog.x-game.x)*game.face;
-   if(game.light>.12&&beam>=-5&&beam<=69&&Math.abs(game.y-174)<48)dog.stunned=Math.max(dog.stunned,1.10);
+   if(game.light>.12&&beam>=-5&&beam<=69)dog.stunned=Math.max(dog.stunned,1.10);
    if(dog.stunned)continue;
    const near=Math.abs(game.x-dog.x);
-   const spotting=near<43&&game.y>151&&(game.x-dog.x)*dog.face>0;
+   const spotting=near<43&&(game.x-dog.x)*dog.face>0;
    dog.x+=dog.face*(32+game.level*8+(spotting?26:0))*dt;
    if(dog.x<=dog.left||dog.x>=dog.right){
      dog.x=Math.max(dog.left,Math.min(dog.right,dog.x));
      dog.face*=-1;
    }
-   if(!game.invincible&&Math.abs(game.x-dog.x)<12&&game.y>161){
-     hurtWaldlicht(game,false);
+   if(!game.invincible&&Math.abs(game.x-dog.x)<12){
+     hurtWaldlicht(game);
      if(!game.running)return;
    }
  }
- if(game.x>=stage.goal&&game.grounded){
+ if(game.x>=stage.goal){
    game.completed=game.level+1;
    noteHighScore('waldlicht',heimwegScore(game.completed));
    if(game.completed<heimwegLevels.length){
@@ -168,6 +183,33 @@ function stepWaldlicht(game,dt){
      finishWaldlicht('Zu Hause! Alle '+game.completed+' Level geschafft.');
    }
  }
+}
+
+function drawHeimwegRail(rect,start,end,camera,added=false){
+ const left=Math.max(start,Math.floor(camera)-4),right=Math.min(end,Math.ceil(camera)+364);
+ for(let x=left;x<right;x+=2){
+   const y=heimwegRailY(x);
+   rect(x,y,2,4,added?'#92705f':'#474455');
+   rect(x,y,2,1,added?'#edc589':'#a7a5aa');
+   if(x%12<2)rect(x,y+3,2,173-y,'#494353');
+ }
+}
+function drawHeimwegLift(rect,x,y,face,rider){
+ rect(x-9,y-4,17,5,'#292736');
+ rect(x-7,y-3,13,2,'#ac805e');
+ rect(x-face*7-1,y-20,3,14,'#5b3e40');
+ rect(x-7,y-9,13,3,'#b17f65');
+ rect(x+face*6-2,y-5,6,2,'#867076');
+ if(!rider)return;
+ rect(x-4,y-17,8,8,'#a6645a');
+ rect(x-3,y-9,8,3,'#4e5474');
+ rect(x+face*4-1,y-8,3,4,'#4e5474');
+ rect(x+face*5-1,y-5,4,2,'#222336');
+ rect(x-face*3-1,y-22,7,5,'#ebb07c');
+ rect(x-5,y-25,10,4,'#46578d');
+ rect(x-6,y-22,12,2,'#7182af');
+ rect(x+face*2,y-15,5,2,'#c89b68');
+ rect(x+face*6-1,y-16,3,3,'#f7cd79');
 }
 
 function paintWaldlicht(){
@@ -238,19 +280,23 @@ function paintWaldlicht(){
    rect(x-6+stride,167,2,5,'#5f4550');rect(x+3-stride,166,2,6,'#5f4550');
    rect(x+face*8,159,1,1,'#edc28a');
  }
- const {x,y,face}=game??{x:28,y:174,face:1};
+ for(const [x,width] of stage.road)drawHeimwegRail(rect,x,x+width,camera);
+ for(const [i,[left,right]] of stage.gaps.entries()){
+   if(right<camera||left>camera+360)continue;
+   if(game?.bridges.has(i))drawHeimwegRail(rect,left,right,camera,true);
+   else{
+     rect(left-2,heimwegRailY(left)-1,3,5,'#c8835f');
+     rect(right,heimwegRailY(right)-1,3,5,'#c8835f');
+   }
+ }
+ const {x,face}=game??{x:28,face:1};
+ const y=heimwegRailY(x);
  if(game?.light){
-   const beam=g.createLinearGradient(x,y-11,x+face*105,y-11);
+   const beam=g.createLinearGradient(x,y-14,x+face*105,y-14);
    beam.addColorStop(0,'#ffe1a477');beam.addColorStop(1,'#ffe1a400');
-   pinballPath(g,[[x+face*5,y-10],[x+face*106,y-34],[x+face*106,y+16]],beam);
+   pinballPath(g,[[x+face*5,y-14],[x+face*106,y-34],[x+face*106,y+16]],beam);
  }
- if(!game?.invincible||Math.floor(game.clock*13)%2===0){
-   const stride=game?.grounded&&Math.abs(game.vx)>10?Math.round(Math.sin(game.clock*18)*2):0;
-   rect(x-5,y-3-stride,4,3,'#202338');rect(x+1,y-3+stride,4,3,'#202338');
-   rect(x-5,y-13,10,10,'#a6645a');rect(x-face*4,y-15,7,4,'#ebb07c');
-   rect(x-5,y-19,9,5,'#46578d');rect(x-6,y-16,12,2,'#7182af');
-   rect(x+face*4,y-11,2,7,'#c89b68');rect(x+face*6-1,y-13,3,4,'#f7cd79');
- }
+ drawHeimwegLift(rect,x,y,face,!game?.invincible||Math.floor(game.clock*13)%2===0);
  g.restore();
  if(game?.intro>0&&level>0){
    rect(85,57,190,42,'#17192ae8');
