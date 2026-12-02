@@ -38,7 +38,10 @@
  },6500);
 
  window.addEventListener('message',receive);
- frame.src=origin+'/updates.html?check='+Date.now();
+ const checkUrl=new URL(link.href);
+ checkUrl.searchParams.delete('installiert');
+ checkUrl.searchParams.set('check',String(Date.now()));
+ frame.src=checkUrl.href;
  document.body.append(frame);
 })();
 

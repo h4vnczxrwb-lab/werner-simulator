@@ -38,7 +38,8 @@ async function openRetroCabinet(){
  }));
  retroPanel.showModal();
  try{
-   const response=await fetch('./retro/master-system.sms',{signal:token.controller.signal});
+   const retroResource=path=>typeof standaloneSite==='string'?new URL(path,standaloneSite).href:path;
+   const response=await fetch(retroResource('./retro/master-system.sms'),{signal:token.controller.signal});
    if(!response.ok)throw Error('Das Spielmodul fehlt.');
    const rom=await response.arrayBuffer();
    if(retroSession!==token)return;
@@ -51,7 +52,7 @@ async function openRetroCabinet(){
    token.frame=frame;
    frame.title='Master-System-Spiel';
    frame.sandbox='allow-scripts';
-   frame.src='./retro-emulator.html?v=172';
+   frame.src=retroResource('./retro-emulator.html?v=172');
    frame.addEventListener('load',()=>{
      if(retroSession!==token||!token.rom)return;
      frame.contentWindow.postMessage({type:'retro-prepare',rom:token.rom},'*',[token.rom]);

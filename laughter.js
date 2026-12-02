@@ -45,7 +45,7 @@ function prepareRoomAudio(){
 }
 function loadRoomSound(file){
  if(!roomSounds.has(file)){
-   const audio=fetch(file).then(reply=>{
+   const audio=fetch(roomSoundUrl(file)).then(reply=>{
      if(!reply.ok)throw new Error('Ton nicht verfügbar');
      return reply.arrayBuffer();
    }).then(bytes=>roomAudio.decodeAudioData(bytes)).catch(()=>{
@@ -56,7 +56,7 @@ function loadRoomSound(file){
  }
  return roomSounds.get(file);
 }
-const roomSoundUrl=file=>file;
+const roomSoundUrl=file=>typeof standaloneAsset==='function'?standaloneAsset(file):file;
 async function playRoomSound(file,delay=0,volume=1,rate=1,duration){
  const room=roomAudio;
  const startAt=(room?.currentTime??0)+delay;

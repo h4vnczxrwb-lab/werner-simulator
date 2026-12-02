@@ -13,3 +13,4 @@
 
 - Bei jeder Web-Veröffentlichung dieselbe Buildnummer in `version.json` und im Meta-Tag `werner-build` in `index.html` setzen. Die Versionsprüfung vergleicht den geladenen HTML-Stand mit dem veröffentlichten Build.
 - Den festen Spiellink `./?v=133` beibehalten. Versionsparameter an geänderten Skripten bei der Veröffentlichung erhöhen.
+- Neue Bilder und Töne in `offline-assets.json` eintragen. Der HTML-Download bündelt bei jedem Abruf den veröffentlichten Spielstand und die dort eingetragenen Dateien.

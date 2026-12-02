@@ -95,7 +95,8 @@ function setDreamProp(element,prop){
      element.append(card);
    }
  }else{
-   const url=art?'./'+art.image:dreamGameImage(prop);
+   const path='./'+art?.image;
+   const url=art?(typeof standaloneAsset==='function'?standaloneAsset(path):path):dreamGameImage(prop);
    element.style.backgroundImage='url("'+url+'")';
    element.style.backgroundSize=art?.size??'contain';
    element.style.backgroundPosition=art?.position??'center';

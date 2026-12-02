@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>Werner Simulator – Datei und Updates</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#15431b;color:#f3d8a9;font:16px/1.5 ui-monospace,monospace}main{max-width:38rem;margin:clamp(1rem,8vw,5rem) auto;padding:clamp(1rem,5vw,2rem);background:#251d23;border:1px solid #8b5945}h1{font:700 2.4rem/1.05 Georgia,serif;color:#f6ce84;margin:0 0 1rem}p{margin:.7rem 0}a{color:#f8d29f}nav{display:flex;flex-wrap:wrap;gap:.6rem;margin:1.25rem 0}nav a{padding:.65rem .8rem;border:1px solid #9b6b45;text-decoration:none}nav a:first-child{background:#e5b572;color:#291924;font-weight:bold}a:focus-visible{outline:2px solid #f9b964;outline-offset:3px}
+*{box-sizing:border-box}body{margin:0;background:#15431b;color:#f3d8a9;font:16px/1.5 ui-monospace,monospace}main{max-width:38rem;margin:clamp(1rem,8vw,5rem) auto;padding:clamp(1rem,5vw,2rem);background:#251d23;border:1px solid #8b5945}h1{font:700 2.4rem/1.05 Georgia,serif;color:#f6ce84;margin:0 0 1rem}p{margin:.7rem 0}a{color:#f8d29f}nav{display:flex;flex-wrap:wrap;gap:.6rem;margin:1.25rem 0}nav a,nav button{padding:.65rem .8rem;border:1px solid #9b6b45;text-decoration:none}nav button{font:inherit;cursor:pointer;background:#e5b572;color:#291924;font-weight:bold}nav button:disabled{opacity:.7;cursor:wait}a:focus-visible,button:focus-visible{outline:2px solid #f9b964;outline-offset:3px}
 </style>
 </head>
 <body>
@@ -15,38 +15,13 @@
 <h1>Werner Simulator</h1>
 <p id="release-status" role="status">Browserversion wird geprüft …</p>
 <nav aria-label="Download und Spiel">
-<a href="https://beim-werner-pixelkneipe.cleartune34.chatgpt.site/updates">HTML-Datei (Version 133) laden</a>
+<button id="download-build" type="button">Aktuelle HTML-Datei laden</button>
 <a id="play-fresh" href="./?v=133">Spiel aktualisieren</a>
 </nav>
+<p id="download-status" role="status"></p>
+<a id="download-ready" hidden download>Fertige HTML-Datei speichern</a>
 <p>Wenn du mit einer lokalen Datei spielst, kannst du die neue Datei beim Speichern an die Stelle der alten setzen. Sichere vorher im Hauptmenü deine Spielstände, wenn du sie in eine neue Datei übernehmen möchtest.</p>
 </main>
-<script>
-'use strict';
-const params=new URLSearchParams(location.search);
-const status=document.querySelector('#release-status');
-const play=document.querySelector('#play-fresh');
-play.addEventListener('click',()=>{
- const target=new URL(play.href);
- target.searchParams.set('_wernerRefresh',String(Date.now()));
- play.href=target.href;
-});
-async function showRelease(){
- try{
-   const response=await fetch('./version.json?check='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout?.(6000)});
-   if(!response.ok)throw Error('Version nicht verfügbar');
-   const {build}=await response.json();
-   if(!Number.isSafeInteger(build)||build<1)throw Error('Ungültige Version');
-   if(window.parent!==window)window.parent.postMessage({type:'werner-simulator-release',build},'*');
-   const installed=Number(params.get('installiert'));
-   status.textContent=installed>0&&Number.isSafeInteger(installed)?
-     installed<build?'Neue Browserversion '+build+' verfügbar. Deine Datei hat Version '+installed+'.':
-       'Deine Version '+installed+' ist aktuell.':
-     'Aktuelle Browserversion '+build;
- }catch{
-   status.textContent='Browserversion gerade nicht abrufbar.';
- }
-}
-showRelease();
-</script>
+<script src="./offline-download.js?v=220"></script>
 </body>
 </html>
