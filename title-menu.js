@@ -183,7 +183,8 @@ function startGame(game,roomSession,kerbDay){
    arrangeGuestTables(roomSession.invite??activeRun);
    startOnlineEvening(performance.now()/1000);
  }
- if(gameMusicWanted&&!stereo.on&&!externalGameMusic)startStereo(performance.now()/1000,0);
+ if(externalGameMusic)showExternalSpotifyStatus();
+ else if(gameMusicWanted&&!stereo.on)startStereo(performance.now()/1000,0);
  refresh();
  storeLedger();
  if(game&&state.room==='street'&&ledger.stories.home?.day===ledger.day){
@@ -230,7 +231,7 @@ function initTitleMenu(){
  titleMusicButton.addEventListener('click',()=>{
    musicWanted=!titleMusicRunning;
    saveWrite(titleMusicKey,musicWanted?'an':'aus');
-   if(musicWanted){externalGameMusic=false;startTitleMusic(true);}else stopTitleMusic();
+   if(musicWanted){setExternalGameMusic(false);startTitleMusic(true);}else stopTitleMusic();
  });
  document.querySelector('#main-menu').addEventListener('click',returnToTitle);
  document.querySelector('#save-game-now').addEventListener('click',saveGameNow);
@@ -246,12 +247,13 @@ function initTitleMenu(){
  };
  titleScreen.addEventListener('pointerup',startOnInteraction);
  titleScreen.addEventListener('keydown',startOnInteraction);
- const resumeGameAudio=()=>{
+ const resumeGameAudio=event=>{
+   if(externalGameMusic||event.target?.closest?.('[data-external-music]'))return;
    if(gameStarted&&roomAudio?.state!=='running')prepareRoomAudio();
  };
  document.addEventListener('click',resumeGameAudio,true);
  document.addEventListener('keydown',resumeGameAudio,true);
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)resumeGameAudio();});
+ document.addEventListener('visibilitychange',event=>{if(!document.hidden)resumeGameAudio(event);});
  if(musicWanted)startTitleMusic();
  window.addEventListener('pagehide',()=>{if(gameStarted)storeLedger();});
 }

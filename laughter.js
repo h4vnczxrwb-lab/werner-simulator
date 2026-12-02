@@ -2,7 +2,20 @@
 
 let roomAudio=null;
 let effectsOutput=null;
+const externalMusicKey='werner.spotify-extern';
 let externalGameMusic=false;
+try{externalGameMusic=sessionStorage.getItem(externalMusicKey)==='an';}catch{/* Session storage is optional. */}
+function setExternalGameMusic(enabled){
+ externalGameMusic=enabled;
+ try{
+   if(enabled)sessionStorage.setItem(externalMusicKey,'an');
+   else sessionStorage.removeItem(externalMusicKey);
+ }catch{/* Session storage is optional. */}
+ configureAudioMixing();
+}
+function externalAudioCanMix(){
+ try{return navigator.audioSession?.type==='ambient';}catch{return false;}
+}
 const roomSounds=new Map();
 
 function configureAudioMixing(){
@@ -15,7 +28,7 @@ function configureAudioMixing(){
 function prepareRoomAudio(){
  const Audio=window.AudioContext||window.webkitAudioContext;
  configureAudioMixing();
- if(!Audio)return;
+ if(!Audio||externalGameMusic&&!externalAudioCanMix())return;
  try{
    if(!roomAudio){
      roomAudio=new Audio();
@@ -48,6 +61,7 @@ async function playRoomSound(file,delay=0,volume=1,rate=1,duration){
  const room=roomAudio;
  const startAt=(room?.currentTime??0)+delay;
  const buffer=room?await loadRoomSound(file):null;
+ if(externalGameMusic&&!externalAudioCanMix())return false;
  if(!buffer||room.state!=='running')return playRoomSoundDirect(file,delay,volume,rate,duration);
  try{
    const player=room.createBufferSource();
@@ -67,6 +81,7 @@ async function playRoomSound(file,delay=0,volume=1,rate=1,duration){
 async function playRoomSoundDirect(file,delay,volume,rate,duration){
  try{
    if(delay)await new Promise(resolve=>setTimeout(resolve,delay*1000));
+   if(externalGameMusic)return false;
    const media=new Audio(roomSoundUrl(file));
    media.volume=Math.min(1,.65*volume);
    media.playbackRate=rate;

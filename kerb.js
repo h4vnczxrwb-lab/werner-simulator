@@ -546,7 +546,8 @@ function turnOnGameMusic(){
    gameAudioStatus.textContent='Die Anlage ist nach Feierabend aus.';
    return;
  }
- externalGameMusic=false;
+ setExternalGameMusic(false);
+ prepareRoomAudio();
  setGameMusicPreference(true);
  gameAudioStatus.textContent='';
  if(stereo.on){
@@ -603,7 +604,10 @@ function toggleGameMusic(){
 stereoButton.addEventListener('click',toggleGameMusic);
 gameMusicButton.addEventListener('click',toggleGameMusic);
 document.querySelector('#game-sound-test').addEventListener('click',async()=>{
- externalGameMusic=false;
+ if(externalGameMusic&&!externalAudioCanMix()){
+   gameAudioStatus.textContent='Spotify bleibt im Vordergrund. Für die Tonprobe kannst du Musik im Spiel wählen.';
+   return;
+ }
  prepareRoomAudio();
  gameAudioStatus.textContent='Spiele Werners Lachen ab …';
  const played=await playRoomSound('./werner-lachen.wav',0,1.1);
@@ -611,16 +615,21 @@ document.querySelector('#game-sound-test').addEventListener('click',async()=>{
 });
 songRequest.addEventListener('click',()=>{
  if(evening.minutes>=closingTimeFor())return;
- externalGameMusic=false;
+ setExternalGameMusic(false);
  setGameMusicPreference(true);
  speak(host(),host()==='Werner'?'Jawohl, ich mache alles. Die Anlage läuft.':'Ich leg Musik auf.',locationActions);
  startStereo(performance.now()/1000,4,null,barbieNow.href);
 });
+function showExternalSpotifyStatus(){
+ gameMusicButton.textContent='Musik im Spiel';
+ gameAudioStatus.textContent='Externe Musik · Wiedergabe in Spotify steuern';
+}
 for(const link of document.querySelectorAll('[data-external-music]')){
  link.addEventListener('click',()=>{
-   externalGameMusic=true;
+   setExternalGameMusic(true);
    stopStereo();
-   configureAudioMixing();
+   if(roomAudio?.state==='running'&&!externalAudioCanMix())roomAudio.suspend().catch(()=>{});
+   showExternalSpotifyStatus();
  });
 }
 ownMusic.addEventListener('change',()=>{

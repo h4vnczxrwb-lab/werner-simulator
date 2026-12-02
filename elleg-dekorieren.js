@@ -156,10 +156,8 @@ function putEllegDecoration(i){
    ellegDecorRound.failed=true;
    evening.ellegWokenUntil=t+15;
    stopEllegSnore();
-   ellegDecorBreath.textContent='Elleg ist wach';
-   delete ellegDecorBreath.dataset.careful;
-   ellegDecorStatus.textContent='„Was macht ihr denn da?!“ Elleg ist aufgewacht. Runde verloren.';
-   renderEllegDecoration();
+   ellegDecorDialog.close();
+   speak(playerName(),'Mist, Elleg ist wach!',locationActions);
    return;
  }
  if(item){
@@ -197,6 +195,8 @@ ellegDecorFinish.addEventListener('click',()=>{
    ledger.stories.ellegDecoratedDay=ledger.day;
    progressAchievement('Elleg dekoriert',4);
  }
+ prepareRoomAudio();
+ playRoomSound('./werner-lachen.wav',0,1.35);
  showSceneSpeech('Werner','Ei, guck dir den Elleg an. Der merkt gar nix!',5,{defer:true});
 });
 ellegDecorDialog.addEventListener('close',()=>{
