@@ -29,6 +29,7 @@ function personAlcohol(name,t=performance.now()/1000){
 }
 function personAsleep(name,t){
  if(name==='Werner')return wernerSleepAtTv(t??performance.now()/1000);
+ if(name==='Elleg'&&(t??performance.now()/1000)<evening.ellegWokenUntil)return false;
  return name!=='Hogan'&&personAlcohol(name,t)>=sleepLevel;
 }
 function playerAsleep(){return evening.sleeping===true;}

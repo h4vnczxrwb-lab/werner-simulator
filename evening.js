@@ -206,6 +206,7 @@ function resetRoom(startOutside=true){
  evening.leaving=null;
  evening.reminderDay=0;
  evening.ellegLeaving=null;
+ evening.ellegWokenUntil=0;
  evening.ellegGreetingRole=null;
  evening.ellegGreetedRaymundo=false;
  clearActivities();

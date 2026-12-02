@@ -46,7 +46,56 @@ const ellegDecorSlots=document.querySelector('#elleg-decor-slots');
 const ellegDecorTray=document.querySelector('#elleg-decor-tray');
 const ellegDecorStatus=document.querySelector('#elleg-decor-status');
 const ellegDecorFinish=document.querySelector('#elleg-decor-finish');
+const ellegDecorAlarm=document.querySelector('#elleg-decor-alarm');
+const ellegDecorBreath=document.querySelector('#elleg-decor-breath');
+const ellegDecorAlcohol=document.querySelector('#elleg-decor-alcohol');
+const ellegSnoreCycle=2.8;
+const ellegSnoreLength=1.5;
 let ellegDecorItems=[],selectedEllegDecor=null;
+let ellegDecorRound=null,ellegSnoreBuffer=null,ellegSnoreSource=null;
+
+function ellegDecorTiming(elapsed,alcohol){
+ const difficulty=Math.min(1,Math.max(0,alcohol)/sleepLevel);
+ const phase=Math.max(0,elapsed)%ellegSnoreCycle;
+ const carefulWindow=ellegSnoreLength-.93*difficulty;
+ return {difficulty,phase,careful:phase<carefulWindow};
+}
+function ellegDecorNoise(item,{careful,difficulty},removing){
+ const weight={coaster:4,cap:7,crown:11}[item];
+ return Math.round(weight+(careful?2+5*difficulty:31+24*difficulty)+(removing?3:0));
+}
+function playEllegSnore(offset){
+ if(roomAudio?.state!=='running'||!effectsOutput)return false;
+ if(!ellegSnoreBuffer){
+   ellegSnoreBuffer=roomAudio.createBuffer(1,Math.ceil(roomAudio.sampleRate*ellegSnoreLength),roomAudio.sampleRate);
+   const samples=ellegSnoreBuffer.getChannelData(0);
+   let phase=0,air=0;
+   for(let i=0;i<samples.length;i++){
+     const t=i/roomAudio.sampleRate,progress=i/samples.length;
+     phase+=2*Math.PI*(53+14*Math.sin(Math.PI*progress)+3*Math.sin(33*t))/roomAudio.sampleRate;
+     air=.86*air+.14*(Math.random()*2-1);
+     const buzz=Math.sin(phase)*.7+Math.sin(phase*3)*.26+Math.sin(phase*6)*.13;
+     const envelope=Math.sin(Math.PI*progress)**.85;
+     samples[i]=envelope*(buzz*(.14+.07*Math.sin(58*t))+air*.39);
+   }
+ }
+ stopEllegSnore();
+ const source=roomAudio.createBufferSource();
+ source.buffer=ellegSnoreBuffer;
+ source.connect(effectsOutput);
+ source.onended=()=>{
+   if(ellegSnoreSource===source)ellegSnoreSource=null;
+   source.disconnect();
+ };
+ source.start(0,offset);
+ ellegSnoreSource=source;
+ return true;
+}
+function stopEllegSnore(){
+ if(!ellegSnoreSource)return;
+ ellegSnoreSource.stop();
+ ellegSnoreSource=null;
+}
 
 function canDecorateElleg(t=performance.now()/1000){
  return gameStarted&&state.room==='ground'&&!hallwayVisible()&&!dartFocus()&&!playerAsleep()&&!mustUseWc()&&
@@ -59,12 +108,17 @@ function visitEllegForDecoration(){
  else travel('stools',()=>{state.seat='stools';openEllegDecoration();});
 }
 function openEllegDecoration(){
- if(!canDecorateElleg()||ellegDecorDialog.open)return;
+ const t=performance.now()/1000;
+ if(!canDecorateElleg(t)||ellegDecorDialog.open)return;
  ellegDecorItems=ellegDecorSpots.map(()=>null);
  selectedEllegDecor=null;
- ellegDecorStatus.textContent='Wähl auf dem Tablett etwas aus und tipp dann auf eine Stelle an Elleg.';
+ ellegDecorRound={begin:t,noise:0,failed:false,soundedCycle:-1,careful:null};
+ ellegDecorAlcohol.textContent=formatPromille(ledger.alcohol);
+ ellegDecorStatus.textContent='Tipp beim grünen Signal auf eine Stelle, um die Deko leise abzulegen.';
+ prepareRoomAudio();
  ellegDecorDialog.showModal();
  renderEllegDecoration();
+ advanceEllegDecoration(t);
 }
 function renderEllegDecoration(){
  const paint=ellegDecorCanvas.getContext('2d');
@@ -73,7 +127,7 @@ function renderEllegDecoration(){
  for(const button of ellegDecorTray.querySelectorAll('button')){
    const item=button.dataset.prop,prop=ellegDecorProps[item];
    button.textContent=prop.name+' · '+(prop.count-used[item]);
-   button.disabled=used[item]>=prop.count;
+   button.disabled=ellegDecorRound.failed||used[item]>=prop.count;
    button.setAttribute('aria-pressed',String(item===selectedEllegDecor));
  }
  for(const button of ellegDecorSlots.querySelectorAll('button')){
@@ -81,25 +135,42 @@ function renderEllegDecoration(){
    button.setAttribute('aria-label',ellegDecorSpots[i].label+(item?', '+ellegDecorProps[item].name+' entfernen':', Deko ablegen'));
    button.toggleAttribute('data-filled',Boolean(item));
    button.textContent=item?'':'＋';
+   button.disabled=ellegDecorRound.failed;
  }
- ellegDecorFinish.disabled=!ellegDecorItems.some(Boolean);
+ ellegDecorAlarm.value=ellegDecorRound.noise;
+ ellegDecorFinish.disabled=ellegDecorRound.failed||!ellegDecorItems.some(Boolean);
 }
 function putEllegDecoration(i){
- if(!ellegDecorDialog.open||!canDecorateElleg())return;
+ const t=performance.now()/1000;
+ if(!ellegDecorDialog.open||ellegDecorRound.failed||!canDecorateElleg(t))return;
  const item=ellegDecorItems[i];
+ const moving=item??selectedEllegDecor;
+ if(!moving)return;
+ if(!item&&moving==='crown'&&i!==0){
+   ellegDecorStatus.textContent='Die Strohhalmkrone gehört oben aufs Haar.';
+   return;
+ }
+ const timing=ellegDecorTiming(t-ellegDecorRound.begin,ledger.alcohol);
+ ellegDecorRound.noise=Math.min(100,ellegDecorRound.noise+ellegDecorNoise(moving,timing,Boolean(item)));
+ if(ellegDecorRound.noise===100){
+   ellegDecorRound.failed=true;
+   evening.ellegWokenUntil=t+15;
+   stopEllegSnore();
+   ellegDecorBreath.textContent='Elleg ist wach';
+   delete ellegDecorBreath.dataset.careful;
+   ellegDecorStatus.textContent='„Was macht ihr denn da?!“ Elleg ist aufgewacht. Runde verloren.';
+   renderEllegDecoration();
+   return;
+ }
  if(item){
    ellegDecorItems[i]=null;
-   ellegDecorStatus.textContent=ellegDecorProps[item].name+' wieder runtergenommen.';
- }else if(selectedEllegDecor){
-   if(selectedEllegDecor==='crown'&&i!==0){
-     ellegDecorStatus.textContent='Die Strohhalmkrone gehört oben aufs Haar.';
-     return;
-   }
-   const prop=ellegDecorProps[selectedEllegDecor];
-   ellegDecorItems[i]=selectedEllegDecor;
-   ellegDecorStatus.textContent=prop.name+' platziert. Elleg schläft weiter.';
+ }else{
+   const prop=ellegDecorProps[moving];
+   ellegDecorItems[i]=moving;
    if(ellegDecorItems.filter(value=>value===selectedEllegDecor).length>=prop.count)selectedEllegDecor=null;
  }
+ ellegDecorStatus.textContent=timing.careful?ellegDecorProps[moving].name+
+   (item?' leise abgenommen.':' leise abgelegt.'):'Zu laut! Elleg zuckt. Warte auf das nächste grüne Signal.';
  renderEllegDecoration();
 }
 for(const [item,prop] of Object.entries(ellegDecorProps)){
@@ -119,7 +190,8 @@ for(const [i,{x,y}] of ellegDecorSpots.entries()){
  button.style.top=y/192*100+'%';
 }
 ellegDecorFinish.addEventListener('click',()=>{
- if(!ellegDecorDialog.open||!canDecorateElleg()||!ellegDecorItems.some(Boolean))return;
+ if(!ellegDecorDialog.open||ellegDecorRound.failed||!canDecorateElleg()||!ellegDecorItems.some(Boolean))return;
+ stopEllegSnore();
  ellegDecorDialog.close();
  if(ledger.stories.ellegDecoratedDay!==ledger.day){
    ledger.stories.ellegDecoratedDay=ledger.day;
@@ -127,6 +199,24 @@ ellegDecorFinish.addEventListener('click',()=>{
  }
  showSceneSpeech('Werner','Ei, guck dir den Elleg an. Der merkt gar nix!',5,{defer:true});
 });
-function advanceEllegDecoration(){
- if(ellegDecorDialog.open&&!canDecorateElleg())ellegDecorDialog.close();
+ellegDecorDialog.addEventListener('close',()=>{
+ if(!ellegDecorDialog.open)stopEllegSnore();
+});
+function advanceEllegDecoration(t){
+ if(!ellegDecorDialog.open||ellegDecorRound.failed)return;
+ if(!canDecorateElleg(t)){
+   stopEllegSnore();
+   ellegDecorDialog.close();
+   return;
+ }
+ const elapsed=t-ellegDecorRound.begin;
+ const {careful,phase}=ellegDecorTiming(elapsed,ledger.alcohol);
+ if(ellegDecorRound.careful!==careful){
+   ellegDecorRound.careful=careful;
+   ellegDecorBreath.dataset.careful=String(careful);
+   ellegDecorBreath.textContent=careful?'Jetzt leise ablegen':'Warten …';
+ }
+ const cycle=Math.floor(elapsed/ellegSnoreCycle);
+ if(phase<ellegSnoreLength&&cycle!==ellegDecorRound.soundedCycle&&playEllegSnore(phase))
+   ellegDecorRound.soundedCycle=cycle;
 }

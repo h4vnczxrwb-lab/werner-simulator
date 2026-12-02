@@ -173,6 +173,10 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 #elleg-decor form{text-align:right}
 #elleg-decor :is(form,#elleg-decor-tray) button{min-height:44px}
 #elleg-decor-tray button[aria-pressed=true]{background:#e5b572;color:#291924;border-color:#f3d29a}
+#elleg-decor-timing{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 12px;margin:0 0 9px;font-size:.86rem}
+#elleg-decor-alarm{width:100%;accent-color:#db8c70}
+#elleg-decor-breath{justify-self:end;padding:4px 8px;border-radius:4px;background:#50333a;color:#ffe2a5}
+#elleg-decor-breath[data-careful=true]{background:#38594b;color:#e3f0c7}
 #kerb-shirt-detail{width:min(calc(100% - 24px),560px);padding:16px;background:#30232a;color:#ffe2a5;border:1px solid #846053;border-radius:8px}
 #kerb-shirt-detail::backdrop{background:#21191bd9}
 #kerb-shirt-detail h2{margin:0 0 12px}
@@ -632,6 +636,12 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 </dialog>
 <dialog id="elleg-decor" aria-labelledby="elleg-decor-title">
 <h2 id="elleg-decor-title">Elleg dekorieren</h2>
+<div id="elleg-decor-timing">
+<label for="elleg-decor-alarm">Aufwachgefahr</label>
+<span id="elleg-decor-alcohol" aria-label="Dein Promillewert"></span>
+<progress id="elleg-decor-alarm" max="100" value="0"></progress>
+<span id="elleg-decor-breath"></span>
+</div>
 <div id="elleg-decor-stage">
 <canvas id="elleg-decor-canvas" width="224" height="192" role="img" aria-label="Gesicht und Schultern des schlafenden Elleg"></canvas>
 <div id="elleg-decor-slots" role="group" aria-label="Stellen für die Dekoration"></div>
@@ -1487,7 +1497,7 @@ function tick(now){
    drawOnlineGuest(t);
  }
  advanceEllegAside(t);
- advanceEllegDecoration();
+ advanceEllegDecoration(t);
  advanceHoganBanter(t);
  advanceFirstEveningDrinkRemark();
  advanceLissyGreeting(t);
@@ -1904,7 +1914,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./front.js?v=204"></script>
 <script src="./kneipensprueche.js?v=184"></script>
 <script src="./statistik.js?v=191"></script>
-<script src="./promille.js?v=198"></script>
+<script src="./promille.js?v=206"></script>
 <script src="./werner-outfit.js?v=172"></script>
 <script src="./saufmaschine.js?v=184"></script>
 <script src="./kneipenspiele.js?v=172"></script>
@@ -1954,8 +1964,8 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./heimtraum.js?v=197"></script>
 <script src="./kneipen-geheimnisse.js?v=195"></script>
 <script src="./tuerklopfen.js?v=196"></script>
-<script src="./elleg-dekorieren.js?v=205"></script>
-<script src="./evening.js?v=205"></script>
+<script src="./elleg-dekorieren.js?v=206"></script>
+<script src="./evening.js?v=206"></script>
 <script src="./update-check.js?v=172"></script>
 </body>
 </html>
