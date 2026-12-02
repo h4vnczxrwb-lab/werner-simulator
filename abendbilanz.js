@@ -13,19 +13,23 @@ function progressCount(value){
  return Number.isSafeInteger(value)&&value>=0?value:0;
 }
 function emptyEveningStats(day,alcohol){
- return {day,peak:alcohol,food:{},drinks:{},events:{},spent:0,tab:0,fluid:0,xp:0,routine:0,bonus:0,finished:false};
+ return {day,peak:alcohol,food:{},drinks:{},events:{},spent:0,tab:0,fluid:0,alcoholServings:0,xp:0,routine:0,bonus:0,finished:false};
 }
 function checkedEveningProgress(saved,day,alcohol){
  if(!saved||!Number.isSafeInteger(saved.xp)||saved.xp<0)return null;
  const stats=emptyEveningStats(day,alcohol);
  const source=saved.stats;
  if(source?.day===day){
-   for(const key of ['peak','spent','tab','fluid','xp','routine','bonus'])stats[key]=progressCount(source[key]);
+   for(const key of ['peak','spent','tab','fluid','alcoholServings','xp','routine','bonus'])stats[key]=progressCount(source[key]);
    stats.peak=Math.max(alcohol,stats.peak);
    stats.finished=source.finished===true;
    for(const key of ['food','drinks','events']){
      stats[key]=Object.fromEntries(Object.entries(source[key]??{}).filter(([name,count])=>
        name.length<=96&&progressCount(count)>0).slice(0,40));
+   }
+   if(!Number.isSafeInteger(source.alcoholServings)){
+     stats.alcoholServings=Object.values(drinks).reduce((sum,item)=>
+       sum+(item.alcohol&&item.ml?Math.floor((stats.drinks[item.name]??0)/item.ml):0),0);
    }
  }
  return {xp:saved.xp,stats};
@@ -91,10 +95,17 @@ function progressConsumption(key,volume=null){
  if(!name)return;
  const first=!Object.hasOwn(list,name);
  list[name]=(first?0:list[name])+(volume===null?1:volume);
+ if(volume>0&&drinks[key]?.alcohol)stats.alcoholServings++;
  if(first&&stats.routine<6){
    stats.routine+=2;
    addEveningXp(2);
  }
+}
+function firstEveningDrinkCount(){
+ const {stats}=eveningProgress();
+ const shared=[['machine:beer',300],['machine:asbach',200],['duel',300]];
+ const sharedPortions=shared.reduce((sum,[key,portion])=>sum+(stats.drinks[specialDrinks[key]]??0)/portion,0);
+ return stats.alcoholServings+Math.floor(sharedPortions);
 }
 function progressAchievement(name,xp=4){
  if(!gameStarted)return;

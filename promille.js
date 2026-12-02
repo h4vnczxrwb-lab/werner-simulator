@@ -52,10 +52,29 @@ function slurLine(name,words){
    name==='Idde'&&words.startsWith(iddeHomeLine)||name==='Hogan'&&words.startsWith(hoganSpiceThreat))return words;
  return words.replace(/\b(also|noch|nein|schon|komm|ich)\b/i,part=>part+' … '+part.toLowerCase());
 }
-function reflectPromille(){
+function playerDrunkLabel(){
+ if(playerAsleep())return 'Eingeschlafen';
  const value=ledger.alcohol;
- const stateText=playerAsleep()?'Eingeschlafen':value>=shirtLevel?'Stark betrunken':value>=slurLevel?'Angetrunken':value>0?'Beschwipst':'Nüchtern';
- document.querySelector('#drunkenness').textContent=formatPromille(value)+' · '+stateText;
+ const count=ledger.day===1?firstEveningDrinkCount():0;
+ if((value>=shirtLevel&&(ledger.day!==1||count>=3))||(count>=4&&value>=120))return 'Stark betrunken';
+ if(count>=3&&value>=slurLevel)return 'Betrunken';
+ if(value>=slurLevel)return 'Angetrunken';
+ return value>0?'Beschwipst':'Nüchtern';
+}
+function reflectPromille(){
+ document.querySelector('#drunkenness').textContent=formatPromille(ledger.alcohol)+' · '+playerDrunkLabel();
+}
+function advanceFirstEveningDrinkRemark(){
+ const canSpeak=()=>state.room==='ground'&&!hallwayVisible()&&!dartFocus()&&!playerAsleep()&&
+   ledger.day===1&&!ledger.stories.lissyFirstDrinkRemark&&!phoneActor('Lissy')&&Boolean(sceneSpeechActor('Lissy'));
+ if(!canSpeak()||evening.sip||firstEveningDrinkCount()<3)return;
+ showSceneSpeech('Lissy','Saifst du a so viel wie die onnern?',5,{
+   nearby:canSpeak,
+   onStart:()=>{
+     ledger.stories.lissyFirstDrinkRemark=true;
+     storeLedger();
+   },
+ });
 }
 function inspectPromille(name){
  const node=document.querySelector('#guest-promille');

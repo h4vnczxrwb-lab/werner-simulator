@@ -113,6 +113,7 @@ function checkedEveningStories(source,day){
    lissyParents:Object.fromEntries(Object.keys(lissyParentNames).filter(person=>validDay(source?.lissyParents?.[person]))
      .map(person=>[person,source.lissyParents[person]])),
    introduced:source?.introduced===true,
+   lissyFirstDrinkRemark:source?.lissyFirstDrinkRemark===true,
    knockDay:validDay(source?.knockDay)?source.knockDay:0,
    knockStory:Number.isInteger(source?.knockStory)&&source.knockStory>=0&&source.knockStory<knockStories.length?
      source.knockStory:0,
