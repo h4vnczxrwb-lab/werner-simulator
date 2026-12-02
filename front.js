@@ -270,12 +270,24 @@ function enterTaproom(){
    storeLedger();
  });
 }
-function speakFoyer(){
- speak(playerName(),isAfterKerbMorning()?'Es riecht schon nach Hering.':kerb.active?'Endlich Kerb! Drinnen sind sie schon am Feiern.':'Im Vorraum hört man schon die Leute drinnen.',[
+function foyerActions(){
+ if(!hallwayVisible()||playerAsleep()||mustUseWc())return [];
+ const games=[['pinball','Flipper spielen'],['retro','Wonder Boy spielen'],['waldlicht','Rimhorner Heimweg spielen']];
+ return [
    ['Schankraum betreten',enterTaproom],
+   ...games.map(([id,label])=>[label,()=>{
+     const cabinet=places.find(place=>place.id===id);
+     travel(cabinet.id,()=>{
+       setActionMenu(foyerActions);
+       cabinet.act();
+     });
+   }]),
    ['Zigarettenautomat ansehen',()=>travel('foe',vending)],
    ['Vor die Kneipe gehen',leavePub],
- ]);
+ ];
+}
+function speakFoyer(){
+ speak(playerName(),isAfterKerbMorning()?'Es riecht schon nach Hering.':kerb.active?'Endlich Kerb! Drinnen sind sie schon am Feiern.':'Im Vorraum hört man schon die Leute drinnen.',foyerActions);
  actionsMenu.open=true;
 }
 function drawFront(t){

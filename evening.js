@@ -357,6 +357,7 @@ function callIntoPub(target=null){
  }
 }
 function locationActions(){
+ if(hallwayVisible())return foyerActions();
  const at=state.seat;
  const actions=Object.hasOwn(seats,at)&&readyAt(at)?(at==='stools'?counterActions():tableActions(at)):[];
  if(playerName()==='Raymundo'&&state.room==='ground'&&!state.trail.length&&!state.freeTarget&&!dartFocus()&&!playerAsleep()){
