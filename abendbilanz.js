@@ -1,7 +1,7 @@
 'use strict';
 
 const eveningRanks=[
- [0,'Auswärtiger'],[20,'Kneipenneuling'],[35,'Gralle'],[45,'Regelmäßiger Besucher'],
+ [0,'Auswärtiger'],[20,'Kneipenneuling'],[35,'Grallegänger'],[45,'Regelmäßiger Besucher'],
  [80,'Stammgast'],[100,'Dauergast'],[125,'Kerbborsch-Aspirant'],[185,'Kerbborsch'],
  [260,'Erfahrener Kerbborsch'],[360,'Kerbvadder'],
 ];
@@ -58,6 +58,9 @@ function rankForExperience(xp){
  const next=eveningRanks[index+1];
  return {title,next,value:next?xp-minimum:1,max:next?next[0]-minimum:1};
 }
+function canUseTab(){
+ return eveningProgress().xp>=eveningRanks[2][0];
+}
 function openKneipenRankList(){
  if(!gameStarted)return;
  const dialog=document.querySelector('#rank-list');
@@ -71,6 +74,11 @@ function openKneipenRankList(){
    const rank=document.createElement('th');
    rank.scope='row';
    rank.textContent=name;
+   if(minimum===eveningRanks[2][0]){
+     const unlock=document.createElement('small');
+     unlock.textContent=' · Deckel bei Werner';
+     rank.append(unlock);
+   }
    const points=document.createElement('td');
    points.textContent=minimum;
    const status=document.createElement('td');

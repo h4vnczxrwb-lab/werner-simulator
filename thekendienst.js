@@ -65,6 +65,10 @@ function startBarDuty(t){
 function openSelfTap(){
  if(!readyAt('stools')||tapGame||ledger.servings.stools||evening.order)return;
  if(!selfServiceOpen()&&!ledger.selfTapPending)return;
+ if(!ledger.selfTapPending&&!canUseTab()&&cashAvailable()<drinks.beer.cost){
+   speak(playerName(),'Mein Bargeld reicht nicht. Einen Deckel gibt’s ab Grallegänger.',locationActions);
+   return;
+ }
  tapGame={type:'self',phase:ledger.selfTapPending?'tab':'pour',pourStart:null,level:ledger.selfTapPending?1:0};
  showTapGame();
 }
@@ -97,6 +101,10 @@ function renderTapGame(){
  }else if(shift){
    tapInfo.textContent=(game.good?'Das Glas passt. ':'Das Glas ist nicht richtig voll. ')+'Auf wessen Deckel kommt das Bier?';
    for(const name of game.customers)addButton(tapButtons,'Strich auf '+name+'s Deckel',()=>bookShiftTap(name));
+ }else if(!canUseTab()){
+   tapInfo.textContent='Bier ist gezapft. Einen Deckel gibt’s ab Grallegänger.';
+   const cashButton=addButton(tapButtons,'Bar zahlen · '+mark(drinks.beer.cost),()=>finishSelfTap(false));
+   cashButton.disabled=cashAvailable()<drinks.beer.cost;
  }else{
    tapInfo.textContent='Bier ist gezapft. Machst du einen Strich auf deinen Deckel?';
    addButton(tapButtons,'Einen Strich machen · '+mark(drinks.beer.cost),()=>finishSelfTap(true));
@@ -150,6 +158,9 @@ function finishBarDuty(left){
 }
 function finishSelfTap(strike){
  if(tapGame?.type!=='self'||tapGame.phase!=='tab'||!ledger.selfTapPending||!readyAt('stools')||ledger.servings.stools)return;
+ const cash=!canUseTab();
+ if(cash&&(strike||cashAvailable()<drinks.beer.cost))return;
+ if(cash)changeCash(-drinks.beer.cost,'stools','Werner');
  if(strike){
    if(!ledger.tab)ledger.tabSince=ledger.day;
    ledger.tab+=drinks.beer.cost;
@@ -162,7 +173,7 @@ function finishSelfTap(strike){
  clearServingPreparation('stools');
  state.seat='stools';
  closeTapGame();storeLedger();
- speak(playerName(),strike?'Ein Strich auf meinem Deckel. Prost.':'Ich lass den Strich weg. Prost.',locationActions);
+ speak(playerName(),cash?'Bar bezahlt. Prost.':strike?'Ein Strich auf meinem Deckel. Prost.':'Ich lass den Strich weg. Prost.',locationActions);
 }
 function paintBarTap(t){
  const game=tapGame;

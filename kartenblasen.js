@@ -21,6 +21,10 @@ function openCardBlow(at,opponent=null){
  const guests=cardGroup(at);
  if(!readyAt(at)||state.seat!==at||activities.cards||flips||tableSideGame||!guests.length||opponent&&!guests.includes(opponent))return;
  const names=opponent?[opponent,...guests.filter(name=>name!==opponent)]:guests;
+ if(!canUseTab()&&cashAvailable()<(names.length+1)*drinks.beer.cost){
+   speak(playerName(),'Für die Runde fehlt mir das Bargeld. Einen Deckel gibt’s ab Grallegänger.',locationActions);
+   return;
+ }
  cardBlow=newCardBlow(at,[playerName(),...names]);
  cardBlow.rematch=opponent;
  cardBlowPanel.hidden=false;
@@ -84,6 +88,11 @@ function settleCardBlow(game,loser,reason){
  const cost=game.names.length*drinks.beer.cost;
  const premise=reason==='last'?'Die letzte Karte ist gefallen.':'Der Stapel ist von der Flasche gefallen.';
  const charge=loser===playerName();
+ if(charge&&!canUseTab()&&cashAvailable()<cost){
+   game.result=premise+' Für die Runde fehlt das Bargeld.';
+   updateCardBlow(game);
+   return;
+ }
  if(charge){
    rememberRoundFor(game.names);
    const paid=Math.max(0,Math.min(cashAvailable(),cost));
@@ -91,6 +100,7 @@ function settleCardBlow(game,loser,reason){
    if(paid<cost){
      if(!ledger.tab)ledger.tabSince=ledger.day;
      ledger.tab+=cost-paid;
+     eveningProgress().stats.tab+=cost-paid;
    }
  }
  game.loser=loser;

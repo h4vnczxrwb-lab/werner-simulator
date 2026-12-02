@@ -573,9 +573,13 @@ function choosePayment(key,at,call,fill='asbach'){
  if(item.cost===0){pay('cash');return;}
  const actions=[];
  if(ledger.cash>=item.cost)actions.push(['Bar zahlen · '+mark(item.cost),()=>pay('cash')]);
- actions.push(['Auf den Deckel · '+mark(item.cost),()=>pay('tab')],['Zurück',back]);
+ const tab=canUseTab();
+ if(tab)actions.push(['Auf den Deckel · '+mark(item.cost),()=>pay('tab')]);
+ actions.push(['Zurück',back]);
  const price=item.name+' kostet '+mark(item.cost)+'.'+(target!==at?' Die Pfanne kommt an den Stammtisch.':'');
- speak(playerName(),ledger.cash<item.cost?'Das Bargeld reicht nicht. Auf den Deckel?':price,actions);
+ const words=tab?(ledger.cash<item.cost?'Das Bargeld reicht nicht. Auf den Deckel?':price):
+   price+' '+(ledger.cash<item.cost?'Dein Bargeld reicht gerade nicht. ':'')+'Einen Deckel gibt’s ab Grallegänger.';
+ speak(playerName(),words,actions);
  actionsMenu.open=true;
 }
 function showOrderWait(at,target,retry,back){
@@ -626,6 +630,10 @@ function startOrder(key,at,payment,call,round=0,fill='asbach',roundBy=null,kitch
  if((selfServiceOpen()||tapGame||wernerStory)&&key!=='eggs'||evening.order||ledger.servings[at]||
    mealInProgressAt(at)||(!guest&&!readyAt(origin))||
    at==='stools'&&ledger.selfTapPending||(key==='eggs'&&at!=='regulars')||(payment==='cash'&&ledger.cash<cost))return false;
+ if(payment==='tab'&&!canUseTab()){
+   speak('Werner','Ich muss dich erst besser kennen. Ab Grallegänger schreib ich dir einen Deckel.',locationActions);
+   return false;
+ }
  if(kerb.active&&evening.minutes>=closingTimeFor()){
    speak('Lissy','Für heute ist Schluss. Macht euch heim!',locationActions);
    return false;
