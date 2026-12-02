@@ -27,6 +27,12 @@ const villagePlaces={
  michaelHome:{title:'Michaels Elternhaus',path:'michaels-elternhaus.webp',
    image:'Weißes Fachwerkhaus mit rotem Ziegeldach, gepflastertem Hof und Sandsteinmauer.',
    option:'Zu Michael',walk:[20,287],anchor:'frontStreet',arrive:visitMichaelsHome},
+ raymundoHome:{title:'Bei Raymundo und Lupita',path:'raymundos-zuhause.webp',
+   image:'Rotes Sandsteinhaus an einer Straßenecke mit gemusterten Stufen vor der Haustür.',
+   option:'Zu Raymundo',walk:[20,287],anchor:'frontStreet',arrive:visitRaymundosHome},
+ kaiHome:{title:'Kais Elternhaus',path:'kais-elternhaus.webp',
+   image:'Weißer Bungalow mit flachem Walmdach, überdachtem Eingang, Vorgarten und grüner Böschung links.',
+   option:'Zu Kai',walk:[16,285],anchor:'frontStreet',arrive:visitKaisHome},
  pitch:{title:'Sportplatz des 1. FC Rimhorn',path:'sportplatz-rimhorn.webp',
    image:'Fußballplatz vor dem Vereinsheim mit bewaldetem Hang dahinter.',
    option:'Zum Sportplatz',walk:[420,294],anchor:'frontSteps',arrive:visitFootballPitch},
@@ -47,7 +53,7 @@ const villagePlaces={
    option:'Zu Patrick und Manuel',walk:[22,289],anchor:'frontStreet',arrive:visitPatrickManuelHome},
 };
 const villageRoutes=[
- {title:'Bergauf',arrow:'↖',hit:[8,284,49,32],places:['gralle','fire','neighbors','timHome','patrickManuelHome','michaelHome']},
+ {title:'Bergauf',arrow:'↖',hit:[8,284,49,32],places:['gralle','fire','neighbors','timHome','patrickManuelHome','michaelHome','raymundoHome','kaiHome']},
  {title:'Bergab',arrow:'↘',hit:[384,284,49,32],places:['pitch','home','pubYard']},
 ];
 const walletFindCash=500,walletFindXp=8;
@@ -126,6 +132,8 @@ function setVillageScene(speaker,words,action='',next=null,alternative=null){
  timHomeBell.hidden=next!==ringAtTimsHome;
  patrickManuelHomeBell.hidden=next!==ringAtPatrickManuelHome;
  michaelHomeBell.hidden=next!==ringAtMichaelsHome;
+ raymundoHomeBell.hidden=next!==ringAtRaymundosHome;
+ kaiHomeBell.hidden=next!==ringAtKaisHome;
  pubYardWc.hidden=true;
 }
 villageAction.addEventListener('click',()=>{

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="233">
+<meta name="werner-build" content="235">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -305,10 +305,12 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 #toady-home-door{left:33.2%;top:50%;width:7%;height:17%}
 #idde-home-door{left:70.8%;top:49%;width:7%;height:17%}
 #village-place #neighbor-walker{position:absolute;width:auto;height:16%;transform:translate(-50%,-100%);pointer-events:none}
-#village-place #michael-home-visitor{position:absolute;width:auto;transform:translate(-50%,-100%) scaleX(-1);pointer-events:none}
-#tim-home-bell,#patrick-manuel-home-bell,#michael-home-bell{position:absolute;left:30.6%;top:65%;width:8%;height:12%;min-width:44px;background:transparent;border:0;padding:0;transform:translateX(-50%)}
+#village-place #family-home-visitor{position:absolute;width:auto;transform:translate(-50%,-100%) scaleX(-1);pointer-events:none}
+#tim-home-bell,#patrick-manuel-home-bell,#michael-home-bell,#raymundo-home-bell,#kai-home-bell{position:absolute;left:30.6%;top:65%;width:8%;height:12%;min-width:44px;background:transparent;border:0;padding:0;transform:translateX(-50%)}
 #patrick-manuel-home-bell{left:33%;top:48%;width:13%;height:20%}
 #michael-home-bell{left:52%;top:47%;width:12%;height:20%}
+#raymundo-home-bell{left:52%;top:54%;width:14%;height:30%}
+#kai-home-bell{left:38%;top:42%;width:12%;height:16%}
 #leo-on-balcony{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}
 #village-place-picture button:is(:hover,:active,:focus-visible){outline:none;border-color:transparent;background:transparent;box-shadow:none}
 #village-place-picture button{-webkit-tap-highlight-color:transparent}
@@ -805,8 +807,10 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <canvas id="leo-on-balcony" width="640" height="480" role="img" aria-label="Leo läuft auf den Balkon" hidden></canvas>
 <button type="button" id="tim-home-bell" aria-label="Bei Tim klingeln" hidden></button>
 <button type="button" id="patrick-manuel-home-bell" aria-label="Bei Patrick und Manuel klingeln" hidden></button>
-<img id="michael-home-visitor" alt="" hidden>
+<img id="family-home-visitor" alt="" hidden>
 <button type="button" id="michael-home-bell" aria-label="Bei Michael klingeln" hidden></button>
+<button type="button" id="raymundo-home-bell" aria-label="Bei Raymundo klingeln" hidden></button>
+<button type="button" id="kai-home-bell" aria-label="Bei Kai klingeln" hidden></button>
 <div id="neighbor-houses" hidden>
 <img id="neighbor-walker" alt="">
 <button type="button" class="neighbor-door" id="toady-home-door" aria-label="Bei Toady klingeln"></button>
@@ -2213,8 +2217,8 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./holger-heimweg.js?v=228"></script>
 <script src="./werner-hof.js?v=226"></script>
 <script src="./nachbarhaeuser.js?v=228"></script>
-<script src="./elternhaeuser.js?v=233"></script>
-<script src="./dorf-orte.js?v=233"></script>
+<script src="./elternhaeuser.js?v=235"></script>
+<script src="./dorf-orte.js?v=235"></script>
 <script src="./evening.js?v=226"></script>
 <script src="./update-check.js?v=220"></script>
 </body>
