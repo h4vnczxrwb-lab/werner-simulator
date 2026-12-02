@@ -1,6 +1,7 @@
 'use strict';
 
 const timHomeBell=document.querySelector('#tim-home-bell');
+const patrickManuelHomeBell=document.querySelector('#patrick-manuel-home-bell');
 const leoOnBalcony=document.querySelector('#leo-on-balcony');
 const leoCanvas=leoOnBalcony.getContext('2d');
 const leoSprites=new Image();
@@ -15,7 +16,8 @@ leoBalconyOpenings.rect(0,0,640,211);
 for(const [x,width] of [[275,2],[283,2],[291,2],[300,2],[310,2],[319,3],[329,2]]){
  leoBalconyOpenings.rect(x,215,width,31);
 }
-const homeParents={Tim:'Leo',Idde:'Petra',Toady:'Gerd',Holger:'Seppel'};
+const ronnyIntercom='Ronny · Sprechanlage';
+const homeParents={Tim:'Leo',Idde:'Petra',Toady:'Gerd',Holger:'Seppel',Patrick:ronnyIntercom,Manu:ronnyIntercom};
 const homeReplies=[
  'Hast du so viel getrunken, dass du deinen Schlüssel nicht benutzen kannst?',
  'Wie oft hab ich dir gesagt, du sollst deinen Schlüssel mitnehmen?',
@@ -23,7 +25,7 @@ const homeReplies=[
  'Jetzt klingel net das ganze Haus wach. Probier deinen Schlüssel noch mal.',
 ];
 const lastHomeReply=new Map();
-let timHomeTimeout=null;
+let familyHomeTimeout=null;
 let leoAnimationFrame=null;
 let timHomeVisit=0;
 
@@ -35,19 +37,20 @@ function showOwnHomeReply(owner,action='',next=null){
  setVillageScene(homeParents[owner],homeReplies[index],action,next);
  return true;
 }
-function resetTimsHome(){
- clearTimeout(timHomeTimeout);
+function resetFamilyHomes(){
+ clearTimeout(familyHomeTimeout);
  cancelAnimationFrame(leoAnimationFrame);
- timHomeTimeout=null;
+ familyHomeTimeout=null;
  leoAnimationFrame=null;
  timHomeVisit++;
  timHomeBell.hidden=true;
+ patrickManuelHomeBell.hidden=true;
  leoOnBalcony.hidden=true;
 }
-function waitAtTimsHome(delay,next){
- clearTimeout(timHomeTimeout);
- timHomeTimeout=setTimeout(()=>{
-   timHomeTimeout=null;
+function waitAtFamilyHome(delay,next){
+ clearTimeout(familyHomeTimeout);
+ familyHomeTimeout=setTimeout(()=>{
+   familyHomeTimeout=null;
    if(villageDialog.open)next();
  },delay);
 }
@@ -58,7 +61,7 @@ function visitTimsHome(){
 function ringAtTimsHome(){
  playDoorbell();
  setVillageScene('','Ding Dong!');
- waitAtTimsHome(1500,()=>{
+ waitAtFamilyHome(1500,()=>{
    if(showOwnHomeReply('Tim','Noch mal klingeln',ringAtTimsHome))return;
    walkLeoToBalcony();
  });
@@ -111,6 +114,29 @@ async function walkLeoToBalcony(){
 }
 function askLeoForTim(){
  setVillageScene(playerName(),'Ist der Tim da?');
- waitAtTimsHome(1750,()=>setVillageScene('Leo','Der meld sich nid bei mir ab. Gugg ma beim Werner oder in de Gralle.'));
+ waitAtFamilyHome(1750,()=>setVillageScene('Leo','Der meld sich nid bei mir ab. Gugg ma beim Werner oder in de Gralle.'));
+}
+function visitPatrickManuelHome(){
+ const ownHome=playerName()==='Patrick'||playerName()==='Manu';
+ setVillageScene(playerName(),ownHome?'Daheim.':'Ob Patrick und Manuel daheim sind?','Klingeln',ringAtPatrickManuelHome);
+}
+function ringAtPatrickManuelHome(){
+ playDoorbell();
+ setVillageScene('','Ding Dong!');
+ waitAtFamilyHome(1500,()=>{
+   const reply=['Noch mal klingeln',ringAtPatrickManuelHome];
+   if(showOwnHomeReply('Patrick',...reply)||showOwnHomeReply('Manu',...reply))return;
+   setVillageScene(ronnyIntercom,'Ja?','Nach Patrick und Manuel fragen',askRonnyForPatrickAndManuel);
+ });
+}
+function askRonnyForPatrickAndManuel(){
+ setVillageScene(playerName(),'Sind Patrick und Manuel da?');
+ waitAtFamilyHome(1600,()=>setVillageScene(ronnyIntercom,
+   'De Paddrigg un de Manuel sinn bei Freunde','Danke',thankRonny));
+}
+function thankRonny(){
+ setVillageScene(playerName(),'Danke.');
+ waitAtFamilyHome(1000,()=>setVillageScene(ronnyIntercom,'Ich muss los kadde spiele beim Werner.'));
 }
 timHomeBell.addEventListener('click',()=>villageAction.click());
+patrickManuelHomeBell.addEventListener('click',()=>villageAction.click());

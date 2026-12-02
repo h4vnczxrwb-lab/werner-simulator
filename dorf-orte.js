@@ -39,9 +39,12 @@ const villagePlaces={
  timHome:{title:'Tims Elternhaus',path:'tims-elternhaus.webp',
    image:'Helles Wohnhaus mit dunklem Holzbalkon und Gartentor.',
    option:'Zu Tims Elternhaus',walk:[22,289],anchor:'frontStreet',arrive:visitTimsHome},
+ patrickManuelHome:{title:'Patricks und Manuels Haus',path:'patrick-manuel-elternhaus.webp',
+   image:'Weißes Haus mit dunklem Ziegeldach, gepflastertem Hof und Sprechanlage am Eingang.',
+   option:'Zu Patrick und Manuel',walk:[22,289],anchor:'frontStreet',arrive:visitPatrickManuelHome},
 };
 const villageRoutes=[
- {title:'Bergauf',arrow:'↖',hit:[8,284,49,32],places:['gralle','fire','neighbors','timHome']},
+ {title:'Bergauf',arrow:'↖',hit:[8,284,49,32],places:['gralle','fire','neighbors','timHome','patrickManuelHome']},
  {title:'Bergab',arrow:'↘',hit:[384,284,49,32],places:['pitch','home','pubYard']},
 ];
 const walletFindCash=500,walletFindXp=8;
@@ -101,7 +104,7 @@ function showVillagePlace(place,arrive=place.arrive){
  resetHolgersHome();
  resetPubYard();
  resetNeighborHouses();
- resetTimsHome();
+ resetFamilyHomes();
  arrive();
  villageDialog.showModal();
 }
@@ -118,6 +121,7 @@ function setVillageScene(speaker,words,action='',next=null,alternative=null){
  villageOtherAct=alternative?.[1]??null;
  holgerHomeDoor.hidden=next!==ringToFindHolger&&next!==ringWithHolger;
  timHomeBell.hidden=next!==ringAtTimsHome;
+ patrickManuelHomeBell.hidden=next!==ringAtPatrickManuelHome;
  pubYardWc.hidden=true;
 }
 villageAction.addEventListener('click',()=>{
@@ -134,7 +138,7 @@ villageDialog.addEventListener('close',()=>{
  resetHolgersHome();
  resetPubYard();
  resetNeighborHouses();
- resetTimsHome();
+ resetFamilyHomes();
 });
 function visitFireStation(){
  if(ledger.stories.fireStationWallet){
