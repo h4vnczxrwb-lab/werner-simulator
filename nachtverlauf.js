@@ -137,7 +137,7 @@ function advanceClosing(t){
    stopStereo();
    refreshAfterKerb();
    if(state.room==='ground'){
-     showPubRemark('Lissy','So, Feierabend! Jetzt mach ich die Musik aus.',t,7,true);
+     showPubRemark('Lissy','Hebt ihr koa Bett??? So, Feierabend! Jetzt mach ich die Musik aus.',t,7,true);
    }
    storeLedger();
    return;

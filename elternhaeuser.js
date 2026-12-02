@@ -2,6 +2,19 @@
 
 const timHomeBell=document.querySelector('#tim-home-bell');
 const leoOnBalcony=document.querySelector('#leo-on-balcony');
+const leoCanvas=leoOnBalcony.getContext('2d');
+const leoSprites=new Image();
+const leoReducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+const leoFrameWidth=36;
+const leoFrameHeight=64;
+const leoWalkPoses=[1,2,3,4,5,6];
+const leoBalconyPath=[[286,235],[295,242],[310,247]];
+// The clear areas above and between the balusters in tims-elternhaus.webp.
+const leoBalconyOpenings=new Path2D();
+leoBalconyOpenings.rect(0,0,640,211);
+for(const [x,width] of [[275,2],[283,2],[291,2],[300,2],[310,2],[319,3],[329,2]]){
+ leoBalconyOpenings.rect(x,215,width,31);
+}
 const homeParents={Tim:'Leo',Idde:'Petra',Toady:'Gerd',Holger:'Seppel'};
 const homeReplies=[
  'Hast du so viel getrunken, dass du deinen Schlüssel nicht benutzen kannst?',
@@ -11,6 +24,8 @@ const homeReplies=[
 ];
 const lastHomeReply=new Map();
 let timHomeTimeout=null;
+let leoAnimationFrame=null;
+let timHomeVisit=0;
 
 function showOwnHomeReply(owner,action='',next=null){
  if(playerName()!==owner)return false;
@@ -22,7 +37,10 @@ function showOwnHomeReply(owner,action='',next=null){
 }
 function resetTimsHome(){
  clearTimeout(timHomeTimeout);
+ cancelAnimationFrame(leoAnimationFrame);
  timHomeTimeout=null;
+ leoAnimationFrame=null;
+ timHomeVisit++;
  timHomeBell.hidden=true;
  leoOnBalcony.hidden=true;
 }
@@ -34,18 +52,62 @@ function waitAtTimsHome(delay,next){
  },delay);
 }
 function visitTimsHome(){
+ if(!leoSprites.src)leoSprites.src='./leo-balkon-sprites.png';
  setVillageScene(playerName(),playerName()==='Tim'?'Daheim.':'Ob der Tim daheim ist?','Klingeln',ringAtTimsHome);
 }
 function ringAtTimsHome(){
- leoOnBalcony.hidden=true;
  playDoorbell();
  setVillageScene('','Ding Dong!');
  waitAtTimsHome(1500,()=>{
    if(showOwnHomeReply('Tim','Noch mal klingeln',ringAtTimsHome))return;
-   leoOnBalcony.src='./leo-balkon.webp';
-   leoOnBalcony.hidden=false;
-   setVillageScene('Leo','Was gidds???','Nach Tim fragen',askLeoForTim);
+   walkLeoToBalcony();
  });
+}
+function drawLeoOnBalcony(pose,[x,y],progress){
+ const height=54+Math.round(10*Math.min(progress*2,1));
+ const width=Math.round(leoFrameWidth*height/leoFrameHeight);
+ leoCanvas.clearRect(0,0,leoOnBalcony.width,leoOnBalcony.height);
+ leoCanvas.save();
+ leoCanvas.clip(leoBalconyOpenings);
+ if(progress<.48){
+   // Reveal Leo gradually as he passes in front of the open door leaf.
+   const reveal=progress/.48;
+   leoCanvas.beginPath();
+   leoCanvas.rect(Math.round(293-31*reveal),175,Math.round(10+55*reveal),80);
+   leoCanvas.clip();
+ }
+ leoCanvas.imageSmoothingEnabled=false;
+ leoCanvas.drawImage(leoSprites,pose*leoFrameWidth,0,leoFrameWidth,leoFrameHeight,
+   Math.round(x-width/2),Math.round(y-height),width,height);
+ leoCanvas.restore();
+}
+async function walkLeoToBalcony(){
+ const visit=timHomeVisit;
+ const greet=()=>setVillageScene('Leo','Was gidds???','Nach Tim fragen',askLeoForTim);
+ try{
+   await leoSprites.decode();
+ }catch{
+   if(visit===timHomeVisit&&villageDialog.open)greet();
+   return;
+ }
+ if(visit!==timHomeVisit||!villageDialog.open)return;
+ const walk=walkPlan(leoBalconyPath,16);
+ const start=performance.now();
+ function step(now){
+   if(visit!==timHomeVisit||!villageDialog.open){leoAnimationFrame=null;return;}
+   const elapsed=Math.max(0,now-start)/1000;
+   const progress=leoReducedMotion.matches?1:Math.min(elapsed/walk.duration,1);
+   const pose=progress===1?0:leoWalkPoses[Math.floor(elapsed*10)%leoWalkPoses.length];
+   drawLeoOnBalcony(pose,along(walk,progress),progress);
+   leoOnBalcony.hidden=false;
+   if(progress<1){
+     leoAnimationFrame=requestAnimationFrame(step);
+     return;
+   }
+   leoAnimationFrame=null;
+   greet();
+ }
+ leoAnimationFrame=requestAnimationFrame(step);
 }
 function askLeoForTim(){
  setVillageScene(playerName(),'Ist der Tim da?');
