@@ -34,7 +34,7 @@ function waitAtHolgersHome(delay,next){
  },delay);
 }
 function visitHolgersHome(){
- setVillageScene(playerName(),'Ist der Holger zu Hause?','Klingeln',ringToFindHolger);
+ setVillageScene(playerName(),playerName()==='Holger'?'Daheim.':'Ist der Holger zu Hause?','Klingeln',ringToFindHolger);
 }
 function ringAtHolgersHome(){
  playDoorbell();
@@ -42,7 +42,10 @@ function ringAtHolgersHome(){
 }
 function ringToFindHolger(){
  ringAtHolgersHome();
- waitAtHolgersHome(1600,()=>setVillageScene('Sprechanlage','Ja?','Ist Holger da?',askMerleForHolger));
+ waitAtHolgersHome(1600,()=>{
+   if(!showOwnHomeReply('Holger','Noch mal klingeln',ringToFindHolger))
+     setVillageScene('Sprechanlage','Ja?','Ist Holger da?',askMerleForHolger);
+ });
 }
 function askMerleForHolger(){
  setVillageScene(playerName(),'Ist Holger da?');

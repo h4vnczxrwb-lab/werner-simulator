@@ -36,9 +36,12 @@ const villagePlaces={
  neighbors:{title:'Bei Idde und Toady',path:'idde-toady-haeuser.webp',
    image:'Zwei Nachbarhäuser im Abendlicht. Toady wohnt links, Idde rechts am Garten mit dem Blumenbalkon.',
    option:'Zu Idde und Toady',walk:[22,289],anchor:'frontStreet',arrive:visitNeighborHouses},
+ timHome:{title:'Tims Elternhaus',path:'tims-elternhaus.webp',
+   image:'Helles Wohnhaus mit dunklem Holzbalkon und Gartentor.',
+   option:'Zu Tims Elternhaus',walk:[22,289],anchor:'frontStreet',arrive:visitTimsHome},
 };
 const villageRoutes=[
- {title:'Bergauf',arrow:'↖',hit:[8,284,49,32],places:['gralle','fire','neighbors']},
+ {title:'Bergauf',arrow:'↖',hit:[8,284,49,32],places:['gralle','fire','neighbors','timHome']},
  {title:'Bergab',arrow:'↘',hit:[384,284,49,32],places:['pitch','home','pubYard']},
 ];
 const walletFindCash=500,walletFindXp=8;
@@ -98,10 +101,12 @@ function showVillagePlace(place,arrive=place.arrive){
  resetHolgersHome();
  resetPubYard();
  resetNeighborHouses();
+ resetTimsHome();
  arrive();
  villageDialog.showModal();
 }
 function setVillageScene(speaker,words,action='',next=null,alternative=null){
+ delete villageDialog.dataset.petraQuiet;
  villageSpeaker.textContent=speaker;
  villageDialogue.textContent=words;
  villageAction.textContent=action;
@@ -112,6 +117,7 @@ function setVillageScene(speaker,words,action='',next=null,alternative=null){
  villageAlternative.hidden=!alternative;
  villageOtherAct=alternative?.[1]??null;
  holgerHomeDoor.hidden=next!==ringToFindHolger&&next!==ringWithHolger;
+ timHomeBell.hidden=next!==ringAtTimsHome;
  pubYardWc.hidden=true;
 }
 villageAction.addEventListener('click',()=>{
@@ -128,6 +134,7 @@ villageDialog.addEventListener('close',()=>{
  resetHolgersHome();
  resetPubYard();
  resetNeighborHouses();
+ resetTimsHome();
 });
 function visitFireStation(){
  if(ledger.stories.fireStationWallet){

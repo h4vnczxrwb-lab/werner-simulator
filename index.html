@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="227">
+<meta name="werner-build" content="228">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -304,10 +304,13 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 #toady-home-door{left:33.2%;top:50%;width:7%;height:17%}
 #idde-home-door{left:70.8%;top:49%;width:7%;height:17%}
 #village-place #neighbor-walker{position:absolute;width:auto;height:16%;transform:translate(-50%,-100%);pointer-events:none}
+#tim-home-bell{position:absolute;left:30.6%;top:65%;width:8%;height:12%;min-width:44px;background:transparent;border:0;padding:0;transform:translateX(-50%)}
+#village-place #leo-on-balcony{position:absolute;left:44.6%;top:44.15%;width:auto;height:5.7%;transform:translate(-50%,-100%);pointer-events:none}
 #village-place-picture button:is(:hover,:active,:focus-visible){outline:none;border-color:transparent;background:transparent;box-shadow:none}
 #village-place-picture button{-webkit-tap-highlight-color:transparent}
 #village-place .speech-bubble{margin-bottom:.75rem}
 #sport-shout:not([hidden]) + #village-place-dialogue{display:none}
+#village-place[data-petra-quiet] #village-place-dialogue{visibility:hidden}
 #village-route button,#village-place button{min-height:44px}
 #village-route-choices{display:flex;flex-wrap:wrap;gap:.45rem;margin-bottom:.65rem}
 #sport-pitch-tools,#sport-yard{position:absolute;inset:0;pointer-events:none}
@@ -795,6 +798,8 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <img id="village-place-art" width="640" height="480" alt="">
 <canvas id="pub-yard-scene" width="320" height="240" aria-hidden="true" hidden></canvas>
 <button type="button" id="pub-yard-wc" aria-label="Zum WC-Eingang beim weißen Auto" hidden></button>
+<img id="leo-on-balcony" alt="Leo am Balkon" hidden>
+<button type="button" id="tim-home-bell" aria-label="Bei Tim klingeln" hidden></button>
 <div id="neighbor-houses" hidden>
 <img id="neighbor-walker" alt="">
 <button type="button" class="neighbor-door" id="toady-home-door" aria-label="Bei Toady klingeln"></button>
@@ -2198,10 +2203,11 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kneipen-fundstuecke.js?v=223"></script>
 <script src="./asbach-vorrat.js?v=223"></script>
 <script src="./sportheim.js?v=224"></script>
-<script src="./holger-heimweg.js?v=227"></script>
+<script src="./holger-heimweg.js?v=228"></script>
 <script src="./werner-hof.js?v=226"></script>
-<script src="./nachbarhaeuser.js?v=227"></script>
-<script src="./dorf-orte.js?v=227"></script>
+<script src="./nachbarhaeuser.js?v=228"></script>
+<script src="./elternhaeuser.js?v=228"></script>
+<script src="./dorf-orte.js?v=228"></script>
 <script src="./evening.js?v=226"></script>
 <script src="./update-check.js?v=220"></script>
 </body>
