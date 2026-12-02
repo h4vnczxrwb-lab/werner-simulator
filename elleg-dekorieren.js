@@ -62,7 +62,8 @@ function ellegDecorTiming(elapsed,alcohol){
 }
 function ellegDecorNoise(item,{careful,difficulty},removing){
  const weight={coaster:4,cap:7,crown:11}[item];
- return Math.round(weight+(careful?2+5*difficulty:31+24*difficulty)+(removing?3:0));
+ const noise=weight+(careful?2+5*difficulty:31+24*difficulty)+(removing?3:0);
+ return Math.max(1,Math.round(noise*ellegCareFactor()));
 }
 function playEllegSnore(offset){
  if(roomAudio?.state!=='running'||!effectsOutput)return false;

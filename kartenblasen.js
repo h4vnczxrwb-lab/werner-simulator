@@ -41,7 +41,7 @@ function blowTop(game){
 function blowStability(game){
  return Math.abs(game.offset+game.slip*.42/Math.max(game.count,1))/bottleSupport;
 }
-function blowCards(game,x,y,seconds,alcohol,jitter=0){
+function blowCards(game,x,y,seconds,alcohol,jitter=0,control=1){
  const top=blowTop(game);
  const middle=blowStackCenter+game.offset+game.slip;
  if(Math.abs(x-middle)>105||Math.abs(y-top)>33)return {lost:null,dropped:[]};
@@ -52,7 +52,7 @@ function blowCards(game,x,y,seconds,alcohol,jitter=0){
  const accuracy=limit(1-verticalMiss/18-horizontalMiss/64);
  const margin=1+(alcohol/300)*.65;
  // A low puff moves the pack; the top card slides farther than the pack does.
- game.offset+=direction*power*(.43+(1-accuracy)*8.8)*margin;
+ game.offset+=direction*power*(.43+(1-accuracy)*8.8)*margin*control;
  game.slip+=direction*power*(15+173*accuracy)/margin;
  const dropped=[];
  if(blowStability(game)>=1&&!(game.count===1&&Math.abs(game.offset)<bottleSupport&&Math.abs(game.slip)>=cardHalfWidth)){
@@ -117,7 +117,7 @@ function fireCardBlow(game,x,y,seconds,t,jitter){
  const who=game.names[game.turn];
  const alcohol=personAlcohol(who,t);
  const initialTop=blowTop(game);
- const result=blowCards(game,x,y,seconds,alcohol,jitter);
+ const result=blowCards(game,x,y,seconds,alcohol,jitter,game.turn===0?cardBlowControlFactor():1);
  game.puff={x,y,until:t+.31,dx:x<blowStackCenter?1:-1};
  result.dropped.forEach((sign,i)=>game.falling.push({sign,at:t+i*.038,y:initialTop,x:blowStackCenter+game.offset}));
  if(result.lost){

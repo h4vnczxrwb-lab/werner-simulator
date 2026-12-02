@@ -45,7 +45,8 @@ function dartRanking(){
    }).sort((a,b)=>b.wins-a.wins||b.points-a.points||b.best-a.best);
 }
 function adjustWerner(reason){
- ledger.wernerMood=Math.max(-10,Math.min(10,ledger.wernerMood+wernerEffects[reason]));
+ const change=wernerEffects[reason]+(reason==='talk'?wernerTalkBonus():0);
+ ledger.wernerMood=Math.max(-10,Math.min(10,ledger.wernerMood+change));
 }
 function wernerMoodLabel(score){
  return score>=2?'Gut drauf':score<=-2?'Sauer':'Neutral';
@@ -75,6 +76,7 @@ function talkToWerner(){
 }
 function refreshStatistics(){
  const mood=document.querySelector('#werner-mood');
+ document.querySelector('#werner-talk-effect').textContent='+'+(wernerEffects.talk+wernerTalkBonus());
  mood.textContent=wernerMoodLabel(ledger.wernerMood)+' · '+(ledger.wernerMood>0?'+':'')+ledger.wernerMood;
  const table=document.querySelector('#dart-standings');
  table.replaceChildren(...dartRanking().map(({name,wins,losses,best},i)=>{

@@ -4,10 +4,15 @@ const maxSkillLevel=3;
 const tolerancePerLevel=20;
 const budgetPerLevel=200;
 const dartControlPerLevel=.08;
+const ellegCarePerLevel=.12;
+const cardBlowControlPerLevel=.10;
 const kneipenSkills={
  tolerance:{label:'Trinkfestigkeit',effect:level=>formatPromille(sleepLevel+level*tolerancePerLevel)+' bis zum Einschlafen'},
  budget:{label:'Tagesbudget',effect:level=>mark(startingCash+level*budgetPerLevel)+' am nächsten Abend'},
  darts:{label:'Dartskill',effect:level=>level===0?'Normale Wurfstreuung':Math.round(100*level*dartControlPerLevel)+' % weniger Wurfstreuung und Schwanken'},
+ steadyHand:{label:'Ruhige Hand',effect:level=>level===0?'Normale Aufwachgefahr bei Elleg':Math.round(100*level*ellegCarePerLevel)+' % weniger Aufwachgefahr pro Griff bei Elleg'},
+ cardBlow:{label:'Feines Pusten',effect:level=>level===0?'Normale Bewegung des Kartenstapels':Math.round(100*level*cardBlowControlPerLevel)+' % weniger Bewegung des Stapels pro Puster'},
+ smallTalk:{label:'Gute Worte',effect:level=>'+'+(1+level)+' Vertrauen beim ersten Gespräch mit Werner pro Abend'},
 };
 const skillTreeDialog=document.querySelector('#skill-tree');
 const skillTreePoints=document.querySelector('#skill-tree-points');
@@ -38,6 +43,15 @@ function eveningBudget(progress=ledger.progress){
 }
 function playerDartSpreadFactor(){
  return 1-(ledger.progress?.skills?.darts??0)*dartControlPerLevel;
+}
+function ellegCareFactor(){
+ return 1-(ledger.progress?.skills?.steadyHand??0)*ellegCarePerLevel;
+}
+function cardBlowControlFactor(){
+ return 1-(ledger.progress?.skills?.cardBlow??0)*cardBlowControlPerLevel;
+}
+function wernerTalkBonus(){
+ return ledger.progress?.skills?.smallTalk??0;
 }
 
 function openSkillTree(){
