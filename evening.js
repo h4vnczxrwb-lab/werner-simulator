@@ -372,6 +372,7 @@ function locationActions(){
  if(at==='regulars'&&readyAt(at))actions.push(['Alten Bierdeckel unter die Lampe halten',findLampCoaster]);
  if(state.room==='ground'&&foundSecrets().found.includes('kerbkassette')&&(state.node==='phone'||at==='stools'))
    actions.push(['Kassette Seite B einlegen',playKerbCassette]);
+ if(readyAt('stools')&&canDecorateElleg())actions.push(['Schlafenden Elleg dekorieren',openEllegDecoration]);
  if(canPlayLamps())actions.push(lampAction());
  if(state.room==='ground'&&!playerAsleep())actions.push(['Orte und Spiele',()=>{
    placesMenu.open=true;

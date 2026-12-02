@@ -160,6 +160,19 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 #online-room{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 7px;font-size:.82rem} #online-room[hidden]{display:none}
 #kerb-side-actions:not([hidden]){display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px} #kerb-side-actions button{min-height:44px}
 :is(#kerb-guess-panel,#kerb-puppet-panel){padding:9px;margin:6px 0;border:1px solid #846053;background:#31252b} #kerb-puppet-panel button{margin:0 6px 6px 0}
+#elleg-decor{width:min(calc(100vw - 24px),460px);max-height:calc(100dvh - 24px);overflow:auto;padding:16px;background:#30232a;color:#ffe2a5;border:1px solid #846053;border-radius:8px}
+#elleg-decor::backdrop{background:#21191bd9}
+#elleg-decor h2{margin:0 0 12px}
+#elleg-decor-stage{max-width:320px;position:relative;margin:0 auto 9px}
+#elleg-decor-stage canvas{background:#241e27;cursor:default;border-radius:4px}
+#elleg-decor-slots{position:absolute;inset:0}
+#elleg-decor-slots button{position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;min-height:0;padding:0;border:1px dashed #ffe2a5;border-radius:50%;background:#241e2780;color:#ffe2a5}
+#elleg-decor-slots button[data-filled]{background:transparent;border-color:transparent}
+#elleg-decor-slots button[data-filled]:is(:focus-visible,:hover){border-color:#ffe2a5}
+#elleg-decor-tray{display:flex;flex-wrap:wrap;gap:6px}
+#elleg-decor form{text-align:right}
+#elleg-decor :is(form,#elleg-decor-tray) button{min-height:44px}
+#elleg-decor-tray button[aria-pressed=true]{background:#e5b572;color:#291924;border-color:#f3d29a}
 #kerb-shirt-detail{width:min(calc(100% - 24px),560px);padding:16px;background:#30232a;color:#ffe2a5;border:1px solid #846053;border-radius:8px}
 #kerb-shirt-detail::backdrop{background:#21191bd9}
 #kerb-shirt-detail h2{margin:0 0 12px}
@@ -616,6 +629,16 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <button type="button" id="hogan-duel-start">Los!</button>
 <button type="button" id="hogan-duel-hit" hidden></button>
 <button type="button" id="hogan-duel-back">Zurück in die Kneipe</button>
+</dialog>
+<dialog id="elleg-decor" aria-labelledby="elleg-decor-title">
+<h2 id="elleg-decor-title">Elleg dekorieren</h2>
+<div id="elleg-decor-stage">
+<canvas id="elleg-decor-canvas" width="224" height="192" role="img" aria-label="Gesicht und Schultern des schlafenden Elleg"></canvas>
+<div id="elleg-decor-slots" role="group" aria-label="Stellen für die Dekoration"></div>
+</div>
+<div id="elleg-decor-tray" role="group" aria-label="Dekoration auswählen"></div>
+<p id="elleg-decor-status" role="status"></p>
+<form method="dialog"><button type="submit" autofocus>Zurück</button> <button type="button" id="elleg-decor-finish" disabled>Fertig</button></form>
 </dialog>
 <dialog id="kerb-shirt-detail" aria-labelledby="kerb-shirt-title">
 <h2 id="kerb-shirt-title">Kerbshirt</h2>
@@ -1464,6 +1487,7 @@ function tick(now){
    drawOnlineGuest(t);
  }
  advanceEllegAside(t);
+ advanceEllegDecoration();
  advanceHoganBanter(t);
  advanceFirstEveningDrinkRemark();
  advanceLissyGreeting(t);
@@ -1889,9 +1913,9 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kneipen-ausstattung.js?v=179"></script>
 <script src="./urinal-game.js?v=172"></script>
 <script src="./toiletten.js?v=197"></script>
-<script src="./bildaktionen.js?v=192"></script>
+<script src="./bildaktionen.js?v=205"></script>
 <script src="./nachtverlauf.js?v=185"></script>
-<script src="./abendgeschichten.js?v=203"></script>
+<script src="./abendgeschichten.js?v=205"></script>
 <script src="./kerb-dartturnier.js?v=172"></script>
 <script src="./thekendienst.js?v=202"></script>
 <script src="./werner-geschichten.js?v=184"></script>
@@ -1930,7 +1954,8 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./heimtraum.js?v=197"></script>
 <script src="./kneipen-geheimnisse.js?v=195"></script>
 <script src="./tuerklopfen.js?v=196"></script>
-<script src="./evening.js?v=204"></script>
+<script src="./elleg-dekorieren.js?v=205"></script>
+<script src="./evening.js?v=205"></script>
 <script src="./update-check.js?v=172"></script>
 </body>
 </html>

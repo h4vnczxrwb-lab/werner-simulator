@@ -143,6 +143,7 @@ function checkedEveningStories(source,day){
    deckSlip:checkedDeckSlip(source?.deckSlip,day),
    kerbActivities:readKerbActivities(source?.kerbActivities,day),
    kerbPuppet:readKerbPuppet(source?.kerbPuppet,day),
+   ellegDecoratedDay:validDay(source?.ellegDecoratedDay)?source.ellegDecoratedDay:0,
    kerbDate:readKerbDate(source?.kerbDate,day),
    kerbNote:readKerbNote(source?.kerbNote,day),
    kerbWingDay:validDay(source?.kerbWingDay)?source.kerbWingDay:0,
