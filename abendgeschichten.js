@@ -71,29 +71,35 @@ function firstVisitOpening(){
      'Deine Eltern haben dich gebeten, nicht so viel zu trinken.');
 }
 function firstVisitAtCounter(){
+ const role=playerName();
  speak('Lissy','Ei, hallo! Dich hab ich hier noch net gesehen. Wie heißt du?',[
    ['Mich vorstellen',introduceAtCounter],...locationActions(),
- ]);
+ ],{defer:true,nearby:()=>playerName()===role&&firstVisitPending()&&readyAt('stools')});
  actionsMenu.open=true;
 }
 function introduceAtCounter(){
- if(!firstVisitPending()||!readyAt('stools'))return;
  const role=playerName();
+ const atIntroduction=()=>playerName()===role&&firstVisitPending()&&readyAt('stools');
+ if(!atIntroduction())return;
  const family=lissyParentNames[role]?.slice(3);
  const name=displayGuestName(role);
  const relation=role==='Idde'||role==='Raymundo'?'von de ':'vom ';
- speak(role,'Gude, ich bin de '+name+(family?', '+relation+family:'')+'. Meine Freunde haben mich eingeladen.',locationActions);
+ const introduction='Gude, ich bin de '+name+(family?', '+relation+family:'')+'. Meine Freunde haben mich eingeladen.';
  const welcome=family?'Ei, '+name+'! Ach, '+family+'! Dann weiß ich, zu wem du gehörst.':'Ei, gude, '+name+'! Schön, dass du da bist.';
- showSceneSpeech('Werner',welcome+' Willkommen beim Werner. Willste ein Bier?',5,{
+ speak(role,introduction,locationActions,{
    defer:true,
-   nearby:()=>playerName()===role&&firstVisitPending()&&readyAt('stools'),
-   onStart:()=>{
-     ledger.stories.introduced=true;
-     eveningScenes.firstBeerOffer=true;
-     storeLedger();
-     setActionMenu(locationActions);
-     actionsMenu.open=true;
-   },
+   nearby:atIntroduction,
+   onComplete:()=>showSceneSpeech('Werner',welcome+' Willkommen beim Werner. Willste ein Bier?',5,{
+     defer:true,
+     nearby:atIntroduction,
+     onStart:()=>{
+       ledger.stories.introduced=true;
+       eveningScenes.firstBeerOffer=true;
+       storeLedger();
+       setActionMenu(locationActions);
+       actionsMenu.open=true;
+     },
+   }),
  });
 }
 function checkedEveningStories(source,day){

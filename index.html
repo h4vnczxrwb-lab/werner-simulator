@@ -1478,9 +1478,9 @@ function startSceneSpeech(entry,t){
 function showSceneSpeech(name,words,duration=5,options={}){
  if(!name||!words)return;
  const t=performance.now()/1000;
- const {ambient=false,onStart=null,nearby=null,defer=false,x,y}=options;
+ const {ambient=false,onStart=null,onComplete=null,nearby=null,defer=false,x,y}=options;
  const entry={name,words,room:state.room,duration:speechReadTime(words,duration),
-   ambient,onStart,nearby,x,y,expires:t+(ambient?11:35)};
+   ambient,onStart,onComplete,nearby,x,y,expires:t+(ambient?11:35)};
  if(speechFromClick&&!ambient&&!defer){
    startSceneSpeech(entry,t);
    return;
@@ -1526,8 +1526,12 @@ function positionSceneSpeech(t){
  frameSpeechKeys=keys;
  frameSpeech.length=0;
  if(timedSpeech&&!speechIsActive(t)){
+   const completed=timedSpeech;
    timedSpeech=null;
    lastSpeechEnd=t;
+   if(completed.room===state.room&&(!completed.nearby||completed.nearby())){
+     completed.onComplete?.();
+   }
  }
  for(let i=pendingSpeech.length-1;i>=0;i--){
    const entry=pendingSpeech[i];
@@ -1553,15 +1557,16 @@ function positionSceneSpeech(t){
  sceneSpeech.style.setProperty('--speech-x',Math.max(40,Math.min(60,sx/canvas.width*100))+'%');
  sceneSpeech.style.setProperty('--speech-y',Math.max(8,top)+'px');
 }
-function speak(name,words,options=[]){
+function speak(name,words,options=[],speechOptions={}){
  const line=slurLine(name,sceneNameWords(name,words));
- showSceneSpeech(name,line,5,{onStart:()=>{
+ showSceneSpeech(name,line,5,{...speechOptions,onStart:until=>{
    document.querySelector('#speaker').textContent=displayGuestName(name);
    const portrait=document.querySelector('#portrait');
    portrait.hidden=!(name in characterArt);
    if(!portrait.hidden)portrait.src=name==='Michael'?'./michael-portrait.png?v=172':
      './'+(name==='Werner'?wernerPortraitName():name.toLowerCase())+'-portrait.png';
    document.querySelector('#line').textContent=line;
+   speechOptions.onStart?.(until);
  }});
  setActionMenu(options);
 }
@@ -1835,7 +1840,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./toiletten.js?v=197"></script>
 <script src="./bildaktionen.js?v=192"></script>
 <script src="./nachtverlauf.js?v=185"></script>
-<script src="./abendgeschichten.js?v=198"></script>
+<script src="./abendgeschichten.js?v=199"></script>
 <script src="./kerb-dartturnier.js?v=172"></script>
 <script src="./thekendienst.js?v=197"></script>
 <script src="./werner-geschichten.js?v=184"></script>
