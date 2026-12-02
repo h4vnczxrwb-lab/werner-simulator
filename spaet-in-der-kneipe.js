@@ -48,7 +48,7 @@ function askLastKitchenPlate(at){
    ['Die ganze Portion selbst nehmen',confirm('self',names)],
    ['Zurück zum Tisch',()=>tableVisit(at)],
  ];
- speak('Lissy','Ein Hähnchen mit Pommes hab ich noch. Wie machen wir das?',actions);
+ villagePubScene('Lissy','Ein Hähnchen mit Pommes hab ich noch. Wie machen wir das?',actions);
  actionsMenu.open=true;
 }
 function decideLastKitchenPlate(at,choice){

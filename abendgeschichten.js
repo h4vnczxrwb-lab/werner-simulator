@@ -232,7 +232,7 @@ function showLastRound(){
  if(state.room!=='ground'||!canFinishEvening()||playerAsleep()||dartFocus()||cardBlow||flips)return;
  const t=performance.now()/1000;
  const choices=[...ellegClosingActions(),...groupPhotoActions()];
- if(lastRoundOpen()&&!pubEvenings().elleg&&playerName()!=='Elleg'&&evening.arrived.includes('Elleg')&&evening.ellegLeaving===null)
+ if(storyNight('feierabend')&&lastRoundOpen()&&!pubEvenings().elleg&&playerName()!=='Elleg'&&evening.arrived.includes('Elleg')&&evening.ellegLeaving===null)
    choices.unshift(['Hinhören, was Elleg murmelt',hearEllegClosingLine]);
  const at=Object.hasOwn(seats,state.seat)&&readyAt(state.seat)?state.seat:'stools';
  if(lastRoundOpen()&&!evening.order&&!ledger.servings[at])choices.push(['Letztes Bier · '+mark(drinks.beer.cost),()=>{
@@ -293,7 +293,7 @@ function offerWrongCoaster(){
  if(isHere('Toady',performance.now()/1000))actions.push(['Toady dazurufen',()=>resolveWrongCoaster('called')]);
  if(cashAvailable()>=drinks.beer.cost)actions.push(['Toady ein Bier spendieren · '+mark(drinks.beer.cost),()=>resolveWrongCoaster('gift')]);
  actions.push(['Zurück zum Tresen',()=>{wrongCoaster.hidden=true;bar();}]);
- speak(host(),'Hier ist dein Deckel. Zwölf Striche, zähl nach.',actions);
+ villagePubScene(host(),'Hier ist dein Deckel. Zwölf Striche, zähl nach.',actions);
  actionsMenu.open=true;
 }
 function resolveWrongCoaster(answer){

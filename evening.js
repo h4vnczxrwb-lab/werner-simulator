@@ -227,7 +227,7 @@ function resetRoom(startOutside=true){
 function eveningGreeting(){
  if(isAfterKerbMorning()&&state.room==='street'){speakStreet(playerName(),'Morsche. Mal sehen, wer sich nach der Kerb schon wieder blicken lässt.');return;}
  if(state.room==='street'&&firstVisitPending()){speakStreet(playerName(),firstVisitOpening());return;}
- if(state.room==='street')speakStreet(playerName(),kerb.active?kerbMealAt()==='morning'?'Endlich Kerb! Drinnen geht der Frühschoppen los.':'Endlich Kerb! Drinnen ist schon was los.':playerName()==='Holger'&&ledger.day===1?holgerPaydayLine:'Beim Werner brennt schon Licht.');
+ if(state.room==='street')speakStreet(playerName(),kerb.active?kerbMealAt()==='morning'?'Endlich Kerb! Drinnen geht der Frühschoppen los.':'Endlich Kerb! Drinnen ist schon was los.':playerName()==='Holger'&&ledger.day===1?holgerPaydayLine:eveningStoryHint()||'Beim Werner brennt schon Licht.');
  else if(oldTab())tabReminder();
  else speak(playerName(),'Neuer Abend beim Werner. '+mark(ledger.cash)+' in der Tasche.');
 }
@@ -472,7 +472,7 @@ function counterActions(){
  if(cdSkip)actions.unshift(['Nach der springenden CD schauen',cdSkipMenu]);
  if(canTellWernerStory()){
    actions.push([storyForToday().option,()=>askForWernerStory(performance.now()/1000)]);
-   if(ledger.day>4&&!canHearMario())actions.push([wernerStories[4].option,()=>askForWernerStory(performance.now()/1000,4)]);
+   if(ledger.day>4&&storyNight('mario')&&!canHearMario())actions.push([wernerStories[4].option,()=>askForWernerStory(performance.now()/1000,4)]);
  }
  if(!ledger.servings.stools&&(!evening.order&&(selfServiceOpen()||ledger.selfTapPending))){
    actions.unshift([ledger.selfTapPending?'Über den Strich entscheiden':'Selbst ein Bier zapfen',openSelfTap]);
@@ -1085,7 +1085,7 @@ function advanceClock(t){
  const previous=evening.minutes;
  const online=Boolean(onlineSession);
  const clock=online?Math.max(evening.minutes,onlineEveningMinute(t)):
-   Math.min(lastClockTimeFor(),evening.clockBase+Math.floor((t-evening.clockStart)/eveningMinuteSeconds));
+   Math.min(lastClockTimeFor(),evening.clockBase+Math.floor((t-evening.clockStart)/eveningClockMinuteSeconds()));
  if(clock!==evening.minutes){
    evening.minutes=clock;
    document.querySelector('#time').textContent=formatHour(clock);

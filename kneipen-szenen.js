@@ -28,7 +28,7 @@ function readPubScenes(data,day){
 function pubScenes(){return ledger.stories.pubScenes;}
 
 function interruptDartWithOutage(game,t){
- if(game.outage||pubScenes().power||game.cupRound||onlineSession||game.turn!==0||game.throws.length<1||!isHere('Holger',t))return false;
+ if(!storyNight('strom')||!storyChoiceAvailable()||game.outage||pubScenes().power||game.cupRound||onlineSession||game.turn!==0||game.throws.length<1||!isHere('Holger',t))return false;
  game.outage={music:stereo.on?{track:stereo.track,spotifyUrl:stereo.spotifyUrl,source:stereo.source}:null};
  stopStereo();
  closeDart3d();
@@ -88,8 +88,8 @@ function advancePetraCall(t){
  }
  if(!['idle','done'].includes(phoneCall.phase)||kerbNoteCalling)return false;
  const record=pubScenes().petra;
- if(record?.day>=ledger.day||record?.calledBack)return false;
- if(!pubEveningOpen()||evening.minutes<21*60||dartFocus()||phoneCall.phase==='idle'&&phoneCall.next!==null&&!state.late||
+ if(record?.day>=ledger.day||record?.calledBack||!record&&!storyNight('petra'))return false;
+ if(!storyChoiceAvailable()||!pubEveningOpen()||evening.minutes<21*60||dartFocus()||phoneCall.phase==='idle'&&phoneCall.next!==null&&!state.late||
    evening.order?.name==='Lissy'||cleanupJob?.name==='Lissy'||asbachSupplierCalling(t)||wernerStory||sockScene||
    !petraIddeAvailable(t)){
    if(petraRing!==null){petraRing=null;showPhoneLine('','');}
@@ -106,8 +106,10 @@ function advancePetraCall(t){
    }
    prepareRoomAudio();
    playRoomSound(petraRingSound,0,.3);
-   showPhoneLine('Wandtelefon','Klingeling! Idde winkt vom Tisch ab.',
-     ['An Petras Anruf rangehen',()=>travel('phone',talkToPetra)]);
+   villagePubScene('Wandtelefon','Klingeling! Idde sitzt am Tisch und winkt ab.',[
+     ['An Petras Anruf rangehen',()=>travel('phone',talkToPetra)],
+     ['Idde selbst rangehen lassen',()=>travel('phone',()=>resolvePetraCall('holen'))],
+   ]);
  }
  return true;
 }
@@ -149,7 +151,7 @@ function drawPetraIdde(t){
 }
 
 function canOrderFinalCutlet(){
- return storyAtStammtisch()&&!pubScenes().cutlet&&!evening.order&&!ledger.servings.regulars&&!eggFeast&&
+ return storyNight('schnitzel')&&storyAtStammtisch()&&!pubScenes().cutlet&&!evening.order&&!ledger.servings.regulars&&!eggFeast&&
    evening.minutes>=lastCallFor()-48&&['Toady','Holger'].some(name=>isHere(name,performance.now()/1000));
 }
 function finalCutletActions(){
@@ -227,7 +229,7 @@ function photoGuests(t){
 function groupPhotoActions(){
  if(!pubEveningOpen())return [];
  if(groupPhotoWall())return [['Gruppenfoto an der Wand ansehen',goToGroupPhoto]];
- if(pubScenes().photo||evening.minutes<21*60+30)return [];
+ if(!storyNight('foto')||pubScenes().photo||evening.minutes<21*60+30)return [];
  return [['Ein Gruppenfoto machen',()=>{
    if(!pubEveningOpen()||pubScenes().photo)return;
    if(readyAt('regulars'))beginGroupPhoto();
@@ -363,12 +365,12 @@ let requestMusic=null;
 function pubRequestActions(){
  if(!pubEveningOpen()||!readyAt('stools'))return [];
  const note=pubScenes().requests;
- const options=note?.day===ledger.day?[]:[['Drei Lieder auf Werners Musikwunschzettel schreiben',()=>chooseRequestSongs([])]];
+ const options=!storyNight('musik')||note?.day===ledger.day?[]:[['Drei Lieder auf Werners Musikwunschzettel schreiben',()=>chooseRequestSongs([])]];
  if(note&&note.day<ledger.day&&!note.read)options.unshift(['Lissys Notiz auf dem Musikwunschzettel lesen',readRequestNote]);
  return options;
 }
 function chooseRequestSongs(songs){
- if(!readyAt('stools')||!pubEveningOpen()||pubScenes().requests?.day===ledger.day)return;
+ if(!storyNight('musik')||!readyAt('stools')||!pubEveningOpen()||pubScenes().requests?.day===ledger.day)return;
  const titles=songs.map(i=>danceTracks[i].title);
  const options=danceTracks.slice(0,requestTrackCount).flatMap(({title,artist},i)=>
    songs.includes(i)?[]:[[artist+' · '+title,()=>{

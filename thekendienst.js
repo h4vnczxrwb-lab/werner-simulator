@@ -212,7 +212,7 @@ function drawLissyShiftBreak(t){
  if(!lissyShiftBreak)return false;
  const {t:start,spot,path}=lissyShiftBreak;
  const elapsed=t-start;
- const seatedFor=5*eveningMinuteSeconds;
+ const seatedFor=5*eveningClockMinuteSeconds();
  if(evening.order?.name==='Lissy'||cleanupJob?.name==='Lissy'||phoneActor('Lissy')||lissyAtStereo()||
    sockScene||wernerStory||elapsed>=path.duration*2+seatedFor){
    lissyShiftBreak=null;

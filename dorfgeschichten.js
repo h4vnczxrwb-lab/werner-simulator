@@ -23,6 +23,7 @@ function readVillageStories(data,day){
 }
 function villageStories(){return ledger.stories.villageStories;}
 function villagePubScene(speaker,line,options=locationActions){
+ if(Array.isArray(options)&&options.length&&openStoryChoice(speaker,line,options))return;
  speak(speaker,line,options);
  actionsMenu.open=true;
 }
@@ -37,14 +38,14 @@ function marioTableActions(){
  if(!storyAtStammtisch())return [];
  const options=[];
  if(hotMarioRumor())options.push(['Lissy auf die Schubkarre ansprechen',answerMarioRumor]);
- if(canHearMario()&&!villageStories().mario&&cardGroup('regulars').length)
+ if(storyNight('mario')&&canHearMario()&&!villageStories().mario&&cardGroup('regulars').length)
    options.push(['Die Schubkarrengeschichte weitererzählen',chooseMarioVersion]);
  if(hasFireKey()&&cardGroup('regulars').length)options.push(['Den Schlüssel am Stammtisch herumzeigen',showFireKeyAtTable]);
  return options;
 }
 function marioOutsideActions(){
  const t=performance.now()/1000;
- return canHearMario()&&!villageStories().holgerVersion&&playerName()!=='Holger'&&
+ return storyNight('mario')&&canHearMario()&&!villageStories().holgerVersion&&playerName()!=='Holger'&&
    outdoorChatters(t).some(({name})=>name==='Holger')?
    [['Holger fragen, wer die Schubkarre geschoben hat',hearHolgerMarioVersion]]:[];
 }
@@ -55,7 +56,7 @@ function hearHolgerMarioVersion(){
  villagePubScene('Holger','Bis zur Kurve hab ich geschoben. Ab da ist die Karre fast von allein gefahren. Frag den Idde, der war doch auch dabei.',streetOptions);
 }
 function chooseMarioVersion(){
- if(!storyAtStammtisch()||!canHearMario()||villageStories().mario||!cardGroup('regulars').length)return;
+ if(!storyNight('mario')||!storyAtStammtisch()||!canHearMario()||villageStories().mario||!cardGroup('regulars').length)return;
  const {holgerVersion,iddeVersion}=villageStories();
  const holger=playerName()==='Holger';
  const known=['werner',...(holger||holgerVersion?['holger']:[]),...(iddeVersion?['idde']:[])];
@@ -81,13 +82,13 @@ function answerMarioRumor(){
 }
 function localGuestStoryActions(name){
  const story=villageStories();
- if(name==='Holger'&&canHearMario()&&!story.holgerVersion&&playerName()!=='Holger')
+ if(name==='Holger'&&storyNight('mario')&&canHearMario()&&!story.holgerVersion&&playerName()!=='Holger')
    return [['Holger vor der Tür nach Mario fragen',()=>leavePub()]];
  if(name!=='Idde'||playerName()==='Idde')return [];
  if(story.iddeStoryDay&&story.iddeStoryDay<ledger.day)
    return [['Iddes Geschichte von neulich weiterhören',()=>hearIddeStory(true)]];
  if(story.iddeStoryDay)return [['Idde weiter zuhören',()=>hearIddeStory(false)]];
- return !story.iddeStoryDone||canHearMario()&&!story.iddeVersion?
+ return storyNight('idde')&&!story.iddeStoryDone||storyNight('mario')&&canHearMario()&&!story.iddeVersion?
    [['Idde nach seiner Geschichte fragen',()=>hearIddeStory(false)]]:[];
 }
 function hearIddeStory(returning){
@@ -114,7 +115,7 @@ function localCounterStoryActions(){
  const story=villageStories();
  const options=[];
  if(hotMarioRumor())options.push(['Lissy auf die Schubkarre ansprechen',answerMarioRumor]);
- if(playerName()!=='Holger'&&!story.holgerHelpDay&&!pubClosedForNight())
+ if(storyNight('holger')&&playerName()!=='Holger'&&!story.holgerHelpDay&&!pubClosedForNight())
    options.push(['Holgers Deckel übernehmen · '+mark(drinks.beer.cost*2),payHolgerDeckel]);
  if(hasFireKey()&&!personAsleep('Werner'))options.push(['Werner den Schlüssel zurückgeben',returnFireKeyToWerner]);
  return options;
@@ -130,11 +131,11 @@ function payHolgerDeckel(){
  villagePubScene(host(),'Holgers zwei Striche sind bezahlt. Wenn er fragt, sag ich ihm, wer’s war.');
 }
 function fireKeyChairActions(){
- return villageStories().fireKey===null?[['Unter Werners Sessel nachsehen',findFireKey]]:
+ return villageStories().fireKey===null&&storyNight('schlüssel')?[['Unter Werners Sessel nachsehen',findFireKey]]:
    hasFireKey()&&!personAsleep('Werner')?[['Werner den Schlüssel zurückgeben',returnFireKeyToWerner]]:[];
 }
 function findFireKey(){
- if(state.room!=='ground'||villageStories().fireKey!==null||playerAsleep()||mustUseWc())return;
+ if(!storyNight('schlüssel')||state.room!=='ground'||villageStories().fireKey!==null||playerAsleep()||mustUseWc())return;
  travel('chair',()=>{
    if(villageStories().fireKey!==null)return;
    villageStories().fireKey='gefunden';

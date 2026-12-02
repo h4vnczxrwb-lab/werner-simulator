@@ -33,14 +33,14 @@ function pubEveningCounterActions(){
  if(!pubEveningOpen())return [];
  const {coaster,shift}=pubEvenings();
  const options=[];
- if(!coaster)options.push(['Bierdeckel mit dem „M“ untersuchen',inspectMisplacedCoaster]);
- else if(coaster.day<ledger.day&&!coaster.told)options.push(['Werner nach dem Deckel mit dem „M“ fragen',followUpMisplacedCoaster]);
+ if(!coaster&&storyNight('deckel'))options.push(['Bierdeckel mit dem „M“ untersuchen',inspectMisplacedCoaster]);
+ else if(coaster&&coaster.day<ledger.day&&!coaster.told)options.push(['Werner nach dem Deckel mit dem „M“ fragen',followUpMisplacedCoaster]);
  if(shift?.day<ledger.day&&shift.correct>=3&&ledger.barDutyDay!==ledger.day&&!state.late&&!tapGame&&!evening.order)
    options.push(['Lissy an der Theke ablösen',askLissyShift]);
  return options;
 }
 function inspectMisplacedCoaster(){
- if(!readyAt('stools')||!pubEveningOpen()||pubEvenings().coaster)return;
+ if(!storyNight('deckel')||!readyAt('stools')||!pubEveningOpen()||pubEvenings().coaster)return;
  villagePubScene(playerName(),'Drei Striche auf dem Deckel. Auf der Rückseite steht nur ein „M“.',[
    ['Unterseite im Licht ansehen',()=>{
      const options=misplacedCoasterChoices();
@@ -79,11 +79,11 @@ function cassetteAnnouncementActions(){
  if(!pubEveningOpen()||!foundSecrets().found.includes('kerbkassette'))return [];
  if(['privat','vorgemerkt'].includes(cassette)&&cassetteDay<ledger.day&&storyAtStammtisch()&&cardGroup('regulars').length)
    return [['Kassettenansage am Stammtisch abspielen',playCassetteForTable]];
- return cassette===null&&(readyAt('phone')||readyAt('stools'))?
+ return storyNight('kassette')&&cassette===null&&(readyAt('phone')||readyAt('stools'))?
    [['Nach der Musik auf der Kassette weiterhören',openCassetteAnnouncement]]:[];
 }
 function openCassetteAnnouncement(){
- if(!pubEveningOpen()||pubEvenings().cassette||!foundSecrets().found.includes('kerbkassette')||
+ if(!storyNight('kassette')||!pubEveningOpen()||pubEvenings().cassette||!foundSecrets().found.includes('kerbkassette')||
    !(readyAt('phone')||readyAt('stools')))return;
  villagePubScene('Kassette','Die Musik verstummt. Dann knackt es im Lautsprecher. „Achtung, Achtung, hier spricht Werner. Zum Kerb-Frühschoppen …“',[
    ['Werner vorspulen lassen',()=>chooseCassette('gestoppt')],
@@ -114,7 +114,7 @@ function playCassetteForTable(){
 function iddeDartStoryAction(){
  const bet=pubEvenings().bet;
  if(!pubEveningOpen()||playerName()==='Idde')return [];
- if(!bet)return [['Idde auf seine Linkshänder-Ansage ansprechen',offerIddeDartBet]];
+ if(!bet)return storyNight('dartwette')?[['Idde auf seine Linkshänder-Ansage ansprechen',offerIddeDartBet]]:[];
  if(bet.stage==='offen'||bet.stage==='angenommen')
    return [[bet.day<ledger.day?'Idde an die Dartwette erinnern':'Mit Idde zum Dartautomaten',prepareIddeDartBet]];
  if(bet.stage==='gewonnen')return [['Mit Idde über die Niederlage reden',decideIddeDartResult]];
@@ -123,7 +123,7 @@ function iddeDartStoryAction(){
  return [];
 }
 function offerIddeDartBet(){
- if(!pubEveningOpen()||pubEvenings().bet||playerName()==='Idde')return;
+ if(!storyNight('dartwette')||!pubEveningOpen()||pubEvenings().bet||playerName()==='Idde')return;
  pubEvenings().bet={day:ledger.day,stage:'offen'};
  storeLedger();
  villagePubScene('Idde','Mit links treff ich immer noch mehr als du mit rechts. Was wettest du?',[
@@ -184,7 +184,7 @@ function followUpIddeDart(){
 function anonymousGiftActions(){
  if(!storyAtStammtisch())return [];
  const {gift}=pubEvenings();
- if(!gift)return !state.late&&!evening.order&&!ledger.servings.regulars&&cardGroup('regulars').length>=2?
+ if(!gift)return storyNight('bier')&&!state.late&&!evening.order&&!ledger.servings.regulars&&cardGroup('regulars').length>=2?
    [['Lissy winkt mit einem Glas',orderAnonymousGift]]:[];
  const options=[];
  if(gift.thanks===null&&cardGroup('regulars').length)
@@ -196,7 +196,7 @@ function anonymousGiftActions(){
  return options;
 }
 function orderAnonymousGift(){
- if(!storyAtStammtisch()||pubEvenings().gift||state.late||evening.order||ledger.servings.regulars)return;
+ if(!storyNight('bier')||!storyAtStammtisch()||pubEvenings().gift||state.late||evening.order||ledger.servings.regulars)return;
  const guests=cardGroup('regulars').filter(name=>roles.includes(name));
  if(guests.length<2)return;
  const giver=guests[(ledger.day-1)%guests.length];
@@ -247,7 +247,7 @@ function repayAnonymousRound(){
 
 function ellegStaysForClosing(){
  const scene=pubEvenings().elleg;
- return playerName()!=='Elleg'&&(!scene||scene.day===ledger.day)&&!pubClosedForNight();
+ return playerName()!=='Elleg'&&(storyNight('feierabend')&&!scene||scene?.day===ledger.day)&&!pubClosedForNight();
 }
 function ellegClosingActions(){
  if(!pubEveningOpen()||playerName()==='Elleg'||!evening.arrived.includes('Elleg'))return [];
@@ -259,26 +259,25 @@ function ellegClosingActions(){
  return [];
 }
 function advanceEllegClosingLine(t){
- if(!lastRoundOpen()||!storyAtStammtisch()||pubEvenings().elleg||playerName()==='Elleg'||
+ if(!storyNight('feierabend')||!storyChoiceAvailable()||!lastRoundOpen()||!storyAtStammtisch()||pubEvenings().elleg||playerName()==='Elleg'||
    !evening.arrived.includes('Elleg')||evening.ellegLeaving!==null||
    evening.minutes<lastCallFor()+6||dialogueIsPending(t)||!pubRemark.hidden)return;
  rememberEllegClosingLine();
- showPubRemark('Elleg','Morgen … geht ihr … mal leiser …',t,5);
- refreshLocationMenu();
+ guessEllegClosingLine();
 }
 function rememberEllegClosingLine(){
  pubEvenings().elleg={day:ledger.day,guess:null,told:false};
  storeLedger();
 }
 function hearEllegClosingLine(){
- if(!pubEveningOpen()||!lastRoundOpen()||pubEvenings().elleg||playerName()==='Elleg'||!evening.arrived.includes('Elleg')||evening.ellegLeaving!==null)return;
+ if(!storyNight('feierabend')||!pubEveningOpen()||!lastRoundOpen()||pubEvenings().elleg||playerName()==='Elleg'||!evening.arrived.includes('Elleg')||evening.ellegLeaving!==null)return;
  rememberEllegClosingLine();
  villagePubScene('Elleg','Morgen … geht ihr … mal leiser …',[['Was hat er gemeint?',guessEllegClosingLine]]);
 }
 function guessEllegClosingLine(){
  const {elleg}=pubEvenings();
  if(!pubEveningOpen()||elleg?.day!==ledger.day||elleg.guess!==null)return;
- villagePubScene(playerName(),'Holger hört „Frühschoppen“. Toady hört „Dart-Revanche“. Was hat Elleg wohl gesagt?',
+ villagePubScene(playerName(),'Elleg murmelt: „Morgen … geht ihr … mal leiser …“ Holger hört „Frühschoppen“, Toady „Dart-Revanche“. Was hast du gehört?',
    Object.entries(ellegClosingGuesses).map(([guess,line])=>[line,()=>{
      if(elleg.guess!==null||elleg.day!==ledger.day)return;
      elleg.guess=guess;
@@ -296,7 +295,7 @@ function resolveEllegClosingLine(){
 }
 
 function pubEveningGuestActions(name){
- const coasterClue=!pubEvenings().coaster&&pubEveningOpen()&&['Manu','Michael'].includes(name)?
+ const coasterClue=storyNight('deckel')&&!pubEvenings().coaster&&pubEveningOpen()&&['Manu','Michael'].includes(name)?
    [['Nach dem Bierdeckel mit dem „M“ fragen',()=>villagePubScene(name,name==='Manu'?
      'Der ist bestimmt vom Michael. Ich mach meine Striche immer quer.':'Meiner hat unten ’nen Kaffeefleck. Guck mal gegen’s Licht.')]]:[];
  return [...coasterClue,...(name==='Idde'?iddeDartStoryAction():[]),...(name==='Elleg'?ellegClosingActions():[]),...giftClueAction(name)];
