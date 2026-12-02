@@ -183,6 +183,7 @@ function startGame(game,roomSession,kerbDay){
    arrangeGuestTables(roomSession.invite??activeRun);
    startOnlineEvening(performance.now()/1000);
  }
+ syncEveningSpeedPicker();
  if(externalGameMusic)showExternalSpotifyStatus();
  else if(gameMusicWanted&&!stereo.on)startStereo(performance.now()/1000,0);
  refresh();
@@ -219,7 +220,7 @@ function initTitleMenu(){
  initStereoVolume();
  initRanking();
  updateMenu();
- newGameButton.addEventListener('click',()=>enterGame(null));
+ newGameButton.addEventListener('click',openRimhornIntro);
  newKerbButton.addEventListener('click',()=>enterGame(null,null,true));
  newGameButton.disabled=false;
  newKerbButton.disabled=false;

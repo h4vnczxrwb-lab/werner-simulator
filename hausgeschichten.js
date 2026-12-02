@@ -1,0 +1,177 @@
+'use strict';
+
+function readHouseQuests(source,day){
+ const {kai,cassette,cards}=source??{};
+ return {
+   kai:['gedeckt','erzählt','erledigt'].includes(kai)?kai:null,
+   cassette:['dabei','privat','erledigt'].includes(cassette?.stage)&&
+     Number.isSafeInteger(cassette.day)&&cassette.day>=1&&cassette.day<=day?
+     {stage:cassette.stage,day:cassette.day}:null,
+   cards:['suchen','gefunden','zurück'].includes(cards)?cards:null,
+ };
+}
+function houseQuests(){return villageStories().houseQuests;}
+function setHouseQuest(quest,value){
+ houseQuests()[quest]=value;
+ storeLedger();
+}
+function houseDoorChoice(speaker,line,options){
+ if(pubClosedForNight()){openVillageRoute();return;}
+ const choose=()=>{
+   if(openStoryChoice(speaker,line,options,villageDialog))setVillageScene(speaker,line);
+   else setVillageScene(speaker,line,'Antworten',choose);
+ };
+ choose();
+}
+function finishKaiHome(line){
+ setVillageScene(playerName(),line);
+ finishVillageDoorVisit(3000);
+}
+function offerKaiHomeChoice(){
+ houseDoorChoice('Andreas','Ja, der Kai ist beim Fußball. Sollen wir ihm was ausrichten?',[
+   ['„Nein, nein, schon okay.“',()=>{
+     setHouseQuest('kai','gedeckt');
+     finishKaiHome('Nein, nein, schon okay.');
+   }],
+   ['„Der Kai sitzt beim Werner.“',()=>{
+     setHouseQuest('kai','erzählt');
+     setVillageScene('Andreas','Beim Werner? Dann weiß ich ja, wo ich ihn finde.');
+     finishVillageDoorVisit(3500);
+   }],
+ ]);
+}
+function hearKaiHomeReaction(){
+ const choice=houseQuests().kai;
+ if(!pubEveningOpen()||!kaiVisible()||personAsleep('Kai')||!['gedeckt','erzählt'].includes(choice))return false;
+ setHouseQuest('kai','erledigt');
+ villagePubScene('Kai',choice==='gedeckt'?'Danke fürs Decken! Meine Oma ruft mich sogar, wenn sie denkt, ich wär gar net da.':
+   'Was hast’n du meiner Oma erzählt? Die ruft jetzt bestimmt beim Werner an!');
+ return true;
+}
+
+function canOfferLupitaCassette(){
+ return storyNight('lupita')&&!houseQuests().cassette;
+}
+function offerLupitaCassette(){
+ const own=playerName()==='Raymundo';
+ houseDoorChoice('Lupita',own?'Raymundo, deine Kassette liegt draußen auf der Fensterbank.':
+   'Warte! Auf der Fensterbank liegt eine Kassette für Raymundo. Wenn du ihn siehst, nimm sie ihm mit.',[
+   ['Kassette von der Fensterbank nehmen',()=>{
+     setHouseQuest('cassette',{stage:'dabei',day:ledger.day});
+     setVillageScene(playerName(),'Seite B ist mit einem kleinen „K“ markiert.');
+     finishVillageDoorVisit(3000);
+   }],
+   ['Kassette liegen lassen',()=>{
+     setVillageScene('Lupita','Sí, dann holt er sie nachher selbst.');
+     finishVillageDoorVisit(3000);
+   }],
+ ]);
+}
+function houseQuestGuestActions(name){
+ if(name!=='Raymundo'||!pubEveningOpen()||!raymundoVisible()||personAsleep(name))return [];
+ const tape=houseQuests().cassette;
+ if(tape?.stage==='dabei')return [['Raymundo Lupitas Kassette zeigen',offerLupitaPlayback]];
+ if(tape?.stage==='privat'&&tape.day<ledger.day)return [['Raymundo nach Seite B fragen',hearLupitaTapeInPrivate]];
+ return [];
+}
+function houseQuestTableActions(){
+ return storyAtStammtisch()&&playerName()==='Raymundo'&&houseQuests().cassette?.stage==='dabei'?
+   [['Die Kassette von Lupita auflegen',playLupitaTape]]:[];
+}
+function offerLupitaPlayback(){
+ if(!pubEveningOpen()||!raymundoVisible()||houseQuests().cassette?.stage!=='dabei')return;
+ villagePubScene('Raymundo','Ach, die Kassette von meiner Mutter! Zeig mal. Wollen wir die nachher für alle auflegen?',[
+   ['Raymundo die Kassette zustecken',()=>{
+     setHouseQuest('cassette',{stage:'privat',day:ledger.day});
+     villagePubScene('Raymundo','Gracias. Ich hör daheim mal auf Seite B rein. Morgen erzähl ich dir, was drauf ist.');
+   }],
+   ['Die Kassette am Stammtisch abspielen',()=>{
+     if(storyAtStammtisch())playLupitaTape();
+     else travel('regulars',()=>{
+       tableVisit('regulars');
+       playLupitaTape();
+     });
+   }],
+ ]);
+}
+const lupitaTapeAnnouncement='„Achtung, Durchsage zur Kerb! Der Frühschoppen is beim Werner. Wer noch beim Fußball is, soll die Stollenschuhe vor der Tür lassen!“';
+function playLupitaTape(){
+ if(!storyAtStammtisch()||houseQuests().cassette?.stage!=='dabei')return;
+ prepareRoomAudio();
+ playRoomSound('./titelmusik.mp3',0,.26,1,2.4);
+ villagePubScene('Kassette','Aus dem Kassettenfach kommt Musik. Auf Seite B ist das kleine „K“.',[
+   ['Kassette auf Seite B drehen',()=>{
+     setHouseQuest('cassette',{stage:'erledigt',day:ledger.day});
+     villagePubScene('Kassette','Hinter der Musik knackt es. '+lupitaTapeAnnouncement,[
+       ['Kassette aus dem Fach nehmen',()=>{
+         villagePubScene(playerName()==='Raymundo'?'Raymundo':'Werner','Des mit de Stollenschuh hab ich jedes Jahr sagen müssen.');
+       }],
+     ]);
+   }],
+ ]);
+}
+function hearLupitaTapeInPrivate(){
+ const tape=houseQuests().cassette;
+ if(!pubEveningOpen()||!raymundoVisible()||tape?.stage!=='privat'||tape.day>=ledger.day)return;
+ setHouseQuest('cassette',{stage:'erledigt',day:ledger.day});
+ villagePubScene('Raymundo','Ich hab Seite B gehört. Kannst du dich an die Durchsage erinnern? '+lupitaTapeAnnouncement);
+}
+
+function ronnyCardsAtDoor(){
+ const cards=houseQuests().cards;
+ return cards==='suchen'||cards==='gefunden'||!cards&&storyNight('ronny');
+}
+function continueRonnyCardQuest(){
+ const cards=houseQuests().cards;
+ if(cards==='gefunden'){
+   setVillageScene(ronnyIntercom,'Hast du mei Kadde gefunden?','Kartenspiel in den Briefkasten legen',returnRonnyCards);
+   return true;
+ }
+ if(cards==='suchen'){
+   setVillageScene(ronnyIntercom,'Guck mal vor der Tür. Gester hatt ich die Kadde beim Telefon in der Hand.',
+     'Nach den Karten suchen',searchRonnyCards);
+   return true;
+ }
+ if(cards||!storyNight('ronny'))return false;
+ setVillageScene(ronnyIntercom,'Ich muss los kadde spiele beim Werner.');
+ waitAtFamilyHome(2200,()=>{
+   houseDoorChoice(ronnyIntercom,'Ei warte mal. Ich find mei Kadde net. Gester hatt ich se beim Telefon in der Hand.',[
+     ['Vor der Tür nach den Karten suchen',()=>{
+       setHouseQuest('cards','suchen');
+       searchRonnyCards();
+     }],
+     ['Schon mal zum Werner gehen',()=>{
+       setVillageScene(playerName(),'Ich schau ein andermal vorbei.');
+       finishVillageDoorVisit(2900);
+     }],
+   ]);
+ });
+ return true;
+}
+function searchRonnyCards(){
+ if(houseQuests().cards!=='suchen')return;
+ houseDoorChoice(playerName(),'Neben der Tür steht ein Schuhregal. Auf dem Fensterbrett liegt ein altes Telefonbuch.',[
+   ['Im Schuhregal nachsehen',()=>{
+     setVillageScene(playerName(),'Gummistiefel und ein einzelner Fußballschuh. Die Karten sind woanders.',
+       'Weitersuchen',searchRonnyCards);
+   }],
+   ['Unter dem Telefonbuch nachsehen',()=>{
+     setHouseQuest('cards','gefunden');
+     setVillageScene(playerName(),'Da steckt ein abgegriffenes Kartenspiel unterm Telefonbuch.',
+       'Kartenspiel in den Briefkasten legen',returnRonnyCards);
+   }],
+ ]);
+}
+function returnRonnyCards(){
+ if(houseQuests().cards!=='gefunden')return;
+ setHouseQuest('cards','zurück');
+ setVillageScene(ronnyIntercom,'Ei guck, da sinn se ja! Danke. Jetzt kann ich endlich mische.');
+ finishVillageDoorVisit(3600);
+}
+function houseQuestItems(){
+ const {cassette,cards}=houseQuests();
+ const items=[];
+ if(cassette?.stage==='dabei')items.push(['📼','Lupitas Kassette']);
+ if(cards==='gefunden')items.push(['🂠','Ronnys Kartenspiel']);
+ return items;
+}

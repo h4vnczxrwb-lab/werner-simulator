@@ -146,7 +146,8 @@ function ringAtPatrickManuelHome(){
  playDoorbell();
  setVillageScene('','Ding Dong!');
  waitAtFamilyHome(1500,()=>{
-   const reply=['Noch mal klingeln',ringAtPatrickManuelHome];
+   const reply=ronnyCardsAtDoor()?['Ronny fragen, was los ist',continueRonnyCardQuest]:
+     ['Noch mal klingeln',ringAtPatrickManuelHome];
    if(showOwnHomeReply('Patrick',...reply)||showOwnHomeReply('Manu',...reply))return;
    setVillageScene(ronnyIntercom,'Ja?','Nach Patrick und Manuel fragen',askRonnyForPatrickAndManuel);
  });
@@ -159,6 +160,7 @@ function askRonnyForPatrickAndManuel(){
 function thankRonny(){
  setVillageScene(playerName(),'Danke.');
  waitAtFamilyHome(1000,()=>{
+   if(continueRonnyCardQuest())return;
    setVillageScene(ronnyIntercom,'Ich muss los kadde spiele beim Werner.');
    finishVillageDoorVisit();
  });
@@ -215,7 +217,8 @@ function ringAtRaymundosHome(){
    setVillageScene('Lupita','Rayyyymuuundo!!!');
    waitAtFamilyHome(2250,()=>{
      setVillageScene('Lupita','¿Quién es? ¡Ay Dios mío, estoy en el baño!');
-     finishVillageDoorVisit(4650);
+     if(canOfferLupitaCassette())waitAtFamilyHome(3300,offerLupitaCassette);
+     else finishVillageDoorVisit(4650);
    });
  });
 }
@@ -223,7 +226,8 @@ function answerLupitaAsRaymundo(){
  setVillageScene('Raymundo','¡Sí, mamá, soy yo! Voy un rato donde Werner.');
  waitAtFamilyHome(1400,()=>{
    setVillageScene('Lupita','¡Bueno! Y llévate la llave.');
-   finishVillageDoorVisit(3600);
+   if(canOfferLupitaCassette())waitAtFamilyHome(2200,offerLupitaCassette);
+   else finishVillageDoorVisit(3600);
  });
 }
 function visitKaisHome(){
@@ -252,12 +256,14 @@ function askHowKaiParentsAre(){
 }
 function answerKaiParents(){
  setVillageScene(playerName(),'Auch gut, danke.');
- waitAtFamilyHome(1100,()=>setVillageScene('Andreas',
-   'Ja, der Kai ist beim Fußball. Sollen wir ihm was ausrichten?',
-   'Nein, nein, schon okay.',()=>{
-     setVillageScene(playerName(),'Nein, nein, schon okay.');
-     finishVillageDoorVisit(2500);
-   }));
+ waitAtFamilyHome(1100,()=>{
+   if(storyNight('kai-haus')&&playerName()!=='Kai'&&!houseQuests().kai){
+     offerKaiHomeChoice();
+     return;
+   }
+   setVillageScene('Andreas','Ja, der Kai ist beim Fußball. Sollen wir ihm was ausrichten?',
+     'Nein, nein, schon okay.',()=>finishKaiHome('Nein, nein, schon okay.'));
+ });
 }
 timHomeBell.addEventListener('click',()=>villageAction.click());
 patrickManuelHomeBell.addEventListener('click',()=>villageAction.click());

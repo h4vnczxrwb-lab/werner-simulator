@@ -13,6 +13,7 @@ function readVillageStories(data,day){
  return {
    mario:rumor&&valid(rumor.day)&&Object.hasOwn(marioVersions,rumor.version)?
      {day:rumor.day,version:rumor.version,replied:rumor.replied===true}:null,
+   houseQuests:readHouseQuests(data?.houseQuests,day),
    holgerVersion:data?.holgerVersion===true,
    iddeVersion:data?.iddeVersion===true,
    iddeStoryDone:data?.iddeStoryDone===true,

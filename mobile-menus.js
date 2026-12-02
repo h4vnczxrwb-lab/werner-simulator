@@ -13,7 +13,7 @@ const mobileMoves=Object.entries({
  'mobile-actions':['#actions-menu'],
  'mobile-places':['#places-menu'],
  'mobile-info':['#inventory-open','#skill-tree-open','#table-talk','#promille-panel','.console > [data-ranking-mode]','#scoreboard'],
- 'mobile-settings-buttons':['#game-music','#game-sound-test','#game-audio-status','#save-game-now','#save-game-status'],
+ 'mobile-settings-buttons':['#game-music','#game-sound-test','#game-audio-status','#game-time-setting','#save-game-now','#save-game-status'],
  'mobile-game':['#stereo-embed','#stereo-track','#barbie-now','#setup-menu'],
  'mobile-kerb':['#kerb-side-actions'],
  'mobile-kerb-activities':['#kerb-puppet-panel','#kerb-guess-panel'],

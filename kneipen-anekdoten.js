@@ -236,6 +236,7 @@ const kerbConversation={
  ],
 };
 function talkAtTable(name,greeting=null,extraOptions=[]){
+ if(name==='Kai'&&hearKaiHomeReaction())return;
  const {open,topics}=tableConversations[name]??kerbConversation;
  const visit=tableConversationTurns.get(name)??0;
  tableConversationTurns.set(name,visit+1);
@@ -254,7 +255,7 @@ function talkAtTable(name,greeting=null,extraOptions=[]){
  if(personAsleep(name))speak(name,'Mmh … ja …', [end]);
  else speak(name,withName(score<=-2?'Ei, {name}. Was gibt’s? Ich hab grad wenig Zeit.':
    greeting??(score>=2?'Ach, {name}! Hock dich zu uns, hier ist noch frei.':open[visit%open.length])),
-   [...localGuestStoryActions(name),...pubEveningGuestActions(name),...options,...extraOptions,...friendlyBeerAction(name),more,end]);
+   [...localGuestStoryActions(name),...pubEveningGuestActions(name),...houseQuestGuestActions(name),...options,...extraOptions,...friendlyBeerAction(name),more,end]);
  actionsMenu.open=true;
 }
 

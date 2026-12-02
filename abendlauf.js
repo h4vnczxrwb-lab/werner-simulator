@@ -2,14 +2,37 @@
 
 const soloEveningMinuteSeconds=1.65;
 const eveningStoryRotation=[
- 'deckel','petra','foto','mario','schnitzel','strom','musik','kassette',
+ 'deckel','petra','foto','mario','kai-haus','schnitzel','lupita','strom','ronny','musik','kassette',
  'dartwette','bier','feierabend','schlüssel','holger','idde',
 ];
 function storyNight(id,day=ledger.day){
  return eveningStoryRotation[(day-1)%eveningStoryRotation.length]===id;
 }
 function eveningClockMinuteSeconds(){
- return onlineSession?eveningMinuteSeconds:soloEveningMinuteSeconds;
+ return onlineSession?eveningMinuteSeconds:soloEveningMinuteSeconds/eveningSpeed;
+}
+
+const eveningSpeedKey='werner-simulator-clock-speed';
+const eveningSpeedPicker=document.querySelector('#game-time-speed');
+const eveningSpeeds=[.25,.5,1,2,4];
+const savedEveningSpeed=Number(saveRead(eveningSpeedKey));
+let eveningSpeed=eveningSpeeds.includes(savedEveningSpeed)?savedEveningSpeed:1;
+eveningSpeedPicker.value=String(eveningSpeed);
+eveningSpeedPicker.addEventListener('change',()=>{
+ const speed=Number(eveningSpeedPicker.value);
+ if(onlineSession||!eveningSpeeds.includes(speed)){
+   eveningSpeedPicker.value=String(eveningSpeed);
+   return;
+ }
+ const now=performance.now()/1000;
+ const elapsed=now-evening.clockStart;
+ evening.clockStart=now-elapsed*eveningSpeed/speed;
+ eveningSpeed=speed;
+ saveWrite(eveningSpeedKey,String(speed));
+});
+function syncEveningSpeedPicker(){
+ eveningSpeedPicker.disabled=Boolean(onlineSession);
+ eveningSpeedPicker.title=onlineSession?'Im Mehrspieler läuft für beide dieselbe Uhr.':'1× ist das um ein Drittel verlängerte Standardtempo.';
 }
 
 const storyChoiceDialog=document.querySelector('#story-choice');
@@ -25,10 +48,10 @@ function pauseForStoryChoice(){
 function storyChoiceAvailable(){
  return !storyChoiceDialog.open&&!document.querySelector('dialog[open]');
 }
-function openStoryChoice(name,line,choices){
- if(document.querySelector('dialog[open]:not(#story-choice)'))return false;
- storyChoiceSpeaker.textContent=displayGuestName(name);
- storyChoiceLine.textContent=sceneNameWords(name,line);
+function openStoryChoice(name,line,choices,parent=null){
+ if([...document.querySelectorAll('dialog[open]')].some(dialog=>dialog!==storyChoiceDialog&&dialog!==parent))return false;
+ storyChoiceSpeaker.textContent=parent?name:displayGuestName(name);
+ storyChoiceLine.textContent=parent?line:sceneNameWords(name,line);
  storyChoiceActions.replaceChildren();
  for(const [text,fn] of choices)addButton(storyChoiceActions,text,()=>{
    if(!storyChoiceDialog.open)return;
@@ -54,6 +77,9 @@ function eveningStoryHint(){
  return ({
    deckel:!evenings.coaster?'Ich schau heute mal an der Theke vorbei.':'',
    petra:!scenes.petra?'Drinnen bleib ich in Hörweite vom Telefon.':'',
+   'kai-haus':!village.houseQuests.kai&&playerName()!=='Kai'?'Ich könnte mal bei Kai daheim klingeln.':'',
+   lupita:!village.houseQuests.cassette?'Ich könnte mal bei Lupita vorbeischauen.':'',
+   ronny:!village.houseQuests.cards?'Ich könnt bei Patrick und Manuel klingeln.':'',
    foto:!scenes.photo?'Heut wär ein Gruppenfoto am Stammtisch was.':'',
    mario:!village.mario?'Heute frag ich Werner nach der Schubkarre.':'',
    schnitzel:!scenes.cutlet?'Später frag ich Lissy, ob noch ein Kochkässchnitzel da ist.':'',

@@ -206,13 +206,12 @@ function startLissyShiftBreak(){
  const spot=seating.regulars.find(seat=>seat.kind==='bench'&&!occupied.has(seat));
  if(!spot)return;
  const path=walkPlan([[80,130],nodes.kitchen,...route('kitchen','regulars').map(id=>nodes[id]),spot.pos],78);
- lissyShiftBreak={t,spot,path};
+ lissyShiftBreak={t,spot,path,seatedFor:5*eveningClockMinuteSeconds()};
 }
 function drawLissyShiftBreak(t){
  if(!lissyShiftBreak)return false;
- const {t:start,spot,path}=lissyShiftBreak;
+ const {t:start,spot,path,seatedFor}=lissyShiftBreak;
  const elapsed=t-start;
- const seatedFor=5*eveningClockMinuteSeconds();
  if(evening.order?.name==='Lissy'||cleanupJob?.name==='Lissy'||phoneActor('Lissy')||lissyAtStereo()||
    sockScene||wernerStory||elapsed>=path.duration*2+seatedFor){
    lissyShiftBreak=null;

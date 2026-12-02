@@ -489,7 +489,7 @@ function counterActions(){
 }
 function tableActions(at){
  const actions=actionList(at,true);
- actions.push(...glaserActions(at),...storySkillActions(at),...(at==='regulars'?[...marioTableActions(),...anonymousGiftActions(),...ellegClosingActions(),...finalCutletActions()]:[]));
+ actions.push(...glaserActions(at),...storySkillActions(at),...(at==='regulars'?[...marioTableActions(),...houseQuestTableActions(),...anonymousGiftActions(),...ellegClosingActions(),...finalCutletActions()]:[]));
  const escort=at==='regulars'&&holgerEscortAction();
  if(escort)actions.unshift(escort);
  const rumor=kerbRumorTableAction(at);

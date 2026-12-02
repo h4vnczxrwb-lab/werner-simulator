@@ -149,6 +149,7 @@ function startOnlineEvening(t){
 function leaveOnline(){
  if(!onlineSession)return;
  onlineSession=null;
+ syncEveningSpeedPicker();
  onlineMatch.hidden=true;
  onlinePanel.hidden=true;
  rolePicker.disabled=false;

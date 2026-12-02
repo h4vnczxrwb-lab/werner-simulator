@@ -420,10 +420,11 @@ function kerbGuestPosition(guest,t){
  const atSeat={pos:seat?.pos??guest.spot,seat,walking:false,at:guest.at,activity:'ambient'};
  if(!guest.toDance||!kerbDanceFloorOpen()||personAsleep(guest.name,t))return atSeat;
  const minuteSeconds=eveningClockMinuteSeconds();
- const minuteStart=(evening.minutes-kerbDanceFrom)*minuteSeconds;
- const realSeconds=onlineSession?t-onlineSession.eveningStart+(onlineFirstMinute()-kerbDanceFrom)*eveningMinuteSeconds:
-   t-evening.clockStart+(evening.clockBase-kerbDanceFrom)*minuteSeconds;
- const partySeconds=minuteStart+Math.max(0,Math.min(minuteSeconds,realSeconds-minuteStart));
+ const displayedMinutes=evening.minutes-kerbDanceFrom;
+ const clockMinutes=onlineSession?(t-onlineSession.eveningStart)/minuteSeconds+onlineFirstMinute()-kerbDanceFrom:
+   (t-evening.clockStart)/minuteSeconds+evening.clockBase-kerbDanceFrom;
+ const partyMinutes=displayedMinutes+Math.max(0,Math.min(1,clockMinutes-displayedMinutes));
+ const partySeconds=partyMinutes*(onlineSession?eveningMinuteSeconds:soloEveningMinuteSeconds);
  const fromStart=partySeconds-i*1.6;
  if(fromStart<0)return atSeat;
  const phase=(fromStart+Math.floor(i/2)*15)%82;

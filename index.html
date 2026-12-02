@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="246">
+<meta name="werner-build" content="247">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -53,6 +53,17 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 .saved-games button{font-size:.8rem}
 .title-scene{margin:0;min-width:0;display:grid;align-items:center;background:#261d2a}
 .title-scene img{aspect-ratio:3/2;display:block;width:100%;height:auto;object-fit:cover;image-rendering:pixelated}
+#rimhorn-intro{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#15121a;color:#fff0d4;overflow:hidden}
+#rimhorn-intro::backdrop{background:#15121a}
+@media(orientation:portrait){.intro-frame .intro-shot{object-fit:contain}}
+.intro-frame{position:relative;display:grid;place-items:center;min-height:100%;isolation:isolate}
+.intro-shot{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;image-rendering:pixelated;transition:opacity .85s ease;z-index:-2}
+.intro-shot.active{opacity:1;animation:rimhorn-approach 8s linear both}
+@keyframes rimhorn-approach{from{transform:scale(1.02)}to{transform:scale(1.13)}}
+.intro-frame::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#17121c32 20%,#121019a8 80%,#121019db)}
+.intro-title{margin:0;padding:18px 20px;text-align:center;font-family:Georgia,serif;font-size:clamp(2rem,7vw,5rem);text-shadow:2px 3px 4px #120e14,0 1px 14px #120e14}
+#skip-rimhorn-intro{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));min-height:44px;background:#30242d}
+@media(prefers-reduced-motion:reduce){.intro-shot{transition:none}.intro-shot.active{animation:none}}
 .game-button{display:inline-block;font-size:.86rem;color:#f7dfb7;background:#38292d;border:1px solid #735044;padding:.54rem .65rem;text-decoration:none}
 .game-button:hover,.game-button:focus-visible{border-color:#ffcf78;background:#624234;color:#fff4da}
 @media(max-width:760px){
@@ -194,7 +205,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 #online-board,#keg-view{width:min(100%,480px);height:auto;display:block;margin-inline:auto;touch-action:none;image-rendering:pixelated}
 #online-match button,#keg-game button{min-height:44px}
 #hogan-duel{width:min(calc(100% - 24px),34rem);max-height:calc(100dvh - 24px);overflow:auto;padding:clamp(12px,4vw,24px);background:#241c28;color:#f3d8a9;border:2px solid #a87b52;box-shadow:0 12px 40px #0b0914}
-.game-audio{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.game-audio button{min-height:44px}.game-audio span{font-size:.8rem;color:#d9b38d}
+.game-audio{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.game-audio button{min-height:44px}#game-time-setting{display:inline-flex;align-items:center;gap:.45rem}#game-time-speed{min-height:44px}.game-audio span{font-size:.8rem;color:#d9b38d}
 #hogan-duel::backdrop{background:#15121bd9}
 #hogan-duel h2{margin:0 0 8px}
 #hogan-duel p{margin:7px 0}
@@ -548,8 +559,18 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 </figure>
 </section>
 </main>
+<dialog id="rimhorn-intro" aria-label="Rimhorn 1995 · Vorspann">
+<div class="intro-frame">
+<img class="intro-shot" alt="" data-src="./feuerwehrhaus-rimhorn.webp">
+<img class="intro-shot" alt="" data-src="./michaels-elternhaus.webp">
+<img class="intro-shot" alt="" data-src="./kneipenfront.webp">
+<h2 class="intro-title" id="rimhorn-intro-title">Rimhorn · 1995</h2>
+<button type="button" id="skip-rimhorn-intro" autofocus>Intro überspringen</button>
+</div>
+</dialog>
 <main id="game-screen" hidden>
-<header><h1 id="game-heading" tabindex="-1">Werner Simulator</h1><div class="time"><span id="evening-year">1995</span> · <span id="time">20:15 Uhr</span></div><div class="game-audio"><button id="game-music" type="button" aria-pressed="false">Musik an</button> <button id="game-sound-test" type="button">Ton testen</button><span id="game-audio-status" role="status"></span></div><div id="rank-hud"><button id="rank-hud-title" type="button" data-open-rank-list aria-haspopup="dialog" aria-controls="rank-list">Auswärtiger · 0 XP</button>
+<header><h1 id="game-heading" tabindex="-1">Werner Simulator</h1><div class="time"><span id="evening-year">1995</span> · <span id="time">20:15 Uhr</span></div><div class="game-audio"><button id="game-music" type="button" aria-pressed="false">Musik an</button> <button id="game-sound-test" type="button">Ton testen</button><span id="game-audio-status" role="status"></span><label id="game-time-setting">Zeittempo
+<select id="game-time-speed"><option value="0.25">¼×</option><option value="0.5">½×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label></div><div id="rank-hud"><button id="rank-hud-title" type="button" data-open-rank-list aria-haspopup="dialog" aria-controls="rank-list">Auswärtiger · 0 XP</button>
 <progress id="rank-hud-progress" value="0" max="20" aria-label="Fortschritt zum nächsten Kneipenrang"></progress>
 <span id="rank-hud-next">20 XP bis Kneipenneuling</span></div></header>
 <div class="ledger" aria-label="Geld und Zustand"><label class="role-picker"><span>Spielen als</span> <select id="role" aria-label="Spielen als"><option>Tim</option><option>Idde</option><option>Manu</option><option>Toady</option><option>Patrick</option><option>Holger</option><option>Kai</option><option value="Raymundo">Mundi</option><option>Michael</option></select></label><span>Abend <strong id="day">1</strong></span><span>Bargeld <strong id="cash">20,00 DM</strong></span><span>Deckel <strong id="debt">0,00 DM</strong></span><span id="drunkenness">0,00 ‰ · Nüchtern</span><span id="bladder-status">Blase <strong id="bladder-value">0 %</strong></span></div>
@@ -2170,7 +2191,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 });
 </script>
 <script src="./wegfindung.js?v=226"></script>
-<script src="./mobile-menus.js?v=226"></script>
+<script src="./mobile-menus.js?v=247"></script>
 <script src="./activities.js?v=245"></script>
 <script src="./kartenblasen.js?v=212"></script>
 <script src="./dart-3d.js?v=244"></script>
@@ -2187,9 +2208,10 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./pub-details.js?v=242"></script>
 <script src="./corner-table.js?v=223"></script>
 <script src="./stammtisch-95.js?v=203"></script>
-<script src="./kerb.js?v=246"></script>
+<script src="./kerb.js?v=247"></script>
 <script src="./kerb-puppe.js?v=218"></script>
-<script src="./title-menu.js?v=225"></script>
+<script src="./title-menu.js?v=247"></script>
+<script src="./rimhorn-intro.js?v=247"></script>
 <script src="./save-transfer.js?v=172"></script>
 <script src="./front.js?v=243"></script>
 <script src="./kneipensprueche.js?v=184"></script>
@@ -2205,13 +2227,14 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./toiletten.js?v=242"></script>
 <script src="./bildaktionen.js?v=218"></script>
 <script src="./nachtverlauf.js?v=237"></script>
-<script src="./abendlauf.js?v=246"></script>
-<script src="./dorfgeschichten.js?v=246"></script>
+<script src="./abendlauf.js?v=247"></script>
+<script src="./hausgeschichten.js?v=247"></script>
+<script src="./dorfgeschichten.js?v=247"></script>
 <script src="./kneipenabende.js?v=246"></script>
 <script src="./kneipen-szenen.js?v=246"></script>
 <script src="./abendgeschichten.js?v=246"></script>
 <script src="./kerb-dartturnier.js?v=172"></script>
-<script src="./thekendienst.js?v=246"></script>
+<script src="./thekendienst.js?v=247"></script>
 <script src="./werner-geschichten.js?v=243"></script>
 <script src="./spaet-in-der-kneipe.js?v=246"></script>
 <script src="./kleine-alltagsszenen.js?v=189"></script>
@@ -2219,7 +2242,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./regen-und-cds.js?v=184"></script>
 <script src="./stammtisch-andenken.js?v=243"></script>
 <script src="./fasswechsel.js?v=222"></script>
-<script src="./mehrspieler.js?v=172"></script>
+<script src="./mehrspieler.js?v=247"></script>
 <script src="./kerb-aktivitaeten.js?v=210"></script>
 <script src="./kerb-zugabe.js?v=172"></script>
 <script src="./kerb-notizen.js?v=172"></script>
@@ -2240,7 +2263,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./freunde-bewegung.js?v=172"></script>
 <script src="./kneipenbetrieb.js?v=179"></script>
 <script src="./michael.js?v=184"></script>
-<script src="./kneipen-anekdoten.js?v=244"></script>
+<script src="./kneipen-anekdoten.js?v=247"></script>
 <script src="./bestenliste.js?v=223"></script>
 <script src="./verstecke.js?v=246"></script>
 <script src="./kondomautomat.js?v=179"></script>
@@ -2251,15 +2274,15 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kneipen-geheimnisse.js?v=245"></script>
 <script src="./tuerklopfen.js?v=236"></script>
 <script src="./elleg-dekorieren.js?v=212"></script>
-<script src="./kneipen-fundstuecke.js?v=243"></script>
+<script src="./kneipen-fundstuecke.js?v=247"></script>
 <script src="./asbach-vorrat.js?v=223"></script>
 <script src="./sportheim.js?v=224"></script>
 <script src="./holger-heimweg.js?v=236"></script>
 <script src="./werner-hof.js?v=237"></script>
 <script src="./nachbarhaeuser.js?v=237"></script>
-<script src="./elternhaeuser.js?v=243"></script>
+<script src="./elternhaeuser.js?v=247"></script>
 <script src="./dorf-orte.js?v=243"></script>
-<script src="./evening.js?v=246"></script>
+<script src="./evening.js?v=247"></script>
 <script src="./update-check.js?v=236"></script>
 </body>
 </html>
