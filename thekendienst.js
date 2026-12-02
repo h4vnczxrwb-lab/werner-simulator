@@ -12,6 +12,7 @@ const tapButtons=document.querySelector('#bar-tap-actions');
 const tapExit=document.querySelector('#bar-tap-close');
 let tapGame=null;
 let selfAnnounced=false,selfReturned=false,shiftOffered=false;
+let lissyShiftBreak=null;
 
 function selfServiceOpen(){
  const since=evening.selfServiceFrom??tvTime;
@@ -19,7 +20,7 @@ function selfServiceOpen(){
 }
 function resetBarDuty(){
  closeTapGame();
- selfAnnounced=false;selfReturned=false;shiftOffered=false;
+ selfAnnounced=false;selfReturned=false;shiftOffered=false;lissyShiftBreak=null;
 }
 function advanceBarDuty(t){
  if(selfServiceOpen()&&state.room==='ground'&&!selfAnnounced){
@@ -57,13 +58,23 @@ function askBarDuty(){
  if(tapGame?.type==='shift')return;
  startBarDuty(performance.now()/1000);
 }
-function startBarDuty(t){
+function askLissyShift(){
+ const {shift}=pubEvenings();
+ if(!readyAt('stools')||!pubEveningOpen()||!shift||shift.day>=ledger.day||shift.correct<3||
+   ledger.barDutyDay===ledger.day||state.late||tapGame||evening.order)return;
+ startBarDuty(performance.now()/1000,true);
+}
+function startBarDuty(t,withLissy=false){
  if(!readyAt('stools')||tapGame?.type==='shift')return;
  const customers=barDutyCustomers();
  const start=(ledger.day-1)%customers.length;
- const queue=Array.from({length:4},(_,i)=>customers[(i+start)%customers.length]);
+ const featured=['Holger','Toady'].filter(name=>customers.includes(name));
+ const others=customers.filter(name=>!featured.includes(name));
+ const rotated=[...others.slice(start%Math.max(1,others.length)),...others.slice(0,start%Math.max(1,others.length))];
+ const lineup=[...featured,...rotated];
+ const queue=Array.from({length:4},(_,i)=>lineup[i%lineup.length]);
  ledger.barDutyDay=ledger.day;
- tapGame={type:'shift',phase:'order',deadline:t+shiftSeconds,queue,customers,done:0,correct:0,pourStart:null,level:0};
+ tapGame={type:'shift',phase:'order',deadline:t+shiftSeconds,queue,customers,done:0,correct:0,pourStart:null,level:0,withLissy};
  storeLedger();
  showTapGame();
  tapPanel.scrollIntoView?.({block:'nearest'});
@@ -92,18 +103,36 @@ function renderTapGame(){
  if(!game)return;
  const shift=game.type==='shift';
  const customer=game.queue?.[game.done];
- tapTitle.textContent=shift?'Werners Theke':'Bier selbst zapfen';
+ tapTitle.textContent=shift?(game.withLissy?'Für Lissy an der Theke':'Werners Theke'):'Bier selbst zapfen';
  tapTime.hidden=!shift;
  updateTapFill(game.level);
  tapButtons.replaceChildren();
  if(game.phase==='order'){
-   tapInfo.textContent=customer+': „Ein Bier für mich. Schreibst du’s auf den Deckel?“ · '+game.done+' von '+game.queue.length;
+   const line=customer==='Holger'?'Holger ruft vom Tisch: „Ein Bier! Auf meinen Deckel!“':
+     customer+': „Ein Bier für mich. Schreibst du’s auf den Deckel?“';
+   tapInfo.textContent=(game.withLissy&&game.done===0?'Lissy: „Ich setz mich kurz an den Stammtisch.“ ':'')+
+     (game.comment?game.comment+' ':'')+line+' · '+game.done+' von '+game.queue.length;
    addButton(tapButtons,'Bestellung von '+customer+' annehmen',()=>{
-     if(tapGame!==game)return;
-     game.phase='pour';game.level=0;renderTapGame();
+     if(tapGame!==game||game.phase!=='order')return;
+     game.small=false;
+     game.phase=customer==='Toady'&&!game.toadyChanged?'change':'pour';
+     game.level=0;
+     renderTapGame();
    });
+ }else if(game.phase==='change'){
+   tapInfo.textContent='Toady: „Wart, ich nehm doch nur ein kleines!“';
+   for(const [label,small] of [['Das kleine Bier bestätigen',true],['Bei der ersten Bestellung bleiben',false]]){
+     addButton(tapButtons,label,()=>{
+       if(tapGame!==game||game.phase!=='change')return;
+       game.small=true;
+       game.orderCorrect=small;
+       game.toadyChanged=true;
+       game.phase='pour';
+       renderTapGame();
+     });
+   }
  }else if(game.phase==='pour'){
-   tapInfo.textContent=(shift?customer+' wartet. ':'')+'Hahn auf, bei knapp vollem Glas wieder zu.';
+   tapInfo.textContent=(shift?customer+' wartet. ':'')+(game.small?'Hahn ungefähr beim halben Glas wieder zu.':'Hahn auf, bei knapp vollem Glas wieder zu.');
    addButton(tapButtons,game.pourStart===null?'Zapfhahn auf':'Zapfhahn zu',()=>useTap(performance.now()/1000));
  }else if(shift){
    tapInfo.textContent=(game.good?'Das Glas passt. ':'Das Glas ist nicht richtig voll. ')+'Auf wessen Deckel kommt das Bier?';
@@ -131,7 +160,7 @@ function useTap(t){
    game.pourStart=t;
  }else{
    game.level=Math.min(1.2,(t-game.pourStart)/1.65);
-   game.good=game.level>=.84&&game.level<=1.05;
+   game.good=game.small?game.level>=.45&&game.level<=.65:game.level>=.84&&game.level<=1.05;
    if(game.type==='self'&&game.level<.62){
      game.pourStart=null;game.level=0;renderTapGame();return;
    }
@@ -147,9 +176,11 @@ function bookShiftTap(name){
  const game=tapGame;
  if(game?.type!=='shift'||game.phase!=='tab')return;
  if(performance.now()/1000>=game.deadline){finishBarDuty(false);return;}
- if(name===game.queue[game.done]&&game.good)game.correct++;
+ const correct=name===game.queue[game.done]&&game.good&&game.orderCorrect!==false;
+ if(correct)game.correct++;
  if(++game.done===game.queue.length){finishBarDuty(false);return;}
- game.phase='order';game.level=0;
+ game.comment=correct?'Werner vom Platz aus: „So gehört sich’s.“':'Werner vom Platz aus: „Pass auf, welcher Deckel wohin kommt!“';
+ game.phase='order';game.level=0;game.orderCorrect=true;
  renderTapGame();
 }
 function finishBarDuty(left){
@@ -158,11 +189,41 @@ function finishBarDuty(left){
  noteHighScore('theke',game.correct);
  if(game.correct)progressAchievement('Thekenschicht · '+game.correct+' richtig',Math.min(5,game.correct+1));
  if(game.correct>0&&game.correct===game.queue.length)unlockSecret('thekeperfekt');
+ pubEvenings().shift={day:ledger.day,correct:game.correct};
+ storeLedger();
  closeTapGame();
  if(!readyAt('stools'))return;
+ if(game.withLissy)startLissyShiftBreak();
  const line=left?'Ich übernehm wieder.':game.correct===game.queue.length?'Sauber! Ich könnt dich öfter hinter die Theke stellen.':
    game.correct>=2?'Geht doch. Bei den Deckeln musst du nur noch aufpassen.':'Da guck ich lieber noch mal selbst nach den Deckeln.';
  speak('Werner',line+' '+game.correct+' von '+game.queue.length+' Bestellungen richtig.',locationActions);
+ if(!game.withLissy)showSceneSpeech('Lissy',game.correct>=3?'Wenn du morgen wieder so zapfst, setz ich mich mal fünf Minuten dazu.':
+   'Beim nächsten Versuch erst zuhören, dann den Hahn aufdrehen.',4,{defer:true});
+}
+function startLissyShiftBreak(){
+ const t=performance.now()/1000;
+ const occupied=occupiedSeats('regulars',t);
+ const spot=seating.regulars.find(seat=>seat.kind==='bench'&&!occupied.has(seat));
+ if(!spot)return;
+ const path=walkPlan([[80,130],nodes.kitchen,...route('kitchen','regulars').map(id=>nodes[id]),spot.pos],78);
+ lissyShiftBreak={t,spot,path};
+}
+function drawLissyShiftBreak(t){
+ if(!lissyShiftBreak)return false;
+ const {t:start,spot,path}=lissyShiftBreak;
+ const elapsed=t-start;
+ const seatedFor=5*eveningMinuteSeconds;
+ if(evening.order?.name==='Lissy'||cleanupJob?.name==='Lissy'||phoneActor('Lissy')||lissyAtStereo()||
+   sockScene||wernerStory||elapsed>=path.duration*2+seatedFor){
+   lissyShiftBreak=null;
+   return false;
+ }
+ const returning=elapsed>=path.duration+seatedFor;
+ const position=returning?1-(elapsed-path.duration-seatedFor)/path.duration:elapsed/path.duration;
+ const sitting=!returning&&position>=1;
+ const [x,y]=sitting?spot.pos:along(path,position);
+ sprite(x,y,'Lissy',t,!sitting,null,returning?-1:1,null,sitting?spot:null);
+ return true;
 }
 function finishSelfTap(strike){
  if(tapGame?.type!=='self'||tapGame.phase!=='tab'||!ledger.selfTapPending||!readyAt('stools')||ledger.servings.stools)return;

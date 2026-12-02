@@ -54,9 +54,9 @@ function dartBoardScore({x,y}){
 function dartSpread(alcohol,skill,direct){
  return (direct?.012:.046)+(1-skill)*(direct?.024:.14)+(alcohol/300)**1.5*.36;
 }
-function actualDartHit(aim,name,t,direct){
+function actualDartHit(aim,name,t,direct,spreadFactor=1){
  const target=dartTargetForAim(aim);
- const spread=dartSpread(personAlcohol(name,t),dartSkill(name),direct)*(name===playerName()?playerDartSpreadFactor():1);
+ const spread=dartSpread(personAlcohol(name,t),dartSkill(name),direct)*(name===playerName()?playerDartSpreadFactor():1)*spreadFactor;
  const offset=()=>((Math.random()+Math.random())-1)*spread;
  return {x:target.x+offset(),y:target.y+offset()};
 }

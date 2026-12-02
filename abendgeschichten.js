@@ -147,6 +147,7 @@ function checkedEveningStories(source,day){
    dartDoubleDay:validDay(source?.dartDoubleDay)?source.dartDoubleDay:0,
    kerbRumor:readKerbRumor(source?.kerbRumor,day),
    villageStories:readVillageStories(source?.villageStories,day),
+   pubEvenings:readPubEvenings(source?.pubEvenings,day),
    lastDart:lastDart&&validDay(lastDart.day)&&Array.isArray(lastDart.players)&&lastDart.players.length===2&&
      lastDart.players.every(name)&&lastDart.players.includes(lastDart.winner)
      ?{day:lastDart.day,players:lastDart.players,winner:lastDart.winner}:null,
@@ -229,7 +230,9 @@ function advanceClosingScene(t){
 function showLastRound(){
  if(state.room!=='ground'||!canFinishEvening()||playerAsleep()||dartFocus()||cardBlow||flips)return;
  const t=performance.now()/1000;
- const choices=[];
+ const choices=[...ellegClosingActions()];
+ if(lastRoundOpen()&&!pubEvenings().elleg&&playerName()!=='Elleg'&&evening.arrived.includes('Elleg')&&evening.ellegLeaving===null)
+   choices.unshift(['Hinhören, was Elleg murmelt',hearEllegClosingLine]);
  const at=Object.hasOwn(seats,state.seat)&&readyAt(state.seat)?state.seat:'stools';
  if(lastRoundOpen()&&!evening.order&&!ledger.servings[at])choices.push(['Letztes Bier · '+mark(drinks.beer.cost),()=>{
    const order=()=>{state.seat=at;if(lastRoundOpen())choosePayment('beer',at,at!=='stools');else showLastRound();};

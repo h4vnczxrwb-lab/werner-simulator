@@ -379,7 +379,7 @@ function locationActions(){
  if(state.room==='ground'&&foundSecrets().found.includes('kerbkassette')&&(state.node==='phone'||at==='stools'))
    actions.push(['Kassette Seite B einlegen',playKerbCassette]);
  if(readyAt('stools')&&canDecorateElleg())actions.push(['Schlafenden Elleg dekorieren',openEllegDecoration]);
- actions.push(...stammplatzActions(at));
+ actions.push(...stammplatzActions(at),...cassetteAnnouncementActions());
  const tray=playerTrayAction();
  if(tray)actions.unshift(tray);
  if(skillLevel('glasses')>=3&&ledger.stories.busyShiftOfferDay===ledger.day&&ledger.barDutyDay!==ledger.day&&
@@ -458,7 +458,7 @@ function actionList(at,call){
 function counterActions(){
  const actions=actionList('stools',false);
  actions.push(...glaserActions('stools'),...foundItemQuestions('Werner'),...pubFindAction('ellegkarte'),
-   ...pubFindTalkOptions('Werner'),...pubFindTalkOptions('Elleg'),...gralleErrandActions(),...asbachCounterActions(),...youthFireStationHint(),...localCounterStoryActions());
+   ...pubFindTalkOptions('Werner'),...pubFindTalkOptions('Elleg'),...gralleErrandActions(),...asbachCounterActions(),...youthFireStationHint(),...localCounterStoryActions(),...pubEveningCounterActions());
  if(canRedistributeSkills())actions.push(['Skillpunkte neu verteilen',offerSkillRedistribution]);
  if(firstVisitPending()&&!state.late)actions.unshift(['Bei Werner und Lissy vorstellen',firstVisitAtCounter]);
  if(eveningScenes.firstBeerOffer&&!ledger.servings.stools&&!evening.order)actions.unshift(
@@ -489,7 +489,7 @@ function counterActions(){
 }
 function tableActions(at){
  const actions=actionList(at,true);
- actions.push(...glaserActions(at),...storySkillActions(at),...(at==='regulars'?marioTableActions():[]));
+ actions.push(...glaserActions(at),...storySkillActions(at),...(at==='regulars'?[...marioTableActions(),...anonymousGiftActions(),...ellegClosingActions()]:[]));
  const escort=at==='regulars'&&holgerEscortAction();
  if(escort)actions.unshift(escort);
  const rumor=kerbRumorTableAction(at);
@@ -774,6 +774,7 @@ function deliver(order,t=performance.now()/1000){
    ledger.jarFills[order.at]=order.fill;
  }
  order.phase='return';
+ recordAnonymousServing(order);
  if(order.returnRound)delete ledger.stories.rounds[order.returnRound];
  if(order.blowRound)ledger.blowRounds=ledger.blowRounds.filter(round=>round!==order.blowRound);
  if(order.name==='Werner'&&(item.drink||order.key==='machine'))playServingSound();
@@ -787,7 +788,8 @@ function deliver(order,t=performance.now()/1000){
  }
  if(order.lastChicken&&order.lastChicken.mode!=='self')beginEggFeast('chicken',order.lastChicken);
  if(readyAt(order.at)&&actionMenuSource===locationActions){
-   if(order.round){
+   if(order.anonymousRepay)speak('Lissy','Hier ist die Runde. Ist schon bezahlt.',locationActions);
+   else if(order.round){
      const cheer=order.name==='Werner'&&order.key==='beer'?wernerBeerCheers(true)+' ':'';
      speak(order.name,cheer+'Hier sind die '+order.round+' Bier. Die Runde geht auf '+(order.roundBy??'Holger')+'!',locationActions);
    }
@@ -1097,7 +1099,7 @@ function advanceClock(t){
    refreshLocationMenu();
    storeLedger();
  }
- if(clock>=ellegEarliestExit&&evening.ellegLeaving===null){
+ if(clock>=ellegEarliestExit&&evening.ellegLeaving===null&&!ellegStaysForClosing()){
    evening.ellegLeaving=t;
    if(state.room==='ground')refresh();
  }
@@ -1129,6 +1131,7 @@ function advanceEvening(t){
  advanceWernerStory(t);
  advancePromille(t);
  advanceClosingScene(t);
+ advanceEllegClosingLine(t);
  advanceKitchenClosing(t);
  advanceWrongWeizen(t);
  advanceBananaWeizen(t);
@@ -1422,9 +1425,10 @@ function drawStaff(t){
  const order=evening.order;
  const copying=drawAsbachSupplier(t)||drawWernerCopy(t);
  const byStereo=lissyAtStereo();
- const lissyBusy=drawHoganLissy(t)||sockScene||phoneActor('Lissy')||byStereo||selfServiceOpen()||wernerStory;
+ const backedByLissy=drawLissyShiftBreak(t);
+ const lissyBusy=drawHoganLissy(t)||backedByLissy||sockScene||phoneActor('Lissy')||byStereo||selfServiceOpen()||wernerStory;
  if(wernerStory)drawWernerStoryLissy(t);
- if(selfServiceOpen()&&!phoneActor('Lissy')&&!sockScene)sprite(80,130,'Lissy',t);
+ if(selfServiceOpen()&&!phoneActor('Lissy')&&!sockScene&&!backedByLissy)sprite(80,130,'Lissy',t);
  if(byStereo)sprite(...closingPosition,'Lissy',t,false,null,-1);
  if(sockScene)drawSockLissy(t);
  if(copying&&order?.name==='Werner'){

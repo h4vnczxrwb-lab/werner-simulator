@@ -32,9 +32,10 @@ function dartChoices(){
  }
  return names.map(name=>['Gegen '+name,()=>buyDartGame(name)]);
 }
-function buyDartGame(opponent){
- if(playerAsleep()||!readyForDart()||!opponentNames().includes(opponent)){darts();return;}
- if(opponent==='Idde'){
+function buyDartGame(opponent,iddeLeftHand=false){
+ if(playerAsleep()||!readyForDart()||dartFocus()||
+   !(iddeLeftHand?opponent==='Idde'&&canPlayIddeDartBet():opponentNames().includes(opponent))){darts();return;}
+ if(opponent==='Idde'&&!iddeLeftHand){
    activities.iddeDeclined=true;
    speak('Idde','Ich hab eigentlich keine Lust.',[...dartChoices(),['Zurück zum Automaten',darts]]);
    return;
@@ -42,11 +43,11 @@ function buyDartGame(opponent){
  if(cashAvailable()<dartsCost){speak(playerName(),'Für den Automaten brauche ich eine Mark.',[['Zurück',darts]]);return;}
  changeCash(-dartsCost,'dart');
  storeLedger();
- beginDartMatch(opponent);
+ beginDartMatch(opponent,301,null,iddeLeftHand);
 }
-function beginDartMatch(opponent,points=301,cupRound=null){
+function beginDartMatch(opponent,points=301,cupRound=null,iddeLeftHand=false){
  activities.dart={players:[playerName(),opponent],remaining:[points,points],turn:0,round:1,start:points,bestVisit:[0,0],throws:[],boardDarts:[],last:null,flight:null,winner:null,nextAt:0,
-   rematch:!cupRound&&rematchFor('dart')?.name===opponent,cupRound};
+   rematch:!cupRound&&rematchFor('dart')?.name===opponent,cupRound,iddeLeftHand};
  state.facing=-1;
  darts();
  openDart3d();
@@ -94,6 +95,9 @@ function darts(){
  if(game)updateDart3dStatus(game);
  if(!game||game.winner){
    const options=dartChoices();
+   if(canPlayIddeDartBet())options.unshift(['Iddes Linkshänder-Wette spielen · 1 DM',()=>buyDartGame('Idde',true)]);
+   if(game?.iddeLeftHand&&game.winner===playerName()&&pubEvenings().bet?.stage==='gewonnen')
+     options.unshift(['Mit Idde über die Niederlage reden',decideIddeDartResult]);
    const available=options.length>0;
    if(onlineSession)options.unshift(['Dart zu zweit online',()=>startOnlineGame('dart')]);
    if(onlineSession&&kerb.active)options.unshift(['Dart-Dorfduell · Doppel 301',()=>startOnlineGame('doubles')]);
@@ -115,7 +119,8 @@ function launchDart(aim,t){
  if(!game||game.flight||game.winner||(game.turn===0&&(!readyForDart()||playerAsleep())))return;
  const name=game.players[game.turn];
  if(!game.throws.length)game.boardDarts=[];
- const boardHit=actualDartHit(aim,name,t,typeof aim==='object');
+ const spreadFactor=game.iddeLeftHand&&game.turn===1?1.32:1;
+ const boardHit=actualDartHit(aim,name,t,typeof aim==='object',spreadFactor);
  const result=dartBoardScore(boardHit);
  const hit=[boardCenter[0]+boardHit.x*6,boardCenter[1]-boardHit.y*8];
  game.flight={begin:t,player:game.turn,result,hit,boardHit};
@@ -146,6 +151,7 @@ function finishThrow(game,t){
    game.winner=game.players[turn];
    game.last={name:game.winner,total,bust:false};
    recordDartMatch(game);
+   recordIddeDartBet(game);
    finishCupMatch(game,t);
    if(turn===0&&game.rematch)queuePubReaction(game.players[1],'Mit den Pfeilen kann keiner treffen. Die fliegen von selber schief.',t,1);
  }else if(game.throws.length===3||remaining<0){

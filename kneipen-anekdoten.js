@@ -254,7 +254,7 @@ function talkAtTable(name,greeting=null,extraOptions=[]){
  if(personAsleep(name))speak(name,'Mmh … ja …', [end]);
  else speak(name,withName(score<=-2?'Ei, {name}. Was gibt’s? Ich hab grad wenig Zeit.':
    greeting??(score>=2?'Ach, {name}! Hock dich zu uns, hier ist noch frei.':open[visit%open.length])),
-   [...localGuestStoryActions(name),...options,...extraOptions,...friendlyBeerAction(name),more,end]);
+   [...localGuestStoryActions(name),...pubEveningGuestActions(name),...options,...extraOptions,...friendlyBeerAction(name),more,end]);
  actionsMenu.open=true;
 }
 
