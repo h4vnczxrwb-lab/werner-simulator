@@ -27,10 +27,12 @@ function collectPubFind(id){
 function drawPubFindSpots(){
  const {hit:[x,y]}=pubFindSpots.kerbfoto;
  box(x,y,24,16,'#4e3438');
- box(x+1,y+1,22,14,'#916648');
- box(x+3,y+3,18,10,'#c7a982');
- box(x+4,y+4,16,8,'#644e43');
- for(let i=0;i<4;i++)box(x+5+i*4,y+5+i%2,3,6-i%2,'#b59270');
+ box(x+1,y+1,22,14,'#c7a982');
+ renderPubPhoto();
+ ctx.save();
+ ctx.imageSmoothingEnabled=false;
+ ctx.drawImage(photoCanvas,24,7,100,60,x+2,y+2,20,12);
+ ctx.restore();
  if(!pubFinds().dartzettel){
    box(143,153,5,7,'#c6af83');
    box(143,155,4,1,'#755845');
@@ -67,11 +69,9 @@ function inspectPubFind(id){
  speak(playerName(),words,[['Inventar öffnen',openInventory],['Zurück',id==='dartzettel'?darts:bar]]);
  actionsMenu.open=true;
 }
-function openPubPhoto(){
- if(photoDialog.open)return;
- photoCanvas.hidden=false;
- photoBack.hidden=true;
- photoFlip.textContent='Foto umdrehen';
+let pubPhotoRendered=false;
+function renderPubPhoto(){
+ if(pubPhotoRendered)return;
  const c=photoCanvas.getContext('2d');
  c.fillStyle='#59453b';c.fillRect(0,0,144,82);
  c.fillStyle='#7b634e';c.fillRect(0,8,144,49);
@@ -80,6 +80,14 @@ function openPubPhoto(){
  c.fillStyle='#b9a489';c.fillRect(91,26,10,5);c.fillRect(97,31,5,26);c.fillRect(88,26,4,11);
  c.fillStyle='#875c3f';c.fillRect(0,56,144,12);
  c.fillStyle='#ae835a';c.fillRect(0,56,144,3);
+ pubPhotoRendered=true;
+}
+function openPubPhoto(){
+ if(photoDialog.open)return;
+ renderPubPhoto();
+ photoCanvas.hidden=false;
+ photoBack.hidden=true;
+ photoFlip.textContent='Foto umdrehen';
  photoDialog.showModal();
 }
 photoFlip.addEventListener('click',()=>{
