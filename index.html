@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="223">
+<meta name="werner-build" content="224">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -273,9 +273,11 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 #village-place-photo{overflow:hidden;margin-bottom:.75rem}
 #village-place-picture{position:relative;transform-origin:20% 62%;transition:transform .55s ease}
 #village-place-picture:has(#gralle-scenery:not([hidden]):not([data-phase=closed])){transform:translateX(13%) scale(1.7)}
+#village-place-picture[data-closeup=goalpost]{transform-origin:0 0;transform:translate(-286%,-193%) scale(4)}
 #village-place img{width:100%;height:auto;display:block;image-rendering:pixelated}
 #gralle-scenery{position:absolute;inset:0;pointer-events:none}
 #gralle-doorway{position:absolute;left:15.8%;top:50.2%;width:3.9%;height:17.2%;perspective:70px;background:linear-gradient(120deg,#211710,#4d3121 74%,#af7750)}
+#gralle-scenery[data-phase=closed] #gralle-doorway{visibility:hidden}
 #gralle-door-leaf{position:absolute;z-index:2;inset:0;background-size:2564.1% 581.4%;background-position:16.44% 60.63%;transform-origin:left center;transition:transform .43s ease-in-out;image-rendering:pixelated}
 #gralle-scenery:is([data-phase=open],[data-phase=house],[data-phase=handover],[data-phase=handed]) #gralle-door-leaf{transform:rotateY(-77deg);z-index:1}
 #village-place #gralle-elke{position:absolute;z-index:2;left:16.5%;bottom:33%;width:auto;height:16%;opacity:0;transition:left .48s ease,bottom .48s ease,opacity .22s ease;transform-origin:50% 100%}
@@ -288,19 +290,28 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 #gralle-scenery[data-phase=handover] #gralle-keg{opacity:1;transition-delay:.15s}
 @media(prefers-reduced-motion:reduce){#village-place-picture,#gralle-scenery *{animation:none!important;transition:none!important}}
 #gralle-door{position:absolute;left:15%;top:49%;width:5.5%;height:19%;min-width:44px;background:transparent;border:0;padding:0}
-#gralle-door:is(:hover,:focus-visible){outline:2px solid #ffdc93;outline-offset:2px}
+#gralle-door,#sport-garage,#sport-key{outline:0;-webkit-tap-highlight-color:transparent}
+#sport-garage:focus-visible::after{content:'';position:absolute;left:45%;top:45%;width:7px;height:7px;border-radius:50%;background:#ffdc93;box-shadow:0 0 0 2px #50342e}
 #village-place .speech-bubble{margin-bottom:.75rem}
+#sport-shout:not([hidden]) + #village-place-dialogue{display:none}
 #village-route button,#village-place button{min-height:44px}
 #village-route-choices{display:flex;flex-wrap:wrap;gap:.45rem;margin-bottom:.65rem}
 #sport-pitch-tools,#sport-yard{position:absolute;inset:0;pointer-events:none}
 .sport-hotspot{position:absolute;min-width:44px;padding:0;border:0;background:transparent;pointer-events:auto}
-.sport-hotspot:is(:hover,:focus-visible){outline:2px solid #ffdc93;outline-offset:2px}
+.sport-hotspot:not(#sport-garage,#sport-key):focus-visible{outline:2px solid #ffdc93;outline-offset:2px}
 #sport-garage{left:1.5%;top:44%;width:7%;height:13%}
-#sport-goalpost{left:81%;top:59%;width:6.5%;height:10%}
+#sport-goalpost{left:81%;top:54%;width:6.5%;height:15%}
 #sport-asbach-bottle{left:72.4%;top:35%;width:8%;height:22%}
 #sport-rider{position:absolute;left:8%;bottom:16%;width:9%;animation:across-sportplatz 7s linear both}
 #sport-mower{display:block;width:100%;height:auto;background:none}
-#sport-shout{position:absolute;bottom:105%;left:0;width:min(16em,50vw);z-index:2;pointer-events:none}
+#village-place #sport-key{left:83.9%;top:64.1%;width:4%;height:4%;min-width:0;min-height:0}
+#sport-key span{display:block;position:absolute;left:38%;top:44%;width:26%;aspect-ratio:2;color:#deb963;filter:drop-shadow(0 1px #584125);animation:sport-key-glint 1.65s ease-in-out infinite}
+#sport-key span::before,#sport-key span::after{content:'';position:absolute}
+#sport-key span::before{left:0;top:0;width:38%;height:85%;border:1px solid currentColor;border-radius:35%}
+#sport-key span::after{left:40%;top:40%;width:60%;height:58%;background:currentColor;clip-path:polygon(0 0,100% 0,100% 100%,74% 100%,74% 56%,51% 56%,51% 100%,33% 100%,33% 48%,0 48%)}
+#sport-key:focus-visible span{color:#fff3b7;filter:drop-shadow(0 0 1px #40271b)}
+@keyframes sport-key-glint{0%,100%{opacity:.52}50%{opacity:1;color:#fff4ab}}
+@media(prefers-reduced-motion:reduce){#sport-key span{animation:none;color:#fff4ab}}
 @keyframes across-sportplatz{from{left:8%}to{left:53%}}
 @media(prefers-reduced-motion:reduce){#sport-rider{animation:none;left:35%}}
 #inventory,#pub-photo{width:min(calc(100vw - 24px),27rem);max-height:calc(100dvh - 24px);overflow:auto;background:#2c222c;color:#ffe4ae;border:1px solid #98715c;padding:1rem}
@@ -774,19 +785,20 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <img id="gralle-elke" alt="">
 <span id="gralle-keg"></span>
 </div>
-<button type="button" id="gralle-door" aria-label="An Elkes Tür klopfen" hidden></button>
+<button type="button" id="gralle-door" aria-label="An Elkes Tür klopfen" tabindex="-1" hidden></button>
 <div id="sport-pitch-tools" hidden>
-<button type="button" id="sport-garage" class="sport-hotspot" aria-label="Garage links öffnen" title="Garage links öffnen"></button>
-<button type="button" id="sport-goalpost" class="sport-hotspot" aria-label="Am linken Torpfosten nachsehen" title="Am linken Torpfosten nachsehen"></button>
+<button type="button" id="sport-garage" class="sport-hotspot" aria-label="Garage links öffnen"></button>
+<button type="button" id="sport-goalpost" class="sport-hotspot" aria-label="Linken Torpfosten ansehen"></button>
 </div>
 <button type="button" id="sport-asbach-bottle" class="sport-hotspot" aria-label="Asbach-Flasche aus dem Regal nehmen" title="Asbach-Flasche aus dem Regal nehmen" hidden></button>
+<button type="button" id="sport-key" class="sport-hotspot" aria-label="Garagenschlüssel aufheben" hidden><span aria-hidden="true"></span></button>
 <div id="sport-yard" hidden>
 <div id="sport-rider">
 <canvas id="sport-mower" width="48" height="34" aria-label="Stanges Klaus auf dem Rasenmäher"></canvas>
-<div id="sport-shout" class="speech-bubble" role="status" hidden><strong>Stanges Klaus</strong>Aaaaah. Ihr Kerle. Ich komm auch bald.</div>
 </div></div>
 </div></div>
-<div class="speech-bubble" role="status"><strong id="village-place-speaker"></strong><span id="village-place-line"></span></div>
+<div id="sport-shout" class="speech-bubble" role="status" hidden><strong></strong><span></span></div>
+<div id="village-place-dialogue" class="speech-bubble" role="status"><strong id="village-place-speaker"></strong><span id="village-place-line"></span></div>
 <button type="button" id="village-place-action"></button>
 <form method="dialog"><button>Zurück zur Kneipe</button></form>
 </dialog>
@@ -2148,7 +2160,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./elleg-dekorieren.js?v=212"></script>
 <script src="./kneipen-fundstuecke.js?v=223"></script>
 <script src="./asbach-vorrat.js?v=223"></script>
-<script src="./sportheim.js?v=223"></script>
+<script src="./sportheim.js?v=224"></script>
 <script src="./dorf-orte.js?v=223"></script>
 <script src="./evening.js?v=223"></script>
 <script src="./update-check.js?v=220"></script>

@@ -5,25 +5,35 @@ const sportBottle=document.querySelector('#sport-asbach-bottle');
 const sportYard=document.querySelector('#sport-yard');
 const sportMower=document.querySelector('#sport-mower');
 const sportShout=document.querySelector('#sport-shout');
+const sportPicture=document.querySelector('#village-place-picture');
+const sportKey=document.querySelector('#sport-key');
 let sportShoutTimer=null;
 
-function resetFootballPitch(){
+function dismissSportShout(){
  clearTimeout(sportShoutTimer);
  sportShoutTimer=null;
- pitchControls.hidden=true;
- sportBottle.hidden=true;
- sportYard.hidden=true;
  sportShout.hidden=true;
 }
-function visitFootballPitch(){
+function resetFootballPitch(){
+ dismissSportShout();
+ pitchControls.hidden=true;
+ sportBottle.hidden=true;
+ sportKey.hidden=true;
+ delete sportPicture.dataset.closeup;
+ sportYard.hidden=true;
+}
+function visitFootballPitch(announce=true){
  resetFootballPitch();
  villageArt.src='./'+villagePlaces.pitch.path;
  villageArt.alt=villagePlaces.pitch.image;
  pitchControls.hidden=false;
  sportYard.hidden=false;
  paintSportMower();
- sportShoutTimer=setTimeout(()=>{
-   if(villageDialog.open&&!sportYard.hidden)sportShout.hidden=false;
+ if(announce)sportShoutTimer=setTimeout(()=>{
+   if(!villageDialog.open||sportYard.hidden)return;
+   setSpeechBubble(sportShout,'Stanges Klaus','Aaaaah. Ihr Kerle. Ich komm auch bald.');
+   sportShout.hidden=false;
+   sportShoutTimer=setTimeout(dismissSportShout,5200);
  },1450);
  const {phase,hinted}=ledger.asbach;
  if(phase==='flasche'){
@@ -32,19 +42,25 @@ function visitFootballPitch(){
    setVillageScene(playerName(),'Die Asbach-Flasche vom Sportheim hängt jetzt beim Werner.');
  }else{
    setVillageScene(playerName(),hinted?'Die Garage ist links. Der Schlüssel soll unten am linken Torpfosten liegen.':
-     'Der Sportplatz vom FC. Links am Sportheim ist eine Garage.');
+     'Der Sportplatz vom FC Rimhorn.');
  }
 }
-function searchSportGoalpost(){
- if(ledger.asbach.phase){
-   setVillageScene(playerName(),'Am linken Torpfosten liegt nichts mehr.');
-   return;
- }
+function inspectSportGoalpost(){
+ resetFootballPitch();
+ sportPicture.dataset.closeup='goalpost';
+ sportKey.hidden=Boolean(ledger.asbach.phase);
+ setVillageScene(playerName(),sportKey.hidden?'Am linken Torpfosten liegt nichts mehr.':'Der linke Torpfosten.',
+   'Zurück zum Sportplatz',()=>visitFootballPitch(false));
+}
+function collectSportKey(){
+ if(sportKey.hidden||sportPicture.dataset.closeup!=='goalpost'||ledger.asbach.phase)return;
  ledger.asbach.phase='schluessel';
+ sportKey.hidden=true;
  storeLedger();
- setVillageScene(playerName(),'Unter dem linken Torpfosten steckt ein Garagenschlüssel. Ich nehm ihn mal mit.','Garage öffnen',openSportGarage);
+ setVillageScene(playerName(),'Ein Garagenschlüssel. Ich steck ihn ein.','Zurück zum Sportplatz',()=>visitFootballPitch(false));
 }
 function openSportGarage(){
+ dismissSportShout();
  const {phase}=ledger.asbach;
  if(!phase){
    setVillageScene(playerName(),'Die Garage links ist abgeschlossen. Wo ist der Schlüssel?');
@@ -65,13 +81,14 @@ function collectSportAsbach(){
  if(ledger.asbach.phase!=='schluessel')return;
  ledger.asbach.phase='flasche';
  storeLedger();
- visitFootballPitch();
+ visitFootballPitch(false);
 }
 function returnFromSportToWerner(){
  villageDialog.close();
  enterPub(()=>travel('stools',bar));
 }
-document.querySelector('#sport-goalpost').addEventListener('click',searchSportGoalpost);
+document.querySelector('#sport-goalpost').addEventListener('click',inspectSportGoalpost);
+sportKey.addEventListener('click',collectSportKey);
 document.querySelector('#sport-garage').addEventListener('click',openSportGarage);
 sportBottle.addEventListener('click',collectSportAsbach);
 
