@@ -42,6 +42,7 @@ function resetRestroomActions(){
  nextGuestWc=0;
 }
 function recordPlayerFluid(volume){
+ eveningProgress().stats.fluid+=volume;
  ledger.bladder=Math.min(bladderLimit,(ledger.bladder??0)+volume);
 }
 function bladderPercent(){

@@ -141,6 +141,7 @@ function finishBarDuty(left){
  const game=tapGame;
  if(game?.type!=='shift')return;
  noteHighScore('theke',game.correct);
+ if(game.correct)progressAchievement('Thekenschicht · '+game.correct+' richtig',Math.min(5,game.correct+1));
  closeTapGame();
  if(!readyAt('stools'))return;
  const line=left?'Ich übernehm wieder.':game.correct===game.queue.length?'Sauber! Ich könnt dich öfter hinter die Theke stellen.':
@@ -152,6 +153,7 @@ function finishSelfTap(strike){
  if(strike){
    if(!ledger.tab)ledger.tabSince=ledger.day;
    ledger.tab+=drinks.beer.cost;
+   eveningProgress().stats.tab+=drinks.beer.cost;
  }
  ledger.selfTapPending=false;
  ledger.servings.stools='beer';

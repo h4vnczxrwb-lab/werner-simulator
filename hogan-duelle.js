@@ -86,6 +86,7 @@ function duelBeerSip(run,amount){
  const beer=drinks.beer,old=run.player;
  run.player=Math.min(beer.ml,old+amount);
  const alcohol=volume=>Math.round(volume/beer.ml*beer.alcohol);
+ progressConsumption('duel',run.player-old);
  recordPlayerFluid(run.player-old);
  recordRankingBeer(run.player-old);
  recordPlayerDrink(alcohol(run.player)-alcohol(old));

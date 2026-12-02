@@ -3,7 +3,7 @@
 const registerPoses=Object.fromEntries(['schein','muenze'].map(type=>{
  const image=new Image();image.src='./werner-kasse-'+type+'.png';image.wernerPose='kasse-'+type;return [type,image];
 }));
-const cashEffects=[];
+
 const tillBatches=[];
 const holgerBriefArt=new Image();
 holgerBriefArt.src='./holger-slip.png';
@@ -28,7 +28,6 @@ let holgerOut,holgerHome,holgerGagTime;
 let nextHolgerRound,servedHolgerRound,holgerApproach;
 
 function resetPubDetails(){
- cashEffects.length=0;
  tillBatches.length=0;
  holgerStripReacted=false;
  holgerFractureShown=false;
@@ -60,8 +59,7 @@ function changeCash(delta,at,receiver=null,delay=0){
  ledger.cash+=delta;
  if(!delta)return;
  const now=performance.now()/1000;
- const [x,y]=seats[at]??nodes[at]??[state.x,state.y];
- cashEffects.push({delta,x,y,begin:now});
+ progressMoney(delta);
  if(receiver==='Werner'&&delta<0){
    const amount=-delta;
    const note=Math.ceil(amount/1000)*1000;
@@ -74,7 +72,6 @@ function changeCash(delta,at,receiver=null,delay=0){
  }
 }
 function advancePubDetails(t){
- while(cashEffects.length&&t-cashEffects[0].begin>1.5)cashEffects.shift();
  while(tillBatches.length&&t-tillBatches[0].begin>1.38)tillBatches.shift();
  advanceWernerCopy(t);
  advanceSockScene(t);
@@ -97,17 +94,6 @@ function advanceHolgerFracture(t){
    onlineGuest()?.role==='Holger'||doubleSceneHides('Holger',t))return;
  holgerFractureShown=true;
  showPubRemark('Holger',fractureLine,t,7-elapsed);
-}
-function cashPopups(t){
- for(const item of cashEffects){
-   const p=(t-item.begin)/1.5;
-   if(p<0||p>=1)continue;
-   ctx.save();
-   ctx.globalAlpha=Math.min(1,(1-p)*2.2);
-   const amount=(item.delta<0?'−':'+')+mark(Math.abs(item.delta));
-   label(amount,item.x,item.y-48-20*p,item.delta<0?'#f9c79a':'#e1dfa0',9);
-   ctx.restore();
- }
 }
 function currentTill(t){
  const slot=tillBatches[0];

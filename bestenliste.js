@@ -49,7 +49,7 @@ function unlockSecret(id){
  const {key,found}=foundSecrets();
  if(found.includes(id))return false;
  saveWrite(key,JSON.stringify([...found,id]));
- refreshKneipenrang();
+ progressAchievement(secretAchievements[id].title,5);
  return true;
 }
 
@@ -107,6 +107,7 @@ function countRankingSuccess(category){
 function rankVictory(category){
  countRankingSuccess('siege');
  if(category)countRankingSuccess(category);
+ progressAchievement(category?rankingMetrics[category]??'Spiel gewonnen':'Spiel gewonnen');
 }
 
 function recordRankingBeer(volume){
@@ -243,25 +244,20 @@ function initRanking(){
  queueRankingSync();
 }
 
-const kneipenraenge=[
- [0,'Auswärtiger'],[10,'Kneipenneuling'],[25,'Regelmäßiger Besucher'],[45,'Stammgast'],
- [65,'Capborsch-Aspirant'],[90,'Capborsch'],[110,'Erfahrener Capborsch'],[140,'Capvadder',5],
-];
 function refreshKneipenrang(){
- const {key,found}=foundSecrets();
- const profile=gameStarted?rankingProfile:findRankingProfile(rankingName(rankingNameField.value));
- const friends=gameStarted?Object.values(ledger.social).reduce((sum,{score})=>sum+Math.max(0,score),0):0;
- const wins=profile?.scores.siege?.score??0;
- const bonus=Math.min(45,Math.max(0,Number(saveRead(key+':rang'))||0,friends+wins));
- if(bonus>0&&String(bonus)!==saveRead(key+':rang'))saveWrite(key+':rang',String(bonus));
- const points=found.length*20+bonus;
- const index=kneipenraenge.findLastIndex(([minimum,,secrets=0])=>points>=minimum&&found.length>=secrets);
- const title=kneipenraenge[index][1];
- const next=kneipenraenge[index+1];
- document.querySelector('#kneipenrang').textContent=title+' · '+points+' Punkte';
+ const {key}=foundSecrets();
+ const xp=gameStarted?eveningProgress().xp:0;
+ const {title,next,value,max}=rankForExperience(xp);
+ const caption=title+' · '+xp+' XP';
+ document.querySelector('#kneipenrang').textContent=caption;
+ document.querySelector('#rank-hud-title').textContent=caption;
+ const bar=document.querySelector('#rank-hud-progress');
+ bar.max=max;
+ bar.value=value;
+ document.querySelector('#rank-hud-next').textContent=next?(next[0]-xp)+' XP bis '+next[1]:'Höchster Rang';
  if(title==='Capvadder'&&gameStarted&&state.room==='ground'&&!hallwayVisible()&&!state.late&&!saveRead(key+':ernannt')){
    saveWrite(key+':ernannt','ja');
    queuePubReaction('Werner','Ei, ab heut bist du unser Capvadder. Hast dir verdient.',performance.now()/1000);
  }
- document.querySelector('#ranking-rank').textContent=title+' · '+points+' Punkte'+(next?' · Nächster Rang bei '+next[0]+' Punkten':'');
+ document.querySelector('#ranking-rank').textContent=caption+(next?' · Nächster Rang bei '+next[0]+' XP':'');
 }

@@ -225,6 +225,19 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 .player-start label,#leaderboard label{display:grid;gap:4px;font-size:.86rem}
 .player-start input,.player-start select,#leaderboard select{width:100%;min-height:44px;background:#1f1822;color:#f8dfb5;border:1px solid #9a6b55;padding:.45rem;font:inherit}
 .player-start small{font-size:.72rem;color:#e3ba94}
+#rank-hud{margin-left:auto;display:grid;gap:3px;min-width:min(100%,180px);color:#e9c79d;font-size:.75rem;text-align:right}
+#rank-hud-title{color:#f4d7ac}
+#rank-hud progress,#summary-rank-progress{width:100%;height:8px;accent-color:#c49b58}
+#evening-summary{width:min(calc(100vw - 24px),590px);max-height:calc(100dvh - 24px);overflow:auto;
+ padding:clamp(12px,4vw,25px);background:#29202b;color:#f5d6ac;border:2px solid #9a706d}
+#evening-summary::backdrop{background:#100c19eb}
+#evening-summary h2{margin:0 0 12px;font-size:1.3rem}
+#evening-summary h3{margin:0;font-size:.96rem}
+#evening-summary p{margin:4px 0}
+#evening-summary ul{margin:4px 0 0;padding-left:1.15rem}
+.evening-summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin:12px 0}
+.evening-summary-grid section,.evening-summary-rank{padding:9px 10px;background:#392a31;border:1px solid #62484a}
+#show-evening-dream{display:block;min-height:44px;margin:12px 0 0 auto}
 #home-dream{width:min(calc(100vw - 22px),550px);padding:10px;border:2px solid #9a706d;color:#f5d6ac;background:#281d28}
 #home-dream::backdrop{background:#100c19eb}
 #home-dream h2{font-size:1.04rem;margin:5px 5px 9px}
@@ -359,7 +372,9 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 </section>
 </main>
 <main id="game-screen" hidden>
-<header><h1 id="game-heading" tabindex="-1">Werner Simulator</h1><div class="time"><span id="evening-year">1995</span> · <span id="time">20:15 Uhr</span></div><div class="game-audio"><button id="game-music" type="button" aria-pressed="false">Musik an</button> <button id="game-sound-test" type="button">Ton testen</button><span id="game-audio-status" role="status"></span></div></header>
+<header><h1 id="game-heading" tabindex="-1">Werner Simulator</h1><div class="time"><span id="evening-year">1995</span> · <span id="time">20:15 Uhr</span></div><div class="game-audio"><button id="game-music" type="button" aria-pressed="false">Musik an</button> <button id="game-sound-test" type="button">Ton testen</button><span id="game-audio-status" role="status"></span></div><div id="rank-hud"><strong id="rank-hud-title">Auswärtiger · 0 XP</strong>
+<progress id="rank-hud-progress" value="0" max="20" aria-label="Fortschritt zum nächsten Kneipenrang"></progress>
+<span id="rank-hud-next">20 XP bis Kneipenneuling</span></div></header>
 <div class="ledger" aria-label="Geld und Zustand"><label class="role-picker">Spielen als <select id="role"><option>Tim</option><option>Idde</option><option>Manu</option><option>Toady</option><option>Patrick</option><option>Holger</option><option>Kai</option><option value="Raymundo">Mundi</option></select></label><span>Abend <strong id="day">1</strong></span><span>Bargeld <strong id="cash">20,00 DM</strong></span><span>Deckel <strong id="debt">0,00 DM</strong></span><span id="drunkenness">0,00 ‰ · Nüchtern</span><span id="bladder-status">Blase <strong id="bladder-value">0 %</strong></span></div>
 <div id="kerb-side-actions" hidden>
 <button type="button" id="kerb-meet">Kerbgäste ansprechen</button>
@@ -578,6 +593,20 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <button type="button" id="hogan-duel-hit" hidden></button>
 <button type="button" id="hogan-duel-back">Zurück in die Kneipe</button>
 </dialog>
+<dialog id="evening-summary" aria-labelledby="evening-summary-title">
+<h2 id="evening-summary-title">Deine Abendbilanz</h2>
+<p id="summary-promille"></p>
+<p id="summary-money"></p>
+<div class="evening-summary-grid">
+<section><h3>Gegessen</h3><ul id="summary-food"></ul></section>
+<section><h3>Getrunken</h3><p id="summary-fluid"></p><ul id="summary-drink"></ul></section>
+<section><h3>Erreicht</h3><ul id="summary-achievements"></ul></section>
+</div>
+<section class="evening-summary-rank"><h3 id="summary-rank">Kneipenrang</h3>
+<progress id="summary-rank-progress" value="0" max="20" aria-label="Fortschritt zum nächsten Kneipenrang"></progress>
+<p id="summary-rank-next"></p></section>
+<button id="show-evening-dream" type="button" autofocus>Weiter zum Traum</button>
+</dialog>
 <dialog id="home-dream" aria-labelledby="dream-heading">
 <h2 id="dream-heading">Daheim · Im Traum</h2>
 <div class="dream-stage" role="img" aria-label="Werner und Lissy im Traum.">
@@ -668,7 +697,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <details class="game-fold" id="scoreboard">
 <summary>Statistik und Dart-Rangliste</summary>
 <div class="stats">
-<p>Kneipenrang <strong id="kneipenrang">Auswärtiger · 0 Punkte</strong></p>
+<p>Kneipenrang <strong id="kneipenrang">Auswärtiger · 0 XP</strong></p>
 <p>Verhältnis zu Werner <strong id="werner-mood">Neutral · 0</strong></p>
 <p class="hint">Barzahlung +2 · Deckel −2 · Gespräch +1 pro Abend · Glasbruch −4. Bei +2 oder mehr ist Werner gut drauf, bei −2 oder weniger ist er sauer. Dart zählt hier nicht.</p>
 <table aria-label="Dart-Rangliste">
@@ -1028,10 +1057,11 @@ const seatedScale=.86;
 const visiblePeople=[];
 const sleepSeatStarts=new Map();
 function registerPerson(name,x,y,width,height){
- if(!name||name===playerName())return;
+ if(!name)return;
  const m=ctx.getTransform();
  const radius=Math.abs(m.a)*Math.max(7,width/2)+3;
  const center=m.a*x+m.c*y+m.e,feet=m.b*x+m.d*y+m.f;
+ if(name===playerName()){playerProgressAnchor=[center,feet-height*m.d];return;}
  visiblePeople.push({name,left:center-radius,right:center+radius,top:feet-height*m.d-2,bottom:feet+5});
 }
 function spriteHeight(name){return Math.round((heightCm[name]??174)*43/168);}
@@ -1251,7 +1281,6 @@ function ground(t){
  drawEvening(t);
  drawDartActivity(t);
  drawGuestActivityEquipment(t);
- cashPopups(t);
  if(state.routes){
    line(['foyer','outside','bend','turn','outer','stairs'].map(id=>nodes[id]),'#d4a1a7',2,[4,3]);
    line(['niche','side','yard','corner','outer','stairs'].map(id=>nodes[id]),'#8cdaa8',2,[3,2]);
@@ -1308,7 +1337,7 @@ function clickFloor(x,y){
  walkOnFloor(Math.round(x),Math.round(y),anchor);
 }
 function tick(now){
- if(!gameStarted||homeDream.open){state.last=undefined;requestAnimationFrame(tick);return;}
+ if(!gameStarted||homeDream.open||eveningSummary.open){state.last=undefined;requestAnimationFrame(tick);return;}
  const t=now/1000,first=state.last===undefined;
  const dt=Math.max(0,Math.min(.16,t-(state.last??t)));
  state.last=t;
@@ -1349,6 +1378,7 @@ function tick(now){
  advancePepperJoke(t);
  advancePubReactions(t);
  visiblePeople.length=0;
+ playerProgressAnchor=null;
  machineStraws.length=0;
  ctx.setTransform(1,0,0,1,0,0);
  box(0,0,canvas.width,canvas.height,'#252839');
@@ -1360,6 +1390,7 @@ function tick(now){
    updateCamera(dt,first);
    ctx.setTransform(camera.scale,0,0,camera.scale,-Math.round(camera.x*camera.scale),-Math.round(camera.y*camera.scale));
    drawFront(t);
+   drawProgressPopups(t);
    positionSceneSpeech(t);
    paintMachineGame(t);
  paintSmokeGame(t);
@@ -1387,6 +1418,7 @@ function tick(now){
  advanceHoganBanter(t);
  advanceLissyGreeting(t);
  advanceFlipperStory(t);
+ drawProgressPopups(t);
  positionSceneSpeech(t);
  drawClickTarget(t);
  if(state.room==='ground'){drawMachineStraws();drawHoganDuelLaughter(t);}
@@ -1778,33 +1810,33 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./seated-figures.js?v=183"></script>
 <script src="./tablett.js?v=181"></script>
 <script src="./laughter.js?v=172"></script>
-<script src="./table-scenes.js?v=181"></script>
+<script src="./table-scenes.js?v=197"></script>
 <script src="./geschirr.js?v=191"></script>
 <script src="./abräumrunde.js?v=172"></script>
 <script src="./phone.js?v=195"></script>
-<script src="./pub-details.js?v=172"></script>
+<script src="./pub-details.js?v=197"></script>
 <script src="./corner-table.js?v=172"></script>
 <script src="./stammtisch-95.js?v=184"></script>
 <script src="./kerb.js?v=184"></script>
 <script src="./title-menu.js?v=177"></script>
 <script src="./save-transfer.js?v=172"></script>
-<script src="./front.js?v=196"></script>
+<script src="./front.js?v=197"></script>
 <script src="./kneipensprueche.js?v=184"></script>
 <script src="./statistik.js?v=191"></script>
-<script src="./promille.js?v=192"></script>
+<script src="./promille.js?v=197"></script>
 <script src="./werner-outfit.js?v=172"></script>
 <script src="./saufmaschine.js?v=184"></script>
 <script src="./kneipenspiele.js?v=172"></script>
-<script src="./ecktisch-wetttrinken.js?v=181"></script>
+<script src="./ecktisch-wetttrinken.js?v=197"></script>
 <script src="./zigarettenautomat.js?v=172"></script>
 <script src="./kneipen-ausstattung.js?v=179"></script>
 <script src="./urinal-game.js?v=172"></script>
-<script src="./toiletten.js?v=172"></script>
+<script src="./toiletten.js?v=197"></script>
 <script src="./bildaktionen.js?v=192"></script>
 <script src="./nachtverlauf.js?v=185"></script>
-<script src="./abendgeschichten.js?v=196"></script>
+<script src="./abendgeschichten.js?v=197"></script>
 <script src="./kerb-dartturnier.js?v=172"></script>
-<script src="./thekendienst.js?v=191"></script>
+<script src="./thekendienst.js?v=197"></script>
 <script src="./werner-geschichten.js?v=184"></script>
 <script src="./spaet-in-der-kneipe.js?v=172"></script>
 <script src="./kleine-alltagsszenen.js?v=189"></script>
@@ -1818,7 +1850,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kerb-notizen.js?v=172"></script>
 <script src="./bananenweizen.js?v=172"></script>
 <script src="./hogan.js?v=192"></script>
-<script src="./hogan-duelle.js?v=172"></script>
+<script src="./hogan-duelle.js?v=197"></script>
 <script src="./fruehschoppen.js?v=172"></script>
 <script src="./kerbgeruechte.js?v=172"></script>
 <script src="./dart-doppel.js?v=172"></script>
@@ -1826,7 +1858,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./deckelstrich.js?v=172"></script>
 <script src="./raymundo.js?v=172"></script>
 <script src="./kai.js?v=172"></script>
-<script src="./flipper.js?v=195"></script>
+<script src="./flipper.js?v=197"></script>
 <script src="./waldlicht.js?v=172"></script>
 <script src="./retro-automat.js?v=191"></script>
 <script src="./kneipen-abend.js?v=195"></script>
@@ -1834,13 +1866,14 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kneipenbetrieb.js?v=179"></script>
 <script src="./michael.js?v=184"></script>
 <script src="./kneipen-anekdoten.js?v=192"></script>
-<script src="./bestenliste.js?v=196"></script>
+<script src="./bestenliste.js?v=197"></script>
 <script src="./verstecke.js?v=175"></script>
 <script src="./kondomautomat.js?v=179"></script>
-<script src="./heimtraum.js?v=189"></script>
+<script src="./abendbilanz.js?v=197"></script>
+<script src="./heimtraum.js?v=197"></script>
 <script src="./kneipen-geheimnisse.js?v=195"></script>
 <script src="./tuerklopfen.js?v=196"></script>
-<script src="./evening.js?v=195"></script>
+<script src="./evening.js?v=197"></script>
 <script src="./update-check.js?v=172"></script>
 </body>
 </html>

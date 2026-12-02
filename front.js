@@ -259,7 +259,12 @@ function enterTaproom(){
  travel('entry',()=>{
    if(isAfterKerbMorning())greetAfterKerb();
    else if(oldTab())tabReminder();
-   else if(!greetFromIdde())speak(playerName(),kerb.active?'Endlich Kerb! Auf zum Stammtisch.':'Tür auf. Links der Stammtisch, rechts die Vierertische.');
+   else if(firstVisitPending()){
+     speak(playerName(),'Ich stell mich erst mal bei Werner und Lissy vor.',[
+       ['Zu Werner und Lissy an den Tresen',()=>travel('stools',bar)],...locationActions(),
+     ]);
+     actionsMenu.open=true;
+   }else if(!greetFromIdde())speak(playerName(),kerb.active?'Endlich Kerb! Auf zum Stammtisch.':'Tür auf. Links der Stammtisch, rechts die Vierertische.');
    refresh();
    storeLedger();
  });

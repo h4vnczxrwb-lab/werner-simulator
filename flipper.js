@@ -78,6 +78,7 @@ function finishPinballRound(game){
  const records=readPinballHighscores();
  const record=game.score>0&&game.score>(records[0]?.score??0);
  if(game.score>0){
+   progressAchievement('Flipperrunde · '+pinballFormat.format(game.score)+' Punkte',2);
    const ranked=[...records,{role:game.role,score:game.score}].sort((a,b)=>b.score-a.score).slice(0,pinballHighscoreLimit);
    saveWrite(pinballHighscoreKey,JSON.stringify(ranked));
    paintPinballHighscores(ranked);

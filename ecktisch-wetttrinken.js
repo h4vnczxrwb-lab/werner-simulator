@@ -66,7 +66,7 @@ function lockCornerSip(t,points){
  race.opponent+=raceTurns[race.round].opponent;
  race.locked=t;
  const gain=points>=80?8:points>0?3:0;
- if(gain){recordPlayerDrink(gain);recordPlayerFluid(gain===8?35:15);}
+ if(gain){progressConsumption('duel',gain===8?35:15);recordPlayerDrink(gain);recordPlayerFluid(gain===8?35:15);}
  recordGuestDrink(race.name,8);
  recordGuestFluid(race.name,35);
  storeLedger();

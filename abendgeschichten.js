@@ -62,6 +62,40 @@ function advanceLissyGreeting(t){
  }});
 }
 
+function firstVisitPending(){
+ return ledger.day===1&&!ledger.stories.introduced;
+}
+function firstVisitOpening(){
+ return 'Du bist das erste Mal in der Kneipe beim Werner. Deine Freunde haben dich eingeladen. '+
+   (playerName()==='Holger'?'Deine Eltern wissen, du trinkst keinen Alkohol.':
+     'Deine Eltern haben dich gebeten, nicht so viel zu trinken.');
+}
+function firstVisitAtCounter(){
+ speak('Lissy','Ei, hallo! Dich hab ich hier noch net gesehen. Wie heißt du?',[
+   ['Mich vorstellen',introduceAtCounter],...locationActions(),
+ ]);
+ actionsMenu.open=true;
+}
+function introduceAtCounter(){
+ if(!firstVisitPending()||!readyAt('stools'))return;
+ const role=playerName();
+ const family=lissyParentNames[role]?.slice(3);
+ const name=displayGuestName(role);
+ const relation=role==='Idde'||role==='Raymundo'?'von de ':'vom ';
+ speak(role,'Gude, ich bin de '+name+(family?', '+relation+family:'')+'. Meine Freunde haben mich eingeladen.',locationActions);
+ const welcome=family?'Ei, '+name+'! Ach, '+family+'! Dann weiß ich, zu wem du gehörst.':'Ei, gude, '+name+'! Schön, dass du da bist.';
+ showSceneSpeech('Werner',welcome+' Willkommen beim Werner. Willste ein Bier?',5,{
+   defer:true,
+   nearby:()=>playerName()===role&&firstVisitPending()&&readyAt('stools'),
+   onStart:()=>{
+     ledger.stories.introduced=true;
+     eveningScenes.firstBeerOffer=true;
+     storeLedger();
+     setActionMenu(locationActions);
+     actionsMenu.open=true;
+   },
+ });
+}
 function checkedEveningStories(source,day){
  const name=value=>roles.includes(value);
  const validDay=value=>Number.isInteger(value)&&value>=1&&value<=day;
@@ -78,6 +112,7 @@ function checkedEveningStories(source,day){
      ?{day:lost.day,at:lost.at,item:lost.item,cigarettes:lost.item==='cigarettes'&&Number.isSafeInteger(lost.cigarettes)&&lost.cigarettes>0?lost.cigarettes:0}:null,
    lissyParents:Object.fromEntries(Object.keys(lissyParentNames).filter(person=>validDay(source?.lissyParents?.[person]))
      .map(person=>[person,source.lissyParents[person]])),
+   introduced:source?.introduced===true,
    knockDay:validDay(source?.knockDay)?source.knockDay:0,
    knockStory:Number.isInteger(source?.knockStory)&&source.knockStory>=0&&source.knockStory<knockStories.length?
      source.knockStory:0,
@@ -119,7 +154,7 @@ function checkedEveningStories(source,day){
  };
 }
 function resetEveningScenes(){
- Object.assign(eveningScenes,{company:new Map(),last:null,lastSeat:null,closingTalk:0,homeward:false,tvSeated:false,tvSnoozed:false,roundAnnounced:null});
+ Object.assign(eveningScenes,{company:new Map(),last:null,lastSeat:null,closingTalk:0,homeward:false,tvSeated:false,tvSnoozed:false,roundAnnounced:null,firstBeerOffer:false});
  eveningStoryNote.hidden=true;
  wrongCoaster.hidden=true;
  closeCoasterFlip();

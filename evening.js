@@ -50,7 +50,7 @@ const seats={
  table5:[windowTableX+9,102,windowTableX+11,88]
 };
 const roomNames={regulars:'Stammtisch',stools:'Tresen'};
-const emptyLedger=()=>({day:1,cashFinds:{},social:{},condomPack:null,cash:playerName()==='Holger'?apprenticePay:startingCash,tab:0,tabSince:0,alcohol:playerArrivalAlcohol(playerName()),promilleVersion:1,rankingBeer:0,bladder:0,dirtyHands:false,wcWarned:false,wernerMood:0,wernerTalkDay:0,parentTalkDay:0,dartResults:{},servings:{},glassSeats:{},jars:{},jarFills:{},dirty:{},dirtyGlassSeats:{},cigarettes:0,holgerSpent:0,blowRounds:[],stories:checkedEveningStories(null,1),kerbCup:null,barDutyDay:0,selfTapPending:false,chickenRecipe:false,hoganSceneDay:0,hoganMemory:null,kerbMorningDay:0});
+const emptyLedger=()=>({day:1,progress:{xp:0,stats:emptyEveningStats(1,playerArrivalAlcohol(playerName()))},cashFinds:{},social:{},condomPack:null,cash:playerName()==='Holger'?apprenticePay:startingCash,tab:0,tabSince:0,alcohol:playerArrivalAlcohol(playerName()),promilleVersion:1,rankingBeer:0,bladder:0,dirtyHands:false,wcWarned:false,wernerMood:0,wernerTalkDay:0,parentTalkDay:0,dartResults:{},servings:{},glassSeats:{},jars:{},jarFills:{},dirty:{},dirtyGlassSeats:{},cigarettes:0,holgerSpent:0,blowRounds:[],stories:checkedEveningStories(null,1),kerbCup:null,barDutyDay:0,selfTapPending:false,chickenRecipe:false,hoganSceneDay:0,hoganMemory:null,kerbMorningDay:0});
 function checkedLedger(saved){
  if(!saved||!['day','cash','tab','tabSince','alcohol'].every(key=>Number.isSafeInteger(saved[key])&&saved[key]>=0)||
    saved.day<1||saved.alcohol>(saved.promilleVersion===1?sleepLevel:100))return null;
@@ -90,7 +90,7 @@ function checkedLedger(saved){
  const bladder=Number.isSafeInteger(saved.bladder)&&saved.bladder>=0?Math.min(bladderLimit,saved.bladder):0;
  const dirtyHands=saved.dirtyHands===true,wcWarned=saved.wcWarned===true;
  const alcohol=saved.promilleVersion===1?saved.alcohol:saved.alcohol*3;
- return {day,cash,cashFinds:checkedCashFinds(saved.cashFinds,day),social:checkedSocial(saved.social,day),condomPack:checkedCondomPack(saved.condomPack,day),tab,tabSince,alcohol,promilleVersion:1,rankingBeer:Number.isSafeInteger(saved.rankingBeer)&&saved.rankingBeer>=0?saved.rankingBeer:0,bladder,dirtyHands,wcWarned,wernerMood,wernerTalkDay,parentTalkDay,dartResults,servings,glassSeats,jars,jarFills,dirty,dirtyGlassSeats,cigarettes,holgerSpent,blowRounds,stories,kerbCup,barDutyDay,selfTapPending,chickenRecipe,hoganSceneDay,hoganMemory,kerbMorningDay};
+ return {day,cash,progress:checkedEveningProgress(saved.progress,day,alcohol),cashFinds:checkedCashFinds(saved.cashFinds,day),social:checkedSocial(saved.social,day),condomPack:checkedCondomPack(saved.condomPack,day),tab,tabSince,alcohol,promilleVersion:1,rankingBeer:Number.isSafeInteger(saved.rankingBeer)&&saved.rankingBeer>=0?saved.rankingBeer:0,bladder,dirtyHands,wcWarned,wernerMood,wernerTalkDay,parentTalkDay,dartResults,servings,glassSeats,jars,jarFills,dirty,dirtyGlassSeats,cigarettes,holgerSpent,blowRounds,stories,kerbCup,barDutyDay,selfTapPending,chickenRecipe,hoganSceneDay,hoganMemory,kerbMorningDay};
 }
 function readLedger(){
  return checkedLedger(saveJson(ledgerKey(),null))??emptyLedger();
@@ -99,6 +99,7 @@ let ledger=readLedger();
 const evening={order:null,sip:null,arrived:[],guestStart:performance.now()/1000,leaving:null,reminderDay:0,lateStart:null,clockStart:performance.now()/1000,clockBase:20*60+15,minutes:20*60+15,ellegLeaving:null,smoke:null,group:null,laughAt:null};
 function storeLedger(){
  if(activeRun){
+   eveningProgress();
    noteHighScore('werner',ledger.wernerMood);
    noteHighScore('deckel',ledger.tab);
    noteHighScore('bier',ledger.rankingBeer);
@@ -151,6 +152,7 @@ function tabReminder(){
  speak('Werner','Hier, bezahl erst mal deinen Deckel, du Nabb.',actions);
 }
 function resetRoom(startOutside=true){
+ progressPopups.length=0;
  sleepSeatStarts.clear();
  resetSeatSwaps();
  resetGuestActivities();
@@ -220,6 +222,7 @@ function resetRoom(startOutside=true){
 }
 function eveningGreeting(){
  if(isAfterKerbMorning()&&state.room==='street'){speakStreet(playerName(),'Morsche. Mal sehen, wer sich nach der Kerb schon wieder blicken lässt.');return;}
+ if(state.room==='street'&&firstVisitPending()){speakStreet(playerName(),firstVisitOpening());return;}
  if(state.room==='street')speakStreet(playerName(),kerb.active?kerbMealAt()==='morning'?'Endlich Kerb! Drinnen geht der Frühschoppen los.':'Endlich Kerb! Drinnen ist schon was los.':playerName()==='Holger'&&ledger.day===1?holgerPaydayLine:'Beim Werner brennt schon Licht.');
  else if(oldTab())tabReminder();
  else speak(playerName(),'Neuer Abend beim Werner. '+mark(ledger.cash)+' in der Tasche.');
@@ -238,6 +241,7 @@ function nextEvening(morning=false,openingLine=null){
    const partner=Object.keys(last.talks).find(name=>last.talks[name].danced);
    if(partner)ledger.stories.kerbDate={name:partner,day:ledger.day,hits:last.danceBest,met:false};
  }
+ finishEveningProgress();
  const day=ledger.day+1;
  ledger={...ledger,day,social:checkedSocial(ledger.social,day),condomPack:null,cash:ledger.cash+startingCash,alcohol:playerArrivalAlcohol(playerName()),bladder:0,rankingBeer:0,dirtyHands:false,wcWarned:false,servings:{},glassSeats:{},jars:{},jarFills:{},dirty:{},dirtyGlassSeats:{},holgerSpent:0,kerbCup:null,selfTapPending:false,hoganSceneDay:0,kerbMorningDay:morning?day:0};
  resetRoom();
@@ -274,6 +278,7 @@ function switchRole(role){
  dismissSceneActions();
  storeLedger();
  selectedRole=role;
+ eveningScenes.firstBeerOffer=false;
  resetLissyGreeting();
  if(activeRun==='legacy')saveWrite(oldRoleKey,role);
  const next=readLedger();
@@ -375,6 +380,10 @@ function locationActions(){
 }
 function bar(){
  state.seat='stools';
+ if(firstVisitPending()&&!state.late){
+   firstVisitAtCounter();
+   return;
+ }
  if(ledger.stories.lost&&ledger.stories.lost.day<ledger.day){
    speak('Lissy','Da liegt noch deine '+lostItemNames[ledger.stories.lost.item]+' von gestern hinterm Tresen.',locationActions);
    actionsMenu.open=true;
@@ -434,6 +443,13 @@ function actionList(at,call){
 }
 function counterActions(){
  const actions=actionList('stools',false);
+ if(firstVisitPending()&&!state.late)actions.unshift(['Bei Werner und Lissy vorstellen',firstVisitAtCounter]);
+ if(eveningScenes.firstBeerOffer&&!ledger.servings.stools&&!evening.order)actions.unshift(
+   ['Ja, ein Bier bitte',()=>{eveningScenes.firstBeerOffer=false;choosePayment('beer','stools',false);}],
+   ['Heute erst mal nicht',()=>{
+     eveningScenes.firstBeerOffer=false;
+     speak('Werner','Alles klar. Sag Bescheid, wenn du was willst.',locationActions);
+   }]);
  if(host()==='Werner')actions.push(...wernerSecretTrade());
  if(keg?.phase==='empty'&&host()==='Werner')actions.unshift(['Beim Fasswechsel helfen',openKeg]);
  if(cdSkip)actions.unshift(['Nach der springenden CD schauen',cdSkipMenu]);
@@ -679,6 +695,7 @@ function deliver(order,t=performance.now()/1000){
  else if(order.payment==='tab'){
    if(!ledger.tab)ledger.tabSince=ledger.day;
    ledger.tab+=order.cost;
+   eveningProgress().stats.tab+=order.cost;
    if(order.cost>0)adjustWerner('tab');
  }
  if(order.payment==='gift'&&!order.roundBy&&!order.kitchenFinale)ledger.holgerSpent+=order.cost;
@@ -760,6 +777,7 @@ function consume(at){
  delete ledger.servings[at];
  delete ledger.glassSeats[at];
  clearServingPreparation(at);
+ progressConsumption(key,item.drink?item.ml:null);
  if(item.drink){
    recordPlayerFluid(item.ml);
    if(key==='beer'||key==='pepperbeer'||item.weizen||item.mass)recordRankingBeer(item.ml);
@@ -849,6 +867,7 @@ function advanceGroup(t){
  const gain=Math.max(1,Math.round((group.fill==='beer'?8:13)*pull/(count*70)));
  const portion=Math.ceil(pull/count);
  if(!group.automatic){
+   progressConsumption('machine:'+group.fill,portion);
    recordPlayerDrink(gain);
    recordPlayerFluid(portion);
    if(group.fill==='beer')recordRankingBeer(portion);

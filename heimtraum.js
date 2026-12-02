@@ -121,11 +121,18 @@ function prepareHomeDream({title,guest,setting,light,frames}){
 }
 
 function startHomeDream(){
- if(homeDream.open||!onlineSession&&mustUseWc())return;
+ if(homeDream.open||eveningSummary.open||!onlineSession&&mustUseWc())return;
  if(!onlineSession&&evening.order&&evening.order.phase!=='return'&&!(eveningScenes.homeward&&evening.order.payment==='gift')){
    speak(playerName(),'Ich warte noch auf meine Bestellung.',locationActions);
    return;
  }
+ finishEveningProgress();
+ fillEveningSummary();
+ eveningSummary.showModal();
+}
+function openDreamAfterSummary(){
+ if(!eveningSummary.open)return;
+ eveningSummary.close();
  prepareHomeDream(dreamNight(ledger.day).dream);
  dreamContinue.textContent=onlineSession?'Zum Hauptmenü':'Zum nächsten Abend';
  homeDream.showModal();
@@ -135,6 +142,7 @@ function closeHomeDream(){
  if(dreamTimer!==null)clearTimeout(dreamTimer);
  dreamTimer=null;
  if(homeDream.open)homeDream.close();
+ if(eveningSummary.open)eveningSummary.close();
 }
 function finishHomeDream(){
  if(!homeDream.open)return;
@@ -142,6 +150,11 @@ function finishHomeDream(){
  if(onlineSession)returnToTitle();
  else nextEvening(false,'Du hattest einen unruhigen Schlaf. '+dreamNight(ledger.day).reproach);
 }
+document.querySelector('#show-evening-dream').addEventListener('click',openDreamAfterSummary);
+eveningSummary.addEventListener('cancel',event=>{
+ event.preventDefault();
+ openDreamAfterSummary();
+});
 dreamContinue.addEventListener('click',finishHomeDream);
 homeDream.addEventListener('cancel',event=>{
  event.preventDefault();

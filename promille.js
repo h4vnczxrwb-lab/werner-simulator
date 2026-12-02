@@ -42,6 +42,8 @@ function wearsBoxers(name,t){
 }
 function recordPlayerDrink(value){
  ledger.alcohol=Math.min(sleepLevel,ledger.alcohol+value);
+ const {stats}=eveningProgress();
+ stats.peak=Math.max(stats.peak,ledger.alcohol);
 }
 function recordGuestDrink(name,value){guestPromille.set(name,(guestPromille.get(name)??0)+value);}
 function slurLine(name,words){

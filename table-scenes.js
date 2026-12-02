@@ -235,6 +235,7 @@ function advanceEggFeast(t){
    feast.withPlayer=feast.chicken?.mode!=='gift'&&readyAt('regulars');
    if(feast.withPlayer&&toadyNeedsInsulin('regulars'))return;
    feast.eat=t;
+   if(feast.withPlayer){progressConsumption(feast.key);storeLedger();}
    const count=feast.members.size+Number(feast.withPlayer);
    eggCaption.textContent=feast.key==='chicken'?(feast.chicken.mode==='gift'?feast.chicken.names[0]+' lässt sich das letzte Hähnchen schmecken.':'Das Hähnchen und die letzten Pommes gehen rum.'):
      count>1?'Zu '+count+' teilt ihr euch die 20 Eier.':'Die 20 Eier werden am Stammtisch geteilt.';
