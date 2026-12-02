@@ -32,6 +32,13 @@ function advanceBarDuty(t){
    if(selfAnnounced)showPubRemark('Lissy','So, ich bin wieder da. Habt ihr euch auch eure Striche gemacht?',t,7);
    refreshLocationMenu();
  }
+ if(skillLevel('glasses')>=3&&ledger.stories.busyShiftOfferDay!==ledger.day&&ledger.barDutyDay!==ledger.day&&
+   state.room==='ground'&&!hallwayVisible()&&!state.late&&!tapGame&&!evening.order&&!playerAsleep()&&!mustUseWc()&&
+   !dartFocus()&&!dialogueIsPending(t)&&barDutyCustomers().length>=5&&sceneSpeechDistance({name:'Werner'})<=85){
+   showSceneSpeech('Werner','Hier ist alles voll! '+playerName()+', kannst du mich kurz an der Theke ablösen?',5,{
+     onStart:()=>{ledger.stories.busyShiftOfferDay=ledger.day;shiftOffered=true;storeLedger();refreshLocationMenu();},
+   });
+ }
  if(!shiftOffered&&!state.late&&!tapGame&&readyAt('stools')){
    shiftOffered=true;
    showPubRemark('Werner','Kannst du mal für mich kurz die Stellung übernehmen?',t,7);

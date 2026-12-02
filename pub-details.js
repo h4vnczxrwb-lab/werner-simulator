@@ -141,13 +141,15 @@ function talkHolger(){
 function holgerRoundSize(at){
  return 1+roundDrinkers(at,performance.now()/1000).length;
 }
-function startHolgerRound(at,paid){
+function startHolgerRound(at,paid,playerTray=false){
  const count=holgerRoundSize(at);
  const budget=ledger.day===1?apprenticePay:startingCash;
  if(count<2||(!paid&&ledger.holgerSpent+count*drinks.beer.cost>budget))return;
  if(!startOrder('beer',at,paid?'cash':'gift',true,count,'beer',paid?playerName():null))return;
- if(paid)evening.order.roundGuests=evening.order.roundDrinks.map(({name})=>name).filter(Boolean);
- else nextHolgerRound=performance.now()/1000-evening.guestStart+56;
+ if(paid){
+   evening.order.roundGuests=evening.order.roundDrinks.map(({name})=>name).filter(Boolean);
+   if(playerTray)evening.order.playerTray=true;
+ }else nextHolgerRound=performance.now()/1000-evening.guestStart+56;
 }
 function roundDrinkers(at,t){
  const guests=clubAt(at).map(({name})=>{

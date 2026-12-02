@@ -53,7 +53,7 @@ function askForWernerStory(t){
  if(!canTellWernerStory())return;
  const path=walkPlan([[80,130],nodes.kitchen,...route('kitchen','server').map(id=>nodes[id]),wernerStoryLissySpot],82);
  const today=storyForToday();
- wernerStory={lines:today.lines,simone:today.simone,index:-1,next:t+Math.max(1.7,path.duration),start:t,path,laughAt:null};
+ wernerStory={key:wernerStories[ledger.day]?ledger.day:1,lines:today.lines,simone:today.simone,index:-1,next:t+Math.max(1.7,path.duration),start:t,path,laughAt:null};
  prepareRoomAudio();
  playRoomSound('./werner-lachen.wav',0,.43,1.08,.88);
  speak(playerName(),today.question,wernerStoryActions);
@@ -100,6 +100,11 @@ function tellWernerStoryLine(t){
    return;
  }
  story.laughAt=t;
+ const heard=ledger.stories.heardWernerStories??=[];
+ if(!heard.includes(story.key)){
+   heard.push(story.key);
+   storeLedger();
+ }
  story.next=t+(canMentionSimone(story)?14:5.25);
  playWernerStoryLaughter(t);
  speak('Werner',wernerStoryListeners(t).length?'Werner und Lissi lachen los. Die Gäste in Hörweite lachen mit.':

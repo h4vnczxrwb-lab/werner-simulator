@@ -13,6 +13,11 @@ const kneipenSkills={
  steadyHand:{label:'Ruhige Hand',effect:level=>level===0?'Normale Aufwachgefahr bei Elleg':Math.round(100*level*ellegCarePerLevel)+' % weniger Aufwachgefahr pro Griff bei Elleg'},
  cardBlow:{label:'Feines Pusten',effect:level=>level===0?'Normale Bewegung des Kartenstapels':Math.round(100*level*cardBlowControlPerLevel)+' % weniger Bewegung des Stapels pro Puster'},
  smallTalk:{label:'Gute Worte',effect:level=>'+'+(1+level)+' Vertrauen beim ersten Gespräch mit Werner pro Abend'},
+ glasses:{label:'Gläserjongleur',effect:level=>['Zwei Gläser abräumen, am Tablett bedienen und Werner ablösen','Zwei leere Gläser zusammen abräumen','Eine ganze Runde mit dem Tablett bedienen','Werner bittet dich bei vollem Laden an die Theke'][level]},
+ stammplatz:{label:'Stammplatz',effect:level=>['Platz freihalten, zusammenrücken und am Tisch begrüßt werden','Einen Freund um einen freien Platz bitten','Freunde am Tisch zusammenrücken lassen','Beim Reinkommen direkt an den Tisch gerufen werden'][level]},
+ snoop:{label:'Schnüffler',effect:level=>['Hinweise und Nachfragen zu Geheimnissen','Lissy gibt einen vagen Hinweis','In der Nähe eines Verstecks fällt dir etwas auf','Zu gefundenen Gegenständen neue Fragen stellen'][level]},
+ storyteller:{label:'Geschichtenerzähler',effect:level=>['Geschichten am Stammtisch weitererzählen','Gehörte Geschichten am Stammtisch erzählen','Selbst entdeckte Pointen ergänzen','Werner ruft die Runde zum Zuhören zusammen'][level]},
+ kerbWatch:{label:'Kerbwache',effect:level=>['Die Kerbpuppe gemeinsam im Blick behalten','Den Verdächtigen früher bemerken','Lissy vorab um Hilfe bitten','Als Kerbvadder getrennte Posten am Baum und an der Tür einteilen'][level]},
 };
 const skillTreeDialog=document.querySelector('#skill-tree');
 const skillTreePoints=document.querySelector('#skill-tree-points');

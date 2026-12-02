@@ -93,10 +93,14 @@ function inviteFriends(at,purpose='machine'){
  const now=performance.now()/1000;
  const after=purpose==='cards'?[['Zur Kartenauswahl',()=>cards(at)]]:locationActions;
  const previous=invitedParty;
- let available=guestRoutes.filter(guest=>canJoinTable(guest.name)).sort((a,b)=>
+ let available=guestRoutes.filter(guest=>canJoinTable(guest.name)&&(purpose!=='stammplatz'||conversationScore(guest.name)>=2)).sort((a,b)=>
    Number(guestTable(b.name,b.start)===at)-Number(guestTable(a.name,a.start)===at)
  ).slice(0,3);
  const spots=seatsForParty(at,now,available);
+ if(purpose==='stammplatz'){
+   const seat=playerSeatAt(at,now);
+   if(seat)spots.sort((a,b)=>Math.hypot(a.pos[0]-seat.pos[0],a.pos[1]-seat.pos[1])-Math.hypot(b.pos[0]-seat.pos[0],b.pos[1]-seat.pos[1]));
+ }
  if(!available.length||!spots.length){
    speak(playerName(),available.length?'Hier ist gerade kein weiterer Platz frei.':'Die Jungs sind noch unterwegs.',after);
    return;
@@ -112,7 +116,8 @@ function inviteFriends(at,purpose='machine'){
  });
  invitedParty={at,members};
  if(evening.group?.at===at)evening.group.next=Math.max(evening.group.next,inviteReadyTime(at)+.15);
- speak(playerName(),'Jungs, kommt rüber! '+members.map(member=>member.name).join(', ')+' kommen an den Tisch.',after);
+ speak(playerName(),purpose==='stammplatz'?'Rückt mal ein Stück zusammen! '+members.map(member=>member.name).join(', ')+' setzen sich dazu.':
+   'Jungs, kommt rüber! '+members.map(member=>member.name).join(', ')+' kommen an den Tisch.',after);
 }
 function inviteReadyTime(at){
  return invitedParty?.at===at?Math.max(...invitedParty.members.map(member=>member.begin+member.plan.duration)):0;

@@ -376,6 +376,12 @@ function locationActions(){
  if(state.room==='ground'&&foundSecrets().found.includes('kerbkassette')&&(state.node==='phone'||at==='stools'))
    actions.push(['Kassette Seite B einlegen',playKerbCassette]);
  if(readyAt('stools')&&canDecorateElleg())actions.push(['Schlafenden Elleg dekorieren',openEllegDecoration]);
+ actions.push(...stammplatzActions(at));
+ const tray=playerTrayAction();
+ if(tray)actions.unshift(tray);
+ if(skillLevel('glasses')>=3&&ledger.stories.busyShiftOfferDay===ledger.day&&ledger.barDutyDay!==ledger.day&&
+   state.room==='ground'&&!state.late&&!playerAsleep()&&!mustUseWc())
+   actions.unshift(['Werner bei vollem Laden ablösen',askBarDuty]);
  if(canPlayLamps())actions.push(lampAction());
  if(state.room==='ground'&&!playerAsleep())actions.push(['Orte und Spiele',()=>{
    placesMenu.open=true;
@@ -448,6 +454,8 @@ function actionList(at,call){
 }
 function counterActions(){
  const actions=actionList('stools',false);
+ actions.push(...glaserActions('stools'),...foundItemQuestions('Werner'));
+ if(canRedistributeSkills())actions.push(['Skillpunkte neu verteilen',offerSkillRedistribution]);
  if(firstVisitPending()&&!state.late)actions.unshift(['Bei Werner und Lissy vorstellen',firstVisitAtCounter]);
  if(eveningScenes.firstBeerOffer&&!ledger.servings.stools&&!evening.order)actions.unshift(
    ['Ja, ein Bier bitte',()=>{eveningScenes.firstBeerOffer=false;choosePayment('beer','stools',false);}],
@@ -474,6 +482,7 @@ function counterActions(){
 }
 function tableActions(at){
  const actions=actionList(at,true);
+ actions.push(...glaserActions(at),...storySkillActions(at));
  const rumor=kerbRumorTableAction(at);
  if(rumor)actions.unshift(rumor);
  actions.push(...whisperActions(at));
@@ -1151,8 +1160,15 @@ function advanceEvening(t){
    status(nameOf(order.at)+' · '+order.name+(order.key==='beer'?' zapft das Bier.':' macht die Bestellung fertig.'));
  }
  if(order.phase==='prep'&&elapsed>=carry){
-   order.phase='carry';
-   status(nameOf(order.at)+' · '+order.name+' bringt die Bestellung.');
+   if(order.playerTray){
+     order.phase='player-pickup';
+     status('Die Runde steht auf dem Tablett am Tresen.');
+     refreshLocationMenu();
+     if(readyAt(order.at))speak('Werner','Die Biere sind fertig. Hol das Tablett ab und bring die Runde an den Tisch.',locationActions);
+   }else{
+     order.phase='carry';
+     status(nameOf(order.at)+' · '+order.name+' bringt die Bestellung.');
+   }
  }
  const release=drop+serviceSetDownTime(order);
  if(order.phase==='carry'&&elapsed>=release)deliver(order,t);
@@ -1444,6 +1460,15 @@ function drawStaff(t){
        drinkSprite('beer',tapX-2,tapY+4,fill);
      });
    }
+   return;
+ }
+ if(order.playerTray){
+   if(!state.late)drawWernerAtWork(t);
+   if(order.phase==='player-pickup')atActorDepth(serviceShop[1]-3,()=>{
+     const [x,y]=serviceShop;
+     oval(x-2,y-17,9,3,'#696063');
+     for(let i=0;i<order.round;i++)drinkSprite('beer',x-11+i*5,y-23+i%2,1);
+   });
    return;
  }
  const release=drop+serviceSetDownTime(order);

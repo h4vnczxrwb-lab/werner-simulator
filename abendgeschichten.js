@@ -119,6 +119,13 @@ function checkedEveningStories(source,day){
    lissyParents:Object.fromEntries(Object.keys(lissyParentNames).filter(person=>validDay(source?.lissyParents?.[person]))
      .map(person=>[person,source.lissyParents[person]])),
    introduced:source?.introduced===true,
+   heardWernerStories:Array.isArray(source?.heardWernerStories)?
+     [...new Set(source.heardWernerStories.filter(id=>Number.isInteger(id)&&Object.hasOwn(wernerStories,id)))]:[],
+   stammplatz:source?.stammplatz?.day===day&&name(source.stammplatz.friend)&&source.stammplatz.at!=='stools'&&
+     Number.isInteger(source.stammplatz.seat)&&seating[source.stammplatz.at]?.[source.stammplatz.seat]?
+     {day,at:source.stammplatz.at,seat:source.stammplatz.seat,friend:source.stammplatz.friend}:null,
+   stammplatzGreeting:validDay(source?.stammplatzGreeting)?source.stammplatzGreeting:0,
+   busyShiftOfferDay:validDay(source?.busyShiftOfferDay)?source.busyShiftOfferDay:0,
    lissyFirstDrinkRemark:source?.lissyFirstDrinkRemark===true,
    knockDay:validDay(source?.knockDay)?source.knockDay:0,
    knockStory:Number.isInteger(source?.knockStory)&&source.knockStory>=0&&source.knockStory<knockStories.length?

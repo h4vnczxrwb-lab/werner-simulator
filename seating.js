@@ -64,7 +64,8 @@ function playerSeatAt(at,t){
    const otherSeat=seatAt(at,remote.x,remote.y);
    if(otherSeat)occupied.add(otherSeat);
  }
- const preferred=state.seatChoice?.at===at?state.seatChoice:spots[onlineSession?.index===1?spots.length-1:0];
+ const held=stammplatzSeat();
+ const preferred=state.seatChoice?.at===at?state.seatChoice:held?.at===at?held:spots[onlineSession?.index===1?spots.length-1:0];
  if(!occupied.has(preferred))return preferred;
  return spots.find(seat=>!occupied.has(seat))??null;
 }

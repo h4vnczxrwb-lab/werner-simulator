@@ -122,6 +122,7 @@ function streetOptions(){
 function walkHomeFromStreet(){
  if(state.room!=='street'||playerAsleep()||mustUseWc()||frontEntry.disabled||eveningScenes.homeward)return;
  walkOnFloor(16,288,'frontStreet',()=>{
+   if(evening.order?.playerTray){evening.order=null;status('');}
    ledger.stories.home={day:ledger.day,name:null,mentioned:false};
    eveningScenes.homeward=true;
    stopStereo();
@@ -266,6 +267,7 @@ function enterTaproom(){
      ]);
      actionsMenu.open=true;
    }else if(!greetFromIdde())speak(playerName(),kerb.active?'Endlich Kerb! Auf zum Stammtisch.':'Tür auf. Links der Stammtisch, rechts die Vierertische.');
+   greetStammplatz();
    refresh();
    storeLedger();
  });

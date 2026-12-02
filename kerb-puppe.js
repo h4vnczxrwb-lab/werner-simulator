@@ -82,7 +82,8 @@ function readKerbPuppet(saved,day){
  const current=saved?.day===day;
  const minute=value=>current&&Number.isInteger(value)&&value>=kerbStartTime&&value<=30*60?value:null;
  const outcome=current&&['safe','stolen','returned'].includes(saved.outcome)?saved.outcome:null;
- return {day,attempt:minute(saved?.attempt),backup:current&&saved?.backup===true,outcome};
+ return {day,attempt:minute(saved?.attempt),backup:current&&saved?.backup===true,
+   lissyWatch:current&&saved?.lissyWatch===true,splitWatch:current&&saved?.splitWatch===true,outcome};
 }
 function kerbPuppetRecord(){
  if(ledger.stories.kerbPuppet?.day!==ledger.day)ledger.stories.kerbPuppet=readKerbPuppet(null,ledger.day);
@@ -122,8 +123,17 @@ function advanceKerbPuppet(){
    record.attempt=now+10;
    storeLedger();
  }
- if(kerbPuppetPhase(record)==='approaching'&&now>=record.attempt+16){
-   if(record.backup)finishKerbPuppet(record,'safe','Werner','Gut eingeteilt! Die Wache hat den Kerl vorm Stuhl abgefangen.',5);
+ if(available&&skillLevel('kerbWatch')>0&&record.attempt!==null&&!record.outcome&&now>=record.attempt-7&&now<record.attempt&&!record.warnedEarly){
+   showSceneSpeech(playerName(),'Der da guckt schon wieder zur Puppe. Lieber gleich jemanden warnen.',5,{
+     nearby:()=>state.room==='street'&&kerbPuppetPhase(record)==='waiting',
+     onStart:()=>{record.warnedEarly=true;},
+   });
+ }
+ const reactionTime=record.splitWatch?2:record.lissyWatch?7:16;
+ if(kerbPuppetPhase(record)==='approaching'&&now>=record.attempt+reactionTime){
+   if(record.splitWatch)finishKerbPuppet(record,'safe','Werner','Der Posten am Baum hat ihn gesehen. An der Tür haben sie ihn abgefangen.',6);
+   else if(record.lissyWatch)finishKerbPuppet(record,'safe','Lissy','Den hab ich kommen sehen. Die Puppe bleibt sitzen!',5);
+   else if(record.backup)finishKerbPuppet(record,'safe','Werner','Gut eingeteilt! Die Wache hat den Kerl vorm Stuhl abgefangen.',5);
    else{
      record.outcome='stolen';
      storeLedger();
@@ -143,7 +153,15 @@ function actAtKerbPuppet(action){
  const record=kerbPuppetRecord();
  const phase=kerbPuppetPhase(record);
  const role=playerKerbRole();
- if(action==='backup'&&phase==='waiting'&&role==='leader'&&!record.backup){
+ if(action==='lissy'&&phase==='waiting'&&skillLevel('kerbWatch')>=2&&!record.lissyWatch){
+   record.lissyWatch=true;
+   showSceneSpeech('Lissy','Gut, dass du Bescheid sagst. Ich behalt die Puppe im Auge.',5,{defer:true});
+   storeLedger();
+ }else if(action==='split'&&phase==='waiting'&&role==='leader'&&skillLevel('kerbWatch')>=3&&!record.splitWatch){
+   record.splitWatch=true;
+   showSceneSpeech('Werner','Abgemacht, Kerbvadder. Einer bleibt am Baum, der andere an der Tür.',5,{defer:true});
+   storeLedger();
+ }else if(action==='backup'&&phase==='waiting'&&role==='leader'&&!record.backup){
    record.backup=true;
    showSceneSpeech('Werner','Alles klar, Kerbvadder. Ich stell zwei Leute an die Puppe.',5,{defer:true});
    storeLedger();
@@ -159,20 +177,31 @@ function actAtKerbPuppet(action){
 }
 function renderKerbPuppet(record){
  const phase=kerbPuppetPhase(record),role=playerKerbRole();
- const key=[phase,role,record.backup].join('/');
+ const level=skillLevel('kerbWatch');
+ const early=phase==='waiting'&&level>0&&record.attempt!==null&&evening.minutes>=record.attempt-7;
+ const key=[phase,role,record.backup,level,early,record.lissyWatch,record.splitWatch].join('/');
  if(renderedPuppetKey===key)return;
  renderedPuppetKey=key;
  kerbPuppetActions.replaceChildren();
  const messages={
-   waiting:record.backup?'Deine Wache passt auf die Kerbpuppe auf.':'Die Kerbpuppe sitzt neben dem Kerbbaum. Ein Fremder guckt immer wieder rüber.',
+   waiting:record.splitWatch?'Am Baum und an der Tür steht je ein Posten.':
+     record.lissyWatch?'Lissy behält die Puppe im Auge.':record.backup?'Deine Wache passt auf die Kerbpuppe auf.':
+     early?'Der Fremde hat die Puppe im Blick. Du kannst jetzt schon Bescheid sagen.':
+       'Die Kerbpuppe sitzt neben dem Kerbbaum. Ein Fremder guckt immer wieder rüber.',
    approaching:'Der Fremde schleicht direkt auf die Puppe zu!',
    safe:'Die Kerbpuppe sitzt sicher auf ihrem Stuhl.',
    stolen:'Auf dem Stuhl sitzt niemand mehr. Hinter dem Kerbbaum raschelt es.',
    returned:'Die Kerbpuppe sitzt wieder auf ihrem Stuhl.',
  };
  kerbPuppetStatus.textContent=messages[phase];
- if(phase==='waiting'&&role==='leader'&&!record.backup)
-   addButton(kerbPuppetActions,'Als Kerbvadder eine Wache einteilen',()=>actAtKerbPuppet('backup'));
+ if(phase==='waiting'&&level>=2&&!record.lissyWatch)
+   addButton(kerbPuppetActions,'Lissy vorab um Hilfe bitten',()=>actAtKerbPuppet('lissy'));
+ if(phase==='waiting'&&role==='leader'){
+   if(!record.backup&&!record.splitWatch)
+     addButton(kerbPuppetActions,'Als Kerbvadder eine Wache einteilen',()=>actAtKerbPuppet('backup'));
+   if(level>=3&&!record.splitWatch)
+     addButton(kerbPuppetActions,'Posten am Baum und an der Tür einteilen',()=>actAtKerbPuppet('split'));
+ }
  if(phase==='approaching')addButton(kerbPuppetActions,role?'Den Fremden abfangen':'Lissy warnen',()=>actAtKerbPuppet('intercept'));
  if(phase==='stolen')addButton(kerbPuppetActions,role?'Hinterm Kerbbaum nachsehen':'Werner Bescheid sagen',()=>actAtKerbPuppet('recover'));
 }

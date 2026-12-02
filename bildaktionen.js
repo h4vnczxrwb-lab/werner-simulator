@@ -143,6 +143,10 @@ function updateFigurePromille(t){
 function personOptions(name){
  const options=[['Ansprechen',()=>clickPerson(name)]];
  if(state.room==='basement')return options;
+ if(skillLevel('stammplatz')&&stammsitzGuests(performance.now()/1000).some(guest=>guest.name===name))
+   options.push(['Um einen freien Platz bitten',()=>reserveStammplatz(name)]);
+ if(name==='Lissy'&&skillLevel('snoop')&&state.room==='ground')options.push(['Lissy nach einem Geheimnis fragen',()=>travel('kitchen',askLissyForSkillHint)]);
+ options.push(...foundItemQuestions(name));
  if(name==='Elleg'&&canDecorateElleg())options.unshift(['Schlafenden Elleg dekorieren',visitEllegForDecoration]);
  if(socialNames.has(name)&&name!==playerName())options.push(['Unterhalten',()=>name==='Werner'&&readyAt('stools')?talkToWerner():personalConversation(name)],
    ...friendlyBeerAction(name));
