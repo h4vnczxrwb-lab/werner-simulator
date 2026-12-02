@@ -1200,7 +1200,10 @@ function sprite(x,y,name,t,walking=false,pose=null,face=null,arm=null,seat=null)
  const alt=pose??(kaiStripped?kaiBriefArt:mundiBriefs?mundiBriefArt:showBare?shirtlessArt[name]:null);
  let art=alt?.complete&&alt.naturalWidth?alt:characterArt[name];
  if(!art?.complete||!art.naturalWidth)return;
- if(name==='Michael'&&!seat&&!pose)art=michaelStandingArt(art,t);
+ if(name==='Michael'&&!pose){
+   if(michaelJacketAt===null&&personAlcohol(name,t)>=shirtLevel)michaelJacketAt=t;
+   art=michaelStandingArt(art,t);
+ }
  drawCharacter(art,x,y,spriteHeight(name),t,walking,face??(name===playerName()?state.facing:1),null,false,name,arm,seat,motion);
 }
 let taproomActors=null;
@@ -1259,7 +1262,7 @@ function paintCharacter(art,x,y,height,t,walking,face,cell,masked,name,arm,seat,
  }
  registerPerson(name,0,0,width,height);
  if(asleep)arm=null;
- const bare=bareWerner||bareHolger||art===shirtlessArt[name]||boxers&&(name==='Kai'||name==='Raymundo');
+ const bare=bareWerner||bareHolger||art===michaelBareArt||art===shirtlessArt[name]||boxers&&(name==='Kai'||name==='Raymundo');
  if(seat&&motion?.friendType==='talk'){
    const {age}=motion;
    arm={seatGesture:{target:'out',lift:smooth(age/.42)*(1-smooth((age-3.5)/.7))*(.8+.2*Math.sin(age*7.6))}};
@@ -1268,13 +1271,13 @@ function paintCharacter(art,x,y,height,t,walking,face,cell,masked,name,arm,seat,
  const kerbOutfit=kerbClothing(name);
  const kerbShirt=kerbOutfit&&!bare&&!boxers&&!(cell&&kerbOutfitLevel(name,t)>0)&&
    !(motion?.friendType==='shirt'&&motion.phase>=.51);
- const slumps=asleep&&seat&&seat.kind!=='armchair';
+ const slumps=asleep&&seat;
  if(!slumps)sleepSeatStarts.delete(name);
- const rigged=seat&&!(seat.kind==='armchair'&&name==='Werner'&&art!==characterArt.Werner);
+ const rigged=Boolean(seat);
  if(rigged){
    if(slumps&&!sleepSeatStarts.has(name))sleepSeatStarts.set(name,t);
    const slump=slumps?Math.max(.001,smooth((t-sleepSeatStarts.get(name))/.65)):0;
-   paintSeatedFigure(art,cell,name,height,seat,arm,t,facing,slump,bare,boxers,masked,motion);
+   paintSeatedFigure(body,cell,name,height,seat,arm,t,facing,slump,bare||Boolean(cell&&kerbOutfitLevel(name,t)>0),masked,motion);
  }else if(motion&&!asleep){
    if(kerbShirt)body=kerbStandingShirt(body,cell);
    paintFriendMotion(body,bounds,name,motion,body===shirtlessArt[name]||body===kaiBriefArt||body===mundiBriefArt||body===michaelBareArt,seat,facing);
@@ -1282,15 +1285,10 @@ function paintCharacter(art,x,y,height,t,walking,face,cell,masked,name,arm,seat,
    if(kerbShirt)body=kerbStandingShirt(body,cell);
    const view=sipView(seat,height,facing);
    drawGlassSip(body,cell,bounds,name,height,arm.drink,view,bareHolger||art===shirtlessArt[name],masked,boxers);
- }else if(seat&&!vertical&&!cell&&bare&&bareSeatWaists[name]){
-   drawSeatedLegs(name,height,boxers);
-   drawBareSeatTorso(art,bareSideTorso(name,art,bounds));
- }else if(!(!boxers&&seat&&!vertical&&!arm&&!cell&&art===characterArt[name]&&drawSideSeatIdle(name,height))&&
-    (!vertical||!drawVerticalSeat(name,height,seat,arm,bareHolger||art===shirtlessArt[name],boxers))){
-   const upperBody=seat&&drawSeatedLegs(name,height,boxers);
+ }else{
    if(kerbShirt)body=kerbStandingShirt(body,cell);
-   if(arm&&(!arm.art||arm.art.complete&&arm.art.naturalWidth))drawGesturingSprite(body,bounds,name,arm,upperBody,bareWerner,bareHolger);
-   else drawPoseFrame(body,cell??(bareWerner?[0,0,art.naturalWidth,art.naturalHeight]:null),bounds,upperBody);
+   if(arm&&(!arm.art||arm.art.complete&&arm.art.naturalWidth))drawGesturingSprite(body,bounds,name,arm,false,bareWerner,bareHolger);
+   else drawPoseFrame(body,cell??(bareWerner?[0,0,art.naturalWidth,art.naturalHeight]:null),bounds,false);
  }
  if(!rigged&&masked&&!arm?.drink&&!seatGesture){
    const active=arm?.art?.complete&&arm.art.naturalWidth;
@@ -1955,7 +1953,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./gestures.js?v=181"></script>
 <script src="./seating.js?v=172"></script>
 <script src="./trinken.js?v=183"></script>
-<script src="./seated-figures.js?v=203"></script>
+<script src="./seated-figures.js?v=209"></script>
 <script src="./tablett.js?v=181"></script>
 <script src="./laughter.js?v=208"></script>
 <script src="./table-scenes.js?v=197"></script>
@@ -2023,7 +2021,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kneipen-geheimnisse.js?v=195"></script>
 <script src="./tuerklopfen.js?v=196"></script>
 <script src="./elleg-dekorieren.js?v=208"></script>
-<script src="./evening.js?v=206"></script>
+<script src="./evening.js?v=209"></script>
 <script src="./update-check.js?v=172"></script>
 </body>
 </html>

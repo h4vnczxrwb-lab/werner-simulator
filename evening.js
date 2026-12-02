@@ -157,7 +157,6 @@ function resetRoom(startOutside=true){
  resetSeatSwaps();
  resetGuestActivities();
  resetMichael();
- seatOutfits.clear();
  resetKneipenAnekdoten();
  arrangeGuestTables();
  stopMachineGame();
@@ -1471,8 +1470,7 @@ function drawWernerAtTv(t){
    sprite(...along(walkToTv,(t-evening.wernerToTv)/walkToTv.duration),'Werner',t,true);
    return;
  }
- const art=wernerSleepAtTv(t)&&wernerSleepSeatArt.naturalWidth?wernerSleepSeatArt:wernerSeatArt;
- sprite(...tvSeat.pos,'Werner',t,false,art,-1,null,tvSeat);
+ sprite(...tvSeat.pos,'Werner',t,false,null,-1,null,tvSeat);
 }
 function atTableDepth(at,y,draw){
  const row=at.startsWith('table')?tableRows[5-Number(at.slice(5))]:null;

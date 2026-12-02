@@ -1,57 +1,18 @@
 'use strict';
 
-const seatedWardrobe={
- Tim:['#30334f','#22263c','#252b46','#2a211e',15,18],
- Manu:['#c9a270','#514438','#252629','#352620',15,23],
- Idde:['#35486a','#324568','#232334','#45342a',16,18,'checks'],
- Toady:['#ac8caa','#30345b','#27243a','#412d24',14,17,'print'],
- Patrick:['#445587','#5375aa','#ada7a0','#59402e',17,21,'pocket',true],
- Holger:['#d4bec0','#38303d','#362a2a','#2a2425',19,25,'collar'],
- GastBraun:['#88583d','#3e5164','#47342a','#6a402b',15,27,'stripes'],
- GastPflaume:['#514047','#352c37','#372725','#4a3330',15,27],
- Elleg:['#413844','#453737','#3b2b28','#a69b90',19,25,'checks'],
- Kai:['#303e5a','#28354d','#24212a','#533627',15,26],
- Raymundo:['#d0c0b9','#314065','#26212a','#422c25',20,27,'collar'],
- Michael:['#364b70','#30394f','#22232b','#695342',15,15,'collar'],
- Werner:['#b66f60','#444351','#272730','#303046',21,19,'print'],
- Lissy:['#41364d','#484451','#2d272e','#b28b60',15,20,'stripes'],
- Hogan:['#44393c','#405169','#34292a','#86624c',25,27],
+// Joint and cut positions in the standing sprites. Values are fractions of the original frame.
+const seatedSpriteCuts={
+ Tim:[.25,.48,.60,.24,.81], Toady:[.26,.46,.56,.25,.79],
+ Idde:[.27,.50,.61,.21,.79], Manu:[.26,.53,.52,.25,.78],
+ Patrick:[.25,.51,.60,.21,.79], Holger:[.25,.49,.61,.21,.82],
+ Werner:[.25,.53,.54,.27,.87], Lissy:[.25,.52,.62,.22,.85],
+ Hogan:[.24,.55,.65,.23,.80], Elleg:[.26,.56,.67,.22,.80],
+ Kai:[.26,.53,.61,.25,.79], Raymundo:[.25,.53,.64,.24,.82],
+ Michael:[.25,.47,.59,.22,.78], GastBraun:[.24,.53,.61,.20,.75],
+ GastPflaume:[.25,.52,.59,.32,.78],
 };
-const seatedHeadCrops={
- Kai:[10,24,16],Raymundo:[13,31,21],Michael:[12,29,19],
- Werner:[13,28,15],Lissy:[6,20,13],Hogan:[18,39,22],
-};
-const kerbHeadCrops=[
- [8,17,10],[8,16,10],[6,17,11],[7,17,10],
- [6,18,10],[6,17,11],[7,18,10],[6,18,11],
-];
-const seatedProfileHeadRows=[25,26,25,24,25,25,28,24,24];
-const seatedVerticalHeadRows=[26,26,27,25,26,27,29,27,26];
-const seatedProfileLips=[
- [34,16],[33,17],[36,17],[33,18],[36,18],[39,19],[38,16],[37,16],[38,18],
-];
-const seatOutfits=new Map();
-
-function seatedOutfit(name,wanted,t,canChange){
- let outfit=seatOutfits.get(name);
- if(!outfit){
-   outfit={bare:name==='Michael'?false:wanted,start:null};
-   seatOutfits.set(name,outfit);
- }
- if(outfit.start!==null&&t-outfit.start>=friendShirtDuration)outfit.start=null;
- if(outfit.start===null&&canChange&&outfit.bare!==wanted){
-   outfit.bare=wanted;
-   outfit.start=t;
-   if(name==='Michael')michaelJacketAt=t;
- }
- const progress=outfit.start===null?1:limit((t-outfit.start)/friendShirtDuration);
- return {bare:progress<.51?!outfit.bare:outfit.bare,progress};
-}
-
-function figureColor(color,factor){
- const rgb=parseInt(color.slice(1),16);
- return '#'+[16,8,0].map(shift=>Math.min(255,Math.round((rgb>>shift&255)*factor)).toString(16).padStart(2,'0')).join('');
-}
+const rearHeadRows=[26,26,27,25,26,27,29,27,26];
+const seatedSpriteCache=new WeakMap();
 
 function figurePath(points,color){
  ctx.beginPath();
@@ -65,249 +26,241 @@ function figurePath(points,color){
  ctx.fill();
 }
 
-function figureLeg(hip,knee,ankle,width,trouser,skin,shoe,front,bareLeg,boxers,far){
- const tone=figureColor(trouser,far?.76:1);
- const outline=figureColor(trouser,.58);
- const legColor=bareLeg?skin[1]:tone;
- ctx.save();
- ctx.lineJoin='round';
- ctx.lineCap='round';
- line([hip,knee,ankle],bareLeg?skin[0]:outline,width+2);
- line([hip,knee,ankle],legColor,width);
- if(bareLeg){
-   const cutoff=boxers?.40:.76;
-   line([hip,[mix(hip[0],knee[0],cutoff),mix(hip[1],knee[1],cutoff)]],tone,width+.6);
- }
- line([[mix(hip[0],knee[0],.58)-width*.21,mix(hip[1],knee[1],.58)], [knee[0]-width*.21,knee[1]+1],
-   [ankle[0]-width*.21,ankle[1]-1]],figureColor(legColor,1.22),1.25);
- ctx.restore();
- const [x,y]=ankle;
- const toe=front?0:3;
- figurePath([[x-width*.55,y+3],[x-width*.49,y-1,x-width*.34,y-2],[x+width*.27,y-2],
-   [x+width*.58+toe,y+1,x+width*.6+toe,y+3],[x+width*.58+toe,y+5],[x-width*.54,y+5]],
-   boxers?skin[0]:shoe);
- line([[x-width*.46,y+4],[x+width*.46+toe,y+4]],figureColor(boxers?skin[1]:shoe,1.5),1);
-}
-
-function seatedHead(art,cell,name,index,face,neck,hair,headRows){
- const column=seatedRoles.indexOf(name);
- const atlas=face==='profile'?sideIdleArt:verticalSeatArt;
- const sheetWidth=face==='profile'?seatedTileWidth:verticalSeatTileWidth;
- if(column>=0&&atlas.complete&&atlas.naturalWidth){
-   const rows=(face==='profile'?seatedProfileHeadRows:seatedVerticalHeadRows)[column];
-   const offset=face==='profile'?34:32;
-   const sourceY=face==='rear'?108:0;
-   ctx.drawImage(atlas,column*sheetWidth+offset-17,sourceY,34,rows,neck-17,-82-rows,34,rows);
-   return -81-rows;
- }
- if(face==='rear'){
-   const longHair=name==='Lissy'||[2,3,5,7].includes(index);
-   figurePath([[neck-8,-88],[neck-11,-94,neck-9,-101],[neck-6,-107,neck+1,-107],
-     [neck+8,-107,neck+10,-99],[neck+12,-93,neck+8,longHair?-83:-87],[neck-4,longHair?-82:-86]],hair);
-   line([[neck-6,-101],[neck-3,-104],[neck+4,-104],[neck+7,-100]],figureColor(hair,1.35),1.5);
-   return -107;
- }
- const actor=characterArt[name]??art;
- const [sx,sy,sw,sh]=cell??[0,0,actor.naturalWidth,actor.naturalHeight];
- const [left,right,rows]=kerbHeadCrops[index]??seatedHeadCrops[name]??[0,sw,headRows];
- const scale=108/sh;
- const width=(right-left)*scale;
- const top=-84-rows*scale;
- ctx.drawImage(actor,sx+left,sy,right-left,rows,neck-width/2,top,width,rows*scale);
- return top+1;
-}
-
-function paintSeatedTorso(neck,hip,build,profile,front,skin,shirt,detail,bare){
- const chest=build*(profile?.73:.79);
- const waist=chest*(build>=20?.87:.81);
- const belly=build>=20?chest*1.04:chest*.89;
- const center=profile?-1:0;
- const shade=bare?skin[0]:figureColor(shirt,.61);
- const middle=bare?skin[1]:shirt;
- const light=bare?(skin[2]??figureColor(middle,1.2)):figureColor(shirt,1.24);
- figurePath([[neck-4,-92],[neck+5,-92],[neck+4,-85,neck+5,-81],
-   [neck+8,-78],[neck-9,-78],[neck-5,-82,neck-4,-86]],skin[0]);
- figurePath([[neck-2,-91],[neck+4,-91],[neck+2,-85,neck+3,-81],
-   [neck+6,-78],[neck-6,-79],[neck-3,-84]],skin[1]);
- figurePath([[neck-6,-82],[center-chest*.89,-81,center-chest,-74],[center-belly,-65,center-belly,-57],
-   [center-waist,-51,center-waist-1,hip+2],[center+waist+1,hip+2],
-   [center+belly,-51,center+belly,-57],[center+chest,-68,center+chest,-75],
-   [neck+chest*.6,-81,neck+6,-82],[neck,-78]],shade);
- figurePath([[neck-5,-80],[center-chest*.84,-78,center-chest+2,-72],[center-belly+2,-63,center-belly+2,-58],
-   [center-waist+1,-51,center-waist+1,hip],[center+waist-1,hip],
-   [center+belly-1,-50,center+belly-1,-58],[center+chest-2,-70,center+chest-2,-75],
-   [neck+chest*.55,-79,neck+5,-80],[neck,-76]],middle);
- if(bare){
-   if(front||profile){
-     line([[neck-chest*.52,-74],[neck-2,-76],[neck,-74],[neck+chest*.46,-76]],light,1.35);
-     line([[center-chest*.48,-65],[center-3,-63],[center+1,-64],[center+chest*.48,-64]],shade,1.05);
-     oval(center+2,-51,1.1,.65,shade);
-   }else line([[neck,-75],[center-1,-64],[center,-52]],shade,1.2);
- }else{
-   line([[center-chest*.65,-72],[center-belly*.74,-63],[center-waist*.72,-49]],light,1.15);
-   line([[center-chest*.53,hip-3],[center+chest*.40,hip-4]],shade,1.1);
-   if(detail==='collar'&&(front||profile)){
-     line([[neck-5,-80],[neck-3,-75],[neck,-77],[neck+4,-75],[neck+6,-80]],light,1.35);
-     line([[neck,-76],[center+2,-63],[center+2,hip-2]],shade,1.15);
-     for(const y of [-71,-64,-57,-50])box(center+2,y,1,1,light);
-   }else if(detail==='stripes'||detail==='checks'){
-     for(const y of [-72,-65,-58,-51])line([[center-chest*.65,y],[center+chest*.66,y+.5]],light,1.1);
-     if(detail==='checks')for(const x of [-4,0,4])line([[x,-74],[x,-50]],shade,1);
-   }else if(detail==='print'&&(front||profile)){
-     oval(center+3,-68,3,3,shade);
-     line([[center+1,-67],[center+4,-70]],light,1.25);
-   }else if(detail==='pocket'&&(front||profile)){
-     line([[center+3,-68],[center+7,-68],[center+7,-63],[center+3,-63]],shade,1.1);
+function seatedStandingSprite(art,cell,name){
+ if(!art)return null;
+ const frame=cell??[0,0,art.naturalWidth??art.width,art.naturalHeight??art.height];
+ const [left,top,width,height]=frame;
+ if(!width||!height)return null;
+ const key=[name,...frame].join('/');
+ const cache=seatedSpriteCache.get(art)??new Map();
+ if(cache.has(key))return cache.get(key);
+ const surface=()=>{
+   const canvas=document.createElement('canvas');
+   canvas.width=width;
+   canvas.height=height;
+   return canvas;
+ };
+ const source=surface();
+ const sourcePaint=source.getContext('2d',{willReadFrequently:true});
+ sourcePaint.drawImage(art,...frame,0,0,width,height);
+ const original=sourcePaint.getImageData(0,0,width,height).data;
+ const [shoulderAt,hipAt,handAt,leftCut,rightCut]=seatedSpriteCuts[name]??[.25,.49,.63,.29,.73];
+ const shoulder=Math.round(height*shoulderAt);
+ const hip=Math.round(height*hipAt);
+ const hand=Math.min(height-1,Math.round(height*handAt));
+ const armTop=Math.round(height*(shoulderAt-.04));
+ const armBottom=Math.min(height,hand+Math.max(1,Math.round(height*.04)));
+ const thigh=Math.round(height*(hipAt+.06));
+ const knee=Math.round(height*(hipAt+.84)/2);
+ const ankle=Math.round(height*.93);
+ const leftEdge=Math.round(width*leftCut),rightEdge=Math.round(width*rightCut);
+ const torsoEnd=thigh+Math.ceil(height*.035);
+ const splitRow=Math.floor((leftEdge+rightEdge)/2);
+ const layers=Array.from({length:5},surface);
+ const data=layers.map(layer=>layer.getContext('2d').createImageData(width,height));
+ const center=(pixels,y,fallback)=>{
+   const xs=[];
+   for(let x=0;x<width;x++)if(pixels[(y*width+x)*4+3]>100)xs.push(x);
+   return xs.length?(xs[0]+xs.at(-1)+1)/2:fallback;
+ };
+ for(let y=0;y<height;y++){
+   let mid=splitRow;
+   if(y>=knee){
+     for(let radius=0;radius<width*.15;radius++){
+       const gap=[splitRow-radius,splitRow+radius].find(x=>original[(y*width+x)*4+3]===0);
+       if(gap!==undefined){mid=gap;break;}
+     }
+   }
+   for(let x=0;x<width;x++){
+     const i=(y*width+x)*4;
+     if(!original[i+3])continue;
+     const arm=y>=armTop&&y<armBottom&&(x<leftEdge||x>=rightEdge);
+     const side=Number(x>=rightEdge);
+     const pixel=original.subarray(i,i+4);
+     if(arm)data[1+side].data.set(pixel,i);
+     if(y<torsoEnd&&(!arm||y<=shoulder||x===leftEdge-1||x===rightEdge))data[0].data.set(pixel,i);
+     if(y>=thigh&&!arm)data[x<mid?3:4].data.set(pixel,i);
    }
  }
+ layers.forEach((layer,i)=>layer.getContext('2d').putImageData(data[i],0,0));
+ const points=(pixels,rows,fallback)=>rows.map(y=>[center(pixels,y,fallback),y]);
+ const sprite={
+   width,height,hip,shoulder,armTop,armBottom,torsoEnd,center:center(data[0].data,hip,splitRow),
+   torso:layers[0],rearTorso:null,torsoPixels:data[0].data,
+   arms:layers.slice(1,3).map((layer,i)=>{
+     const bend=Math.round((shoulder+hand)/2);
+     return {layer,points:points(data[i+1].data,[shoulder,bend,hand],i?rightEdge:leftEdge-1)};
+   }),
+   legs:layers.slice(3).map((layer,i)=>({
+     layer,points:points(data[i+3].data,[thigh,knee,ankle,height-1],splitRow+(i?1:-1)*width*.15),
+   })),
+ };
+ cache.set(key,sprite);
+ seatedSpriteCache.set(art,cache);
+ return sprite;
 }
 
-function seatedFigureView(name,seat,height,facing,forwardReach=false){
+function rearStandingTorso(model){
+ if(model.rearTorso)return model.rearTorso;
+ const {width,height,torsoPixels,armTop,torsoEnd,hip}=model;
+ const layer=document.createElement('canvas');
+ layer.width=width;
+ layer.height=torsoEnd;
+ const paint=layer.getContext('2d');
+ const frame=paint.createImageData(width,torsoEnd);
+ frame.data.set(torsoPixels.subarray(0,frame.data.length));
+ const headEnd=Math.floor(armTop*.90);
+ const hairRow=Math.round(height*.06);
+ const span=y=>{
+   let left=0,right=width-1;
+   while(left<width&&torsoPixels[(y*width+left)*4+3]<120)left++;
+   while(right>=left&&torsoPixels[(y*width+right)*4+3]<120)right--;
+   return [left,right];
+ };
+ // Keep the original outline and sample the person's existing hair and side of the shirt.
+ for(let y=hairRow+1;y<hip;y++){
+   const [left,right]=span(y);
+   const hair=y<headEnd;
+   if(!hair&&y<armTop+2)continue;
+   const sourceY=hair?Math.max(1,hairRow-y%3):y;
+   const [start,end]=span(sourceY);
+   if(end<=start||right-left<2)continue;
+   for(let x=left;x<=right;x++){
+     const to=(y*width+x)*4;
+     if(!frame.data[to+3])continue;
+     const u=(x-left)/(right-left);
+     if(!hair&&(u<.18||u>.82))continue;
+     const sample=hair?u:.21+Math.abs(u-.5)*.49;
+     const from=(sourceY*width+Math.round(start+(end-start)*sample))*4;
+     if(torsoPixels[from+3]<120)continue;
+     frame.data.set(torsoPixels.subarray(from,from+3),to);
+   }
+ }
+ paint.putImageData(frame,0,0);
+ model.rearTorso=layer;
+ return layer;
+}
+
+function seatedFigureView(name,seat,height,facing,forwardReach=false,model=null){
  const view=sipView(seat,height,facing);
  const profile=view.face==='profile';
  const rear=view.face==='rear';
- const build=seatedWardrobe[name]?.[4]??16;
- const unit=height/108;
- const shoulderX=build*(profile?.56:.69);
- const shoulders=[[-shoulderX,-74],[shoulderX,-74]];
- const wrists=profile?[[9,-44],[16,-45]]:rear?[[-build*.42,-41],[build*.42,-41]]:[[-build*.54,-40],[build*.54,-40]];
+ const sx=model?height/model.height*(profile?.86:1):0;
+ const sy=model?height*.58/model.hip:0;
+ const shoulders=model?model.arms.map(({points:[point]})=>[(point[0]-model.center)*sx,point[1]*sy-height]):
+   [[-height*.115,-height*.71],[height*.115,-height*.71]];
+ const wrists=profile?[[height*.13,-height*.40],[height*.19,-height*.42]]:
+   shoulders.map(([x])=>[x*.67,-height*.38]);
  const active=rear||profile&&!forwardReach?0:1;
- const bend=profile||rear?1:-1;
- return {...view,shoulders,wrists,active,armSide:bend,fixedJoints:true,
-   shoulder:shoulders[active].map(value=>value*unit),rest:wrists[active].map(value=>value*unit)};
+ return {...view,shoulders,wrists,active,armSide:profile||rear?1:-1,fixedJoints:true,
+   shoulder:shoulders[active],rest:wrists[active]};
 }
 
-function seatedActionView(name,seat,height,facing,drink,gesture=null){
- const view=seatedFigureView(name,seat,height,facing);
+function seatedActionView(name,seat,height,facing,drink,gesture=null,model=null){
+ const view=seatedFigureView(name,seat,height,facing,false,model);
  if(view.face!=='profile'||(!drink||drink.held)&&!gesture?.pickup)return view;
- // Choose the arm at pickup and keep it through the entire movement.
  const pickup={...drink,age:glassGripAt,spot:drink?.spot??[0,0]};
  const reach=gesture?.pickup?{...gesture,lift:0,reach:1}:null;
  const near=sipArmPose(pickup,height,view,null,reach);
- return near.inReach?view:seatedFigureView(name,seat,height,facing,true);
+ return near.inReach?view:seatedFigureView(name,seat,height,facing,true,model);
 }
 
-function paintSeatedFigure(art,cell,name,height,seat,arm,t,facing,slump,wantedBare,boxers,masked,motion){
- const index=cell?kerbGuests.findIndex(guest=>guest.name===name):-1;
- const fallback=kerbSeatColors[index]??['#565260','#3d4050','#2d272a','#4d372c'];
- const [shirt,trousers,shoe,hair,build=16,headRows=16,detail,shorts]=seatedWardrobe[name]??fallback;
- const skin=friendRig[name]?.skin??['#8d503a','#be835d','#e4ab82'];
- const outfit=index>=0?kerbOutfitLevel(name,t):0;
- const wantsBare=index<0&&(wantedBare||name==='Michael'&&personAlcohol(name,t)>=shirtLevel);
+// Bend the original colored pixels around a joint. The overlap belongs to the same sprite.
+function paintSeatedStrip(layer,from,to,start,end,widthScale,sourceStart,sourceEnd){
+ const [dx,dy]=[end[0]-start[0],end[1]-start[1]];
+ const distance=Math.hypot(dx,dy);
+ const rise=to[1]-from[1];
+ if(distance<.01||rise<=0)return;
+ const x=dy/distance*widthScale;
+ const y=-dx/distance*widthScale;
+ ctx.save();
+ ctx.translate(...start);
+ ctx.transform(x,y,(dx-x*(to[0]-from[0]))/rise,(dy-y*(to[0]-from[0]))/rise,0,0);
+ ctx.drawImage(layer,0,sourceStart,layer.width,sourceEnd-sourceStart,
+   -from[0],sourceStart-from[1],layer.width,sourceEnd-sourceStart);
+ ctx.restore();
+}
+
+function paintSeatedLeg(part,model,height,sx,hip,side,face){
+ const [top,knee,ankle,sole]=part.points;
+ const x=(top[0]-model.center)*sx;
+ const profile=face==='profile';
+ const back=face==='rear';
+ const thigh=[x,hip];
+ const lower=profile?[height*(.18+side*.065),height*(-.27+side*.016)]:
+   [x+side*height*.045,-height*(back?.32:.23)];
+ const foot=[lower[0]+(profile?height*.012:0),-height*(back?.12:.08)];
+ const end=[foot[0],foot[1]+(sole[1]-ankle[1])*height/model.height];
+ paintSeatedStrip(part.layer,top,knee,thigh,lower,sx,top[1],knee[1]+2);
+ paintSeatedStrip(part.layer,knee,ankle,lower,foot,sx,knee[1]-1,ankle[1]+1);
+ paintSeatedStrip(part.layer,ankle,sole,foot,end,sx,ankle[1]-1,model.height);
+}
+
+function paintSeatedArm(part,model,shoulder,elbow,hand,sx){
+ const [top,bend,end]=part.points;
+ paintSeatedStrip(part.layer,top,bend,shoulder,elbow,sx,model.armTop,bend[1]+2);
+ paintSeatedStrip(part.layer,bend,end,elbow,hand,sx,bend[1]-1,model.armBottom);
+}
+
+function paintSeatedFigure(art,cell,name,height,seat,arm,t,facing,slump,bare,masked,motion){
+ const uniform=kerbClothing(name);
+ const shirt=uniform&&!bare;
+ if(shirt)art=kerbStandingShirt(art,cell);
+ const model=seatedStandingSprite(art,cell,name);
+ if(!model)return;
  const drink=arm?.drink;
  const seatedGesture=arm?.seatGesture??(arm?.prop?{target:'out',lift:arm.row===1?.92:.39,prop:arm.prop}:null);
- const changing=seatedOutfit(name,wantsBare,t,!drink&&!seatedGesture&&!slump&&index<0&&name!=='Werner');
- const manual=motion?.friendType==='shirt';
- const progress=manual?motion.phase:changing.progress;
- const hasShirt=!(manual?progress>=.51:name==='Werner'?wantedBare:changing.bare);
- const undressing=progress<1&&!slump&&!drink&&(manual||changing.progress<1);
- const lift=smooth(progress/.48)*(1-smooth((progress-.58)/.42));
- const gesture=undressing?{target:'head',lift}:seatedGesture;
- const action=drink||gesture;
- const view=seatedActionView(name,seat,height,facing,drink,gesture);
- const profile=view.face==='profile',front=view.face==='front',rear=view.face==='rear';
- const unit=height/108;
- const hip=-108*(1-torsoFraction);
- const neck=profile?1:0;
- const {shoulders,wrists,active}=view;
- const activeSide=active===0?-1:1;
- const scaled=point=>point.map(value=>value*unit);
- const column=seatedRoles.indexOf(name);
- const lips=profile?seatedProfileLips[column]:front?frontLipPixels[column]:null;
- const headRowsForView=profile?seatedProfileHeadRows:seatedVerticalHeadRows;
- const maskVisible=masked&&!rear;
- const headMouth=scaled(maskVisible?[neck+6,-90]:lips?
-   [neck+lips[0]-(profile?34:32),-82-headRowsForView[column]+lips[1]]:
-   [rear?-7:neck+(name==='Michael'?-1:1),-89]);
- const posing=action?sipArmPose(drink??{age:0,spot:[0,0],held:false},height,view,headMouth,gesture):null;
- const kerbOutfit=kerbClothing(name);
- const outfitShirt=outfit?'#ac9b86':kerbOutfit?kerbShirtColor:shirt;
- const armArt=seatedArmArtwork(name,!hasShirt,outfitShirt);
- if(kerbOutfit&&!outfit)armArt.sleeveLength=.57;
- const shadedShirt=figureColor(outfitShirt,.70);
- if(hasShirt)armArt.sleeve=[shadedShirt,outfitShirt];
- armArt.skin=skin;
- armArt.armScale=build*.0052;
- const drawArm=(i,far,wardrobeLift=0)=>{
-   const attachment=scaled(shoulders[i]);
-   const shoulder=front&&posing?transformReachPoint(attachment,posing.lean):attachment;
-   const side=i===0?-1:1;
-   const rest=wrists[i];
-   const hand=scaled([mix(rest[0],side*8,wardrobeLift),mix(rest[1],-102,wardrobeLift)]);
-   const bend=profile?1:-side;
-   const joints=front?frontArmJoints(shoulder,hand,height,side):fixedArmJoints(shoulder,hand,height,bend);
-   const sleeve=armArt.sleeve;
-   const colors=far?{...armArt,sleeve:sleeve?.map(color=>figureColor(color,.81))}:armArt;
-   drawSippingArm(colors,height,null,{shoulder,...joints});
+ const dressing=motion?.friendType==='shirt'&&!drink&&!slump;
+ const gesture=dressing?{target:'head',lift:smooth(motion.phase/.48)*(1-smooth((motion.phase-.58)/.42))}:seatedGesture;
+ const view=seatedActionView(name,seat,height,facing,drink,gesture,model);
+ const {face,shoulders,wrists,active}=view;
+ const profile=face==='profile',rear=face==='rear';
+ const sx=height/model.height*(profile?.86:1);
+ const sy=height*.58/model.hip;
+ const hip=-height*.42;
+ const mouth=[height*(profile?.07:rear?-.06:.02),-height*.84];
+ const posing=drink||gesture?sipArmPose(drink??{age:0,spot:[0,0],held:false},height,view,mouth,gesture):null;
+ paintSeatedLeg(model.legs[0],model,height,sx,hip,-1,face);
+ paintSeatedLeg(model.legs[1],model,height,sx,hip,1,face);
+ const restArm=i=>{
+   if(posing&&i===active)return;
+   const shoulder=shoulders[i],side=i===0?-1:1;
+   const pose=face==='front'?frontArmJoints(shoulder,wrists[i],height,side):
+     fixedArmJoints(shoulder,wrists[i],height,profile?1:side);
+   paintSeatedArm(model.arms[i],model,shoulder,pose.elbow,pose.hand,sx);
  };
- const brief=boxers||outfit===2;
- const pants=brief?'#cebfb1':name==='Holger'&&!hasShirt?'#2a3146':trousers;
- ctx.save();
- ctx.scale(unit,unit);
- for(const side of [-1,1]){
-   const x=side*build*.44;
-   const knee=profile?[20+side*5,-29+side*2]:[x*1.18,rear?-36:-28];
-   const ankle=profile?[knee[0]-1,-7+side*2]:[x*1.18,rear?-11:-5];
-   figureLeg([profile?side*4:x*.74,hip-1],knee,ankle,build*.55,pants,skin,shoe,
-     !profile,brief||shorts||index===1,brief,side===-1);
- }
- oval(0,hip,build*.67,4.2,figureColor(pants,.85));
- ctx.restore();
-
- const head=()=>{
-   const top=seatedHead(art,cell,name,index,view.face,neck,hair,headRows);
-   if(kerbOutfit==='leader')drawKerbHat(neck,top,25);
-   if(maskVisible){
-     oval(neck,-96,11,11,'#d58d83');
-     oval(neck+4,-92,8,5,'#b76d67');
-     box(neck+3,-93,1.3,1.3,'#693b40');
-   }
- };
- if(rear&&posing)drawSippingArm(armArt,height,drink,posing,gesture);
- const passive=1-active;
  const upper=()=>{
+   const bounds=[-model.center*sx,-height,model.width*sx,model.torsoEnd*sy];
    ctx.save();
    if(posing)ctx.transform(...posing.lean);
-   if(!front&&(!profile||passive===1))drawArm(passive,true,undressing?lift:0);
-   if(!posing&&(rear||profile&&active===1))drawArm(active,true);
-   ctx.save();
-   ctx.scale(unit,unit);
-   paintSeatedTorso(neck,hip,build,profile,!rear,skin,outfitShirt,kerbOutfit?null:detail,!hasShirt);
-   if(kerbOutfit&&hasShirt&&!outfit&&!undressing)
-     drawKerbShirtPrint(profile?1:0,-68,Math.min(25,build*1.05),profile?facing:1);
-   if(!front||!posing)head();
+   if(rear||profile)restArm(1);
+   if(rear)restArm(0);
+   paintSeatedUpperBody(model,bounds,name,rear);
+   if(shirt)drawKerbShirtPrint(0,-height*.64,Math.min(height*.26,bounds[2]*.55),profile?facing:1);
+   if(uniform==='leader')drawKerbHat(0,-height+1,height*.28);
+   if(masked&&!rear)drawWernerMask(art,cell,[bounds[0],bounds[1],bounds[2],model.height*sy]);
+   if(!rear)restArm(0);
+   if(!rear&&!profile)restArm(1);
    ctx.restore();
-   if(profile&&passive===0)drawArm(passive,false,undressing?lift:0);
-   if(!posing&&profile&&active===0)drawArm(active,false);
-   ctx.restore();
-   if(front){
-     if(posing){
-       // The head follows the neck through the lean and keeps its proportions.
-       const [x,y]=transformReachPoint(scaled([neck,-86]),posing.lean);
-       ctx.save();
-       ctx.translate(x,y);
-       ctx.rotate(Math.atan2(posing.lean[1],posing.lean[0]));
-       ctx.scale(unit,unit);
-       ctx.translate(-neck,86);
-       head();
-       ctx.restore();
-     }
-     drawArm(passive,false,undressing?lift:0);
-     if(!posing)drawArm(active,false);
+   if(posing){
+     paintSeatedArm(model.arms[active],model,posing.shoulder,posing.elbow,posing.hand,sx);
+     drawSippingArm(null,height,drink,posing,gesture);
    }
  };
- if(slump)slumpUpperBody(height,hip*unit,slump,upper);
+ if(slump)slumpUpperBody(height,hip,slump,upper);
  else upper();
- if(!rear&&posing)drawSippingArm(armArt,height,drink,posing,gesture);
- if(undressing&&posing&&lift>.25){
-   const [x,y]=posing.hand;
-   ctx.save();
-   ctx.translate(x-activeSide*height*.08,y);
-   ctx.rotate(activeSide*.26);
-   const fabric=height*.19;
-   figurePath([[-fabric,-fabric*.38],[-fabric*.54,-fabric*.75],[fabric*.61,-fabric*.56],[fabric,-fabric*.18],
-     [fabric*.63,fabric*.08],[fabric*.48,fabric*.56],[-fabric*.58,fabric*.45]],shadedShirt);
-   figurePath([[-fabric*.51,-fabric*.57],[fabric*.59,-fabric*.42],[fabric*.41,fabric*.39],[-fabric*.49,fabric*.28]],outfitShirt);
-   ctx.restore();
+}
+
+function paintSeatedUpperBody(model,[x,y,w,h],name,rear){
+ const column=rear?seatedRoles.indexOf(name):-1;
+ const rearHead=column>=0&&verticalSeatArt.complete&&verticalSeatArt.naturalWidth;
+ const cut=rearHead?Math.floor(model.armTop*.92):0;
+ const sy=h/model.torsoEnd;
+ const torso=rear?rearStandingTorso(model):model.torso;
+ ctx.drawImage(torso,0,cut,model.width,model.torsoEnd-cut,x,y+cut*sy,w,h-cut*sy);
+ if(rearHead){
+   const rows=rearHeadRows[column],headW=w*Math.min(.83,34/(verticalSeatTileWidth*.73));
+   ctx.drawImage(verticalSeatArt,column*verticalSeatTileWidth+15,108,34,rows,
+     x+w*.5-headW/2,y,headW,cut*sy+sy);
  }
 }
