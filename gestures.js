@@ -251,7 +251,7 @@ function smokingPose(t,begin,shirtless){
  const lift=Math.max(smooth((age-.16)/.27)*(1-smooth((age-1.10)/.32)),
    smooth((age-2.60)/.34)*(1-smooth((age-3.52)/.36)));
  const prop=(x,y)=>drawHeldCigarette(x,y,age);
- return {row:raised?1:0,shirtless,prop,seatGesture:{lift,prop}};
+ return {row:raised?1:0,shirtless,prop,seatGesture:{target:'smoke',lift,prop}};
 }
 const foodBiteInterval=1.36;
 const foodPickupAt=.27;

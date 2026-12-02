@@ -232,12 +232,12 @@ function sipArmPose({key,age,spot,held,transfer=false},height,view,lips=null,ges
  const target=gesture?gestureRest.map((point,i)=>mix(point,endpoint[i],gesture.lift)):transfer?grip:gripped?[mix(low[0],mouthGrip[0],raised),mix(low[1],mouthGrip[1],raised)]:
    [mix(rest[0],grip[0],reach),mix(rest[1],grip[1],reach)];
  const armLength=height*(front?frontUpperArmRatio+frontForearmRatio:upperArmRatio+forearmRatio);
- const lean=leanToReach(shoulder,target,height,face,armLength*.96);
+ const lean=gesture?.target==='smoke'?reachTransform(height,face,0,0):leanToReach(shoulder,target,height,face,armLength*.96);
  const joint=transformReachPoint(shoulder,lean);
  const hand=withinReach(joint,target,armLength);
  const joints=front?frontArmJoints(joint,target,height,frontHandSide):
    view.fixedJoints?fixedArmJoints(joint,target,height,armSide):{hand,elbow:boundedElbow(joint,hand,height,armSide,werner)};
- const propSide=front&&gesture&&!gesture.target?-frontHandSide:side;
+ const propSide=front&&gesture?.target==='smoke'?-frontHandSide:side;
  return {side,propSide,...joints,shoulder:joint,raised,tilt,gripped,lean,inReach:pointDistance(joints.hand,target)<.05};
 }
 function armArtwork(art,cell,name,bare){

@@ -121,7 +121,33 @@ function seatedStandingSprite(art,cell,name){
  return sprite;
 }
 
-function rearStandingTorso(model){
+// Back of Michael’s short haircut, aligned to the neck of his standing sprite.
+function paintMichaelRearHead(paint,width){
+ const center=Math.round(width/2);
+ paint.clearRect(center-8,0,17,18);
+ const hairSpans=[[-3,3],[-5,4],[-6,5],[-6,6],[-7,6],[-7,6],[-7,6],[-7,6],
+   [-7,6],[-7,6],[-6,6],[-6,5],[-5,5],[-4,4],[-3,3]];
+ for(const [row,[left,right]] of hairSpans.entries()){
+   paint.fillStyle='#69412e';
+   paint.fillRect(center+left,row,right-left+1,1);
+   if(row>0){
+     paint.fillStyle=row<5?'#906048':'#805438';
+     paint.fillRect(center+left+1,row,right-left-2,1);
+     if(row<11){
+       paint.fillStyle='#9b6b50';
+       paint.fillRect(center+left+2,row,2+row%2,1);
+     }
+   }
+ }
+ paint.fillStyle='#b57351';
+ paint.fillRect(center-4,9,1,1);
+ paint.fillRect(center+6,10,1,2);
+ paint.fillRect(center-3,15,7,5);
+ paint.fillStyle='#cb8962';
+ paint.fillRect(center-2,16,4,3);
+}
+
+function rearStandingTorso(model,name){
  if(model.rearTorso)return model.rearTorso;
  const {width,height,torsoPixels,armTop,torsoEnd,hip}=model;
  const layer=document.createElement('canvas');
@@ -158,6 +184,7 @@ function rearStandingTorso(model){
    }
  }
  paint.putImageData(frame,0,0);
+ if(name==='Michael')paintMichaelRearHead(paint,width);
  model.rearTorso=layer;
  return layer;
 }
@@ -214,25 +241,18 @@ function paintJointedLimb({layer,points},targets,scale,firstRow,lastRow){
 }
 
 function paintSeatedLeg(part,model,height,sx,hip,side,face,connectHip){
- const [top,knee,ankle,sole]=part.points;
+ const [top,,,sole]=part.points;
  const x=(top[0]-model.center)*sx;
  const profile=face==='profile';
- const back=face==='rear';
- const thigh=[x,hip];
- const lower=profile?[height*(.18+side*.065),height*(-.27+side*.016)]:
-   [x+side*height*.045,-height*(back?.32:.23)];
- const foot=[lower[0]+(profile?height*.012:0),-height*(back?.12:.08)];
- const end=[foot[0],foot[1]+(sole[1]-ankle[1])*height/model.height];
- if(model.joints){
-   const jointKnee=profile?[height*(side<0?.075:.16),-height*(side<0?.27:.22)]:lower;
-   const jointAnkle=profile?[jointKnee[0]-height*.025,-height*(side<0?.12:.07)]:foot;
-   const jointFoot=[jointAnkle[0],jointAnkle[1]+(sole[1]-ankle[1])*height/model.height];
-   paintJointedLimb(part,[connectHip(thigh),jointKnee,jointAnkle,jointFoot],sx,top[1],model.height);
-   return;
- }
- paintSeatedStrip(part.layer,top,knee,thigh,lower,sx,top[1],knee[1]+2);
- paintSeatedStrip(part.layer,knee,ankle,lower,foot,sx,knee[1]-1,ankle[1]+1);
- paintSeatedStrip(part.layer,ankle,sole,foot,end,sx,ankle[1]-1,model.height);
+ const rear=face==='rear';
+ const far=side<0;
+ const thigh=connectHip([x,hip]);
+ const knee=profile?[height*(far?.075:.16),-height*(far?.27:.22)]:
+   [x+side*height*.025,-height*(rear?.28:.24)];
+ // Keep the ankle under its own knee, with the far foot a little higher in profile.
+ const ankle=[knee[0],-height*(profile?(far?.12:.07):rear?.11:.08)];
+ const toe=[ankle[0]+(profile?height*.012:0),ankle[1]+(sole[1]-part.points[2][1])*height/model.height];
+ paintJointedLimb(part,[thigh,knee,ankle,toe],sx,top[1],model.height);
 }
 
 function paintSeatedArm(part,model,shoulder,elbow,hand,sx){
@@ -306,7 +326,7 @@ function paintSeatedUpperBody(model,[x,y,w,h],name,rear){
  const rearHead=column>=0&&verticalSeatArt.complete&&verticalSeatArt.naturalWidth;
  const cut=rearHead?Math.floor(model.armTop*.92):0;
  const sy=h/model.torsoEnd;
- const torso=rear?rearStandingTorso(model):model.torso;
+ const torso=rear?rearStandingTorso(model,name):model.torso;
  ctx.drawImage(torso,0,cut,model.width,model.torsoEnd-cut,x,y+cut*sy,w,h-cut*sy);
  if(rearHead){
    const rows=rearHeadRows[column],headW=w*Math.min(.83,34/(verticalSeatTileWidth*.73));
