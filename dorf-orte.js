@@ -24,6 +24,9 @@ const villagePlaces={
  fire:{title:'Feuerwehrhaus Rimhorn',path:'feuerwehrhaus-rimhorn.webp',
    image:'Weißes Feuerwehrhaus mit rotem Ziegeldach und gepflastertem Hof.',
    option:'Zum Feuerwehrhaus',walk:[18,286],anchor:'frontStreet',arrive:visitFireStation},
+ michaelHome:{title:'Michaels Elternhaus',path:'michaels-elternhaus.webp',
+   image:'Weißes Fachwerkhaus mit rotem Ziegeldach, gepflastertem Hof und Sandsteinmauer.',
+   option:'Zu Michael',walk:[20,287],anchor:'frontStreet',arrive:visitMichaelsHome},
  pitch:{title:'Sportplatz des 1. FC Rimhorn',path:'sportplatz-rimhorn.webp',
    image:'Fußballplatz vor dem Vereinsheim mit bewaldetem Hang dahinter.',
    option:'Zum Sportplatz',walk:[420,294],anchor:'frontSteps',arrive:visitFootballPitch},
@@ -44,7 +47,7 @@ const villagePlaces={
    option:'Zu Patrick und Manuel',walk:[22,289],anchor:'frontStreet',arrive:visitPatrickManuelHome},
 };
 const villageRoutes=[
- {title:'Bergauf',arrow:'↖',hit:[8,284,49,32],places:['gralle','fire','neighbors','timHome','patrickManuelHome']},
+ {title:'Bergauf',arrow:'↖',hit:[8,284,49,32],places:['gralle','fire','neighbors','timHome','patrickManuelHome','michaelHome']},
  {title:'Bergab',arrow:'↘',hit:[384,284,49,32],places:['pitch','home','pubYard']},
 ];
 const walletFindCash=500,walletFindXp=8;
@@ -122,6 +125,7 @@ function setVillageScene(speaker,words,action='',next=null,alternative=null){
  holgerHomeDoor.hidden=next!==ringToFindHolger&&next!==ringWithHolger;
  timHomeBell.hidden=next!==ringAtTimsHome;
  patrickManuelHomeBell.hidden=next!==ringAtPatrickManuelHome;
+ michaelHomeBell.hidden=next!==ringAtMichaelsHome;
  pubYardWc.hidden=true;
 }
 villageAction.addEventListener('click',()=>{

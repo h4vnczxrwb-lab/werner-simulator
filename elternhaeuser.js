@@ -2,14 +2,17 @@
 
 const timHomeBell=document.querySelector('#tim-home-bell');
 const patrickManuelHomeBell=document.querySelector('#patrick-manuel-home-bell');
+const michaelHomeBell=document.querySelector('#michael-home-bell');
+const michaelHomeVisitor=document.querySelector('#michael-home-visitor');
 const leoOnBalcony=document.querySelector('#leo-on-balcony');
 const leoCanvas=leoOnBalcony.getContext('2d');
 const leoSprites=new Image();
-const leoReducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+const familyHomeReducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const leoFrameWidth=36;
 const leoFrameHeight=64;
 const leoWalkPoses=[1,2,3,4,5,6];
 const leoBalconyPath=[[286,235],[295,242],[310,247]];
+const michaelHomeExit=[[52,66],[50,76],[45,87],[37,94]];
 // The clear areas above and between the balusters in tims-elternhaus.webp.
 const leoBalconyOpenings=new Path2D();
 leoBalconyOpenings.rect(0,0,640,211);
@@ -27,6 +30,7 @@ const homeReplies=[
 const lastHomeReply=new Map();
 let familyHomeTimeout=null;
 let leoAnimationFrame=null;
+let michaelHomeAnimationFrame=null;
 let timHomeVisit=0;
 
 function showOwnHomeReply(owner,action='',next=null){
@@ -40,11 +44,15 @@ function showOwnHomeReply(owner,action='',next=null){
 function resetFamilyHomes(){
  clearTimeout(familyHomeTimeout);
  cancelAnimationFrame(leoAnimationFrame);
+ cancelAnimationFrame(michaelHomeAnimationFrame);
  familyHomeTimeout=null;
  leoAnimationFrame=null;
+ michaelHomeAnimationFrame=null;
  timHomeVisit++;
  timHomeBell.hidden=true;
  patrickManuelHomeBell.hidden=true;
+ michaelHomeBell.hidden=true;
+ michaelHomeVisitor.hidden=true;
  leoOnBalcony.hidden=true;
 }
 function waitAtFamilyHome(delay,next){
@@ -99,7 +107,7 @@ async function walkLeoToBalcony(){
  function step(now){
    if(visit!==timHomeVisit||!villageDialog.open){leoAnimationFrame=null;return;}
    const elapsed=Math.max(0,now-start)/1000;
-   const progress=leoReducedMotion.matches?1:Math.min(elapsed/walk.duration,1);
+   const progress=familyHomeReducedMotion.matches?1:Math.min(elapsed/walk.duration,1);
    const pose=progress===1?0:leoWalkPoses[Math.floor(elapsed*10)%leoWalkPoses.length];
    drawLeoOnBalcony(pose,along(walk,progress),progress);
    leoOnBalcony.hidden=false;
@@ -138,5 +146,48 @@ function thankRonny(){
  setVillageScene(playerName(),'Danke.');
  waitAtFamilyHome(1000,()=>setVillageScene(ronnyIntercom,'Ich muss los kadde spiele beim Werner.'));
 }
+function visitMichaelsHome(){
+ michaelHomeVisitor.src=characterArt[playerName()].src;
+ placeMichaelHomeVisitor(...michaelHomeExit[0]);
+ michaelHomeVisitor.hidden=false;
+ setVillageScene(playerName(),'Ob der Michael da ist?','Klingeln',ringAtMichaelsHome);
+}
+function ringAtMichaelsHome(){
+ playDoorbell();
+ setVillageScene('','Ding Dong!');
+ waitAtFamilyHome(1400,()=>{
+   setVillageScene('Lotte','Pedi, es had geklingelt!');
+   waitAtFamilyHome(2000,()=>{
+     setVillageScene('Pedi','Ich kann grad nid ich Spiel Super Nintendo!');
+     waitAtFamilyHome(3200,leaveMichaelsHome);
+   });
+ });
+}
+function leaveMichaelsHome(){
+ if(familyHomeReducedMotion.matches){
+   villageDialog.close();
+   return;
+ }
+ const walk=walkPlan(michaelHomeExit,24);
+ const start=performance.now();
+ function step(now){
+   if(!villageDialog.open)return;
+   const elapsed=Math.max(0,now-start)/1000;
+   if(elapsed>=walk.duration){
+     villageDialog.close();
+     return;
+   }
+   const [x,y]=along(walk,elapsed/walk.duration);
+   placeMichaelHomeVisitor(x,y,Math.sin(elapsed*24)*.3);
+   michaelHomeAnimationFrame=requestAnimationFrame(step);
+ }
+ michaelHomeAnimationFrame=requestAnimationFrame(step);
+}
+function placeMichaelHomeVisitor(x,y,bob=0){
+ michaelHomeVisitor.style.left=x+'%';
+ michaelHomeVisitor.style.top=(y+bob)+'%';
+ michaelHomeVisitor.style.height=(9+(y-55)*.17)+'%';
+}
 timHomeBell.addEventListener('click',()=>villageAction.click());
 patrickManuelHomeBell.addEventListener('click',()=>villageAction.click());
+michaelHomeBell.addEventListener('click',()=>villageAction.click());
