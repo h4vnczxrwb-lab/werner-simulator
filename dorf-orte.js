@@ -6,11 +6,13 @@ const villageArt=document.querySelector('#village-place-art');
 const villageSpeaker=document.querySelector('#village-place-speaker');
 const villageDialogue=document.querySelector('#village-place-line');
 const villageAction=document.querySelector('#village-place-action');
+const villageClose=document.querySelector('#village-place-close');
+const villageAlternative=document.querySelector('#village-place-alternative');
 const gralleDoor=document.querySelector('#gralle-door');
 const gralleScenery=document.querySelector('#gralle-scenery');
 const gralleDoorLeaf=document.querySelector('#gralle-door-leaf');
 const gralleElke=document.querySelector('#gralle-elke');
-let villageAct=null;
+let villageAct=null,villageOtherAct=null;
 let gralleTimeout=null;
 const villageRouteDialog=document.querySelector('#village-route');
 const villageRouteTitle=document.querySelector('#village-route-title');
@@ -25,10 +27,16 @@ const villagePlaces={
  pitch:{title:'Sportplatz des 1. FC Rimhorn',path:'sportplatz-rimhorn.webp',
    image:'Fußballplatz vor dem Vereinsheim mit bewaldetem Hang dahinter.',
    option:'Zum Sportplatz',walk:[420,294],anchor:'frontSteps',arrive:visitFootballPitch},
+ home:{title:'Holgers Elternhaus',path:'holgers-elternhaus.webp',
+   image:'Helles Klinkerhaus mit rotem Ziegeldach und einem schmalen Weg am bewaldeten Hang.',
+   option:'Zu Holgers Elternhaus',walk:[420,294],anchor:'frontSteps',arrive:visitHolgersHome},
+ pubYard:{title:'Hof hinterm Werner',path:'werner-hof.webp',
+   image:'Gepflasterter Hof hinter der Kneipe. Der WC-Eingang liegt am Ende der Einfahrt neben dem weißen Auto.',
+   option:'Um die Kneipe in den Hof',anchor:'frontYard',arrive:visitPubYard},
 };
 const villageRoutes=[
  {title:'Bergauf',arrow:'↖',hit:[8,284,49,32],places:['gralle','fire']},
- {title:'Bergab',arrow:'↘',hit:[384,284,49,32],places:['pitch']},
+ {title:'Bergab',arrow:'↘',hit:[384,284,49,32],places:['pitch','home','pubYard']},
 ];
 const walletFindCash=500,walletFindXp=8;
 const gralleErrandCash=1000,gralleErrandXp=14;
@@ -70,35 +78,51 @@ function drawVillageArrows(){
    label(arrow,x+w/2,y+23,'#ffe0a2',19);
  }
 }
-function walkToVillagePlace(place){
+function walkToVillagePlace(place,arrive=place.arrive){
  if(!canVisitVillagePlaces()||villageDialog.open)return;
- walkOnFloor(...place.walk,place.anchor,()=>{
-   if(!canVisitVillagePlaces())return;
-   villageTitle.textContent=place.title;
-   villageArt.src='./'+place.path;
-   villageArt.alt=place.image;
-   resetGralleScene();
-   resetFootballPitch();
-   place.arrive();
-   villageDialog.showModal();
- });
+ const show=()=>showVillagePlace(place,arrive);
+ if(place.walk)walkOnFloor(...place.walk,place.anchor,show);
+ else travel(place.anchor,show);
 }
-function setVillageScene(speaker,words,action='',next=null){
+function showVillagePlace(place,arrive=place.arrive){
+ if(!canVisitVillagePlaces()||villageDialog.open)return;
+ villageTitle.textContent=place.title;
+ villageArt.src='./'+place.path;
+ villageArt.alt=place.image;
+ villageClose.textContent=place===villagePlaces.pubYard?'Zurück vor die Kneipe':'Zurück zur Kneipe';
+ resetGralleScene();
+ resetFootballPitch();
+ resetHolgersHome();
+ resetPubYard();
+ arrive();
+ villageDialog.showModal();
+}
+function setVillageScene(speaker,words,action='',next=null,alternative=null){
  villageSpeaker.textContent=speaker;
  villageDialogue.textContent=words;
  villageAction.textContent=action;
  villageAction.hidden=!action;
  gralleDoor.hidden=next!==knockAtGralle;
  villageAct=next;
+ villageAlternative.textContent=alternative?.[0]??'';
+ villageAlternative.hidden=!alternative;
+ villageOtherAct=alternative?.[1]??null;
+ holgerHomeDoor.hidden=next!==ringToFindHolger&&next!==ringWithHolger;
+ pubYardWc.hidden=true;
 }
 villageAction.addEventListener('click',()=>{
  if(villageDialog.open&&canVisitVillagePlaces())villageAct?.();
+});
+villageAlternative.addEventListener('click',()=>{
+ if(villageDialog.open&&canVisitVillagePlaces())villageOtherAct?.();
 });
 gralleDoor.addEventListener('click',()=>villageAction.click());
 villageDialog.addEventListener('close',()=>{
  if(villageDialog.open)return;
  resetGralleScene();
  resetFootballPitch();
+ resetHolgersHome();
+ resetPubYard();
 });
 function visitFireStation(){
  if(ledger.stories.fireStationWallet){

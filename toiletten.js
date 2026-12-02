@@ -76,7 +76,7 @@ bladderButton.addEventListener('click',()=>{
  if(!mustUseWc())return;
  if(state.room==='street')enterPub();
  else if(state.room==='basement')useWcFixture(wcFixtures.urinalLeft,true);
- else restroom(['foyer','foe','outside','bend','turn'].includes(state.node)?'foyer':'side');
+ else restroom();
 });
 function recordGuestFluid(name,volume){
  const fluid=guestFluids.get(name)??{volume:0,ambient:0};

@@ -35,6 +35,10 @@ function showMobilePanel(id){
  if(id!=='mobile-actions')actionsMenu.open=false;
  if(id!=='mobile-places')placesMenu.open=false;
 }
+function dismissActionMenu(){
+ if(compactMenus?.matches&&activeMobilePanel===mobileActionsPanel.id)showMobilePanel(null);
+ else actionsMenu.open=false;
+}
 function updateMobileActionMenu(){
  if(!compactMenus?.matches)return;
  mobileNoActions.hidden=!actionsMenu.hidden;

@@ -120,7 +120,7 @@ function storeLedger(){
 function mark(n){return (n/100).toFixed(2).replace('.',',')+' DM';}
 function oldTab(){return ledger.tab>0&&ledger.tabSince<ledger.day;}
 function host(){return state.late?'Lissy':'Werner';}
-function readyAt(at){return !playerAsleep()&&!mustUseWc()&&state.room==='ground'&&!state.trail.length&&state.node===at;}
+function readyAt(at){return !playerAsleep()&&!mustUseWc()&&state.room==='ground'&&!state.trail.length&&!state.freeTarget&&!state.freePosition&&state.node===at;}
 function status(words){
  const node=document.querySelector('#order-status');
  node.hidden=!words;
@@ -487,6 +487,8 @@ function counterActions(){
 function tableActions(at){
  const actions=actionList(at,true);
  actions.push(...glaserActions(at),...storySkillActions(at));
+ const escort=at==='regulars'&&holgerEscortAction();
+ if(escort)actions.unshift(escort);
  const rumor=kerbRumorTableAction(at);
  if(rumor)actions.unshift(rumor);
  actions.push(...whisperActions(at));

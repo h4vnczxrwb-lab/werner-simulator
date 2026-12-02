@@ -119,6 +119,7 @@ function checkedEveningStories(source,day){
    lissyParents:Object.fromEntries(Object.keys(lissyParentNames).filter(person=>validDay(source?.lissyParents?.[person]))
      .map(person=>[person,source.lissyParents[person]])),
    pubFinds:checkedPubFinds(source?.pubFinds,day),
+   holgerEscortedDay:source?.holgerEscortedDay===day?day:0,
    fireStationWallet:source?.fireStationWallet===true,
    gralleErrand:['aufgabe','fass','erledigt'].includes(source?.gralleErrand)?source.gralleErrand:null,
    introduced:source?.introduced===true,

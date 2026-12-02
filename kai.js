@@ -46,7 +46,7 @@ function advanceKai(t){
  }
 }
 function talkKai(){
- talkAtTable('Kai',null,[['Mit Kai zur Kellertreppe',()=>restroom('side',()=>{
+ talkAtTable('Kai',null,[['Mit Kai zur Kellertreppe',()=>restroom(()=>{
    const t=performance.now()/1000;
    startKaiStairGag(t,true);
    speak('Kai','Auf der Trepp singt’s sich am besten!',restroomActions());

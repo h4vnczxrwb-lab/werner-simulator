@@ -96,15 +96,15 @@ function updateMenu(){
 function restoreCheckpoint(game,localEvening=true){
  if(!game||!Number.isInteger(game.minutes)||game.minutes<0||game.minutes>lastClockTimeFor(game.kerb===true))return;
  const lower=['landing','lower','wcDoor1','wcDoor2','wc1','wc2'];
- const outside=['frontStreet','frontSteps','frontDoor'];
+ const outside=['frontStreet','frontSteps','frontDoor','frontYard'];
  if(typeof game.node!=='string'||!Object.hasOwn(nodes,game.node))return;
  const room=lower.includes(game.node)?'basement':outside.includes(game.node)?'street':'ground';
  if(game.room!==room)return;
  state.room=room;
  placeTim(game.node);
- restoreStreetVisit(room==='street'&&game.streetReturn===true);
+ restoreStreetVisit((room==='street'||room==='basement'&&game.returnNode==='frontYard')&&game.streetReturn===true);
  if(localEvening&&game.kerb===true)startKerb(false);
- state.returnNode=['foyer','side'].includes(game.returnNode)?game.returnNode:'stairs';
+ state.returnNode=['foyer','side','frontYard'].includes(game.returnNode)?game.returnNode:'stairs';
  state.shirtOn=game.shirtOn!==false;
  state.seatChoice=null;
  state.seat=state.room==='ground'&&game.seat===game.node&&Object.hasOwn(seats,game.seat)?game.seat:null;

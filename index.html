@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="224">
+<meta name="werner-build" content="226">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -292,6 +292,14 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 #gralle-door{position:absolute;left:15%;top:49%;width:5.5%;height:19%;min-width:44px;background:transparent;border:0;padding:0}
 #gralle-door,#sport-garage,#sport-key{outline:0;-webkit-tap-highlight-color:transparent}
 #sport-garage:focus-visible::after{content:'';position:absolute;left:45%;top:45%;width:7px;height:7px;border-radius:50%;background:#ffdc93;box-shadow:0 0 0 2px #50342e}
+#holger-home-door{position:absolute;left:28%;top:47%;width:9%;height:26%;min-width:44px;background:transparent;border:0;padding:0;-webkit-tap-highlight-color:transparent}
+#holger-home-actor{position:absolute;left:23%;bottom:19%;height:18%;aspect-ratio:39/108;background-size:contain;background-repeat:no-repeat;image-rendering:pixelated;transform-origin:50% 100%;transform:rotate(-5deg);pointer-events:none}
+#holger-home-actor[data-walking]{left:27%;bottom:32%;transform:scale(.79);transition:left .85s,bottom .85s,transform .85s}
+#pub-yard-scene{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}
+#pub-yard-wc{position:absolute;left:50%;top:63%;width:9%;height:13%;min-width:44px;background:transparent;border:0;padding:0;-webkit-tap-highlight-color:transparent}
+#village-place-picture.holger-thump{animation:holger-thump .35s ease-out}
+@keyframes holger-thump{25%{transform:translate(3px,2px)}55%{transform:translate(-3px,-1px)}}
+@media(prefers-reduced-motion:reduce){#village-place-picture.holger-thump,#holger-home-actor[data-walking]{animation:none;transition:none}}
 #village-place .speech-bubble{margin-bottom:.75rem}
 #sport-shout:not([hidden]) + #village-place-dialogue{display:none}
 #village-route button,#village-place button{min-height:44px}
@@ -780,6 +788,10 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <h2 id="village-place-title"></h2>
 <div id="village-place-photo"><div id="village-place-picture">
 <img id="village-place-art" width="640" height="480" alt="">
+<canvas id="pub-yard-scene" width="320" height="240" aria-hidden="true" hidden></canvas>
+<button type="button" id="pub-yard-wc" aria-label="Zum WC-Eingang beim weißen Auto" hidden></button>
+<div id="holger-home-actor" aria-hidden="true" hidden></div>
+<button type="button" id="holger-home-door" aria-label="Bei Holger klingeln" tabindex="-1" hidden></button>
 <div id="gralle-scenery" aria-hidden="true" hidden>
 <div id="gralle-doorway"><div id="gralle-door-leaf"></div></div>
 <img id="gralle-elke" alt="">
@@ -800,7 +812,8 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <div id="sport-shout" class="speech-bubble" role="status" hidden><strong></strong><span></span></div>
 <div id="village-place-dialogue" class="speech-bubble" role="status"><strong id="village-place-speaker"></strong><span id="village-place-line"></span></div>
 <button type="button" id="village-place-action"></button>
-<form method="dialog"><button>Zurück zur Kneipe</button></form>
+<button type="button" id="village-place-alternative" hidden></button>
+<form method="dialog"><button id="village-place-close">Zurück zur Kneipe</button></form>
 </dialog>
 <dialog id="inventory" aria-labelledby="inventory-title">
 <h2 id="inventory-title">Inventar</h2>
@@ -1039,7 +1052,7 @@ const state={room:'ground',node:'entry',x:250,y:271,trail:[],freeTarget:null,que
 const windowTableShift=24,windowTableX=307+windowTableShift,windowWallX=386;
 const condomCabinet=[312,151,23,30];
 const nodes={
- frontStreet:[47,286],frontSteps:[88,269],frontDoor:[99,233],
+ frontStreet:[47,286],frontSteps:[88,269],frontDoor:[99,233],frontYard:[378,294],
  entry:[250,271], foe:[219,313], pinball:[120,313], retro:[72,313], waldlicht:[165,313], foyer:[250,313], frontExit:[windowWallX-10,314], aisle2:[250,218], aisle3:[250,164], aisle4:[250,108], rear:[250,63],
  table1:[293+windowTableShift,252],table2:[293+windowTableShift,221],table3:[293+windowTableShift,173],table4:[293+windowTableShift,128],table5:[293+windowTableShift,84],
  regulars:[217,228],stools:[194,108],niche:[163,164],dart:[183,161],kitchendoor:[110,140],phone:[120,132],kitchen:[82,140],
@@ -1049,7 +1062,7 @@ const nodes={
  landing:[220,256],lower:[220,169],condoms:[324,192],wcDoor1:[155,149],wcDoor2:[285,149],wc1:[155,121],wc2:[285,121]
 };
 const links=[
- ['frontStreet','frontSteps'],['frontSteps','frontDoor'],
+ ['frontStreet','frontSteps'],['frontSteps','frontDoor'],['frontSteps','frontYard'],
  ['entry','foyer'],['foyer','frontExit'],['foyer','foe'],['foe','waldlicht'],['waldlicht','pinball'],['pinball','retro'],['entry','aisle2'],['aisle2','aisle3'],['aisle3','aisle4'],['aisle4','rear'],
  ['entry','table1'],['aisle2','regulars'],['aisle2','table2'],['aisle3','table3'],['aisle4','table4'],['rear','table5'],
  ['aisle4','stools'],['aisle3','niche'],['niche','dart'],['niche','kitchendoor'],['kitchendoor','kitchen'],['kitchendoor','phone'],
@@ -1067,16 +1080,14 @@ const places=[
  {id:'phone',title:'Wandtelefon',hit:[103,114,21,23],act:()=>useWallPhone()},
  {id:'kitchen',title:'Küche',hit:[49,101,64,47],act:kitchen},
  {id:'hall',title:'Festsaal',hit:[258,16,27,20],act:hall},
- {id:'side',title:'WC über die Seitentür',hit:[94,176,27,21],act:()=>restroom('side')},
  {id:'foe',title:'Zigarettenautomat',hit:[202,274,32,28],act:()=>vending()},
  {id:'pinball',title:'Flipper im Gang',hit:[97,244,45,56],act:()=>openPinball()},
  {id:'waldlicht',title:'Rimhorner Heimweg im Gang',hit:[143,248,44,52],act:()=>openWaldlicht()},
  {id:'retro',title:'Wonder Boy im Gang',hit:[46,244,50,56],act:()=>openRetroCabinet()},
- {id:'foyer',title:'WC über den Außengang',hit:[12,272,30,31],act:()=>restroom('foyer')},
  {id:'entry',title:'Eingang',hit:[235,267,31,18]},
  ...[1,2,3,4,5].map((n,i)=>({id:'table'+n,title:'Vierertisch '+n,hit:[295+windowTableShift,[239,201,159,117,76][i],67,35],act:()=>tableVisit('table'+n)}))
 ];
-const wcStairs={hit:[10,125,30,43]};
+const wcStairs={hit:[9,122,34,43]};
 const hallwayFloor=[15,286,371,43];
 const hallwayExit=[windowWallX-39,nodes.frontExit[1]-14,44,29];
 const hallwayCabinets={
@@ -1088,29 +1099,16 @@ function hitRegion([left,top,w,h],x,y){
 function onHallwayExit(x,y){
  return hitRegion(hallwayExit,x,y);
 }
-const basementStairs={hit:[173,213,94,83]};
+const basementStairs={hit:[193,221,54,42]};
 const lowerPlaces=[
  {id:'condoms',title:'Kondomautomat im WC-Vorraum',hit:condomCabinet,act:()=>inspectCondomMachine()},
  {id:'wc1',title:'Herren-WC',hit:[96,76,118,95],act:()=>{speak(playerName(),'Hier unten ist links das Herren-WC.',restroomActions());actionsMenu.open=true;}},
  {id:'wc2',title:'Damen-WC',hit:[219,76,125,95],act:()=>{speak(playerName(),'Rechts daneben das Damen-WC.',restroomActions('wc2'));actionsMenu.open=true;}},
  {id:'landing',title:'Zurück nach oben',hit:basementStairs.hit,act:upstairs}
 ];
-const floorZones={
- ground:[
-  [243,15,383,47,['hall','chair']],
-  [214,54,314,275,['entry','aisle2','aisle3','aisle4','rear']],
-  [112,155,214,176,['niche','dart']],
-  [111,198,213,267,['regulars']],
-  [315,54,385,275,['table1','table2','table3','table4','table5']],
-  [12,150,42,329,['outside','bend','turn','outer','stairs']],
-  [44,181,107,192,['yard','side']],
-  [43,286,385,329,['outside','retro','pinball','waldlicht','foe','foyer','frontExit']],
- ],
- basement:[[99,77,341,141,['wc1','wc2']],[99,156,341,263,['landing','lower','condoms']]],
-};
 const grounds=[0,1,2,3,4,5,6,7,8], tableRows=[84,125,167,209,248];
 const zoom=1.84;
-function hallwayVisible(){return state.room==='ground'&&state.y>=282;}
+function hallwayVisible(){return state.room==='ground'&&inOuterPassage(state.x,state.y);}
 function inFoyer(){return state.room==='ground'&&state.y>=286;}
 const camera={scale:zoom,x:0,y:0};
 const characterArt=Object.fromEntries(['Tim','Werner','Lissy','Toady','Idde','Manu','Elleg','Patrick','Holger','Hogan','Raymundo','Kai','Michael','GastBraun','GastPflaume'].map(name=>{
@@ -1491,7 +1489,7 @@ function drawHallwayExit(){
 }
 function ground(t){
  box(0,0,440,330,'#252839');
- floor(12,146,35,hallwayVisible()?183:158,false);
+ floor(12,146,35,183,false);
  floor(...hallwayFloor,false);floor(43,177,70,20,false);
  floor(48,101,64,51,false);tiles(106,48,285,233);floor(240,11,151,40,true);
  wall(106,48,128,5);wall(106,48,5,88);wall(106,149,5,30);wall(106,194,5,87);
@@ -1552,55 +1550,69 @@ function ground(t){
    line(['niche','side','yard','corner','outer','stairs'].map(id=>nodes[id]),'#8cdaa8',2,[3,2]);
  }
 }
-function route(from,to){
- const queue=[from], parents=new Map([[from,null]]);
- for(let i=0;i<queue.length;i++){
-   const p=queue[i];
-   if(p===to){const path=[];for(let q=p;parents.get(q)!==null;q=parents.get(q))path.unshift(q);return path;}
-   for(const next of graph[p])if(!parents.has(next)){parents.set(next,p);queue.push(next);}
+function playerWalkOrigin(){
+ if(state.room==='ground'&&!state.trail.length&&!state.freeTarget){
+   const seat=state.node==='chair'&&eveningScenes.tvSeated?tvViewerSeat:
+     state.seat?playerSeatAt(state.seat,state.last??performance.now()/1000):null;
+   if(seat)return seat.pos;
  }
- return null;
+ return [state.x,state.y];
 }
-function travel(id,action){
- if(playerAsleep()||playerStreetSick!==null||mustUseWc()&&!wcTravelAllowed(id))return;
- const path=route(state.node,id);
- if(path===null)return;
- if(id!=='chair')eveningScenes.tvSeated=false;
- if(id!=='stools'){wrongCoaster.hidden=true;deckSlipPanel.hidden=true;}
+function beginPlayerWalk(path,action,freeTarget=null){
  if(!currentFigureAction())dismissSceneActions();
- const onArrival=carryFigureAction(action);
- if(path.length)markClickTarget(...nodes[id]);
- const fromFloor=state.freeTarget||state.freePosition;
- if(id!==state.node||fromFloor){state.seat=null;state.seatChoice=null;setActionMenu([]);}
- if(fromFloor)path.unshift(state.node);
- state.freeTarget=null;
- state.freePosition=false;
- state.trail=path;
- state.queued=onArrival;
- if(!path.length){[state.x,state.y]=nodes[id];state.queued=null;onArrival?.();}
-}
-function walkOnFloor(x,y,anchor,action){
- if(playerAsleep()||playerStreetSick!==null||mustUseWc()&&!wcTravelAllowed(anchor))return;
+ dismissActionMenu();
  eveningScenes.tvSeated=false;
  wrongCoaster.hidden=true;
  deckSlipPanel.hidden=true;
- if(state.room==='street'&&(state.freePosition||state.freeTarget)&&!state.trail.length){
-   state.freeTarget={x,y,action:carryFigureAction(action)};
+ if(freeTarget||path.length||state.freePosition){
+   state.seat=null;
+   state.seatChoice=null;
+   setActionMenu([]);
+ }
+ state.trail=path;
+ state.queued=action;
+ state.freeTarget=freeTarget;
+ state.freePosition=false;
+}
+function travel(id,action,passageOnly=false){
+ if(playerAsleep()||playerStreetSick!==null||mustUseWc()&&!wcTravelAllowed(id))return;
+ const from=id===state.node?[state.x,state.y]:playerWalkOrigin();
+ const path=playerWalkPath(id,null,passageOnly,from);
+ if(path===null)return;
+ const onArrival=carryFigureAction(action);
+ if(!path.length){
+   state.trail=[];
+   state.queued=null;
+   state.freeTarget=null;
+   state.freePosition=false;
+   onArrival?.();
    return;
  }
- state.seat=null;
- state.seatChoice=null;
- travel(anchor,()=>{
-   state.freeTarget={x,y,action:carryFigureAction(action)};
-   markClickTarget(x,y);
- });
+ [state.x,state.y]=from;
+ beginPlayerWalk(path,onArrival);
+ markClickTarget(...nodes[id]);
+}
+function walkOnFloor(x,y,anchor,action){
+ if(playerAsleep()||playerStreetSick!==null||
+   mustUseWc()&&!(state.room==='ground'&&inOuterPassage(x,y))&&!wcTravelAllowed(anchor))return;
+ const point=[x,y];
+ const from=playerWalkOrigin();
+ const path=playerWalkPath(anchor,point,mustUseWc()&&state.room==='ground',from);
+ if(path===null)return;
+ const onArrival=carryFigureAction(action);
+ [state.x,state.y]=from;
+ beginPlayerWalk(path,null,{x,y,action:()=>{
+   setActionMenu(state.room==='street'?streetOptions:state.room==='basement'?restroomActions:locationActions);
+   onArrival?.();
+ }});
+ markClickTarget(x,y);
 }
 function clickFloor(x,y){
- if(dartFocus())return;
- const zone=floorZones[state.room].find(([l,top,r,b])=>x>=l&&x<=r&&y>=top&&y<=b);
- if(!zone)return;
- const anchor=zone[4].reduce((best,id)=>Math.hypot(nodes[id][0]-x,nodes[id][1]-y)<Math.hypot(nodes[best][0]-x,nodes[best][1]-y)?id:best);
- walkOnFloor(Math.round(x),Math.round(y),anchor);
+ if(dartFocus())return false;
+ const point=[Math.round(x),Math.round(y)];
+ if(!walkablePoint(state.room,...point))return false;
+ walkOnFloor(...point,null);
+ return true;
 }
 function tick(now){
  if(!gameStarted||homeDream.open||eveningSummary.open){state.last=undefined;requestAnimationFrame(tick);return;}
@@ -1608,9 +1620,9 @@ function tick(now){
  const dt=Math.max(0,Math.min(.16,t-(state.last??t)));
  state.last=t;
  if(state.trail.length||state.freeTarget){
-   const id=state.trail[0],free=state.freeTarget;
+   const id=state.trail[0],free=id?null:state.freeTarget;
    const p=id?nodes[id]:[free.x,free.y],dx=p[0]-state.x,dy=p[1]-state.y,d=Math.hypot(dx,dy);
-   const baseSpeed=state.room==='street'?63:state.room==='ground'&&['outside','bend','turn','outer','stairs'].includes(id)?155:100;
+   const baseSpeed=state.room==='street'?63:100;
    const speed=baseSpeed*(1-Math.min(ledger.alcohol,245)*.00125);
    if(Math.abs(dx)>2)state.facing=Math.sign(dx);
    if(d<=speed*dt){state.x=p[0];state.y=p[1];
@@ -1619,7 +1631,8 @@ function tick(now){
        state.freePosition=true;
        free.action?.();
      }else{
-       state.node=id;state.trail.shift();
+       if(graph[id])state.node=id;
+       state.trail.shift();
        if(!state.trail.length){const action=state.queued;state.queued=null;action?.();}
      }
    }else{state.x+=dx/d*speed*dt;state.y+=dy/d*speed*dt;}
@@ -1661,6 +1674,7 @@ function tick(now){
    ctx.setTransform(camera.scale,0,0,camera.scale,-Math.round(camera.x*camera.scale),-Math.round(camera.y*camera.scale));
    drawFront(t);
    drawProgressPopups(t);
+   drawClickTarget(t);
    positionSceneSpeech(t);
    paintMachineGame(t);
  paintSmokeGame(t);
@@ -1846,7 +1860,12 @@ function setActionMenu(source){
  const options=mustUseWc()?(state.room==='basement'?urgentRestroomActions():[]):actionMenuSource?actionMenuSource():source;
  const holder=document.querySelector('#actions');
  holder.replaceChildren();
- for(const [text,fn] of options)addButton(holder,text,fn);
+ for(const [text,fn] of options)addButton(holder,text,()=>{
+   const previous=holder.firstElementChild;
+   dismissActionMenu();
+   fn();
+   if(holder.firstElementChild!==previous&&actionMenuSource===null&&!actionsMenu.hidden)actionsMenu.open=true;
+ });
  actionsMenu.hidden=options.length===0;
  actionsMenu.toggleAttribute('data-mirrored',mirrorFigureActions(source,options)||
    (actionMenuSource&&refreshFigureLocationActions(actionMenuSource,options)));
@@ -1878,18 +1897,20 @@ function hall(){
  });
  else speak(playerName(),'Hinten ist der kleine Festsaal. Der Fernseher steht schon bereit.',pubFindAction('kerbfoto'));
 }
-function restroom(via,after=null){
- state.returnNode=via;
- showRestroomRemark();
- speak(playerName(),via==='side'?'Durch die Seitentür, kurz raus, dann links zur Treppe.':'Vom Vorraum geht’s durch den Außengang bis zur Treppe.');
+function restroom(after=null){
+ if(state.room!=='ground'||playerAsleep())return;
+ const passage=inOuterPassage(state.x,state.y);
+ if(!passage)showRestroomRemark();
  travel('stairs',()=>{
+   state.returnNode='stairs';
    state.room='basement';placeTim('landing');refresh();
    if(after)after();
    else speak(playerName(),'Ein Stockwerk tiefer. Hier sind die beiden WCs.',restroomActions());
- });
+ },passage);
 }
 function upstairs(){
  if(state.room!=='basement'||playerAsleep()||mustUseWc())return;
+ if(state.returnNode==='frontYard'){returnToPubYard();return;}
  state.room='ground';placeTim('stairs');refresh();
  travel(state.returnNode,()=>{
    if(shouldWarnDirtyHands()){
@@ -1898,7 +1919,7 @@ function upstairs(){
    }else speak(playerName(),'Wieder oben.');
  });
 }
-function placeTim(id){state.node=id;[state.x,state.y]=nodes[id];state.trail=[];state.freeTarget=null;state.freePosition=false;}
+function placeTim(id){state.node=id;[state.x,state.y]=nodes[id];state.trail=[];state.queued=null;state.freeTarget=null;state.freePosition=false;}
 function refresh(){
  if(inspectedFigure&&inspectedFigure.room!==state.room)dismissSceneActions();
  const holder=document.querySelector('#destinations');holder.replaceChildren();
@@ -1918,7 +1939,7 @@ function refresh(){
  if(state.room==='ground')addButton(holder,'In den Gang gehen',()=>travel('foyer',speakFoyer)).classList.add('to-hallway');
  if(canPlayLamps())addButton(holder,...lampAction());
  if(state.room==='basement')addButton(holder,'Rekordzettel am Pissoir',showUrinalRecords);
- if(state.room==='ground'){if(state.node==='foyer')addButton(holder,'Schankraum betreten',enterTaproom);addButton(holder,'Vor die Kneipe gehen',leavePub);addButton(holder,'Vierertische',tablePicker);guestButtons(holder);if(corner.seated)addButton(holder,'Ecktisch oben rechts',()=>travel('table5',visitCorner));if(playerName()!=='Holger')addButton(holder,'Holger',()=>travel('regulars',()=>{state.seat='regulars';talkHolger();}));}
+ if(state.room==='ground'){if(state.node==='foyer')addButton(holder,'Schankraum betreten',enterTaproom);addButton(holder,'Vor die Kneipe gehen',leavePub);addButton(holder,'Vierertische',tablePicker);guestButtons(holder);if(corner.seated)addButton(holder,'Ecktisch oben rechts',()=>travel('table5',visitCorner));if(playerName()!=='Holger'&&!holgerWasEscorted())addButton(holder,'Holger',()=>travel('regulars',()=>{state.seat='regulars';talkHolger();}));}
  document.querySelector('#routes').hidden=state.room!=='ground';
  const localNightControlsHidden=state.room!=='ground'||Boolean(onlineSession);
  for(const id of ['#advance','#next-night','#eleven'])document.querySelector(id).hidden=localNightControlsHidden;
@@ -1996,6 +2017,7 @@ canvas.addEventListener('click',event=>{
  if(ignoreSceneClick)return;
  const {x:sx,y:sy}=scenePoint(event.clientX,event.clientY);
  const {x,y}=worldPoint({x:sx,y:sy});
+ if(compactMenus?.matches&&activeMobilePanel!==null)showMobilePanel(null);
  const person=visiblePeople.findLast(({left,right,top,bottom})=>sx>=left&&sx<=right&&sy>=top&&sy<=bottom);
  if(!person||inspectedFigure?.name!==person.name)dismissSceneActions();
  if(state.room==='street'){
@@ -2012,7 +2034,7 @@ canvas.addEventListener('click',event=>{
  const hit=o=>x>=o.hit[0]&&x<=o.hit[0]+o.hit[2]&&y>=o.hit[1]&&y<=o.hit[1]+o.hit[3];
  if(state.room==='ground'&&hit(wcStairs)){
    if(compactMenus?.matches)placesMenu.open=false;
-   restroom(['entry','foyer','foe','pinball','waldlicht','retro','outside','bend','turn'].includes(state.node)?'foyer':'side');
+   restroom();
    return;
  }
  if(state.room==='basement'){
@@ -2023,7 +2045,14 @@ canvas.addEventListener('click',event=>{
    if(fixture){useWcFixture(fixture,fixture.kind==='urinal');return;}
    if(person&&!mustUseWc()){showPersonActions(person);return;}
  }
- if(state.room==='ground'&&mustUseWc())return;
+ if(state.room==='ground'&&inOuterPassage(x,y)&&x<48){
+   clickFloor(x,y);
+   return;
+ }
+ if(state.room==='ground'&&mustUseWc()){
+   if(inOuterPassage(x,y))clickFloor(x,y);
+   return;
+ }
  if(state.room==='ground'&&!dartFocus()){
    const serving=servingAtPoint(x,y);
    if(serving){clickServing(serving);return;}
@@ -2036,15 +2065,13 @@ canvas.addEventListener('click',event=>{
  if(state.room==='ground'&&doorDraft&&hit({hit:draftDoorHit})){closeDraftDoor();return;}
  const cabinet=hallwayVisible()&&places.find(o=>hallwayCabinets[o.id]&&hitRegion(hallwayCabinets[o.id],x,y));
  if(cabinet){if(compactMenus?.matches)placesMenu.open=false;travel(cabinet.id,cabinet.act);return;}
- const wcPassage=hallwayVisible()&&places.find(o=>o.id==='foyer'&&hit(o));
- if(wcPassage){if(compactMenus?.matches)placesMenu.open=false;travel(wcPassage.id,wcPassage.act);return;}
  if(state.room==='ground'&&onHallwayExit(x,y)){
    if(compactMenus?.matches)placesMenu.open=false;
    leavePub();
    return;
  }
  const p=items.find(o=>o.id==='entry'&&hit(o))??
-   items.find(o=>!hallwayPlaces.has(o.id)&&hit(o));
+   items.find(o=>!hallwayPlaces.has(o.id)&&hit(o)&&!walkablePoint(state.room,x,y));
  if(state.room==='ground'){
    if(hitsRoundGuestGlass(x,y))return;
    if(!dartFocus()){
@@ -2055,13 +2082,12 @@ canvas.addEventListener('click',event=>{
      const seat=seatHit(x,y);
      if(seat&&sitAt(seat))return;
    }
-   if(person&&!dartFocus()&&!['entry','dart','foe'].includes(p?.id)){showPersonActions(person);return;}
  }
  if(p){
    if(compactMenus?.matches)placesMenu.open=false;
    if(p.id==='entry'){
-     if(inFoyer()||['foyer','foe','pinball','waldlicht','retro','outside','frontExit'].includes(state.node))enterTaproom();
-     else travel('foyer',speakFoyer);
+     if(inOuterPassage(state.x,state.y))enterTaproom();
+     else clickFloor(x,y);
    }else travel(p.id,p.act);
  }else clickFloor(x,y);
 });
@@ -2081,7 +2107,8 @@ document.querySelector('#advance').addEventListener('click',()=>{
  else speak('Werner','Na, da seid ihr ja.');
 });
 </script>
-<script src="./mobile-menus.js?v=223"></script>
+<script src="./wegfindung.js?v=226"></script>
+<script src="./mobile-menus.js?v=226"></script>
 <script src="./activities.js?v=218"></script>
 <script src="./kartenblasen.js?v=212"></script>
 <script src="./dart-3d.js?v=211"></script>
@@ -2095,14 +2122,14 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./geschirr.js?v=223"></script>
 <script src="./abräumrunde.js?v=172"></script>
 <script src="./phone.js?v=223"></script>
-<script src="./pub-details.js?v=216"></script>
+<script src="./pub-details.js?v=225"></script>
 <script src="./corner-table.js?v=223"></script>
 <script src="./stammtisch-95.js?v=203"></script>
 <script src="./kerb.js?v=208"></script>
 <script src="./kerb-puppe.js?v=218"></script>
-<script src="./title-menu.js?v=214"></script>
+<script src="./title-menu.js?v=225"></script>
 <script src="./save-transfer.js?v=172"></script>
-<script src="./front.js?v=223"></script>
+<script src="./front.js?v=226"></script>
 <script src="./kneipensprueche.js?v=184"></script>
 <script src="./statistik.js?v=218"></script>
 <script src="./promille.js?v=211"></script>
@@ -2113,10 +2140,10 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./zigarettenautomat.js?v=172"></script>
 <script src="./kneipen-ausstattung.js?v=223"></script>
 <script src="./urinal-game.js?v=172"></script>
-<script src="./toiletten.js?v=218"></script>
+<script src="./toiletten.js?v=226"></script>
 <script src="./bildaktionen.js?v=218"></script>
 <script src="./nachtverlauf.js?v=185"></script>
-<script src="./abendgeschichten.js?v=223"></script>
+<script src="./abendgeschichten.js?v=225"></script>
 <script src="./kerb-dartturnier.js?v=172"></script>
 <script src="./thekendienst.js?v=216"></script>
 <script src="./werner-geschichten.js?v=216"></script>
@@ -2139,7 +2166,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./stille-post.js?v=223"></script>
 <script src="./deckelstrich.js?v=172"></script>
 <script src="./raymundo.js?v=172"></script>
-<script src="./kai.js?v=172"></script>
+<script src="./kai.js?v=226"></script>
 <script src="./flipper.js?v=197"></script>
 <script src="./waldlicht.js?v=172"></script>
 <script src="./retro-automat.js?v=220"></script>
@@ -2161,8 +2188,10 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kneipen-fundstuecke.js?v=223"></script>
 <script src="./asbach-vorrat.js?v=223"></script>
 <script src="./sportheim.js?v=224"></script>
-<script src="./dorf-orte.js?v=223"></script>
-<script src="./evening.js?v=223"></script>
+<script src="./holger-heimweg.js?v=225"></script>
+<script src="./werner-hof.js?v=226"></script>
+<script src="./dorf-orte.js?v=226"></script>
+<script src="./evening.js?v=226"></script>
 <script src="./update-check.js?v=220"></script>
 </body>
 </html>

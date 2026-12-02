@@ -136,6 +136,8 @@ function talkHolger(){
  const extras=seconds>=holgerGagTime?[
    ['Was war am Zigarettenautomaten?',()=>speak('Holger',fractureLine,[['Weiterreden',talkHolger]])]
  ]:[];
+ const offer=holgerEscortAction();
+ if(offer)extras.unshift(offer);
  talkAtTable('Holger',null,extras);
 }
 function holgerRoundSize(at){
@@ -205,7 +207,7 @@ function hitsRoundGuestGlass(x,y){
  return servedHolgerRound.some(({spot:[gx,gy]})=>x>=gx-2&&x<=gx+6&&y>=gy-2&&y<=gy+10);
 }
 function holgerAtTable(t){
- if(playerName()==='Holger')return false;
+ if(playerName()==='Holger'||holgerWasEscorted())return false;
  const elapsed=t-evening.guestStart;
  return elapsed>=arrivalDelay({name:'Holger',delay:-holgerApproach.duration})+holgerApproach.duration&&
    (elapsed<holgerTripStart||elapsed>=holgerGagTime);
@@ -532,7 +534,7 @@ function initPubDetails(){
  holgerApproach=walkPlan([nodes.foyer,...route('foyer','regulars').map(id=>nodes[id]),holgerSeat],62);
 }
 function drawHolger(t){
- if(playerName()==='Holger'||hasGuestWcTrip('Holger'))return;
+ if(playerName()==='Holger'||holgerWasEscorted()||hasGuestWcTrip('Holger'))return;
  if(sockScene&&drawSockHolger(t))return;
  if(drawEggGuest('Holger',t))return;
  const seconds=t-evening.guestStart;

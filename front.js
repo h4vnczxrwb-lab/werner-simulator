@@ -63,9 +63,9 @@ function enterPub(after){
 }
 function hitFrontDoor(x,y){
  if(x>=54&&x<=131&&y>=178&&y<=280)enterPub();
- else if(y>=274&&y<=313&&!frontEntry.disabled)walkOnFloor(Math.max(14,Math.min(426,x)),y,'frontSteps');
+ else if(!frontEntry.disabled)clickFloor(x,y);
 }
-function leavePub(after,companion=null){
+function leavePub(after,companion=null,downhill=false){
  if(state.room!=='ground'||mustUseWc())return;
  if(evening.order&&!evening.order.guest&&evening.order.payment!=='gift'&&evening.order.phase!=='return'){
    speak(playerName(),'Ich warte noch auf meine Bestellung.',locationActions);
@@ -81,7 +81,8 @@ function leavePub(after,companion=null){
    if(companion){
      const index=names.indexOf(companion);
      if(index>=0)names.splice(index,1);
-     const path=walkPlan([nodes.frontDoor,[86,269],[45,282],[-16,286]],53);
+     const path=walkPlan(downhill?[nodes.frontDoor,[115,274],[225,295],[445,294]]:
+       [nodes.frontDoor,[86,269],[45,282],[-16,286]],53);
      const begin=now+.26;
      streetActors.push({name:companion,path,begin,end:begin+path.duration,greeted:true,fromRight:true});
      streetVisitSeen.add(companion);
@@ -210,7 +211,7 @@ function advanceFront(t){
    speakStreet('Gast','Puh … ich brauch kurz frische Luft.');
  }
  for(const [delay,name,fromRight] of streetSchedule){
-   const gone=name==='Elleg'&&evening.ellegLeaving!==null||name==='Idde'&&evening.leaving;
+   const gone=name==='Holger'&&holgerWasEscorted()||name==='Elleg'&&evening.ellegLeaving!==null||name==='Idde'&&evening.leaving;
    if(name===playerName()||gone||t<streetSince+delay||streetVisitSeen.has(name))continue;
    const end=spawnStreetGuest(name,t,fromRight,name==='Holger');
    if(!streetReturn)streetArrivals.set(name,end);
