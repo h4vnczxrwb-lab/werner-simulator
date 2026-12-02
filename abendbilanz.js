@@ -56,6 +56,35 @@ function rankForExperience(xp){
  const next=eveningRanks[index+1];
  return {title,next,value:next?xp-minimum:1,max:next?next[0]-minimum:1};
 }
+function openKneipenRankList(){
+ if(!gameStarted)return;
+ const dialog=document.querySelector('#rank-list');
+ if(dialog.open)return;
+ const {xp}=eveningProgress();
+ const {title,next}=rankForExperience(xp);
+ document.querySelector('#rank-list-position').textContent=title+' · '+xp+' XP · '+
+   (next?'Noch '+(next[0]-xp)+' XP bis '+next[1]:'Höchster Rang erreicht');
+ const rows=eveningRanks.map(([minimum,name])=>{
+   const row=document.createElement('tr');
+   const rank=document.createElement('th');
+   rank.scope='row';
+   rank.textContent=name;
+   const points=document.createElement('td');
+   points.textContent=minimum;
+   const status=document.createElement('td');
+   if(name===title){
+     row.setAttribute('aria-current','true');
+     status.textContent='Aktuell';
+   }else if(minimum<=xp)status.textContent='Erreicht';
+   else if(name===next?.[1])status.textContent='Als Nächstes';
+   row.append(rank,points,status);
+   return row;
+ });
+ document.querySelector('#rank-list-rows').replaceChildren(...rows);
+ dialog.showModal();
+}
+for(const button of document.querySelectorAll('[data-open-rank-list]'))
+ button.addEventListener('click',openKneipenRankList);
 function progressMoney(delta){
  if(delta<0){
    eveningProgress().stats.spent-=delta;

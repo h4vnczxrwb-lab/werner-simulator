@@ -226,7 +226,17 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 .player-start input,.player-start select,#leaderboard select{width:100%;min-height:44px;background:#1f1822;color:#f8dfb5;border:1px solid #9a6b55;padding:.45rem;font:inherit}
 .player-start small{font-size:.72rem;color:#e3ba94}
 #rank-hud{margin-left:auto;display:grid;gap:3px;min-width:min(100%,180px);color:#e9c79d;font-size:.75rem;text-align:right}
-#rank-hud-title{color:#f4d7ac}
+#rank-hud-title{min-height:44px;text-align:right;font-size:.82rem}
+#rank-list{width:min(calc(100vw - 24px),470px);max-height:calc(100dvh - 24px);overflow:auto;
+ padding:clamp(12px,4vw,25px);background:#29202b;color:#f5d6ac;border:2px solid #9a706d}
+#rank-list::backdrop{background:#100c19eb}
+#rank-list h2{margin:0 0 8px;font-size:1.2rem}
+#rank-list table{width:100%;margin:12px 0;border-collapse:collapse}
+#rank-list :is(th,td){padding:6px;border-bottom:1px solid #62484a;text-align:left}
+#rank-list td:nth-child(2){text-align:right;font-variant-numeric:tabular-nums}
+#rank-list tr[aria-current="true"]{background:#564033;color:#ffe4a3}
+#rank-list form{text-align:right}
+#rank-list button{min-height:44px}
 #rank-hud progress,#summary-rank-progress{width:100%;height:8px;accent-color:#c49b58}
 #evening-summary{width:min(calc(100vw - 24px),590px);max-height:calc(100dvh - 24px);overflow:auto;
  padding:clamp(12px,4vw,25px);background:#29202b;color:#f5d6ac;border:2px solid #9a706d}
@@ -372,7 +382,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 </section>
 </main>
 <main id="game-screen" hidden>
-<header><h1 id="game-heading" tabindex="-1">Werner Simulator</h1><div class="time"><span id="evening-year">1995</span> · <span id="time">20:15 Uhr</span></div><div class="game-audio"><button id="game-music" type="button" aria-pressed="false">Musik an</button> <button id="game-sound-test" type="button">Ton testen</button><span id="game-audio-status" role="status"></span></div><div id="rank-hud"><strong id="rank-hud-title">Auswärtiger · 0 XP</strong>
+<header><h1 id="game-heading" tabindex="-1">Werner Simulator</h1><div class="time"><span id="evening-year">1995</span> · <span id="time">20:15 Uhr</span></div><div class="game-audio"><button id="game-music" type="button" aria-pressed="false">Musik an</button> <button id="game-sound-test" type="button">Ton testen</button><span id="game-audio-status" role="status"></span></div><div id="rank-hud"><button id="rank-hud-title" type="button" data-open-rank-list aria-haspopup="dialog" aria-controls="rank-list">Auswärtiger · 0 XP</button>
 <progress id="rank-hud-progress" value="0" max="20" aria-label="Fortschritt zum nächsten Kneipenrang"></progress>
 <span id="rank-hud-next">20 XP bis Kneipenneuling</span></div></header>
 <div class="ledger" aria-label="Geld und Zustand"><label class="role-picker">Spielen als <select id="role"><option>Tim</option><option>Idde</option><option>Manu</option><option>Toady</option><option>Patrick</option><option>Holger</option><option>Kai</option><option value="Raymundo">Mundi</option></select></label><span>Abend <strong id="day">1</strong></span><span>Bargeld <strong id="cash">20,00 DM</strong></span><span>Deckel <strong id="debt">0,00 DM</strong></span><span id="drunkenness">0,00 ‰ · Nüchtern</span><span id="bladder-status">Blase <strong id="bladder-value">0 %</strong></span></div>
@@ -593,6 +603,15 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <button type="button" id="hogan-duel-hit" hidden></button>
 <button type="button" id="hogan-duel-back">Zurück in die Kneipe</button>
 </dialog>
+<dialog id="rank-list" aria-labelledby="rank-list-title">
+<h2 id="rank-list-title">Kneipenränge</h2>
+<p id="rank-list-position"></p>
+<table aria-label="Kneipenränge und erforderliche XP">
+<thead><tr><th scope="col">Rang</th><th scope="col">Ab XP</th><th scope="col">Status</th></tr></thead>
+<tbody id="rank-list-rows"></tbody>
+</table>
+<form method="dialog"><button type="submit" autofocus>Schließen</button></form>
+</dialog>
 <dialog id="evening-summary" aria-labelledby="evening-summary-title">
 <h2 id="evening-summary-title">Deine Abendbilanz</h2>
 <p id="summary-promille"></p>
@@ -602,7 +621,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <section><h3>Getrunken</h3><p id="summary-fluid"></p><ul id="summary-drink"></ul></section>
 <section><h3>Erreicht</h3><ul id="summary-achievements"></ul></section>
 </div>
-<section class="evening-summary-rank"><h3 id="summary-rank">Kneipenrang</h3>
+<section class="evening-summary-rank"><h3><button id="summary-rank" type="button" data-open-rank-list aria-haspopup="dialog" aria-controls="rank-list">Kneipenrang</button></h3>
 <progress id="summary-rank-progress" value="0" max="20" aria-label="Fortschritt zum nächsten Kneipenrang"></progress>
 <p id="summary-rank-next"></p></section>
 <button id="show-evening-dream" type="button" autofocus>Weiter zum Traum</button>
@@ -697,7 +716,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <details class="game-fold" id="scoreboard">
 <summary>Statistik und Dart-Rangliste</summary>
 <div class="stats">
-<p>Kneipenrang <strong id="kneipenrang">Auswärtiger · 0 XP</strong></p>
+<p>Kneipenrang <button id="kneipenrang" type="button" data-open-rank-list aria-haspopup="dialog" aria-controls="rank-list">Auswärtiger · 0 XP</button></p>
 <p>Verhältnis zu Werner <strong id="werner-mood">Neutral · 0</strong></p>
 <p class="hint">Barzahlung +2 · Deckel −2 · Gespräch +1 pro Abend · Glasbruch −4. Bei +2 oder mehr ist Werner gut drauf, bei −2 oder weniger ist er sauer. Dart zählt hier nicht.</p>
 <table aria-label="Dart-Rangliste">
@@ -1875,7 +1894,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./bestenliste.js?v=197"></script>
 <script src="./verstecke.js?v=175"></script>
 <script src="./kondomautomat.js?v=179"></script>
-<script src="./abendbilanz.js?v=198"></script>
+<script src="./abendbilanz.js?v=200"></script>
 <script src="./heimtraum.js?v=197"></script>
 <script src="./kneipen-geheimnisse.js?v=195"></script>
 <script src="./tuerklopfen.js?v=196"></script>
