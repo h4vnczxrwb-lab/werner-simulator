@@ -39,6 +39,7 @@ const secretAchievements={
  dartzettel:{title:'Hogans Angstgegner',description:'Lissys Sieg auf dem Turnierzettel hinter dem Dartautomaten entdeckt.'},
  kerbfoto:{title:'Das falsche Kerbfoto',description:'Das Foto der Kerbpuppe am Zapfhahn umgedreht.'},
  ellegkarte:{title:'Ellegs letzte Karte',description:'Das Herz-Ass unter Ellegs Stammhocker gefunden.'},
+ feuerwehrgeldbeutel:{title:'Der verlorene Geldbeutel',description:'Den Geldbeutel nach dem Jugendfeuerwehrabend aus dem Feuerwehrhaus geholt.'},
  ellegkrone:{title:'Der schlafende König',description:'Elleg mit allen sechs Teilen dekoriert, ohne ihn zu wecken.'},
  puppenwache:{title:'Auf der Kerbwache',description:'Den Diebstahl der Kerbpuppe verhindert.'},
  puppenrettung:{title:'Wieder auf dem Stuhl',description:'Die gestohlene Kerbpuppe zurückgeholt.'},

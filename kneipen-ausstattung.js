@@ -4,21 +4,26 @@ const glassRinseSpot=[158,95];
 const beerTapOutlet=[148,113];
 const asbachOutlet=[158,stereoTopY];
 
-function drawAsbachDispenser(){
+function drawAsbachDispenser(t){
  const [x,y]=asbachOutlet;
  // Upside-down bottle with a wall clamp, the neck and its measured optic beneath it.
  box(x-8,y-28,16,24,'#553c36');
  box(x-6,y-29,12,16,'#3e3830');
- box(x-5,y-28,10,14,'#91623e');
- box(x-5,y-28,2,13,'#c38d51');
- box(x-3,y-14,6,3,'#765033');
+ box(x-5,y-28,10,14,'#847365');
+ const fill=Math.ceil(14*asbachBottleLevel(t));
+ if(fill){
+   box(x-5,y-14-fill,10,fill,'#a26530');
+   box(x-5,y-14-fill,2,fill,'#d3924b');
+   box(x-5,y-14-fill,10,1,'#e1a55d');
+ }
+ box(x-3,y-14,6,3,fill?'#765033':'#716256');
  box(x-2,y-11,4,5,'#936437');
- box(x-4,y-22,8,6,'#dfca89');
- box(x-4,y-22,8,1,'#813f35');box(x-3,y-18,6,1,'#813f35');
+ box(x-3,y-24,6,4,'#dfca89');
+ box(x-3,y-24,6,1,'#813f35');
  box(x-6,y-15,12,2,'#645a58');box(x-6,y-15,12,1,'#a69b86');
  box(x-4,y-7,8,5,'#676167');box(x-3,y-7,6,1,'#b8aba0');
  box(x-1,y-2,2,2,'#d7c5ad');
- label('3 L',x,y-24,'#f3d09a',4);
+ label('3 L',x,y-22,'#674234',4);
 }
 function asbachStaffPosition(name){
  const height=spriteHeight(name);

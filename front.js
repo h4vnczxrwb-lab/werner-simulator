@@ -116,8 +116,7 @@ function streetOptions(){
  if(rumor)chitChat.unshift(rumor);
  if(ledger.cigarettes)chitChat.unshift(['Zigarette rauchen · '+ledger.cigarettes,startSmoke]);
  if(canKnockAfterClosing())chitChat.unshift(['An die Tür klopfen',knockAfterClosing]);
- if(streetReturn)chitChat.push(['Heimgehen',walkHomeFromStreet]);
- chitChat.push(...villagePlaceActions());
+ chitChat.push(...villageRouteActions());
  return [...outsideSoilActions(),...chitChat];
 }
 function walkHomeFromStreet(){
@@ -311,11 +310,7 @@ function drawFront(t){
  drawOutsideSoil();
  if(kerb.active){drawStreetKerb(t);drawKerbPuppet(t);}
  drawPubRain(t);
- drawVillageSigns();
- if(streetReturn){
-   box(10,297,62,12,'#30252d');
-   label('← HEIM',41,306,'#f3d9a8',7);
- }
+ drawVillageArrows();
  for(const guest of streetActors){
    if(guest.name===onlineGuest()?.role||t<guest.begin||t>=guest.end)continue;
    const standing=guest.pause&&t>=guest.pauseAt&&t<guest.resumeAt;
@@ -399,5 +394,3 @@ function drawStreetWalker(x,y,name,t,moving,face,gesture=null){
 }
 frontEntry.addEventListener('click',enterPub);
 kerbSickButton?.addEventListener('click',startKerbSick);
-
-document.querySelector('#front-home').addEventListener('click',walkHomeFromStreet);

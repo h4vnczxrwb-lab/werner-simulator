@@ -12,7 +12,6 @@ const lateSnacks=new Set(['pepper','sausage','chips']);
 const guestOrderCounts=new Map();
 let nextGuestOrder=0;
 let guestServing=null;
-let asbachServed=0;
 
 function resetPubEveningExtras(){
  resetSecretSearches();
@@ -21,7 +20,6 @@ function resetPubEveningExtras(){
  guestOrderCounts.clear();
  nextGuestOrder=0;
  guestServing=null;
- asbachServed=0;
  lampMenuAvailable=false;
  for(const shade of pubLamps){shade.tilt=0;shade.hitAt=-Infinity;}
  closePinball();
@@ -109,7 +107,7 @@ function chooseGuestOrder(t,random=Math.random){
  const diners=tables.flatMap(at=>guestOrderDiners(at,t).map(guest=>({...guest,at,alcohol:personAlcohol(guest.name,t)})));
  if(!diners.length)return null;
  const meal=isAfterKerbMorning()?'hering':kerbMealAt();
- const stockOut=host()==='Werner'&&asbachSoldOut();
+ const stockOut=asbachSoldOut();
  const eggsFrom=kerb.active?29*60+9:26*60+8;
  const supper=diners.filter(({at})=>at==='regulars');
  if(minute>=eggsFrom&&!guestOrderCounts.has('eggs')&&!kitchenIsClosed()&&!eggFeast&&supper.length)
@@ -119,7 +117,7 @@ function chooseGuestOrder(t,random=Math.random){
  for(const [key,item] of Object.entries(drinks)){
    if(key==='eggs'||item.mass&&!kerb.active||(kerbSpecial(key)?meal!==key:kitchenOrder(key)&&kitchenIsClosed())||
      key==='pepperbeer'&&minute<22*60||key==='asbach'&&stockOut||
-     key==='mariacron'&&host()==='Werner'&&!stockOut||
+     key==='mariacron'&&!stockOut||
      (key==='beer'||key==='pepperbeer'||item.mass)&&host()==='Werner'&&keg?.phase==='empty')continue;
    const people=diners.filter(({name,at,seat})=>{
      if(key==='machine')return pots.get(at).length>=2&&pots.get(at).some(guest=>guest.name===name);
@@ -217,12 +215,10 @@ function drawGuestOrderServing(t){
  }
 }
 
-function asbachSoldOut(){
- return ledger.day%3===0?asbachServed>=1:asbachServed>=3;
-}
-
 function offerMariacron(at,payment,call){
- speak('Werner','Asbach ist alle. Ich hab nur noch Mariacron. Willste den mit Cola?',[
+ const more=asbachCounterActions().filter(([,action])=>action===askSportAsbach||action===deliverSportAsbach);
+ speak(host(),'Asbach ist alle. Ich hab nur noch Mariacron. Willste den mit Cola?',[
+   ...more.map(([label,action])=>[label,()=>travel(state.late?'chair':'stools',action)]),
    ['Mariacron-Cola nehmen',()=>startOrder('mariacron',at,payment,call)],
    ['Was anderes bestellen',()=>drinkMenu(at,call)]
  ]);

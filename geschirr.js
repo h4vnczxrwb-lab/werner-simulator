@@ -64,6 +64,7 @@ function drawDishesOnTables(t){
  }
 }
 function advanceCleanup(t){
+ if(asbachSupplierCalling(t))return;
  if(cleanupJob){
    if(cleanupJob.sweep){advanceGlassSweep(t,cleanupJob);return;}
    const {at,name,pickup}=cleanupJob;

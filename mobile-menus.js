@@ -9,7 +9,7 @@ const mobileSpotify=document.querySelector('#stereo-embed');
 const mobileKerb=document.querySelector('#kerb-side-actions');
 const mobileSetup=document.querySelector('#setup-menu');
 const mobileMoves=Object.entries({
- 'mobile-scene-links':['#front-entry','#front-home','#after-kerb','#bladder-wc','#kerb-sick'],
+ 'mobile-scene-links':['#front-entry','#after-kerb','#bladder-wc','#kerb-sick'],
  'mobile-actions':['#actions-menu'],
  'mobile-places':['#places-menu'],
  'mobile-info':['#inventory-open','#skill-tree-open','#table-talk','#promille-panel','.console > [data-ranking-mode]','#scoreboard'],

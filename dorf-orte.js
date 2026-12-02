@@ -12,32 +12,62 @@ const gralleDoorLeaf=document.querySelector('#gralle-door-leaf');
 const gralleElke=document.querySelector('#gralle-elke');
 let villageAct=null;
 let gralleTimeout=null;
+const villageRouteDialog=document.querySelector('#village-route');
+const villageRouteTitle=document.querySelector('#village-route-title');
+const villageRouteChoices=document.querySelector('#village-route-choices');
 const villagePlaces={
  gralle:{title:'Café zur schönen Aussicht · Die Gralle',path:'gralle-rimhorn.webp',
    image:'Die Gralle mit cremefarbener Fassade, brauner Klinkerseite und Eingang an der Straße.',
-   option:'Bergauf zur Gralle',sign:'↖ ZUR GRALLE',hit:[76,297,86,14],walk:[28,286],anchor:'frontStreet',arrive:visitGralle},
+   option:'Zur Gralle',walk:[28,286],anchor:'frontStreet',arrive:visitGralle},
+ fire:{title:'Feuerwehrhaus Rimhorn',path:'feuerwehrhaus-rimhorn.webp',
+   image:'Weißes Feuerwehrhaus mit rotem Ziegeldach und gepflastertem Hof.',
+   option:'Zum Feuerwehrhaus',walk:[18,286],anchor:'frontStreet',arrive:visitFireStation},
+ pitch:{title:'Sportplatz des 1. FC Rimhorn',path:'sportplatz-rimhorn.webp',
+   image:'Fußballplatz vor dem Vereinsheim mit bewaldetem Hang dahinter.',
+   option:'Zum Sportplatz',walk:[420,294],anchor:'frontSteps',arrive:visitFootballPitch},
 };
+const villageRoutes=[
+ {title:'Bergauf',arrow:'↖',hit:[8,284,49,32],places:['gralle','fire']},
+ {title:'Bergab',arrow:'↘',hit:[384,284,49,32],places:['pitch']},
+];
+const walletFindCash=500,walletFindXp=8;
 const gralleErrandCash=1000,gralleErrandXp=14;
 
 function canVisitVillagePlaces(){
  return gameStarted&&state.room==='street'&&!playerAsleep()&&!mustUseWc()&&
    !frontEntry.disabled&&frontDoorAt===null&&!eveningScenes.homeward&&playerStreetSick===null;
 }
-function villagePlaceActions(){
+function villageRouteActions(){
  if(!canVisitVillagePlaces())return [];
- return Object.values(villagePlaces).map(place=>[place.option,()=>walkToVillagePlace(place)]);
+ return villageRoutes.map(route=>[route.arrow+' '+route.title,()=>openVillageRoute(route)]);
 }
-function clickVillagePlace(x,y){
+function openVillageRoute(route){
+ if(!canVisitVillagePlaces()||villageRouteDialog.open||villageDialog.open)return;
+ villageRouteTitle.textContent=route.title;
+ villageRouteChoices.replaceChildren();
+ const add=(words,action)=>addButton(villageRouteChoices,words,()=>{
+   villageRouteDialog.close();
+   if(canVisitVillagePlaces())action();
+ });
+ if(route===villageRoutes[0])add('Nach Hause',walkHomeFromStreet);
+ for(const key of route.places){
+   const place=villagePlaces[key];
+   add(place.option,()=>walkToVillagePlace(place));
+ }
+ villageRouteDialog.showModal();
+}
+function clickVillageRoute(x,y){
  if(!canVisitVillagePlaces())return false;
- const place=Object.values(villagePlaces).find(({hit})=>hitRegion(hit,x,y));
- if(!place)return false;
- walkToVillagePlace(place);
+ const route=villageRoutes.find(({hit})=>hitRegion(hit,x,y));
+ if(!route)return false;
+ openVillageRoute(route);
  return true;
 }
-function drawVillageSigns(){
- for(const {hit:[x,y,w,h],sign} of Object.values(villagePlaces)){
+function drawVillageArrows(){
+ for(const {hit:[x,y,w,h],arrow} of villageRoutes){
    box(x,y,w,h,'#30252d');
-   label(sign,x+w/2,y+10,'#f3d9a8',7);
+   outline(x,y,w,h,'#ce9e63');
+   label(arrow,x+w/2,y+23,'#ffe0a2',19);
  }
 }
 function walkToVillagePlace(place){
@@ -48,6 +78,7 @@ function walkToVillagePlace(place){
    villageArt.src='./'+place.path;
    villageArt.alt=place.image;
    resetGralleScene();
+   resetFootballPitch();
    place.arrive();
    villageDialog.showModal();
  });
@@ -65,8 +96,34 @@ villageAction.addEventListener('click',()=>{
 });
 gralleDoor.addEventListener('click',()=>villageAction.click());
 villageDialog.addEventListener('close',()=>{
- if(!villageDialog.open)resetGralleScene();
+ if(villageDialog.open)return;
+ resetGralleScene();
+ resetFootballPitch();
 });
+function visitFireStation(){
+ if(ledger.stories.fireStationWallet){
+   setVillageScene(playerName(),'Hier hab ich meinen Geldbeutel wiederbekommen.');
+ }else{
+   setVillageScene(playerName(),'Im Feuerwehrhaus brennt noch Licht. Vielleicht ist jemand da.',
+     'Am Feuerwehrhaus klingeln',()=>setVillageScene('Jugendwart','Ei, guck mal bei den Jugendhelmen im Flur. Da lag nach der Übung was.',
+       'Am Helmregal nachsehen',collectFireStationWallet));
+ }
+}
+function collectFireStationWallet(){
+ if(ledger.stories.fireStationWallet)return;
+ ledger.stories.fireStationWallet=true;
+ changeCash(walletFindCash,'frontStreet');
+ unlockSecret('feuerwehrgeldbeutel',false);
+ progressAchievement('Geldbeutel im Feuerwehrhaus wiedergefunden',walletFindXp,true);
+ setVillageScene(playerName(),'Mein Geldbeutel vom Jugendfeuerwehrabend! Der Fünfer ist auch noch drin. +'+mark(walletFindCash)+' · +'+walletFindXp+' XP');
+}
+function youthFireStationHint(){
+ if(ledger.stories.fireStationWallet)return [];
+ return [['Lissy nach dem Jugendfeuerwehrabend fragen',()=>{
+   speak('Lissy','Hast du nicht nach der letzten Übung im Feuerwehrhaus deinen Geldbeutel gesucht? Frag mal beim Jugendwart nach.',locationActions);
+ }]];
+}
+
 function resetGralleScene(){
  clearTimeout(gralleTimeout);
  gralleTimeout=null;

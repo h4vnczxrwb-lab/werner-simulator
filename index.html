@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="222">
+<meta name="werner-build" content="223">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -77,7 +77,6 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
  .portrait{width:56px;height:61px}.game-fold > summary{min-height:44px;padding:11px 9px}
  #table-talk-lines{max-height:11rem}
 }
-#front-home{min-height:44px;margin-top:8px}
 #front-entry{min-height:44px;margin-top:8px;background:#e5b572;border-color:#f3d29a;color:#291924;font-weight:bold}
 #front-entry:hover,#front-entry:focus-visible{background:#ffda91}
 .at-front #overview,.at-front #stereo-playlist,.at-front #stereo-power,.at-front #stereo-request,.at-front .own-music,.at-front #order-status,.at-front #phone-call,.at-front #corner-aside,.at-front #table-scene,.at-front #table-talk,.at-front #egg-feast,.at-front #room-reaction,.at-front #stereo-track,.at-front #barbie-now{display:none}
@@ -268,9 +267,9 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 #skill-tree button,#skill-tree-open{min-height:44px}
 #skill-tree button:disabled{opacity:.55}
 #skill-tree form{text-align:right}
-#village-place{width:min(calc(100vw - 24px),35rem);max-height:calc(100dvh - 24px);overflow:auto;background:#2c222c;color:#ffe4ae;border:1px solid #98715c;padding:1rem}
-#village-place::backdrop{background:#100c19eb}
-#village-place h2{margin:0 0 .6rem}
+#village-route,#village-place{width:min(calc(100vw - 24px),35rem);max-height:calc(100dvh - 24px);overflow:auto;background:#2c222c;color:#ffe4ae;border:1px solid #98715c;padding:1rem}
+#village-route::backdrop,#village-place::backdrop{background:#100c19eb}
+#village-route h2,#village-place h2{margin:0 0 .6rem}
 #village-place-photo{overflow:hidden;margin-bottom:.75rem}
 #village-place-picture{position:relative;transform-origin:20% 62%;transition:transform .55s ease}
 #village-place-picture:has(#gralle-scenery:not([hidden]):not([data-phase=closed])){transform:translateX(13%) scale(1.7)}
@@ -291,7 +290,19 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 #gralle-door{position:absolute;left:15%;top:49%;width:5.5%;height:19%;min-width:44px;background:transparent;border:0;padding:0}
 #gralle-door:is(:hover,:focus-visible){outline:2px solid #ffdc93;outline-offset:2px}
 #village-place .speech-bubble{margin-bottom:.75rem}
-#village-place button{min-height:44px}
+#village-route button,#village-place button{min-height:44px}
+#village-route-choices{display:flex;flex-wrap:wrap;gap:.45rem;margin-bottom:.65rem}
+#sport-pitch-tools,#sport-yard{position:absolute;inset:0;pointer-events:none}
+.sport-hotspot{position:absolute;min-width:44px;padding:0;border:0;background:transparent;pointer-events:auto}
+.sport-hotspot:is(:hover,:focus-visible){outline:2px solid #ffdc93;outline-offset:2px}
+#sport-garage{left:1.5%;top:44%;width:7%;height:13%}
+#sport-goalpost{left:81%;top:59%;width:6.5%;height:10%}
+#sport-asbach-bottle{left:72.4%;top:35%;width:8%;height:22%}
+#sport-rider{position:absolute;left:8%;bottom:16%;width:9%;animation:across-sportplatz 7s linear both}
+#sport-mower{display:block;width:100%;height:auto;background:none}
+#sport-shout{position:absolute;bottom:105%;left:0;width:min(16em,50vw);z-index:2;pointer-events:none}
+@keyframes across-sportplatz{from{left:8%}to{left:53%}}
+@media(prefers-reduced-motion:reduce){#sport-rider{animation:none;left:35%}}
 #inventory,#pub-photo{width:min(calc(100vw - 24px),27rem);max-height:calc(100dvh - 24px);overflow:auto;background:#2c222c;color:#ffe4ae;border:1px solid #98715c;padding:1rem}
 #inventory::backdrop,#pub-photo::backdrop{background:#100c19eb}
 #inventory h2,#pub-photo h2{margin:0 0 .6rem}
@@ -749,6 +760,11 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <canvas id="kerb-shirt-print" width="536" height="230" role="img" aria-label="Aufdruck Rimmener Kerb 1995 auf dem grünen Kerbshirt"></canvas>
 <form method="dialog"><button type="submit" autofocus>Schließen</button></form>
 </dialog>
+<dialog id="village-route" aria-labelledby="village-route-title">
+<h2 id="village-route-title"></h2>
+<div id="village-route-choices"></div>
+<form method="dialog"><button>Zurück</button></form>
+</dialog>
 <dialog id="village-place" aria-labelledby="village-place-title">
 <h2 id="village-place-title"></h2>
 <div id="village-place-photo"><div id="village-place-picture">
@@ -759,6 +775,16 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <span id="gralle-keg"></span>
 </div>
 <button type="button" id="gralle-door" aria-label="An Elkes Tür klopfen" hidden></button>
+<div id="sport-pitch-tools" hidden>
+<button type="button" id="sport-garage" class="sport-hotspot" aria-label="Garage links öffnen" title="Garage links öffnen"></button>
+<button type="button" id="sport-goalpost" class="sport-hotspot" aria-label="Am linken Torpfosten nachsehen" title="Am linken Torpfosten nachsehen"></button>
+</div>
+<button type="button" id="sport-asbach-bottle" class="sport-hotspot" aria-label="Asbach-Flasche aus dem Regal nehmen" title="Asbach-Flasche aus dem Regal nehmen" hidden></button>
+<div id="sport-yard" hidden>
+<div id="sport-rider">
+<canvas id="sport-mower" width="48" height="34" aria-label="Stanges Klaus auf dem Rasenmäher"></canvas>
+<div id="sport-shout" class="speech-bubble" role="status" hidden><strong>Stanges Klaus</strong>Aaaaah. Ihr Kerle. Ich komm auch bald.</div>
+</div></div>
 </div></div>
 <div class="speech-bubble" role="status"><strong id="village-place-speaker"></strong><span id="village-place-line"></span></div>
 <button type="button" id="village-place-action"></button>
@@ -856,7 +882,6 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <div id="deck-slip" hidden></div>
 <button type="button" id="smoke-game-launch" hidden>Rauchkringel formen</button>
 <button type="button" id="front-entry" hidden>Kneipe betreten</button>
-<button type="button" id="front-home" hidden>Heimgehen</button>
 <button id="after-kerb" type="button" hidden>Am nächsten Morgen zum Frühschoppen</button>
 <details class="game-fold" id="places-menu">
 <summary>Orte</summary>
@@ -1483,7 +1508,7 @@ function ground(t){
  label('TRESEN',207,73,'#f7c47c');
  drawWallPhone(t);
  drawStereo(t);
- drawAsbachDispenser();
+ drawAsbachDispenser(t);
  if(hallwayVisible()){
    label('WC ↑',28,286,'#d7c7b4',6);
    drawVending();
@@ -1872,7 +1897,6 @@ function refresh(){
  frontEntry.hidden=!street;
  refreshAfterKerb();
  refreshKerbSick();
- document.querySelector('#front-home').hidden=!street||!returningFromPub();
  canvas.setAttribute('aria-label',street?'Kneipenfront mit anklickbarer Eingangstür':'Pixelansicht der Kneipe mit anklickbaren Orten');
  const menuPlaces=state.room==='ground'?places.slice(0,places.findIndex(({id})=>id==='entry')+1):street?[]:lowerPlaces;
  for(const p of menuPlaces){
@@ -1964,9 +1988,8 @@ canvas.addEventListener('click',event=>{
  if(!person||inspectedFigure?.name!==person.name)dismissSceneActions();
  if(state.room==='street'){
    if(playerAsleep())return;
-   if(returningFromPub()&&x>=10&&x<73&&y>=297&&y<=317&&!mustUseWc()){walkHomeFromStreet();return;}
    if(mustUseWc()){hitFrontDoor(x,y);return;}
-   if(clickVillagePlace(x,y)||clickOutsideSoil(x,y))return;
+   if(clickVillageRoute(x,y)||clickOutsideSoil(x,y))return;
    if(isKerbPuppetHit(x,y))openKerbPuppet();
    else if(person)showPersonActions(person);
    else if(kerb.active&&x>=332&&x<=380&&y>=75&&y<=278)openKerbGuess();
@@ -2046,7 +2069,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
  else speak('Werner','Na, da seid ihr ja.');
 });
 </script>
-<script src="./mobile-menus.js?v=218"></script>
+<script src="./mobile-menus.js?v=223"></script>
 <script src="./activities.js?v=218"></script>
 <script src="./kartenblasen.js?v=212"></script>
 <script src="./dart-3d.js?v=211"></script>
@@ -2057,31 +2080,31 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./tablett.js?v=181"></script>
 <script src="./laughter.js?v=220"></script>
 <script src="./table-scenes.js?v=216"></script>
-<script src="./geschirr.js?v=191"></script>
+<script src="./geschirr.js?v=223"></script>
 <script src="./abräumrunde.js?v=172"></script>
-<script src="./phone.js?v=195"></script>
+<script src="./phone.js?v=223"></script>
 <script src="./pub-details.js?v=216"></script>
-<script src="./corner-table.js?v=172"></script>
+<script src="./corner-table.js?v=223"></script>
 <script src="./stammtisch-95.js?v=203"></script>
 <script src="./kerb.js?v=208"></script>
 <script src="./kerb-puppe.js?v=218"></script>
 <script src="./title-menu.js?v=214"></script>
 <script src="./save-transfer.js?v=172"></script>
-<script src="./front.js?v=222"></script>
+<script src="./front.js?v=223"></script>
 <script src="./kneipensprueche.js?v=184"></script>
 <script src="./statistik.js?v=218"></script>
 <script src="./promille.js?v=211"></script>
 <script src="./werner-outfit.js?v=172"></script>
 <script src="./saufmaschine.js?v=184"></script>
 <script src="./kneipenspiele.js?v=172"></script>
-<script src="./ecktisch-wetttrinken.js?v=218"></script>
+<script src="./ecktisch-wetttrinken.js?v=223"></script>
 <script src="./zigarettenautomat.js?v=172"></script>
-<script src="./kneipen-ausstattung.js?v=179"></script>
+<script src="./kneipen-ausstattung.js?v=223"></script>
 <script src="./urinal-game.js?v=172"></script>
 <script src="./toiletten.js?v=218"></script>
 <script src="./bildaktionen.js?v=218"></script>
 <script src="./nachtverlauf.js?v=185"></script>
-<script src="./abendgeschichten.js?v=222"></script>
+<script src="./abendgeschichten.js?v=223"></script>
 <script src="./kerb-dartturnier.js?v=172"></script>
 <script src="./thekendienst.js?v=216"></script>
 <script src="./werner-geschichten.js?v=216"></script>
@@ -2101,19 +2124,19 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./fruehschoppen.js?v=203"></script>
 <script src="./kerbgeruechte.js?v=172"></script>
 <script src="./dart-doppel.js?v=172"></script>
-<script src="./stille-post.js?v=172"></script>
+<script src="./stille-post.js?v=223"></script>
 <script src="./deckelstrich.js?v=172"></script>
 <script src="./raymundo.js?v=172"></script>
 <script src="./kai.js?v=172"></script>
 <script src="./flipper.js?v=197"></script>
 <script src="./waldlicht.js?v=172"></script>
 <script src="./retro-automat.js?v=220"></script>
-<script src="./kneipen-abend.js?v=195"></script>
+<script src="./kneipen-abend.js?v=223"></script>
 <script src="./freunde-bewegung.js?v=172"></script>
 <script src="./kneipenbetrieb.js?v=179"></script>
 <script src="./michael.js?v=184"></script>
 <script src="./kneipen-anekdoten.js?v=218"></script>
-<script src="./bestenliste.js?v=218"></script>
+<script src="./bestenliste.js?v=223"></script>
 <script src="./verstecke.js?v=217"></script>
 <script src="./kondomautomat.js?v=179"></script>
 <script src="./abendbilanz.js?v=218"></script>
@@ -2123,9 +2146,11 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kneipen-geheimnisse.js?v=195"></script>
 <script src="./tuerklopfen.js?v=196"></script>
 <script src="./elleg-dekorieren.js?v=212"></script>
-<script src="./kneipen-fundstuecke.js?v=222"></script>
-<script src="./dorf-orte.js?v=222"></script>
-<script src="./evening.js?v=222"></script>
+<script src="./kneipen-fundstuecke.js?v=223"></script>
+<script src="./asbach-vorrat.js?v=223"></script>
+<script src="./sportheim.js?v=223"></script>
+<script src="./dorf-orte.js?v=223"></script>
+<script src="./evening.js?v=223"></script>
 <script src="./update-check.js?v=220"></script>
 </body>
 </html>

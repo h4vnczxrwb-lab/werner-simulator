@@ -50,7 +50,7 @@ const seats={
  table5:[windowTableX+9,102,windowTableX+11,88]
 };
 const roomNames={regulars:'Stammtisch',stools:'Tresen'};
-const emptyLedger=()=>({day:1,progress:{xp:0,xpVersion:2,stats:emptyEveningStats(1,playerArrivalAlcohol(playerName()))},cashFinds:{},social:{},condomPack:null,cash:playerName()==='Holger'?apprenticePay:startingCash,tab:0,tabSince:0,alcohol:playerArrivalAlcohol(playerName()),promilleVersion:1,rankingBeer:0,bladder:0,dirtyHands:false,wcWarned:false,wernerMood:0,wernerTalkDay:0,parentTalkDay:0,dartResults:{},servings:{},glassSeats:{},jars:{},jarFills:{},dirty:{},dirtyGlassSeats:{},cigarettes:0,holgerSpent:0,blowRounds:[],stories:checkedEveningStories(null,1),kerbCup:null,barDutyDay:0,selfTapPending:false,chickenRecipe:false,hoganSceneDay:0,hoganMemory:null,kerbMorningDay:0});
+const emptyLedger=()=>({day:1,asbach:checkedAsbachStock(null,1),progress:{xp:0,xpVersion:2,stats:emptyEveningStats(1,playerArrivalAlcohol(playerName()))},cashFinds:{},social:{},condomPack:null,cash:playerName()==='Holger'?apprenticePay:startingCash,tab:0,tabSince:0,alcohol:playerArrivalAlcohol(playerName()),promilleVersion:1,rankingBeer:0,bladder:0,dirtyHands:false,wcWarned:false,wernerMood:0,wernerTalkDay:0,parentTalkDay:0,dartResults:{},servings:{},glassSeats:{},jars:{},jarFills:{},dirty:{},dirtyGlassSeats:{},cigarettes:0,holgerSpent:0,blowRounds:[],stories:checkedEveningStories(null,1),kerbCup:null,barDutyDay:0,selfTapPending:false,chickenRecipe:false,hoganSceneDay:0,hoganMemory:null,kerbMorningDay:0});
 function checkedLedger(saved){
  if(!saved||!['day','cash','tab','tabSince','alcohol'].every(key=>Number.isSafeInteger(saved[key])&&saved[key]>=0)||
    saved.day<1||saved.promilleVersion!==1&&saved.alcohol>100)return null;
@@ -92,7 +92,7 @@ function checkedLedger(saved){
  const kerbMorningDay=saved.kerbMorningDay===day?day:0;
  const bladder=Number.isSafeInteger(saved.bladder)&&saved.bladder>=0?Math.min(bladderLimit,saved.bladder):0;
  const dirtyHands=saved.dirtyHands===true,wcWarned=saved.wcWarned===true;
- return {day,cash,progress,cashFinds:checkedCashFinds(saved.cashFinds,day),social:checkedSocial(saved.social,day),condomPack:checkedCondomPack(saved.condomPack,day),tab,tabSince,alcohol,promilleVersion:1,rankingBeer:Number.isSafeInteger(saved.rankingBeer)&&saved.rankingBeer>=0?saved.rankingBeer:0,bladder,dirtyHands,wcWarned,wernerMood,wernerTalkDay,parentTalkDay,dartResults,servings,glassSeats,jars,jarFills,dirty,dirtyGlassSeats,cigarettes,holgerSpent,blowRounds,stories,kerbCup,barDutyDay,selfTapPending,chickenRecipe,hoganSceneDay,hoganMemory,kerbMorningDay};
+ return {day,cash,progress,asbach:checkedAsbachStock(saved.asbach,day),cashFinds:checkedCashFinds(saved.cashFinds,day),social:checkedSocial(saved.social,day),condomPack:checkedCondomPack(saved.condomPack,day),tab,tabSince,alcohol,promilleVersion:1,rankingBeer:Number.isSafeInteger(saved.rankingBeer)&&saved.rankingBeer>=0?saved.rankingBeer:0,bladder,dirtyHands,wcWarned,wernerMood,wernerTalkDay,parentTalkDay,dartResults,servings,glassSeats,jars,jarFills,dirty,dirtyGlassSeats,cigarettes,holgerSpent,blowRounds,stories,kerbCup,barDutyDay,selfTapPending,chickenRecipe,hoganSceneDay,hoganMemory,kerbMorningDay};
 }
 function readLedger(){
  return checkedLedger(saveJson(ledgerKey(),null))??emptyLedger();
@@ -154,6 +154,7 @@ function tabReminder(){
  speak('Werner','Hier, bezahl erst mal deinen Deckel, du Nabb.',actions);
 }
 function resetRoom(startOutside=true){
+ resetAsbachSupplierCall();
  progressPopups.length=0;
  sleepSeatStarts.clear();
  resetSeatSwaps();
@@ -246,7 +247,7 @@ function nextEvening(morning=false,openingLine=null){
  }
  finishEveningProgress();
  const day=ledger.day+1;
- ledger={...ledger,day,social:checkedSocial(ledger.social,day),condomPack:null,cash:ledger.cash+eveningBudget(),alcohol:playerArrivalAlcohol(playerName()),bladder:0,rankingBeer:0,dirtyHands:false,wcWarned:false,servings:{},glassSeats:{},jars:{},jarFills:{},dirty:{},dirtyGlassSeats:{},holgerSpent:0,kerbCup:null,selfTapPending:false,hoganSceneDay:0,kerbMorningDay:morning?day:0};
+ ledger={...ledger,day,asbach:checkedAsbachStock(ledger.asbach,day),social:checkedSocial(ledger.social,day),condomPack:null,cash:ledger.cash+eveningBudget(),alcohol:playerArrivalAlcohol(playerName()),bladder:0,rankingBeer:0,dirtyHands:false,wcWarned:false,servings:{},glassSeats:{},jars:{},jarFills:{},dirty:{},dirtyGlassSeats:{},holgerSpent:0,kerbCup:null,selfTapPending:false,hoganSceneDay:0,kerbMorningDay:morning?day:0};
  resetRoom();
  if(morning){jumpTo(afterKerbStart);refresh();}
  storeLedger();
@@ -265,7 +266,7 @@ function switchRole(role){
  const figure=roleSwitchPosition(role,t);
  const incomingAlcohol=personAlcohol(role,t);
  const personalDay=ledger.day;
- const shared={day:ledger.day,cashFinds:ledger.cashFinds,servings:ledger.servings,glassSeats:ledger.glassSeats,jars:ledger.jars,
+ const shared={day:ledger.day,asbach:ledger.asbach,cashFinds:ledger.cashFinds,servings:ledger.servings,glassSeats:ledger.glassSeats,jars:ledger.jars,
    jarFills:ledger.jarFills,dirty:ledger.dirty,dirtyGlassSeats:ledger.dirtyGlassSeats,holgerSpent:ledger.holgerSpent,
    kerbMorningDay:ledger.kerbMorningDay,selfTapPending:ledger.selfTapPending,blowRounds:ledger.blowRounds};
  const previous=selectedRole;
@@ -457,7 +458,7 @@ function actionList(at,call){
 function counterActions(){
  const actions=actionList('stools',false);
  actions.push(...glaserActions('stools'),...foundItemQuestions('Werner'),...pubFindAction('ellegkarte'),
-   ...pubFindTalkOptions('Werner'),...pubFindTalkOptions('Elleg'),...gralleErrandActions());
+   ...pubFindTalkOptions('Werner'),...pubFindTalkOptions('Elleg'),...gralleErrandActions(),...asbachCounterActions(),...youthFireStationHint());
  if(canRedistributeSkills())actions.push(['Skillpunkte neu verteilen',offerSkillRedistribution]);
  if(firstVisitPending()&&!state.late)actions.unshift(['Bei Werner und Lissy vorstellen',firstVisitAtCounter]);
  if(eveningScenes.firstBeerOffer&&!ledger.servings.stools&&!evening.order)actions.unshift(
@@ -645,7 +646,7 @@ function startOrder(key,at,payment,call,round=0,fill='asbach',roundBy=null,kitch
  const item=drinks[key];
  const cost=whisper?0:item.cost*(round||1);
  if((selfServiceOpen()||tapGame||wernerStory)&&key!=='eggs'||evening.order||ledger.servings[at]||
-   mealInProgressAt(at)||(!guest&&!readyAt(origin))||
+   asbachSupplierCalling()||mealInProgressAt(at)||(!guest&&!readyAt(origin))||
    at==='stools'&&ledger.selfTapPending||(key==='eggs'&&at!=='regulars')||(payment==='cash'&&ledger.cash<cost))return false;
  if(payment==='tab'&&!canUseTab()){
    speak('Werner','Ich muss dich erst besser kennen. Ab Grallegänger schreib ich dir einen Deckel.',locationActions);
@@ -665,10 +666,28 @@ function startOrder(key,at,payment,call,round=0,fill='asbach',roundBy=null,kitch
  }
  const name=kitchenOrder(key)?'Lissy':host();
  const accepts=key==='eggs'?host():name;
- if(key==='asbach'&&!round&&!whisper&&name==='Werner'&&asbachSoldOut()){
-   if(!guest)offerMariacron(at,payment,call);
-   return false;
+ let available=asbachAvailable();
+ const whisperItems=whisper?whisperOrders[whisper.heard].items.map(item=>{
+   if(item!=='asbach')return item;
+   if(available<asbachServing)return 'mariacron';
+   available-=asbachServing;
+   return item;
+ }):null;
+ if(!whisper&&asbachAmount(key,fill)>available){
+   if(key==='asbach'){
+     if(!guest)offerMariacron(at,payment,call);
+     return false;
+   }
+   if(!guest){
+     speak(host(),'Für die Saufmaschine reicht der Asbach nicht mehr. Mit Bier geht sie noch.',[
+       ['Mit Bier nehmen',()=>startOrder(key,at,payment,call,0,'beer')],['Zurück zur Getränkekarte',()=>drinkMenu(at,call)],
+     ]);
+     actionsMenu.open=true;
+     return false;
+   }
+   fill='beer';
  }
+ const asbachMl=whisperItems?whisperItems.reduce((sum,key)=>sum+asbachAmount(key),0):asbachAmount(key,fill);
  if(!guest&&(key==='beer'||key==='massbier')&&!round&&!whisper&&name==='Werner'&&kegBlocksBeer(performance.now()/1000,()=>startOrder(key,at,payment,call)))return false;
  if(!guest&&name==='Werner'&&(item.drink||key==='machine'))prepareRoomAudio();
  const t=guest?.time??performance.now()/1000;
@@ -676,15 +695,15 @@ function startOrder(key,at,payment,call,round=0,fill='asbach',roundBy=null,kitch
  const glassSeat=perSeat?seating[at].indexOf(guest?.seat??playerSeatAt(at,t)):null;
  const begin=name==='Werner'?Math.max(nightProgress.beerStart!==null?wernerDrinkEnds():t,wernerCopyScene?.end??0):
    Math.max(t,sockScene?.end??0);
- const dispensesAsbach=key==='asbach'||Boolean(whisper&&whisperOrders[whisper.heard].items.includes('asbach'));
- evening.order={key,at,payment,name,cost,round,roundBy,fill,glassSeat,begin,kitchenFinale,guest:guest?.name,phase:'call',waitingForCleanup:Boolean(cleanupJob),prep:kitchenOrder(key)?3.1:2.2,dispensesAsbach,plan:planFor(at,key,dispensesAsbach?asbachStaffPosition(name):null)};
+ const dispensesAsbach=whisperItems?whisperItems.includes('asbach'):key==='asbach';
+ evening.order={key,at,payment,name,cost,round,roundBy,fill,glassSeat,begin,kitchenFinale,guest:guest?.name,phase:'call',waitingForCleanup:Boolean(cleanupJob),prep:kitchenOrder(key)?3.1:2.2,dispensesAsbach,asbachMl,plan:planFor(at,key,dispensesAsbach?asbachStaffPosition(name):null)};
  if(round){
    evening.order.roundDrinks=planRoundGlasses(at,round,t);
    raymundoRoundRemark(t);
  }
  if(whisper){
    evening.order.whisper=whisper;
-   evening.order.whisperItems=whisperOrders[whisper.heard].items;
+   evening.order.whisperItems=whisperItems;
    speak(name,'So hab ich’s gehört. Kommt gleich.',locationActions);
    status('Stille Post · '+nameOf(at));
    return true;
@@ -701,13 +720,18 @@ function startOrder(key,at,payment,call,round=0,fill='asbach',roundBy=null,kitch
  return true;
 }
 function deliver(order,t=performance.now()/1000){
- if(order.whisper){deliverWhisper(order);return;}
+ useAsbachStock(order.asbachMl);
+ if(order.whisper){
+   deliverWhisper(order);
+   if(order.asbachMl)storeLedger();
+   return;
+ }
  const item=drinks[order.key];
- if(order.key==='asbach'&&order.name==='Werner')asbachServed++;
  if(order.guest&&order.key!=='machine'&&order.key!=='eggs'){
    order.phase='return';
    if(order.name==='Werner'&&item.drink)playServingSound();
    receiveGuestOrder(order,t);
+   if(order.asbachMl)storeLedger();
    refreshLocationMenu();
    return;
  }
@@ -1122,6 +1146,7 @@ function advanceEvening(t){
    }
  }
  advancePhoneCall(t);
+ advanceAsbachSupplier(t);
  advancePubDetails(t);
  advanceGuestOrders(t);
  advanceCornerTable(t);
@@ -1399,7 +1424,7 @@ function drawWernerAtWork(t){
 }
 function drawStaff(t){
  const order=evening.order;
- const copying=drawWernerCopy(t);
+ const copying=drawAsbachSupplier(t)||drawWernerCopy(t);
  const byStereo=lissyAtStereo();
  const lissyBusy=drawHoganLissy(t)||sockScene||phoneActor('Lissy')||byStereo||selfServiceOpen()||wernerStory;
  if(wernerStory)drawWernerStoryLissy(t);

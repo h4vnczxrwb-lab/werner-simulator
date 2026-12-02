@@ -38,7 +38,11 @@ function resetCornerFlirt(){
  closeWcCutaway();
 }
 function cornerRaceAction(name){
- return ['Asbach-Cola-Wetttrinken gegen '+cornerNames[name],()=>startCornerRace(name)];
+ const label=drinks[cornerRaceFill()].name;
+ return [label+'-Wetttrinken gegen '+cornerNames[name],()=>startCornerRace(name)];
+}
+function cornerRaceFill(){
+ return asbachAvailable()>=2*asbachServing?'asbach':'mariacron';
 }
 function startCornerRace(name){
  if(!cornerGuestReachable()||cornerRace||evening.group||evening.sip)return;
@@ -48,9 +52,14 @@ function startCornerRace(name){
  cornerRace={name,round:0,player:0,opponent:0,start:t+.85,locked:null,feedback:'Wer nach sechs Runden mehr Punkte hat, gewinnt.'};
  document.querySelector('#race-player').textContent=displayGuestName(playerName());
  document.querySelector('#race-opponent').textContent=cornerNames[name];
+ const fill=cornerRaceFill();
+ if(fill==='asbach'){
+   useAsbachStock(2*asbachServing);
+   storeLedger();
+ }
  racePanel.hidden=false;
  raceSip.focus?.();
- speak(cornerNames[name],'Sechs Schlucke. Ich bin schnell, nur dass du’s weißt.');
+ speak(cornerNames[name],drinks[fill].name+' für uns beide. Sechs Schlucke. Ich bin schnell, nur dass du’s weißt.');
 }
 function racePosition(race,t){
  return limit((t-race.start)/raceTurns[race.round].time);

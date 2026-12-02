@@ -44,10 +44,10 @@ function visitCorner(name){
  actionsMenu.open=true;
 }
 function selectCornerOrder(round){
- return round%3===2?['beer','asbach']:['beer','beer'];
+ return round%3===2?['beer',asbachSoldOut()?'mariacron':'asbach']:['beer','beer'];
 }
 function cornerCanServe(t){
- return !selfServiceOpen()&&!tapGame&&!wernerStory&&!evening.order&&!cleanupJob&&!wernerCopyScene&&!sockScene&&nightProgress.beerStart===null&&currentTill(t)===null&&!dartFocus()&&state.room==='ground'&&!(host()==='Lissy'&&phoneActor('Lissy'));
+ return !asbachSupplierCalling(t)&&!selfServiceOpen()&&!tapGame&&!wernerStory&&!evening.order&&!cleanupJob&&!wernerCopyScene&&!sockScene&&nightProgress.beerStart===null&&currentTill(t)===null&&!dartFocus()&&state.room==='ground'&&!(host()==='Lissy'&&phoneActor('Lissy'));
 }
 function advanceCornerTable(t){
  const elapsed=t-evening.guestStart;
@@ -99,6 +99,9 @@ function advanceCornerTable(t){
  const duration=cornerRouteFor(order).duration;
  if(!order.served&&age>=1.65+duration+setDown){
    order.served=true;
+   const amount=order.items.reduce((total,key)=>total+asbachAmount(key),0);
+   useAsbachStock(amount);
+   if(amount)storeLedger();
    corner.round++;
    corner.kegs=[...order.items];
    corner.pourAt=t;
@@ -198,7 +201,7 @@ function drawCornerTable(t){
  }
  if(corner.delivery&&t-corner.delivery.begin<1.65){
    const {host,items}=corner.delivery;
-   const words=items[1]==='beer'?'Zwei Bier, '+host+'!':'Ein Bier und Asbach-Cola!';
+   const words=items[1]==='beer'?'Zwei Bier, '+host+'!':'Ein Bier und '+drinks[items[1]].name+'!';
    queueSceneSpeech(cornerNames[cornerGuests[0].name],words,329+windowTableShift,57);
  }
 }

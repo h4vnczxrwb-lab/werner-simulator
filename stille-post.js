@@ -80,7 +80,10 @@ function deliverWhisper(order){
  if(order.name==='Werner')playServingSound();
  const right=order.whisper.wanted===order.whisper.heard;
  const note=right?' Ist richtig angekommen.':' Bestellt war „'+whisperOrders[order.whisper.wanted].words+'“.';
- const words='Hier, '+whisperOrders[order.whisper.heard].words.toLowerCase()+'.'+note;
+ const heard=whisperOrders[order.whisper.heard];
+ const changed=order.whisperItems.some((item,index)=>item!==heard.items[index]);
+ const served=changed?order.whisperItems.map(key=>drinks[key].name).join(' und '):heard.words.toLowerCase();
+ const words='Hier, '+served+'.'+(changed?' Asbach ist alle. Dafür gibt’s Mariacron.':'')+note;
  status('Stille Post · '+whisperOrders[order.whisper.heard].words);
  if(readyAt(whisperTable))speak(order.name,words,locationActions);
  else queuePubReaction(order.name,words,t);

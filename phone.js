@@ -97,7 +97,7 @@ function advancePhoneCall(t){
  if(phoneCall.phase==='done'||kerbNoteCalling)return;
  const dt=phoneCall.last===null?0:Math.min(.25,Math.max(0,t-phoneCall.last));
  phoneCall.last=t;
- const busy=state.room!=='ground'||sockScene||wernerStory||phoneDartWaiting()||evening.order?.name==='Lissy'||cleanupJob?.name==='Lissy';
+ const busy=state.room!=='ground'||asbachSupplierCalling(t)||sockScene||wernerStory||phoneDartWaiting()||evening.order?.name==='Lissy'||cleanupJob?.name==='Lissy';
  if(busy){
    phoneCall.started+=dt;
    phonePanel.hidden=true;
