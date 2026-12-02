@@ -33,9 +33,12 @@ const villagePlaces={
  pubYard:{title:'Hof hinterm Werner',path:'werner-hof.webp',
    image:'Gepflasterter Hof hinter der Kneipe. Der WC-Eingang liegt am Ende der Einfahrt neben dem weißen Auto.',
    option:'Um die Kneipe in den Hof',anchor:'frontYard',arrive:visitPubYard},
+ neighbors:{title:'Bei Idde und Toady',path:'idde-toady-haeuser.webp',
+   image:'Zwei Nachbarhäuser im Abendlicht. Toady wohnt links, Idde rechts am Garten mit dem Blumenbalkon.',
+   option:'Zu Idde und Toady',walk:[22,289],anchor:'frontStreet',arrive:visitNeighborHouses},
 };
 const villageRoutes=[
- {title:'Bergauf',arrow:'↖',hit:[8,284,49,32],places:['gralle','fire']},
+ {title:'Bergauf',arrow:'↖',hit:[8,284,49,32],places:['gralle','fire','neighbors']},
  {title:'Bergab',arrow:'↘',hit:[384,284,49,32],places:['pitch','home','pubYard']},
 ];
 const walletFindCash=500,walletFindXp=8;
@@ -94,6 +97,7 @@ function showVillagePlace(place,arrive=place.arrive){
  resetFootballPitch();
  resetHolgersHome();
  resetPubYard();
+ resetNeighborHouses();
  arrive();
  villageDialog.showModal();
 }
@@ -123,14 +127,18 @@ villageDialog.addEventListener('close',()=>{
  resetFootballPitch();
  resetHolgersHome();
  resetPubYard();
+ resetNeighborHouses();
 });
 function visitFireStation(){
  if(ledger.stories.fireStationWallet){
    setVillageScene(playerName(),'Hier hab ich meinen Geldbeutel wiederbekommen.');
  }else{
    setVillageScene(playerName(),'Im Feuerwehrhaus brennt noch Licht. Vielleicht ist jemand da.',
-     'Am Feuerwehrhaus klingeln',()=>setVillageScene('Jugendwart','Ei, guck mal bei den Jugendhelmen im Flur. Da lag nach der Übung was.',
-       'Am Helmregal nachsehen',collectFireStationWallet));
+     'Am Feuerwehrhaus klingeln',()=>{
+       playDoorbell(.85);
+       setVillageScene('Jugendwart','Ei, guck mal bei den Jugendhelmen im Flur. Da lag nach der Übung was.',
+         'Am Helmregal nachsehen',collectFireStationWallet);
+     });
  }
 }
 function collectFireStationWallet(){
@@ -168,6 +176,7 @@ function visitGralle(){
  setVillageScene(playerName(),'Bei der Elke brennt noch Licht. Ich klopf mal an.','An der Tür klopfen',knockAtGralle);
 }
 function knockAtGralle(){
+ playDoorKnock();
  gralleScenery.dataset.phase='open';
  setVillageScene(playerName(),'Klopf, klopf.');
  waitAtGralle(650,()=>{

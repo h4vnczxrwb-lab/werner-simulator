@@ -1,0 +1,94 @@
+'use strict';
+
+const neighborHouses=document.querySelector('#neighbor-houses');
+const neighborWalker=document.querySelector('#neighbor-walker');
+const iddeHomeDoor=document.querySelector('#idde-home-door');
+const toadyHomeDoor=document.querySelector('#toady-home-door');
+const neighborReducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+const neighborSidewalk=[50,83];
+const iddeDoorPath=[[73,83],[72.4,78],[71.4,69.5],[70.7,66.1]];
+const toadyDoorPath=[[33.8,83],[33.7,78],[33.2,68.4],[33.2,66.7]];
+let neighborPosition=neighborSidewalk,neighborFrame=null,neighborTimer=null,neighborFacing=1;
+
+function resetNeighborHouses(){
+ clearTimeout(neighborTimer);
+ cancelAnimationFrame(neighborFrame);
+ neighborTimer=null;
+ neighborFrame=null;
+ neighborHouses.hidden=true;
+}
+function placeNeighborWalker([x,y],bob=0){
+ neighborPosition=[x,y];
+ neighborWalker.style.left=x+'%';
+ neighborWalker.style.top=(y+bob)+'%';
+ neighborWalker.style.height=(9+(y-55)*.17)+'%';
+ neighborWalker.style.transform='translate(-50%,-100%) scaleX('+neighborFacing+')';
+}
+function walkAtNeighborHouses(points,onArrival){
+ const plan=walkPlan([neighborPosition,...points],26);
+ const start=performance.now();
+ function step(now){
+   if(!villageDialog.open||neighborHouses.hidden)return;
+   const elapsed=(now-start)/1000;
+   const [x,y]=along(plan,neighborReducedMotion.matches?1:elapsed/plan.duration);
+   if(Math.abs(x-neighborPosition[0])>.01)neighborFacing=Math.sign(x-neighborPosition[0]);
+   const moving=!neighborReducedMotion.matches&&elapsed<plan.duration;
+   placeNeighborWalker([x,y],moving?Math.sin(elapsed*24)*.33:0);
+   if(moving)neighborFrame=requestAnimationFrame(step);
+   else{
+     neighborFrame=null;
+     onArrival();
+   }
+ }
+ neighborFrame=requestAnimationFrame(step);
+}
+function waitAtNeighborHouses(delay,next){
+ clearTimeout(neighborTimer);
+ neighborTimer=setTimeout(()=>{
+   neighborTimer=null;
+   if(villageDialog.open&&!neighborHouses.hidden)next();
+ },delay);
+}
+function setNeighborDoors(enabled){
+ iddeHomeDoor.hidden=toadyHomeDoor.hidden=!enabled;
+}
+function visitNeighborHouses(){
+ neighborHouses.hidden=false;
+ neighborWalker.src=characterArt[playerName()].src;
+ neighborFacing=1;
+ placeNeighborWalker(neighborSidewalk);
+ setNeighborDoors(true);
+ setVillageScene('Petra','Maaaaaaarguuuuuuss!!!!');
+}
+function walkToIddesDoor(){
+ setNeighborDoors(false);
+ walkAtNeighborHouses(iddeDoorPath,()=>waitAtNeighborHouses(350,()=>{
+   walkAtNeighborHouses([...iddeDoorPath.slice(0,-1).reverse(),neighborSidewalk],()=>{
+     setVillageScene(playerName(),'Lieber nicht. Petra scheint sauer zu sein.');
+     setNeighborDoors(true);
+   });
+ }));
+}
+function ringAtToadysDoor(){
+ setNeighborDoors(false);
+ walkAtNeighborHouses(toadyDoorPath,()=>{
+   playDoorbell(.78);
+   setVillageScene('','Ding Dong!');
+   waitAtNeighborHouses(1500,()=>setVillageScene('Gerd · Sprechanlage','Ja??',
+     'Nach Sascha fragen',askGerdForSascha));
+ });
+}
+function askGerdForSascha(){
+ setVillageScene(playerName(),'Ist der Sascha da?');
+ waitAtNeighborHouses(1850,()=>setVillageScene('Gerd · Sprechanlage',
+   'Der is nicht da. Der hat was von einer großen Tour und einem 3er BMW hergemacht.','Ok.',answerGerd));
+}
+function answerGerd(){
+ setVillageScene(playerName(),'Ok.');
+ waitAtNeighborHouses(1350,()=>{
+   setVillageScene('Gerd · Sprechanlage','Sagt em Tobias er soll heimkommen!');
+   walkAtNeighborHouses([...toadyDoorPath.slice(0,-1).reverse(),neighborSidewalk],()=>setNeighborDoors(true));
+ });
+}
+iddeHomeDoor.addEventListener('click',walkToIddesDoor);
+toadyHomeDoor.addEventListener('click',ringAtToadysDoor);

@@ -50,6 +50,7 @@ function knockAfterClosing(){
    if(!canKnockAfterClosing())return;
    const now=performance.now()/1000;
    const story=ledger.stories.knockStory??0;
+   playDoorKnock();
    windowKnock={start:now,next:now+.66,line:0,pending:false,story,lines:knockStories[story]};
  });
 }

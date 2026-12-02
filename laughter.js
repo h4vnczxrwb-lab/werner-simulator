@@ -90,6 +90,14 @@ async function playRoomSoundDirect(file,delay,volume,rate,duration){
    return true;
  }catch{return false;}
 }
+function playDoorbell(volume=1){
+ prepareRoomAudio();
+ playRoomSound('./holger-klingel.wav',0,volume);
+}
+function playDoorKnock(){
+ prepareRoomAudio();
+ playRoomSound('./tuerklopfen.wav');
+}
 function playServingSound(){
  playRoomSound('./werner-servieren.wav');
 }

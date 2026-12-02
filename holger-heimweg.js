@@ -37,8 +37,7 @@ function visitHolgersHome(){
  setVillageScene(playerName(),'Ist der Holger zu Hause?','Klingeln',ringToFindHolger);
 }
 function ringAtHolgersHome(){
- prepareRoomAudio();
- playRoomSound('./holger-klingel.wav');
+ playDoorbell();
  setVillageScene('','Ding Dong!');
 }
 function ringToFindHolger(){
