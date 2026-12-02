@@ -31,6 +31,8 @@ const streetSchedule=[
 
 function resetFront(){
  frontDoorAt=null;
+ windowKnock=null;
+ frontEntry.textContent='Kneipe betreten';
  frontDoorFollowup=null;
  frontEntry.disabled=false;
  streetSince=null;
@@ -51,6 +53,10 @@ function arrivalDelay(guest){
 }
 function enterPub(after){
  if(state.room!=='street'||frontEntry.disabled||frontDoorAt!==null||playerAsleep())return;
+ if(streetReturn&&evening.minutes>=closingTimeFor()&&!mustUseWc()){
+   knockAfterClosing();
+   return;
+ }
  frontEntry.disabled=true;
  frontDoorFollowup=typeof after==='function'?after:null;
  travel('frontDoor',()=>{frontDoorAt=performance.now()/1000;});
@@ -108,6 +114,7 @@ function streetOptions(){
  const rumor=kerbRumorStreetAction();
  if(rumor)chitChat.unshift(rumor);
  if(ledger.cigarettes)chitChat.unshift(['Zigarette rauchen · '+ledger.cigarettes,startSmoke]);
+ if(canKnockAfterClosing())chitChat.unshift(['An die Tür klopfen',knockAfterClosing]);
  if(streetReturn)chitChat.push(['Heimgehen',walkHomeFromStreet]);
  return [...outsideSoilActions(),...chitChat];
 }
@@ -187,6 +194,10 @@ function advanceFront(t){
  streetSince??=t;
  if(streetReturn||kerb.active||onlineSession||isAfterKerbMorning())advanceClock(t);
  advanceKerbSick(t);
+ advanceWindowKnock(t);
+ const entranceLabel=mustUseWc()?'Kneipe betreten':canKnockAfterClosing()?'An die Tür klopfen':
+   streetReturn&&evening.minutes>=closingTimeFor()?'Geschlossen':'Kneipe betreten';
+ if(frontEntry.textContent!==entranceLabel)frontEntry.textContent=entranceLabel;
  if(ledger.stories.home?.day===ledger.day&&frontDoorAt===null)return;
  advanceKerb(t);
  advanceKerbRumorOffer();
@@ -275,6 +286,7 @@ function drawFront(t){
      box(104-gap,194,1,37,'#efb557');
    }
  }
+ drawKnockWindow(t);
  drawOutsideSoil();
  if(kerb.active)drawStreetKerb(t);
  drawPubRain(t);

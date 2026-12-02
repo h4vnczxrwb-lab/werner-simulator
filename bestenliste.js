@@ -24,6 +24,7 @@ let rankingSyncTimer=null,rankingSyncActive=false,rankingSyncAgain=false;
 
 const secretAchievementKey='werner-geheime-errungenschaften-v1';
 const secretAchievements={
+ klopfzeichen:{title:'Nach Feierabend',description:'Lissy durchs Fenster zum Reden gebracht.'},
  kerbkassette:{title:'Die falsche B-Seite',description:'Eine Kassette mit der Aufschrift Kerb ’95 gefunden.'},
  letzterstrich:{title:'Der letzte Strich',description:'Den alten Bierdeckel unter der Lampe entziffert.'},
  flipperzwilling:{title:'Die Freikugel',description:'Zwei Flipperrunden direkt nacheinander mit gleicher Punktzahl beendet.'},
