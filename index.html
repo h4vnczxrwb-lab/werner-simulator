@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="218">
+<meta name="werner-build" content="219">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -272,8 +272,8 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 #inventory::backdrop,#pub-photo::backdrop{background:#100c19eb}
 #inventory h2,#pub-photo h2{margin:0 0 .6rem}
 #inventory ul{list-style:none;padding:0}
-#inventory li{padding:.55rem 0;border-bottom:1px solid #65493e}
-#inventory li span{display:block;color:#dbb995;font-size:.85em}
+#inventory li{display:flex;align-items:center;gap:.7rem;padding:.45rem 0;border-bottom:1px solid #65493e}
+.inventory-icon{display:grid;place-items:center;flex:0 0 2rem;height:2rem;font:1.25rem/1 system-ui,sans-serif;background:#3c2c36;border:1px solid #65493e;border-radius:4px}
 #inventory button,#inventory-open,#pub-photo button{min-height:44px}
 #pub-photo-picture{display:block;width:100%;height:auto;border:6px solid #dbc3a0;image-rendering:pixelated}
 #pub-photo-back{padding:1.5rem;background:#dbc3a0;color:#563a30;text-align:center;font-family:Georgia,serif;font-size:1.6rem}
@@ -2084,7 +2084,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kneipen-geheimnisse.js?v=195"></script>
 <script src="./tuerklopfen.js?v=196"></script>
 <script src="./elleg-dekorieren.js?v=212"></script>
-<script src="./kneipen-fundstuecke.js?v=218"></script>
+<script src="./kneipen-fundstuecke.js?v=219"></script>
 <script src="./evening.js?v=218"></script>
 <script src="./update-check.js?v=214"></script>
 </body>

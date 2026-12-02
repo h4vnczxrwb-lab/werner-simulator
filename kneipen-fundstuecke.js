@@ -123,25 +123,27 @@ function returnEllegCard(){
 function openInventory(){
  if(!gameStarted||inventoryDialog.open)return;
  const list=document.querySelector('#inventory-items'),items=[];
- const add=(name,detail)=>items.push([name,detail]);
+ const add=(icon,name)=>items.push([icon,name]);
  const finds=pubFinds();
  const {found}=foundSecrets();
- for(const [id,title] of [['gewuerz','Lissys Hähnchengewürz'],['kastanie','Goldene Kastanie'],
-   ['heftchen','Werners Heftchen'],['kerbkassette','Kerb-Kassette'],['letzterstrich','Alter Bierdeckel']]){
-   if(found.includes(id))add(title,hasSecretItem(id)?'Dabei':'Abgegeben');
+ for(const [id,icon,title] of [['gewuerz','🧂','Lissys Hähnchengewürz'],['kastanie','🌰','Goldene Kastanie'],
+   ['heftchen','📕','Werners Heftchen'],['kerbkassette','📼','Kerb-Kassette'],['letzterstrich','🟤','Alter Bierdeckel']]){
+   if(found.includes(id))add(icon,title);
  }
- if(ledger.progress?.skillPointFound)add('Werners alter Zapfschein','Gefunden · +1 Skillpunkt');
- if(finds.dartzettel)add('Hogans Turnierzettel','Dabei');
- if(finds.kerbfoto)add('Falsches Kerbfoto','Im Festsaal · Rückseite gelesen');
- if(finds.ellegkarte)add('Ellegs Herz-Ass',finds.ellegkarteZurueck?'Zurückgegeben':
-   ledger.day===finds.ellegkarte?'Dabei · Ab morgen zurückgeben':'Dabei · Kannst du Elleg zurückgeben');
- if(ledger.cigarettes>0)add('Zigaretten',String(ledger.cigarettes));
- if(ledger.condomPack?.day===ledger.day)add('Kondompackung','Dabei');
+ if(ledger.progress?.skillPointFound)add('📜','Werners alter Zapfschein');
+ if(finds.dartzettel)add('🧾','Hogans Turnierzettel');
+ if(finds.kerbfoto)add('🖼️','Falsches Kerbfoto');
+ if(finds.ellegkarte)add('🂱','Ellegs Herz-Ass');
+ if(ledger.cigarettes>0)add('🚬','Zigaretten');
+ if(ledger.condomPack?.day===ledger.day)add('📦','Kondompackung');
  document.querySelector('#inventory-empty').hidden=items.length>0;
- list.replaceChildren(...items.map(([name,detail])=>{
-   const row=document.createElement('li'),title=document.createElement('strong'),description=document.createElement('span');
-   title.textContent=name;description.textContent=detail;
-   row.append(title,description);
+ list.replaceChildren(...items.map(([symbol,name])=>{
+   const row=document.createElement('li'),icon=document.createElement('span'),title=document.createElement('strong');
+   icon.className='inventory-icon';
+   icon.setAttribute('aria-hidden','true');
+   icon.textContent=symbol;
+   title.textContent=name;
+   row.append(icon,title);
    return row;
  }));
  inventoryDialog.showModal();
