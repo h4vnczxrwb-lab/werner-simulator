@@ -255,9 +255,9 @@ function refreshKneipenrang(){
  bar.max=max;
  bar.value=value;
  document.querySelector('#rank-hud-next').textContent=next?(next[0]-xp)+' XP bis '+next[1]:'Höchster Rang';
- if(title==='Capvadder'&&gameStarted&&state.room==='ground'&&!hallwayVisible()&&!state.late&&!saveRead(key+':ernannt')){
+ if(!next&&gameStarted&&state.room==='ground'&&!hallwayVisible()&&!state.late&&!saveRead(key+':ernannt')){
    saveWrite(key+':ernannt','ja');
-   queuePubReaction('Werner','Ei, ab heut bist du unser Capvadder. Hast dir verdient.',performance.now()/1000);
+   queuePubReaction('Werner','Ei, ab heut bist du unser '+title+'. Hast dir verdient.',performance.now()/1000);
  }
  document.querySelector('#ranking-rank').textContent=caption+(next?' · Nächster Rang bei '+next[0]+' XP':'');
 }

@@ -1,8 +1,9 @@
 'use strict';
 
 const eveningRanks=[
- [0,'Auswärtiger'],[20,'Kneipenneuling'],[45,'Regelmäßiger Besucher'],[80,'Stammgast'],
- [125,'Capborsch-Aspirant'],[185,'Capborsch'],[260,'Erfahrener Capborsch'],[360,'Capvadder'],
+ [0,'Auswärtiger'],[20,'Kneipenneuling'],[35,'Gralle'],[45,'Regelmäßiger Besucher'],
+ [80,'Stammgast'],[100,'Dauergast'],[125,'Kerbborsch-Aspirant'],[185,'Kerbborsch'],
+ [260,'Erfahrener Kerbborsch'],[360,'Kerbvadder'],
 ];
 const specialDrinks={'machine:beer':'Bier aus der Saufmaschine','machine:asbach':'Asbach-Cola aus der Saufmaschine',duel:'Bier beim Wettrinken'};
 const eveningSummary=document.querySelector('#evening-summary');
@@ -39,9 +40,10 @@ function migratedExperience(){
  const friends=Object.values(ledger.social).reduce((sum,{score})=>sum+Math.max(0,score),0);
  const wins=rankingProfile?.scores.siege?.score??0;
  const legacyPoints=found.length*20+Math.min(45,Math.max(0,Number(saveRead(key+':rang'))||0,friends+wins));
- const thresholds=[0,10,25,45,65,90,110,140];
- const reached=thresholds.findLastIndex((minimum,index)=>legacyPoints>=minimum&&(index!==7||found.length>=5));
- return eveningRanks[reached][0];
+ if(legacyPoints>=140&&found.length>=5)return 360;
+ // Legacy scores keep the same XP conversion when new ranks are inserted.
+ const thresholds=[[0,0],[10,20],[25,45],[45,80],[65,125],[90,185],[110,260]];
+ return thresholds.findLast(([minimum])=>legacyPoints>=minimum)[1];
 }
 function eveningProgress(){
  ledger.progress??={xp:migratedExperience(),stats:emptyEveningStats(ledger.day,ledger.alcohol)};
