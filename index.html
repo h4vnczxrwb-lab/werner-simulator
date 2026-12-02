@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
+<meta name="werner-build" content="214">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -436,9 +437,10 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 </details>
 <button id="title-music" type="button" aria-pressed="false">Titelmusik an</button>
 <span id="title-audio-status" class="hint" role="status"></span>
-<a id="game-updates" class="game-button" href="./updates.html?v=185">Datei und Updates</a>
+<a id="game-updates" class="game-button" href="./updates.html?v=214">Datei und Updates</a>
 <a id="game-credits" class="game-button" href="./credits.html">Credits</a>
 <p id="game-version" class="hint" role="status" hidden></p>
+<button type="button" id="game-refresh">Spiel aktualisieren</button>
 <details class="save-transfer">
 <summary>Spielstände sichern oder importieren</summary>
 <button id="save-backup" type="button">Spielstände sichern</button>
@@ -481,6 +483,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <button type="button" id="bladder-wc" hidden>Blase voll · Jetzt aufs WC</button>
 <div class="game-audio"><button type="button" id="save-game-now">Spiel speichern</button><span id="save-game-status" role="status"></span></div>
 <div id="online-room" hidden><span id="online-presence" role="status"></span> <button type="button" id="online-copy">Einladung kopieren</button><input id="online-invite" aria-label="Einladungslink" readonly hidden></div>
+<p id="game-update-note" class="hint" role="status" hidden>Ein Update ist verfügbar. Im Hauptmenü wird es geladen.</p>
 <div class="layout">
 <div class="scene-column">
 <div id="zoom-controls" role="group" aria-label="Ansicht vergrößern oder verkleinern">
@@ -1986,7 +1989,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./stammtisch-95.js?v=203"></script>
 <script src="./kerb.js?v=208"></script>
 <script src="./kerb-puppe.js?v=210"></script>
-<script src="./title-menu.js?v=208"></script>
+<script src="./title-menu.js?v=214"></script>
 <script src="./save-transfer.js?v=172"></script>
 <script src="./front.js?v=204"></script>
 <script src="./kneipensprueche.js?v=184"></script>
@@ -2044,6 +2047,6 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./tuerklopfen.js?v=196"></script>
 <script src="./elleg-dekorieren.js?v=212"></script>
 <script src="./evening.js?v=211"></script>
-<script src="./update-check.js?v=172"></script>
+<script src="./update-check.js?v=214"></script>
 </body>
 </html>

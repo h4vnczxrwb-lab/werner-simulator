@@ -13,26 +13,40 @@
 <body>
 <main>
 <h1>Werner Simulator</h1>
-<p id="release-status" role="status">Aktuelle Browserversion 185</p>
+<p id="release-status" role="status">Browserversion wird geprüft …</p>
 <nav aria-label="Download und Spiel">
 <a href="https://beim-werner-pixelkneipe.cleartune34.chatgpt.site/updates">HTML-Datei (Version 133) laden</a>
-<a href="./?v=185">Im Browser spielen</a>
+<a id="play-fresh" href="./?v=133">Spiel aktualisieren</a>
 </nav>
 <p>Wenn du mit einer lokalen Datei spielst, kannst du die neue Datei beim Speichern an die Stelle der alten setzen. Sichere vorher im Hauptmenü deine Spielstände, wenn du sie in eine neue Datei übernehmen möchtest.</p>
 </main>
 <script>
 'use strict';
-const build=185;
 const params=new URLSearchParams(location.search);
-if(window.parent!==window){
- window.parent.postMessage({type:'werner-simulator-release',build},'*');
+const status=document.querySelector('#release-status');
+const play=document.querySelector('#play-fresh');
+play.addEventListener('click',()=>{
+ const target=new URL(play.href);
+ target.searchParams.set('_wernerRefresh',String(Date.now()));
+ play.href=target.href;
+});
+async function showRelease(){
+ try{
+   const response=await fetch('./version.json?check='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout?.(6000)});
+   if(!response.ok)throw Error('Version nicht verfügbar');
+   const {build}=await response.json();
+   if(!Number.isSafeInteger(build)||build<1)throw Error('Ungültige Version');
+   if(window.parent!==window)window.parent.postMessage({type:'werner-simulator-release',build},'*');
+   const installed=Number(params.get('installiert'));
+   status.textContent=installed>0&&Number.isSafeInteger(installed)?
+     installed<build?'Neue Browserversion '+build+' verfügbar. Deine Datei hat Version '+installed+'.':
+       'Deine Version '+installed+' ist aktuell.':
+     'Aktuelle Browserversion '+build;
+ }catch{
+   status.textContent='Browserversion gerade nicht abrufbar.';
+ }
 }
-const installed=Number(params.get('installiert'));
-if(Number.isSafeInteger(installed)&&installed>0){
- document.querySelector('#release-status').textContent=installed<build?
-   'Neue Version '+build+' verfügbar. Deine Datei hat Version '+installed+'.':
-   'Deine Version '+installed+' ist aktuell.';
-}
+showRelease();
 </script>
 </body>
 </html>

@@ -213,6 +213,7 @@ function returnToTitle(){
  updateMenu();
  if(musicWanted&&!externalGameMusic)startTitleMusic();
  document.querySelector('#new-game').focus();
+ window.dispatchEvent(new Event('werner:title'));
 }
 function initTitleMenu(){
  initStereoVolume();
