@@ -457,7 +457,7 @@ function actionList(at,call){
 function counterActions(){
  const actions=actionList('stools',false);
  actions.push(...glaserActions('stools'),...foundItemQuestions('Werner'),...pubFindAction('ellegkarte'),
-   ...pubFindTalkOptions('Werner'),...pubFindTalkOptions('Elleg'));
+   ...pubFindTalkOptions('Werner'),...pubFindTalkOptions('Elleg'),...gralleErrandActions());
  if(canRedistributeSkills())actions.push(['Skillpunkte neu verteilen',offerSkillRedistribution]);
  if(firstVisitPending()&&!state.late)actions.unshift(['Bei Werner und Lissy vorstellen',firstVisitAtCounter]);
  if(eveningScenes.firstBeerOffer&&!ledger.servings.stools&&!evening.order)actions.unshift(

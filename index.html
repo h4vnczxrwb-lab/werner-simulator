@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="221">
+<meta name="werner-build" content="222">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -268,6 +268,30 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 #skill-tree button,#skill-tree-open{min-height:44px}
 #skill-tree button:disabled{opacity:.55}
 #skill-tree form{text-align:right}
+#village-place{width:min(calc(100vw - 24px),35rem);max-height:calc(100dvh - 24px);overflow:auto;background:#2c222c;color:#ffe4ae;border:1px solid #98715c;padding:1rem}
+#village-place::backdrop{background:#100c19eb}
+#village-place h2{margin:0 0 .6rem}
+#village-place-photo{overflow:hidden;margin-bottom:.75rem}
+#village-place-picture{position:relative;transform-origin:20% 62%;transition:transform .55s ease}
+#village-place-picture:has(#gralle-scenery:not([hidden]):not([data-phase=closed])){transform:translateX(13%) scale(1.7)}
+#village-place img{width:100%;height:auto;display:block;image-rendering:pixelated}
+#gralle-scenery{position:absolute;inset:0;pointer-events:none}
+#gralle-doorway{position:absolute;left:15.8%;top:50.2%;width:3.9%;height:17.2%;perspective:70px;background:linear-gradient(120deg,#211710,#4d3121 74%,#af7750)}
+#gralle-door-leaf{position:absolute;z-index:2;inset:0;background-size:2564.1% 581.4%;background-position:16.44% 60.63%;transform-origin:left center;transition:transform .43s ease-in-out;image-rendering:pixelated}
+#gralle-scenery:is([data-phase=open],[data-phase=house],[data-phase=handover],[data-phase=handed]) #gralle-door-leaf{transform:rotateY(-77deg);z-index:1}
+#village-place #gralle-elke{position:absolute;z-index:2;left:16.5%;bottom:33%;width:auto;height:16%;opacity:0;transition:left .48s ease,bottom .48s ease,opacity .22s ease;transform-origin:50% 100%}
+#gralle-scenery:is([data-phase=open],[data-phase=house],[data-phase=handover],[data-phase=handed]) #gralle-elke{opacity:1;animation:elke-sways 2.4s ease-in-out infinite alternate}
+#gralle-scenery[data-phase=house] #gralle-elke{--elke-sway-left:-4deg;--elke-sway-right:3deg}
+@keyframes elke-sways{from{transform:rotate(var(--elke-sway-left,-2deg))}to{transform:rotate(var(--elke-sway-right,1.5deg))}}
+#village-place #gralle-scenery:is([data-phase=handover],[data-phase=handed]) #gralle-elke{left:19.2%;bottom:30.3%;height:17%}
+#gralle-keg{position:absolute;z-index:3;left:18%;bottom:32%;width:4.2%;height:6%;border:1px solid #474041;border-radius:20% / 10%;background:linear-gradient(#c1bdab 0 11%,#697a7a 11% 29%,#aaa895 29% 42%,#596665 42% 72%,#aaa895 72% 84%,#566465 84%);box-shadow:2px 2px #30241f80;opacity:0;transition:left .48s ease,bottom .48s ease,opacity .22s ease}
+#gralle-scenery:is([data-phase=handover],[data-phase=handed]) #gralle-keg{left:22%;bottom:30%}
+#gralle-scenery[data-phase=handover] #gralle-keg{opacity:1;transition-delay:.15s}
+@media(prefers-reduced-motion:reduce){#village-place-picture,#gralle-scenery *{animation:none!important;transition:none!important}}
+#gralle-door{position:absolute;left:15%;top:49%;width:5.5%;height:19%;min-width:44px;background:transparent;border:0;padding:0}
+#gralle-door:is(:hover,:focus-visible){outline:2px solid #ffdc93;outline-offset:2px}
+#village-place .speech-bubble{margin-bottom:.75rem}
+#village-place button{min-height:44px}
 #inventory,#pub-photo{width:min(calc(100vw - 24px),27rem);max-height:calc(100dvh - 24px);overflow:auto;background:#2c222c;color:#ffe4ae;border:1px solid #98715c;padding:1rem}
 #inventory::backdrop,#pub-photo::backdrop{background:#100c19eb}
 #inventory h2,#pub-photo h2{margin:0 0 .6rem}
@@ -724,6 +748,21 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <h2 id="kerb-shirt-title">Kerbshirt</h2>
 <canvas id="kerb-shirt-print" width="536" height="230" role="img" aria-label="Aufdruck Rimmener Kerb 1995 auf dem grünen Kerbshirt"></canvas>
 <form method="dialog"><button type="submit" autofocus>Schließen</button></form>
+</dialog>
+<dialog id="village-place" aria-labelledby="village-place-title">
+<h2 id="village-place-title"></h2>
+<div id="village-place-photo"><div id="village-place-picture">
+<img id="village-place-art" width="640" height="480" alt="">
+<div id="gralle-scenery" aria-hidden="true" hidden>
+<div id="gralle-doorway"><div id="gralle-door-leaf"></div></div>
+<img id="gralle-elke" alt="">
+<span id="gralle-keg"></span>
+</div>
+<button type="button" id="gralle-door" aria-label="An Elkes Tür klopfen" hidden></button>
+</div></div>
+<div class="speech-bubble" role="status"><strong id="village-place-speaker"></strong><span id="village-place-line"></span></div>
+<button type="button" id="village-place-action"></button>
+<form method="dialog"><button>Zurück zur Kneipe</button></form>
 </dialog>
 <dialog id="inventory" aria-labelledby="inventory-title">
 <h2 id="inventory-title">Inventar</h2>
@@ -1927,7 +1966,7 @@ canvas.addEventListener('click',event=>{
    if(playerAsleep())return;
    if(returningFromPub()&&x>=10&&x<73&&y>=297&&y<=317&&!mustUseWc()){walkHomeFromStreet();return;}
    if(mustUseWc()){hitFrontDoor(x,y);return;}
-   if(clickOutsideSoil(x,y))return;
+   if(clickVillagePlace(x,y)||clickOutsideSoil(x,y))return;
    if(isKerbPuppetHit(x,y))openKerbPuppet();
    else if(person)showPersonActions(person);
    else if(kerb.active&&x>=332&&x<=380&&y>=75&&y<=278)openKerbGuess();
@@ -2028,7 +2067,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kerb-puppe.js?v=218"></script>
 <script src="./title-menu.js?v=214"></script>
 <script src="./save-transfer.js?v=172"></script>
-<script src="./front.js?v=216"></script>
+<script src="./front.js?v=222"></script>
 <script src="./kneipensprueche.js?v=184"></script>
 <script src="./statistik.js?v=218"></script>
 <script src="./promille.js?v=211"></script>
@@ -2042,7 +2081,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./toiletten.js?v=218"></script>
 <script src="./bildaktionen.js?v=218"></script>
 <script src="./nachtverlauf.js?v=185"></script>
-<script src="./abendgeschichten.js?v=218"></script>
+<script src="./abendgeschichten.js?v=222"></script>
 <script src="./kerb-dartturnier.js?v=172"></script>
 <script src="./thekendienst.js?v=216"></script>
 <script src="./werner-geschichten.js?v=216"></script>
@@ -2051,7 +2090,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./wuerfel-und-muenze.js?v=172"></script>
 <script src="./regen-und-cds.js?v=184"></script>
 <script src="./stammtisch-andenken.js?v=172"></script>
-<script src="./fasswechsel.js?v=172"></script>
+<script src="./fasswechsel.js?v=222"></script>
 <script src="./mehrspieler.js?v=172"></script>
 <script src="./kerb-aktivitaeten.js?v=210"></script>
 <script src="./kerb-zugabe.js?v=172"></script>
@@ -2084,8 +2123,9 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kneipen-geheimnisse.js?v=195"></script>
 <script src="./tuerklopfen.js?v=196"></script>
 <script src="./elleg-dekorieren.js?v=212"></script>
-<script src="./kneipen-fundstuecke.js?v=219"></script>
-<script src="./evening.js?v=218"></script>
+<script src="./kneipen-fundstuecke.js?v=222"></script>
+<script src="./dorf-orte.js?v=222"></script>
+<script src="./evening.js?v=222"></script>
 <script src="./update-check.js?v=220"></script>
 </body>
 </html>

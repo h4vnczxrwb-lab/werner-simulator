@@ -17,6 +17,7 @@ function kegBlocksBeer(t,retry){
  if(!kegPanel.hidden)return true;
  if(keg?.phase!=='empty')return false;
  speak('Werner','Ei, da kommt nur noch Schaum. Das Fass ist leer.',[
+   ...gralleErrandActions().map(([label,action])=>[label,()=>travel('stools',action)]),
    ['Beim Fasswechsel helfen',()=>travel('stools',openKeg)],
    ['Werner machen lassen',()=>{finishKeg(false);retry();}],
  ]);
