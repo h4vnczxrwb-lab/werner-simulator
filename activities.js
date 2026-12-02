@@ -89,6 +89,7 @@ function dartLine(game){
  return leg+'. '+game.players[game.turn]+' ist dran. '+(marks?'Würfe '+marks+' = '+total+'. ':'')+finished+comment;
 }
 function darts(){
+ if(activities.dart?.outage){showDartOutage();return;}
  if(doubleScene?.phase==='choice'){showDartDoubleChoice();return;}
  cancelDartDouble();
  const game=activities.dart;
@@ -116,7 +117,7 @@ function darts(){
 }
 function launchDart(aim,t){
  const game=activities.dart;
- if(!game||game.flight||game.winner||(game.turn===0&&(!readyForDart()||playerAsleep())))return;
+ if(!game||game.outage||game.flight||game.winner||(game.turn===0&&(!readyForDart()||playerAsleep())))return;
  const name=game.players[game.turn];
  if(!game.throws.length)game.boardDarts=[];
  const spreadFactor=game.iddeLeftHand&&game.turn===1?1.32:1;
@@ -131,6 +132,7 @@ function finishThrow(game,t){
  const flight=game.flight;
  const turn=game.turn;
  const item=flight.result;
+ recallDartOutage(game,item,t);
  game.throws.push(item);
  if(game.players[turn]==='Tim'&&item.points===60){
    const guest=clubAt('regulars').find(({name})=>name!==game.players[turn]);
@@ -169,7 +171,11 @@ function finishThrow(game,t){
 function advanceActivities(t){
  advanceDartDouble(t);
  const game=activities.dart;
- if(!dartFocus()){if(!game?.winner)closeDart3d();return;}
+ if(!dartFocus()){
+   if(game?.outage){resumeOutageMusic(game);game.outage=null;game.flight=null;}
+   if(!game?.winner)closeDart3d();
+   return;
+ }
  if(personAsleep(game.players[1],t)&&!game.flight){
    if(game.cupRound){
      game.winner=playerName();
@@ -182,8 +188,10 @@ function advanceActivities(t){
    speak('Dartautomat',game.players[1]+' ist eingenickt. Die Partie ist vorbei.',[['Zurück zum Automaten',darts]]);
    return;
  }
+ if(game.outage)return;
  if(game.flight){
    const elapsed=t-game.flight.begin;
+   if(elapsed>=.57&&interruptDartWithOutage(game,t))return;
    if(elapsed>=1.05)finishThrow(game,t);
  }else if(game.turn===1&&t>=game.nextAt){
    const rest=game.remaining[1];
@@ -229,7 +237,7 @@ function drawDartActivity(t){
  if(state.y<=opponentSpot[1])drawTim(t);
  sprite(opponentSpot[0],opponentSpot[1],waiting,t,false,null,-1,dartThrowPose(flight,1,t));
  if(state.y>opponentSpot[1])drawTim(t);
- if(!flight)return;
+ if(!flight||game.outage)return;
  const elapsed=t-flight.begin;
  const start=flight.player===0?nodes.dart:opponentSpot;
  if(elapsed>=dartRelease&&elapsed<dartLands){

@@ -148,6 +148,7 @@ function checkedEveningStories(source,day){
    kerbRumor:readKerbRumor(source?.kerbRumor,day),
    villageStories:readVillageStories(source?.villageStories,day),
    pubEvenings:readPubEvenings(source?.pubEvenings,day),
+   pubScenes:readPubScenes(source?.pubScenes,day),
    lastDart:lastDart&&validDay(lastDart.day)&&Array.isArray(lastDart.players)&&lastDart.players.length===2&&
      lastDart.players.every(name)&&lastDart.players.includes(lastDart.winner)
      ?{day:lastDart.day,players:lastDart.players,winner:lastDart.winner}:null,
@@ -230,7 +231,7 @@ function advanceClosingScene(t){
 function showLastRound(){
  if(state.room!=='ground'||!canFinishEvening()||playerAsleep()||dartFocus()||cardBlow||flips)return;
  const t=performance.now()/1000;
- const choices=[...ellegClosingActions()];
+ const choices=[...ellegClosingActions(),...groupPhotoActions()];
  if(lastRoundOpen()&&!pubEvenings().elleg&&playerName()!=='Elleg'&&evening.arrived.includes('Elleg')&&evening.ellegLeaving===null)
    choices.unshift(['Hinhören, was Elleg murmelt',hearEllegClosingLine]);
  const at=Object.hasOwn(seats,state.seat)&&readyAt(state.seat)?state.seat:'stools';
@@ -379,7 +380,7 @@ function rematchFor(kind){
 }
 function tvActions(){
  const t=performance.now()/1000;
- const options=[...pubFindAction('kerbfoto'),...fireKeyChairActions()];
+ const options=[...pubFindAction('kerbfoto'),...fireKeyChairActions(),...groupPhotoActions()];
  if(wernerAtTv(t)){
    if(!eveningScenes.tvSeated)options.push(['Zu Werner setzen',()=>{
      eveningScenes.tvSeated=true;

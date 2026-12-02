@@ -105,7 +105,7 @@ function openPinball(){
  prepareRoomAudio();
  pinball=newPinballGame();
  paintPinballHighscores();
- updatePinballHud(ledger.stories.flipperEcho?.free?'Deine nächste Runde ist kostenlos.':'1 DM für drei Kugeln.');
+ updatePinballHud(pubScenes().cutlet?.credit?'Holger hat dir die nächste Runde überlassen.':ledger.stories.flipperEcho?.free?'Deine nächste Runde ist kostenlos.':'1 DM für drei Kugeln.');
  pinballPanel.showModal();
  paintPinball();
 }

@@ -47,6 +47,8 @@ function recordFlipperEcho(score){
  return won;
 }
 function takeFlipperCredit(){
+ const cutlet=pubScenes().cutlet;
+ if(cutlet?.credit){cutlet.credit=false;storeLedger();return true;}
  const secret=ledger.stories.flipperEcho;
  if(!secret?.free)return payArcadeCredit('pinball');
  secret.free=false;

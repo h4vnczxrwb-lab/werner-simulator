@@ -213,7 +213,7 @@ function beginEggFeast(key='eggs',chicken=null){
  }));
  const arrival=Math.max(.9,...Array.from(members.values(),member=>member.in.duration));
  eggFeast={key,chicken,members,begin:t,arrive:t+arrival,eat:null,leave:null,withPlayer:false};
- eggCaption.textContent=key==='chicken'?lastChickenServedLine(chicken):
+ eggCaption.textContent=key==='kochkaesschnitzel'?'Lissy bringt den letzten Teller mit Kochkässchnitzel.':key==='chicken'?lastChickenServedLine(chicken):
    'Die Gäste kommen zum Stammtisch. Lissy hat 20 Eier in die Pfanne gehauen.';
  eggCaption.hidden=false;
 }
@@ -242,10 +242,11 @@ function advanceEggFeast(t){
    feast.eat=t;
    if(feast.withPlayer){progressConsumption(feast.key);storeLedger();}
    const count=feast.members.size+Number(feast.withPlayer);
-   eggCaption.textContent=feast.key==='chicken'?(feast.chicken.mode==='gift'?feast.chicken.names[0]+' lässt sich das letzte Hähnchen schmecken.':'Das Hähnchen und die letzten Pommes gehen rum.'):
+   eggCaption.textContent=feast.key==='kochkaesschnitzel'?(feast.chicken.mode==='gift'?'Holger nimmt den ersten Bissen.':'Das Kochkässchnitzel geht reihum.'):
+     feast.key==='chicken'?(feast.chicken.mode==='gift'?feast.chicken.names[0]+' lässt sich das letzte Hähnchen schmecken.':'Das Hähnchen und die letzten Pommes gehen rum.'):
      count>1?'Zu '+count+' teilt ihr euch die 20 Eier.':'Die 20 Eier werden am Stammtisch geteilt.';
  }
- if(t-feast.eat<(feast.key==='chicken'?servingDuration('chicken'):8))return;
+ if(t-feast.eat<(feast.key==='eggs'?8:servingDuration(feast.key)))return;
  const count=feast.members.size+Number(feast.withPlayer);
  if(count&&ledger.servings.regulars===feast.key){
    delete ledger.servings.regulars;
@@ -254,7 +255,7 @@ function advanceEggFeast(t){
    storeLedger();
  }
  feast.leave=t;
- eggCaption.textContent=feast.key==='chicken'?(count?'Der letzte Teller ist leer.':'Das Hähnchen steht noch am Stammtisch.'):
+ eggCaption.textContent=feast.key==='kochkaesschnitzel'?'Der Teller mit dem Kochkässchnitzel ist leer.':feast.key==='chicken'?(count?'Der letzte Teller ist leer.':'Das Hähnchen steht noch am Stammtisch.'):
    count?'Die Pfanne ist leer.':'Die Eierpfanne steht am Stammtisch.';
  if(readyAt('regulars')&&actionMenuSource===locationActions)speak(playerName(),eggCaption.textContent,locationActions);
  else refreshLocationMenu();
@@ -264,20 +265,20 @@ function eggsLeft(t){
  return eat==null?eggPanSize:Math.max(0,eggPanSize-Math.floor((t-eat)*eggPanSize/8));
 }
 function sharedChickenRemaining(at,t){
- if(at!=='regulars'||eggFeast?.key!=='chicken'||eggFeast.eat===null||
+ if(at!=='regulars'||!eggFeast||eggFeast.key==='eggs'||eggFeast.eat===null||
    !eggFeast.members.size&&!eggFeast.withPlayer)return 1;
- return foodRemaining('chicken',t-eggFeast.eat);
+ return foodRemaining(eggFeast.key,t-eggFeast.eat);
 }
 function eggBitePhase(t,offset,name){
  if(eggFeast?.eat==null||eggFeast.leave!==null)return null;
  const age=t-eggFeast.eat;
- if(eggFeast.key==='chicken'){
+ if(eggFeast.key!=='eggs'){
    const diners=[...eggFeast.members.keys()];
    if(eggFeast.withPlayer)diners.push(playerName());
    const bite=Math.floor(age/foodBiteInterval);
    if(name!==diners[bite%diners.length])return null;
  }
- const phase=eggFeast.key==='chicken'?age%foodBiteInterval:(age+offset)%2.45;
+ const phase=eggFeast.key!=='eggs'?age%foodBiteInterval:(age+offset)%2.45;
  return phase>=0&&phase<=.98?phase:null;
 }
 function eggBiteGesture(name,t,offset,shirtless=false){

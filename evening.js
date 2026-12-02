@@ -379,7 +379,7 @@ function locationActions(){
  if(state.room==='ground'&&foundSecrets().found.includes('kerbkassette')&&(state.node==='phone'||at==='stools'))
    actions.push(['Kassette Seite B einlegen',playKerbCassette]);
  if(readyAt('stools')&&canDecorateElleg())actions.push(['Schlafenden Elleg dekorieren',openEllegDecoration]);
- actions.push(...stammplatzActions(at),...cassetteAnnouncementActions());
+ actions.push(...stammplatzActions(at),...cassetteAnnouncementActions(),...groupPhotoActions());
  const tray=playerTrayAction();
  if(tray)actions.unshift(tray);
  if(skillLevel('glasses')>=3&&ledger.stories.busyShiftOfferDay===ledger.day&&ledger.barDutyDay!==ledger.day&&
@@ -439,7 +439,7 @@ function actionList(at,call){
    }]);
  }else if(item==='eggs'){
    if(!eggFeast)actions.push(['Eierpfanne teilen',()=>beginEggFeast()]);
- }else if(item&&!sharedLastChicken(at))actions.push([drinks[item].name+(drinks[item].drink?' trinken':' essen'),()=>consume(at)]);
+ }else if(item&&!sharedLastChicken(at)&&!(at==='regulars'&&sharedFinalCutlet()))actions.push([drinks[item].name+(drinks[item].drink?' trinken':' essen'),()=>consume(at)]);
  if(item==='beer'&&!evening.sip)actions.push(['Peperonibrühe ins Bier kippen',()=>mixPepperBeer(at)]);
  if(glassToDrop(at))actions.push(['Glas herunterwerfen',()=>dropGlass(at)]);
  if(!item&&!evening.order&&!mealInProgressAt(at)&&(!kerb.active||evening.minutes<closingTimeFor())&&!selfServiceOpen()&&!(at==='stools'&&ledger.selfTapPending)){
@@ -458,7 +458,7 @@ function actionList(at,call){
 function counterActions(){
  const actions=actionList('stools',false);
  actions.push(...glaserActions('stools'),...foundItemQuestions('Werner'),...pubFindAction('ellegkarte'),
-   ...pubFindTalkOptions('Werner'),...pubFindTalkOptions('Elleg'),...gralleErrandActions(),...asbachCounterActions(),...youthFireStationHint(),...localCounterStoryActions(),...pubEveningCounterActions());
+   ...pubFindTalkOptions('Werner'),...pubFindTalkOptions('Elleg'),...gralleErrandActions(),...asbachCounterActions(),...youthFireStationHint(),...localCounterStoryActions(),...pubEveningCounterActions(),...pubRequestActions());
  if(canRedistributeSkills())actions.push(['Skillpunkte neu verteilen',offerSkillRedistribution]);
  if(firstVisitPending()&&!state.late)actions.unshift(['Bei Werner und Lissy vorstellen',firstVisitAtCounter]);
  if(eveningScenes.firstBeerOffer&&!ledger.servings.stools&&!evening.order)actions.unshift(
@@ -489,7 +489,7 @@ function counterActions(){
 }
 function tableActions(at){
  const actions=actionList(at,true);
- actions.push(...glaserActions(at),...storySkillActions(at),...(at==='regulars'?[...marioTableActions(),...anonymousGiftActions(),...ellegClosingActions()]:[]));
+ actions.push(...glaserActions(at),...storySkillActions(at),...(at==='regulars'?[...marioTableActions(),...anonymousGiftActions(),...ellegClosingActions(),...finalCutletActions()]:[]));
  const escort=at==='regulars'&&holgerEscortAction();
  if(escort)actions.unshift(escort);
  const rumor=kerbRumorTableAction(at);
@@ -775,6 +775,7 @@ function deliver(order,t=performance.now()/1000){
  }
  order.phase='return';
  recordAnonymousServing(order);
+ deliverFinalCutlet(order);
  if(order.returnRound)delete ledger.stories.rounds[order.returnRound];
  if(order.blowRound)ledger.blowRounds=ledger.blowRounds.filter(round=>round!==order.blowRound);
  if(order.name==='Werner'&&(item.drink||order.key==='machine'))playServingSound();
@@ -814,7 +815,7 @@ function deliver(order,t=performance.now()/1000){
 }
 function consume(at){
  const key=ledger.servings[at];
- if(weizenMixup(at)||sharedLastChicken(at))return;
+ if(weizenMixup(at)||sharedLastChicken(at)||at==='regulars'&&sharedFinalCutlet())return;
  if(!key||key==='machine'||key==='eggs'||!readyAt(at)||evening.sip||toadyNeedsInsulin(at))return;
  const item=drinks[key];
  const glassSeat=ledger.glassSeats[at]??null;
@@ -1165,6 +1166,7 @@ function advanceEvening(t){
  advanceStoryFollowup(t);
  advanceDeckSlip(t);
  resumeLastChicken(t);
+ resumeFinalCutlet(t);
  advanceReturnRound(t);
  advanceKerb(t);
  if(evening.minutes>=24*60&&!evening.leaving)startIddeLeaving(t);
@@ -1340,7 +1342,7 @@ function drawPepperPour(x,y,age){
 }
 function drawGuests(t){
  for(const guest of guestRoutes){
-   if(doubleSceneHides(guest.name,t)||guest.name===playerName()||guest.name===onlineGuest()?.role||hasGuestWcTrip(guest.name)||guest.name==='Toady'&&phoneActor('Toady'))continue;
+   if(doubleSceneHides(guest.name,t)||guest.name===playerName()||guest.name===onlineGuest()?.role||hasGuestWcTrip(guest.name)||phoneActor(guest.name))continue;
    if(guest.name==='Idde'&&drawKerbWingman(t))continue;
    if(drawEggGuest(guest.name,t)||drawGuestActivity(guest.name,t)||drawAnecdoteVisitor(guest.name,t))continue;
    const elapsed=t-evening.guestStart-arrivalDelay(guest);
@@ -1396,6 +1398,7 @@ function drawGuests(t){
      if(guest.name==='Michael'&&!gesture&&michaelFilm?.index&&michaelFilm.lines[michaelFilm.index-1]?.[0]==='Michael')
        gesture=friendTalkMotion(Math.max(0,4.2-michaelFilm.next+t));
      const preparation=place&&act?toadySeatGesture(t-act.begin,act.key==='schnitzel'):null;
+     if(!gesture&&!preparation&&drawMusicGuest(guest.name,x,y,t,face))continue;
      sprite(x,y,guest.name,t,false,null,face,preparation??gesture,place);
    }else sprite(x,y,guest.name,t,position.walking);
    atActorDepth(feet,()=>label(guest.name,x,y-Math.round(height*(seated?.53:1))-6,'#f1c890',7));
@@ -1425,7 +1428,8 @@ function drawStaff(t){
  const order=evening.order;
  const copying=drawAsbachSupplier(t)||drawWernerCopy(t);
  const byStereo=lissyAtStereo();
- const backedByLissy=drawLissyShiftBreak(t);
+ const backedByLissy=drawLissyShiftBreak(t)||(!order&&!cleanupJob&&!phoneActor('Lissy')&&!sockScene&&!wernerStory&&!selfServiceOpen()&&!byStereo&&
+   drawMusicGuest('Lissy',...(!state.late?[80,130]:serviceShop),t,1));
  const lissyBusy=drawHoganLissy(t)||backedByLissy||sockScene||phoneActor('Lissy')||byStereo||selfServiceOpen()||wernerStory;
  if(wernerStory)drawWernerStoryLissy(t);
  if(selfServiceOpen()&&!phoneActor('Lissy')&&!sockScene&&!backedByLissy)sprite(80,130,'Lissy',t);
@@ -1584,6 +1588,7 @@ function drawEvening(t){
    drawStaff(t);
    drawBananaSplash(t);
    drawPhoneActors(t);
+   drawPetraIdde(t);
    drawWcEscort(t);
    drawTim(t);
    drawCornerDrinks(t);

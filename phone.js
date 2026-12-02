@@ -7,6 +7,7 @@ const phoneLine=document.querySelector('#phone-line');
 const phoneActions=document.querySelector('#phone-actions');
 
 function resetPhoneCall(){
+ resetPetraCall();
  Object.assign(phoneCall,{phase:'idle',started:0,next:null,last:null,plan:null,table:null,seat:null,lissyHome:null,returnPlan:null});
  showPhoneLine('','');
 }
@@ -27,6 +28,7 @@ function nextPhonePhase(phase,t,plan=null){
  phoneCall.plan=plan;
 }
 function phoneActor(name){
+ if(name==='Idde')return Boolean(petraHandset);
  if(name==='Toady')return playerName()!=='Toady'&&['toady-walk','gerd','reply','toady-back'].includes(phoneCall.phase);
  if(name==='Lissy')return !['idle','done'].includes(phoneCall.phase)&&evening.order?.name!=='Lissy';
  return false;
@@ -54,6 +56,7 @@ function fetchToady(t){
  showPhoneLine('Lissy','Ja, warte mal, ich hole ihn.');
 }
 function useWallPhone(){
+ if(petraRing!==null&&!pubScenes().petra){talkToPetra();return;}
  if(playerName()==='Toady'&&phoneCall.phase==='await'){
    if(!readyAt('phone'))return;
    nextPhonePhase('gerd',performance.now()/1000);
@@ -94,7 +97,7 @@ function beginPhoneReturn(t){
  if(readyForDart()&&!dartFocus())darts();
 }
 function advancePhoneCall(t){
- if(phoneCall.phase==='done'||kerbNoteCalling)return;
+ if(advancePetraCall(t)||phoneCall.phase==='done'||kerbNoteCalling)return;
  const dt=phoneCall.last===null?0:Math.min(.25,Math.max(0,t-phoneCall.last));
  phoneCall.last=t;
  const busy=state.room!=='ground'||asbachSupplierCalling(t)||sockScene||wernerStory||phoneDartWaiting()||evening.order?.name==='Lissy'||cleanupJob?.name==='Lissy';
@@ -160,7 +163,7 @@ function drawWallPhone(t){
  box(x+6,y+4,2,2,'#b8806a');
  box(x+6,y+7,2,2,'#b8806a');
  line([[x+2,y+11],[x+2,y+15],[x+6,y+16],[x+7,y+12]],'#443640');
- if(!dartFocus()&&phoneCall.phase==='ring'&&Math.floor(t*6)%2===0){
+ if(!dartFocus()&&(phoneCall.phase==='ring'||petraRing!==null&&!pubScenes().petra)&&Math.floor(t*6)%2===0){
    label('♫',x+7,y-4,'#f5d197',11);
    line([[x+11,y+1],[x+13,y],[x+14,y+2]],'#e3b47e');
  }

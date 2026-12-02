@@ -267,7 +267,7 @@ function startStereo(t,number,fileIndex=null,spotifyUrl=spotifyPlaylist){
  player.play().catch(fallback);
 }
 function resetEveningStereo(){
- if(lateStereoAt!==null)stopStereo();
+ if(lateStereoAt!==null||stereo.source==='wunschzettel')stopStereo();
  lateStereoAt=null;lateStereoStarted=false;stereo.volume=.62;updateStereoRoom();
 }
 function maybeStartEveningStereo(t){
@@ -308,6 +308,7 @@ function stereoInside(){
 }
 function advanceStereo(t){
  if(!stereo.on)return;
+ if(stereo.source==='wunschzettel'){advanceRequestMusic(t);return;}
  const inRoom=stereoInside();
  if(stereo.source==='spotify'){
    if(inRoom&&!spotifyRoom){

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="244">
+<meta name="werner-build" content="245">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -343,14 +343,14 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){#sport-key span{animation:none;color:#fff4ab}}
 @keyframes across-sportplatz{from{left:8%}to{left:53%}}
 @media(prefers-reduced-motion:reduce){#sport-rider{animation:none;left:35%}}
-#inventory,#pub-photo{width:min(calc(100vw - 24px),27rem);max-height:calc(100dvh - 24px);overflow:auto;background:#2c222c;color:#ffe4ae;border:1px solid #98715c;padding:1rem}
-#inventory::backdrop,#pub-photo::backdrop{background:#100c19eb}
+#inventory,#pub-photo,#group-photo{width:min(calc(100vw - 24px),27rem);max-height:calc(100dvh - 24px);overflow:auto;background:#2c222c;color:#ffe4ae;border:1px solid #98715c;padding:1rem}
+#inventory::backdrop,#pub-photo::backdrop,#group-photo::backdrop{background:#100c19eb}
 #inventory h2,#pub-photo h2{margin:0 0 .6rem}
 #inventory ul{list-style:none;padding:0}
 #inventory li{display:flex;align-items:center;gap:.7rem;padding:.45rem 0;border-bottom:1px solid #65493e}
 .inventory-icon{display:grid;place-items:center;flex:0 0 2rem;height:2rem;font:1.25rem/1 system-ui,sans-serif;background:#3c2c36;border:1px solid #65493e;border-radius:4px}
 #inventory button,#inventory-open,#pub-photo button{min-height:44px}
-#pub-photo-picture{display:block;width:100%;height:auto;border:6px solid #dbc3a0;image-rendering:pixelated}
+#pub-photo-picture,#group-photo-picture{display:block;width:100%;height:auto;border:6px solid #dbc3a0;image-rendering:pixelated}
 #pub-photo-back{padding:1.5rem;background:#dbc3a0;color:#563a30;text-align:center;font-family:Georgia,serif;font-size:1.6rem}
 #rank-list::backdrop{background:#100c19eb}
 #rank-list h2{margin:0 0 8px;font-size:1.2rem}
@@ -860,6 +860,12 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <h2 id="inventory-title">Inventar</h2>
 <p id="inventory-empty">Du hast noch keine Gegenstände gefunden.</p>
 <ul id="inventory-items"></ul>
+<form method="dialog"><button>Schließen</button></form>
+</dialog>
+<dialog id="group-photo" aria-labelledby="group-photo-title">
+<h2 id="group-photo-title">Gruppenfoto</h2>
+<canvas id="group-photo-picture" width="180" height="102" role="img"></canvas>
+<p id="group-photo-caption"></p>
 <form method="dialog"><button>Schließen</button></form>
 </dialog>
 <dialog id="pub-photo" aria-labelledby="pub-photo-title">
@@ -1569,6 +1575,7 @@ function ground(t){
  drawRegister(t);
  drawDartCabinet(t);
  drawPubFindSpots();
+ drawGroupPhotoOnWall();
  label('DART',149,160,'#e9cc97');
  oval(171,221,17,44,'#4a312b');
  label('STAMMTISCH',169,269,'#f3ca8e');
@@ -1748,6 +1755,7 @@ function tick(now){
  positionSceneSpeech(t);
  drawClickTarget(t);
  if(state.room==='ground'){drawMachineStraws();drawHoganDuelLaughter(t);}
+ if(dartFocus()&&activities.dart?.outage){ctx.setTransform(1,0,0,1,0,0);box(0,0,canvas.width,canvas.height,'#100d17ef');}
  paintDart3d(t);
  paintMachineGame(t);
  paintSmokeGame(t);
@@ -2099,7 +2107,7 @@ canvas.addEventListener('click',event=>{
    const serving=servingAtPoint(x,y);
    if(serving){clickServing(serving);return;}
  }
- if(state.room==='ground'&&(clickPubFind(x,y)||clickWernerChair(x,y)))return;
+ if(state.room==='ground'&&(clickGroupPhoto(x,y)||clickPubFind(x,y)||clickWernerChair(x,y)))return;
  if(state.room==='ground'&&clickKitchenCabinet(x,y))return;
  if(state.room==='ground'&&clickTableCoin(x,y))return;
  if(hallwayVisible()&&clickVendingReturn(x,y))return;
@@ -2153,7 +2161,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 </script>
 <script src="./wegfindung.js?v=226"></script>
 <script src="./mobile-menus.js?v=226"></script>
-<script src="./activities.js?v=244"></script>
+<script src="./activities.js?v=245"></script>
 <script src="./kartenblasen.js?v=212"></script>
 <script src="./dart-3d.js?v=244"></script>
 <script src="./gestures.js?v=240"></script>
@@ -2162,14 +2170,14 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./seated-figures.js?v=240"></script>
 <script src="./tablett.js?v=181"></script>
 <script src="./laughter.js?v=227"></script>
-<script src="./table-scenes.js?v=216"></script>
+<script src="./table-scenes.js?v=245"></script>
 <script src="./geschirr.js?v=223"></script>
 <script src="./abräumrunde.js?v=172"></script>
-<script src="./phone.js?v=223"></script>
+<script src="./phone.js?v=245"></script>
 <script src="./pub-details.js?v=242"></script>
 <script src="./corner-table.js?v=223"></script>
 <script src="./stammtisch-95.js?v=203"></script>
-<script src="./kerb.js?v=208"></script>
+<script src="./kerb.js?v=245"></script>
 <script src="./kerb-puppe.js?v=218"></script>
 <script src="./title-menu.js?v=225"></script>
 <script src="./save-transfer.js?v=172"></script>
@@ -2189,7 +2197,8 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./nachtverlauf.js?v=237"></script>
 <script src="./dorfgeschichten.js?v=243"></script>
 <script src="./kneipenabende.js?v=244"></script>
-<script src="./abendgeschichten.js?v=244"></script>
+<script src="./kneipen-szenen.js?v=245"></script>
+<script src="./abendgeschichten.js?v=245"></script>
 <script src="./kerb-dartturnier.js?v=172"></script>
 <script src="./thekendienst.js?v=244"></script>
 <script src="./werner-geschichten.js?v=243"></script>
@@ -2213,7 +2222,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./deckelstrich.js?v=172"></script>
 <script src="./raymundo.js?v=172"></script>
 <script src="./kai.js?v=237"></script>
-<script src="./flipper.js?v=197"></script>
+<script src="./flipper.js?v=245"></script>
 <script src="./waldlicht.js?v=237"></script>
 <script src="./retro-automat.js?v=220"></script>
 <script src="./kneipen-abend.js?v=223"></script>
@@ -2228,7 +2237,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./skilltree.js?v=217"></script>
 <script src="./kneipenskills.js?v=217"></script>
 <script src="./heimtraum.js?v=220"></script>
-<script src="./kneipen-geheimnisse.js?v=195"></script>
+<script src="./kneipen-geheimnisse.js?v=245"></script>
 <script src="./tuerklopfen.js?v=236"></script>
 <script src="./elleg-dekorieren.js?v=212"></script>
 <script src="./kneipen-fundstuecke.js?v=243"></script>
@@ -2239,7 +2248,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./nachbarhaeuser.js?v=237"></script>
 <script src="./elternhaeuser.js?v=243"></script>
 <script src="./dorf-orte.js?v=243"></script>
-<script src="./evening.js?v=244"></script>
+<script src="./evening.js?v=245"></script>
 <script src="./update-check.js?v=236"></script>
 </body>
 </html>
