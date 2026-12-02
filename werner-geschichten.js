@@ -49,11 +49,11 @@ function canTellWernerStory(){
    !phoneActor('Lissy')&&!sockScene&&!wernerCopyScene&&nightProgress.beerStart===null&&
    currentTill(performance.now()/1000)===null&&!wernerStory;
 }
-function askForWernerStory(t){
+function askForWernerStory(t,key=wernerStories[ledger.day]?ledger.day:1){
  if(!canTellWernerStory())return;
  const path=walkPlan([[80,130],nodes.kitchen,...route('kitchen','server').map(id=>nodes[id]),wernerStoryLissySpot],82);
- const today=storyForToday();
- wernerStory={key:wernerStories[ledger.day]?ledger.day:1,lines:today.lines,simone:today.simone,index:-1,next:t+Math.max(1.7,path.duration),start:t,path,laughAt:null};
+ const today=wernerStories[key];
+ wernerStory={key,lines:today.lines,simone:today.simone,index:-1,next:t+Math.max(1.7,path.duration),start:t,path,laughAt:null};
  prepareRoomAudio();
  playRoomSound('./werner-lachen.wav',0,.43,1.08,.88);
  speak(playerName(),today.question,wernerStoryActions);

@@ -143,6 +143,7 @@ function openInventory(){
  if(finds.kerbfoto)add('🖼️','Falsches Kerbfoto');
  if(finds.ellegkarte)add('🂱','Ellegs Herz-Ass');
  if(ledger.stories.fireStationWallet)add('👛','Geldbeutel');
+ if(hasFireKey())add('🔑','Alter Schlüssel mit Feuerwehranhänger');
  if(ledger.asbach.phase==='schluessel')add('🔑','Garagenschlüssel');
  if(ledger.asbach.phase==='flasche')add('🍾','Drei-Liter-Flasche Asbach');
  if(ledger.stories.gralleErrand==='fass')add('🛢️','Elkes Bierfass');

@@ -458,7 +458,7 @@ function actionList(at,call){
 function counterActions(){
  const actions=actionList('stools',false);
  actions.push(...glaserActions('stools'),...foundItemQuestions('Werner'),...pubFindAction('ellegkarte'),
-   ...pubFindTalkOptions('Werner'),...pubFindTalkOptions('Elleg'),...gralleErrandActions(),...asbachCounterActions(),...youthFireStationHint());
+   ...pubFindTalkOptions('Werner'),...pubFindTalkOptions('Elleg'),...gralleErrandActions(),...asbachCounterActions(),...youthFireStationHint(),...localCounterStoryActions());
  if(canRedistributeSkills())actions.push(['Skillpunkte neu verteilen',offerSkillRedistribution]);
  if(firstVisitPending()&&!state.late)actions.unshift(['Bei Werner und Lissy vorstellen',firstVisitAtCounter]);
  if(eveningScenes.firstBeerOffer&&!ledger.servings.stools&&!evening.order)actions.unshift(
@@ -470,7 +470,10 @@ function counterActions(){
  if(host()==='Werner')actions.push(...wernerSecretTrade());
  if(keg?.phase==='empty'&&host()==='Werner')actions.unshift(['Beim Fasswechsel helfen',openKeg]);
  if(cdSkip)actions.unshift(['Nach der springenden CD schauen',cdSkipMenu]);
- if(canTellWernerStory())actions.push([storyForToday().option,()=>askForWernerStory(performance.now()/1000)]);
+ if(canTellWernerStory()){
+   actions.push([storyForToday().option,()=>askForWernerStory(performance.now()/1000)]);
+   if(ledger.day>4&&!canHearMario())actions.push([wernerStories[4].option,()=>askForWernerStory(performance.now()/1000,4)]);
+ }
  if(!ledger.servings.stools&&(!evening.order&&(selfServiceOpen()||ledger.selfTapPending))){
    actions.unshift([ledger.selfTapPending?'Über den Strich entscheiden':'Selbst ein Bier zapfen',openSelfTap]);
  }
@@ -486,7 +489,7 @@ function counterActions(){
 }
 function tableActions(at){
  const actions=actionList(at,true);
- actions.push(...glaserActions(at),...storySkillActions(at));
+ actions.push(...glaserActions(at),...storySkillActions(at),...(at==='regulars'?marioTableActions():[]));
  const escort=at==='regulars'&&holgerEscortAction();
  if(escort)actions.unshift(escort);
  const rumor=kerbRumorTableAction(at);

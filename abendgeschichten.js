@@ -146,6 +146,7 @@ function checkedEveningStories(source,day){
    rounds:Object.fromEntries(roles.filter(person=>validDay(source?.rounds?.[person])).map(person=>[person,source.rounds[person]])),
    dartDoubleDay:validDay(source?.dartDoubleDay)?source.dartDoubleDay:0,
    kerbRumor:readKerbRumor(source?.kerbRumor,day),
+   villageStories:readVillageStories(source?.villageStories,day),
    lastDart:lastDart&&validDay(lastDart.day)&&Array.isArray(lastDart.players)&&lastDart.players.length===2&&
      lastDart.players.every(name)&&lastDart.players.includes(lastDart.winner)
      ?{day:lastDart.day,players:lastDart.players,winner:lastDart.winner}:null,
@@ -375,7 +376,7 @@ function rematchFor(kind){
 }
 function tvActions(){
  const t=performance.now()/1000;
- const options=pubFindAction('kerbfoto');
+ const options=[...pubFindAction('kerbfoto'),...fireKeyChairActions()];
  if(wernerAtTv(t)){
    if(!eveningScenes.tvSeated)options.push(['Zu Werner setzen',()=>{
      eveningScenes.tvSeated=true;

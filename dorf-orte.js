@@ -265,17 +265,17 @@ villageDialog.addEventListener('close',()=>{
  if(!villageDialog.open)resetVillagePlace();
 });
 function visitFireStation(){
- if(ledger.stories.fireStationWallet){
-   setVillageScene(playerName(),'Hier hab ich meinen Geldbeutel wiederbekommen.');
- }else{
-   setVillageScene(playerName(),'Im Feuerwehrhaus brennt noch Licht. Vielleicht ist jemand da.',
-     'Am Feuerwehrhaus klingeln',ringAtFireStation);
- }
+ const wallet=ledger.stories.fireStationWallet;
+ const canRing=!wallet||hasFireKey();
+ setVillageScene(playerName(),wallet?'Hier hab ich meinen Geldbeutel wiederbekommen.':'Im Feuerwehrhaus brennt noch Licht. Vielleicht ist jemand da.',
+   canRing?'Am Feuerwehrhaus klingeln':'',canRing?ringAtFireStation:null);
 }
 function ringAtFireStation(){
  playDoorbell(.85);
- setVillageScene('Jugendwart','Ei, guck mal bei den Jugendhelmen im Flur. Da lag nach der Übung was.',
-   'Am Helmregal nachsehen',collectFireStationWallet);
+ const wallet=ledger.stories.fireStationWallet;
+ const key=hasFireKey()?['Nach dem alten Schlüssel fragen',askFireStationAboutKey]:null;
+ setVillageScene('Jugendwart',wallet?'Ei, was gibt’s?':'Ei, guck mal bei den Jugendhelmen im Flur. Da lag nach der Übung was.',
+   wallet?key?.[0]??'':'Am Helmregal nachsehen',wallet?key?.[1]??null:collectFireStationWallet,wallet?null:key);
 }
 function collectFireStationWallet(){
  if(ledger.stories.fireStationWallet)return;
@@ -283,7 +283,8 @@ function collectFireStationWallet(){
  changeCash(walletFindCash,'frontStreet');
  unlockSecret('feuerwehrgeldbeutel',false);
  progressAchievement('Geldbeutel im Feuerwehrhaus wiedergefunden',walletFindXp,true);
- setVillageScene(playerName(),'Mein Geldbeutel vom Jugendfeuerwehrabend! Der Fünfer ist auch noch drin. +'+mark(walletFindCash)+' · +'+walletFindXp+' XP');
+ setVillageScene(playerName(),'Mein Geldbeutel vom Jugendfeuerwehrabend! Der Fünfer ist auch noch drin. +'+mark(walletFindCash)+' · +'+walletFindXp+' XP',
+   hasFireKey()?'Nach dem alten Schlüssel fragen':'',hasFireKey()?askFireStationAboutKey:null);
 }
 function youthFireStationHint(){
  if(ledger.stories.fireStationWallet)return [];

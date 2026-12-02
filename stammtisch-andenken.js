@@ -7,11 +7,15 @@ function rememberRoundFor(names){
 }
 function returnRoundGuest(at){
  if(evening.order||ledger.servings[at]||selfServiceOpen())return null;
- return cardGroup(at).find(name=>ledger.stories.rounds[name]&&ledger.stories.rounds[name]<ledger.day)??null;
+ const rounds=ledger.stories.rounds;
+ const t=performance.now()/1000;
+ if(at==='regulars'&&rounds.Holger&&rounds.Holger<ledger.day&&holgerAtTable(t)&&!personAsleep('Holger',t)&&!hasGuestWcTrip('Holger')&&!sockScene)
+   return 'Holger';
+ return cardGroup(at).find(name=>rounds[name]&&rounds[name]<ledger.day)??null;
 }
 function offerReturnRound(name,at){
  if(returnRoundGuest(at)!==name||!readyAt(at))return;
- speak(name,'Du hast letztens für mich mitgezahlt. Heut bin ich dran. Ein Bier?',[
+ speak(name,name==='Holger'&&villageStories().holgerHelpDay?'Du hast meinen Deckel übernommen. Heut geht das Bier auf mich.':'Du hast letztens für mich mitgezahlt. Heut bin ich dran. Ein Bier?',[
    ['Bier annehmen',()=>{
      if(returnRoundGuest(at)!==name||!startOrder('beer',at,'gift',true,0,'beer',name))return;
      evening.order.returnRound=name;

@@ -233,8 +233,10 @@ function clickTableCoin(x,y){
 }
 
 function clickWernerChair(x,y){
- if(state.room!=='ground'||!hitRegion([301,36,23,10],x,y)||foundSecrets().found.includes('heftchen'))return false;
- if(playerAsleep()||mustUseWc())return true;
+ if(state.room!=='ground'||!hitRegion([301,36,23,10],x,y))return false;
+ if(playerAsleep()||mustUseWc()||pubClosedForNight())return true;
+ if(villageStories().fireKey===null){findFireKey();return true;}
+ if(foundSecrets().found.includes('heftchen'))return false;
  travel('chair',()=>{
    if(!unlockSecret('heftchen'))return;
    speak(playerName(),'Da steckt ein Heftchen unterm Sessel. Das gehört bestimmt Werner.',tvActions);

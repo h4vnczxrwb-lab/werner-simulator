@@ -125,7 +125,7 @@ function streetOptions(){
  if(rumor)chitChat.unshift(rumor);
  if(ledger.cigarettes)chitChat.unshift(['Zigarette rauchen · '+ledger.cigarettes,startSmoke]);
  chitChat.push(...villageRouteActions());
- return [...outsideSoilActions(),...chitChat];
+ return [...marioOutsideActions(),...outsideSoilActions(),...chitChat];
 }
 function finishDayHome(){
  if(!pubClosedForNight()||eveningScenes.homeward||mustUseWc())return;

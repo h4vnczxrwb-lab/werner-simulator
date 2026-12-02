@@ -74,8 +74,15 @@ function ringAtTimsHome(){
  playDoorbell();
  setVillageScene('','Ding Dong!');
  waitAtFamilyHome(1500,()=>{
-   if(showOwnHomeReply('Tim','Noch mal klingeln',ringAtTimsHome))return;
+   if(showOwnHomeReply('Tim','Leo sagen, dass du zum Werner gehst',answerLeoAsTim))return;
    walkLeoToBalcony();
+ });
+}
+function answerLeoAsTim(){
+ setVillageScene('Tim','Ich bin’s, Papa. Ich geh noch mal kurz zum Werner.');
+ waitAtFamilyHome(1250,()=>{
+   setVillageScene('Leo','Kurze Runde, gell? Und wenn’s regnet, lauf den Buckel langsam runter.');
+   finishVillageDoorVisit(4000);
  });
 }
 function drawLeoOnBalcony(pose,[x,y],progress){
@@ -201,11 +208,22 @@ function ringAtRaymundosHome(){
  playDoorbell();
  setVillageScene('','Ding Dong!');
  waitAtFamilyHome(1400,()=>{
+   if(playerName()==='Raymundo'){
+     setVillageScene('Lupita','Rayyyymuuundo!!!','Lupita antworten',answerLupitaAsRaymundo);
+     return;
+   }
    setVillageScene('Lupita','Rayyyymuuundo!!!');
    waitAtFamilyHome(2250,()=>{
      setVillageScene('Lupita','¿Quién es? ¡Ay Dios mío, estoy en el baño!');
      finishVillageDoorVisit(4650);
    });
+ });
+}
+function answerLupitaAsRaymundo(){
+ setVillageScene('Raymundo','¡Sí, mamá, soy yo! Voy un rato donde Werner.');
+ waitAtFamilyHome(1400,()=>{
+   setVillageScene('Lupita','¡Bueno! Y llévate la llave.');
+   finishVillageDoorVisit(3600);
  });
 }
 function visitKaisHome(){
