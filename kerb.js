@@ -210,7 +210,7 @@ function loadSpotifyPlayer(){
 function showSpotifyPlaylist(){
  spotifyRoom=true;
  spotifyPanel.hidden=false;
- spotifyPanel.open=true;
+ if(!compactMenus?.matches)spotifyPanel.open=true;
  spotifyStatus.textContent='Falls Spotify stumm bleibt, tippe im Player auf Play.';
  spotifyStatus.hidden=false;
  loadSpotifyPlayer();

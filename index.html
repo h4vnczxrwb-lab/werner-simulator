@@ -355,6 +355,43 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 #retro-automat h2{margin:.25rem 0 .65rem}
 #retro-view iframe{display:block;width:100%;height:min(calc(min(75vw - 51px,22.5rem) + 128px),max(215px,72dvh));border:1px solid #bb9459}
 #retro-automat button{min-height:44px}
+#mobile-controls{display:none}
+@media(max-width:820px){
+ #game-screen{padding:8px max(8px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+ #game-screen header{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-areas:"name rank" "time rank";align-items:center;gap:2px 6px;margin-bottom:6px}
+ #game-heading{grid-area:name;font-size:clamp(17px,5.1vw,25px)}
+ #game-screen header .time{grid-area:time;font-size:.73rem;line-height:1.25}
+ #rank-hud{grid-area:rank;margin:0;min-width:0;gap:2px}
+ #rank-hud-title{min-height:44px;padding:3px 6px;font-size:.73rem;line-height:1.18}
+ #rank-hud-next{display:none}
+ #rank-hud progress{height:5px;margin:0}
+ #game-screen .ledger{align-items:center;gap:2px 10px;margin-bottom:6px;font-size:.73rem;line-height:1.3}
+ #game-screen .role-picker{gap:4px}
+ #game-screen .role-picker select{font-size:16px;padding:2px}
+ #game-screen .role-picker > span{display:none}
+ #game-screen .layout{grid-template-columns:minmax(0,1fr);gap:6px}
+ #game-screen .stage{order:0}
+ #mobile-controls{display:block;order:1}
+ #mobile-scene-links{display:flex;gap:6px;flex-wrap:wrap}
+ #mobile-scene-links button:not([hidden]){margin:0 0 6px;min-height:44px}
+ #mobile-menu-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(55px,1fr));gap:4px}
+ #mobile-menu-tabs button{min-height:44px;padding:3px;font-size:.78rem}
+ #mobile-menu-tabs button[aria-expanded=true]{background:#624234;border-color:#ffcf78;color:#fff4da}
+ #mobile-menu-tabs:has(~ #mobile-kerb #kerb-side-actions[hidden]) [data-mobile-panel="mobile-kerb"]{display:none}
+ #mobile-controls :is(#actions-menu,#places-menu,#setup-menu)>summary{display:none}
+ #mobile-controls :is(#actions-menu,#places-menu,#setup-menu){margin:0;border:0}
+ #mobile-controls :is(#actions,#destinations) button{min-height:44px}
+ #mobile-controls [data-mobile-body]:not([hidden]){margin-top:5px;padding:5px;border:1px solid var(--border);background:var(--paper)}
+ #mobile-controls [data-mobile-body] > .game-fold:first-child{margin-top:0}
+ #mobile-controls [data-ranking-mode]{margin-top:6px}
+ #mobile-controls .hint{font-size:.77rem}
+ #mobile-settings-buttons{display:flex;gap:5px;flex-wrap:wrap}
+ #mobile-settings-buttons button{min-height:44px}
+ #zoom-controls{justify-content:center;order:2;margin:0}
+ #open-location-actions{display:none}
+ #game-screen .console{order:3;min-height:0}
+ #game-screen .console .speech p{margin-bottom:0}
+}
 #stereo-embed iframe{display:block;width:100%;border:0;border-radius:10px}
 #game-screen:not(.in-hallway) .hallway-place,#game-screen.in-hallway .to-hallway{display:none}
 </style>
@@ -409,7 +446,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <header><h1 id="game-heading" tabindex="-1">Werner Simulator</h1><div class="time"><span id="evening-year">1995</span> · <span id="time">20:15 Uhr</span></div><div class="game-audio"><button id="game-music" type="button" aria-pressed="false">Musik an</button> <button id="game-sound-test" type="button">Ton testen</button><span id="game-audio-status" role="status"></span></div><div id="rank-hud"><button id="rank-hud-title" type="button" data-open-rank-list aria-haspopup="dialog" aria-controls="rank-list">Auswärtiger · 0 XP</button>
 <progress id="rank-hud-progress" value="0" max="20" aria-label="Fortschritt zum nächsten Kneipenrang"></progress>
 <span id="rank-hud-next">20 XP bis Kneipenneuling</span></div></header>
-<div class="ledger" aria-label="Geld und Zustand"><label class="role-picker">Spielen als <select id="role"><option>Tim</option><option>Idde</option><option>Manu</option><option>Toady</option><option>Patrick</option><option>Holger</option><option>Kai</option><option value="Raymundo">Mundi</option></select></label><span>Abend <strong id="day">1</strong></span><span>Bargeld <strong id="cash">20,00 DM</strong></span><span>Deckel <strong id="debt">0,00 DM</strong></span><span id="drunkenness">0,00 ‰ · Nüchtern</span><span id="bladder-status">Blase <strong id="bladder-value">0 %</strong></span></div>
+<div class="ledger" aria-label="Geld und Zustand"><label class="role-picker"><span>Spielen als</span> <select id="role" aria-label="Spielen als"><option>Tim</option><option>Idde</option><option>Manu</option><option>Toady</option><option>Patrick</option><option>Holger</option><option>Kai</option><option value="Raymundo">Mundi</option></select></label><span>Abend <strong id="day">1</strong></span><span>Bargeld <strong id="cash">20,00 DM</strong></span><span>Deckel <strong id="debt">0,00 DM</strong></span><span id="drunkenness">0,00 ‰ · Nüchtern</span><span id="bladder-status">Blase <strong id="bladder-value">0 %</strong></span></div>
 <div id="kerb-side-actions" hidden>
 <button type="button" id="kerb-meet">Kerbgäste ansprechen</button>
 <button type="button" id="kerb-chant">Kerbruf anstimmen</button>
@@ -734,6 +771,22 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 </details>
 <noscript><p>Zum Spielen bitte diese Seite in Safari oder einem anderen Browser mit JavaScript öffnen.</p></noscript>
 </div>
+<section id="mobile-controls" aria-label="Spielmenüs">
+<div id="mobile-scene-links"></div>
+<nav id="mobile-menu-tabs" aria-label="Spielmenüs">
+<button type="button" data-mobile-panel="mobile-actions" aria-controls="mobile-actions" aria-expanded="false">Aktionen</button>
+<button type="button" data-mobile-panel="mobile-places" aria-controls="mobile-places" aria-expanded="false">Orte</button>
+<button type="button" data-mobile-panel="mobile-info" aria-controls="mobile-info" aria-expanded="false">Info</button>
+<button type="button" data-mobile-panel="mobile-game" aria-controls="mobile-game" aria-expanded="false">Spiel</button>
+<button type="button" data-mobile-panel="mobile-kerb" aria-controls="mobile-kerb" aria-expanded="false">Kerb</button>
+</nav>
+<div id="mobile-actions" data-mobile-body hidden><p id="mobile-no-actions" class="hint" hidden>Hier gibt es gerade keine Aktionen.</p></div>
+<div id="mobile-places" data-mobile-body hidden><p id="mobile-no-places" class="hint" hidden>Tippe auf die Eingangstür oder auf „Kneipe betreten“.</p></div>
+<div id="mobile-info" data-mobile-body hidden></div>
+<div id="mobile-game" data-mobile-body hidden><div id="mobile-settings-buttons"></div></div>
+<div id="mobile-kerb" data-mobile-body hidden></div>
+<div id="mobile-kerb-activities"></div>
+</section>
 <section class="console" aria-label="Gespräch und Aktionen">
 <div class="speaker-row"><img class="portrait" id="portrait" src="./tim-portrait.png" alt=""><div class="speech" aria-live="polite"><strong id="speaker">Tim</strong><p id="line">Tür auf. Links der Stammtisch, rechts die Vierertische.</p></div></div>
 <div id="order-status" class="order-status" role="status" hidden></div>
@@ -1662,6 +1715,7 @@ function setActionMenu(source){
  actionsMenu.hidden=options.length===0;
  actionsMenu.toggleAttribute('data-mirrored',mirrorFigureActions(source,options)||
    (actionMenuSource&&refreshFigureLocationActions(actionMenuSource,options)));
+ updateMobileActionMenu();
  document.querySelector('#actions-count').textContent=options.length?'('+options.length+')':'';
 }
 function refreshLocationMenu(){
@@ -1715,6 +1769,7 @@ function refresh(){
  const holder=document.querySelector('#destinations');holder.replaceChildren();
  const street=state.room==='street';
  placesMenu.hidden=street;
+ updateMobileLocationMenu();
  document.querySelector('#game-screen').classList.toggle('at-front',street);
  frontEntry.hidden=!street;
  refreshAfterKerb();
@@ -1767,10 +1822,12 @@ function clickPerson(name){
  if(evening.arrived.includes(name))visitGuest(name);
  else speak(name,'Ich setz mich erst mal zu den anderen.');
 }
-document.querySelector('#open-location-actions').addEventListener('click',()=>{
+function collectLocationActions(){
  dismissSceneActions();
- const source=state.room==='street'?streetOptions:state.room==='basement'?restroomActions:locationActions;
- setActionMenu(source);
+ setActionMenu(state.room==='street'?streetOptions:state.room==='basement'?restroomActions:locationActions);
+}
+document.querySelector('#open-location-actions').addEventListener('click',()=>{
+ collectLocationActions();
  if(actionsMenu.hidden)return;
  actionsMenu.open=true;
  actionsMenu.scrollIntoView?.({block:'nearest'});
@@ -1891,6 +1948,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
  else speak('Werner','Na, da seid ihr ja.');
 });
 </script>
+<script src="./mobile-menus.js?v=207"></script>
 <script src="./activities.js?v=172"></script>
 <script src="./kartenblasen.js?v=202"></script>
 <script src="./dart-3d.js?v=172"></script>
@@ -1907,7 +1965,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./pub-details.js?v=197"></script>
 <script src="./corner-table.js?v=172"></script>
 <script src="./stammtisch-95.js?v=203"></script>
-<script src="./kerb.js?v=203"></script>
+<script src="./kerb.js?v=207"></script>
 <script src="./kerb-puppe.js?v=203"></script>
 <script src="./title-menu.js?v=177"></script>
 <script src="./save-transfer.js?v=172"></script>
