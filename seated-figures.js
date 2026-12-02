@@ -16,7 +16,7 @@ const seatedSpriteCache=new WeakMap();
 
 // Pixel joints in the original 40 × 108 Holger sprite, including the briefs variant.
 const holgerSeatJoints={
- hip:57,shoulder:31,armTop:27,armBottom:69,torsoEnd:68,
+ hip:57,shoulder:31,armTop:27,armBottom:69,torsoEnd:64,
  arms:[[[8,31],[4.5,49],[6,64]],[[32,31],[36,49],[35.5,64]]],
  legs:[[[14,57],[12.5,81],[12.5,98],[10,107]],[[26,57],[27.5,81],[27,98],[29,107]]],
 };
@@ -94,7 +94,10 @@ function seatedStandingSprite(art,cell,name){
      const arm=side!==-1;
      const pixel=original.subarray(i,i+4);
      if(arm)data[1+side].data.set(pixel,i);
-     if(y<torsoEnd&&(!arm||y<=shoulder||!joints&&(x===leftEdge-1||x===rightEdge)))data[0].data.set(pixel,i);
+     // Below the hips the material follows each thigh. Leaving the original
+     // straight thighs in the torso layer creates an extra bare stump in profile.
+     const pelvisEdge=joints?hip+6-Math.abs(x+.5-width/2)*.48:torsoEnd;
+     if(y<Math.min(torsoEnd,pelvisEdge)&&(!arm||y<=shoulder||!joints&&(x===leftEdge-1||x===rightEdge)))data[0].data.set(pixel,i);
      if(y>=thigh&&!arm)data[x<mid?3:4].data.set(pixel,i);
    }
  }
@@ -199,42 +202,18 @@ function paintSeatedStrip(layer,from,to,start,end,widthScale,sourceStart,sourceE
  ctx.restore();
 }
 
-// Both sides of a joint use the same cross-section, so the original pixels stay
-// connected when the elbow or knee bends. The limb layer contains the source art.
+// Paint whole bones with an overlap at each pivot. At game resolution thin
+// transformed rows can disappear between canvas pixels and split the limb.
 function paintJointedLimb({layer,points},targets,scale,firstRow,lastRow){
- const axes=targets.slice(1).map(([x,y],i)=>{
-   const [px,py]=targets[i];
-   const length=Math.hypot(x-px,y-py)||1;
-   return [(y-py)/length,(px-x)/length];
- });
- const across=targets.map((_,i)=>{
-   if(i===0)return axes[0];
-   if(i===targets.length-1)return axes.at(-1);
-   const x=axes[i-1][0]+axes[i][0],y=axes[i-1][1]+axes[i][1];
-   const magnitude=Math.hypot(x,y);
-   return magnitude<.001?axes[i-1]:[x/magnitude,y/magnitude];
- });
- let segment=0;
- for(let row=firstRow;row<lastRow;row++){
-   if(segment<points.length-2&&row>=points[segment+1][1])segment++;
-   const [x,y]=points[segment], [nx,ny]=points[segment+1];
-   const [px,py]=targets[segment], [qx,qy]=targets[segment+1];
-   const from=(row-y)/(ny-y),to=(row+1-y)/(ny-y),middle=(from+to)/2;
-   const sourceX=mix(x,nx,from);
-   const ax=mix(across[segment][0],across[segment+1][0],limit(middle))*scale;
-   const ay=mix(across[segment][1],across[segment+1][1],limit(middle))*scale;
-   const dx=(qx-px)*(to-from),dy=(qy-py)*(to-from);
-   const sourceDx=(nx-x)*(to-from);
-   if(Math.abs(ax*dy-ay*dx)<.00001)continue;
-   ctx.save();
-   ctx.transform(ax,ay,dx-ax*sourceDx,dy-ay*sourceDx,mix(px,qx,from),mix(py,qy,from));
-   ctx.drawImage(layer,0,row,layer.width,1,-sourceX,-.12,layer.width,1.24);
-   ctx.restore();
+ for(let i=0;i<points.length-1;i++){
+   const from=points[i],to=points[i+1];
+   const start=i===0?firstRow:from[1]-3;
+   const end=i===points.length-2?lastRow:to[1]+4;
+   paintSeatedStrip(layer,from,to,targets[i],targets[i+1],scale,start,end);
  }
 }
 
 function paintSeatedLeg(part,model,height,sx,hip,side,face,connectHip){
-
  const [top,knee,ankle,sole]=part.points;
  const x=(top[0]-model.center)*sx;
  const profile=face==='profile';
