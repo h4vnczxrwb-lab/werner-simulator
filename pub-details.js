@@ -212,8 +212,19 @@ function holgerAtTable(t){
  return elapsed>=arrivalDelay({name:'Holger',delay:-holgerApproach.duration})+holgerApproach.duration&&
    (elapsed<holgerTripStart||elapsed>=holgerGagTime);
 }
+function holgerShirtless(t){
+ const outfit=guestWcTrips.get('Holger')?.outfit;
+ if(outfit)return outfit.shirtless;
+ return wearsBoxers('Holger',t)||(playerName()==='Holger'?!state.shirtOn:
+   t<holgerProtestUntil||personAlcohol('Holger',t)>=holgerShirtLevel);
+}
 function holgerShirtOff(t){
- return holgerAtTable(t)&&(t<holgerProtestUntil||personAlcohol('Holger',t)>=holgerShirtLevel);
+ return holgerAtTable(t)&&holgerShirtless(t);
+}
+function resumeHolgerClothing({t,end}){
+ const elapsed=end-t;
+ if(holgerProtestUntil>t)holgerProtestUntil+=elapsed;
+ if(holgerBoxersUntil>t)holgerBoxersUntil+=elapsed;
 }
 const sockTableSpot=[170,214];
 const sockLissySpot=[187,225];

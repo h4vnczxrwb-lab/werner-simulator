@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="241">
+<meta name="werner-build" content="242">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -1362,8 +1362,7 @@ function registerPerson(name,x,y,width,height){
 }
 function spriteHeight(name){return Math.round((heightCm[name]??174)*43/168);}
 function sprite(x,y,name,t,walking=false,pose=null,face=null,arm=null,seat=null){
- const bare=name==='Holger'&&wearsBoxers(name,t)||(name===playerName()?!state.shirtOn:shirtlessArt[name]&&
-   personAlcohol(name,t)>=(name==='Holger'?holgerShirtLevel:shirtLevel));
+ const bare=name==='Holger'?holgerShirtless(t):(name===playerName()?!state.shirtOn:shirtlessArt[name]&&personAlcohol(name,t)>=shirtLevel);
  const kaiStripped=name==='Kai'&&wearsBoxers(name,t)&&kaiBriefArt.complete&&kaiBriefArt.naturalWidth;
  const motion=Object.hasOwn(friendRig,name)?friendMotionPose(name,t,walking,arm):null;
  const mundi=name==='Raymundo';
@@ -2167,7 +2166,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./geschirr.js?v=223"></script>
 <script src="./abräumrunde.js?v=172"></script>
 <script src="./phone.js?v=223"></script>
-<script src="./pub-details.js?v=225"></script>
+<script src="./pub-details.js?v=242"></script>
 <script src="./corner-table.js?v=223"></script>
 <script src="./stammtisch-95.js?v=203"></script>
 <script src="./kerb.js?v=208"></script>
@@ -2177,7 +2176,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./front.js?v=237"></script>
 <script src="./kneipensprueche.js?v=184"></script>
 <script src="./statistik.js?v=218"></script>
-<script src="./promille.js?v=211"></script>
+<script src="./promille.js?v=242"></script>
 <script src="./werner-outfit.js?v=172"></script>
 <script src="./saufmaschine.js?v=184"></script>
 <script src="./kneipenspiele.js?v=172"></script>
@@ -2185,7 +2184,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./zigarettenautomat.js?v=172"></script>
 <script src="./kneipen-ausstattung.js?v=237"></script>
 <script src="./urinal-game.js?v=172"></script>
-<script src="./toiletten.js?v=237"></script>
+<script src="./toiletten.js?v=242"></script>
 <script src="./bildaktionen.js?v=218"></script>
 <script src="./nachtverlauf.js?v=237"></script>
 <script src="./abendgeschichten.js?v=237"></script>

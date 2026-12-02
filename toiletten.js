@@ -256,6 +256,7 @@ function talkToRestroomGuest(name,t=performance.now()/1000){
 function advanceGuestRestroom(t){
  for(const [name,trip] of guestWcTrips){
    if(t>=trip.end){
+     if(trip.outfit)resumeHolgerClothing(trip);
      guestWcTrips.delete(name);
      if(!kerb.active)nextGuestWc=t+12;
      continue;
@@ -312,7 +313,8 @@ function advanceGuestRestroom(t){
    const out=walkPlan(upstairsPoints,75),down=walkPlan(downstairsPoints,79);
    const back=walkPlan([...upstairsPoints].reverse(),75);
    const waitAt=t+out.duration+down.duration;
-   guestWcTrips.set(name,{name,fixture,spot,t,out,down,back,waitAt,ticket:++nextWcTicket,useAt:null,end:Infinity});
+   const outfit=name==='Holger'?{shirtless:holgerShirtless(t),boxers:wearsBoxers(name,t)}:null;
+   guestWcTrips.set(name,{name,fixture,spot,t,out,down,back,waitAt,outfit,ticket:++nextWcTicket,useAt:null,end:Infinity});
    fluid.volume=0;
    nextGuestWc=t+2.7;
    if(state.room==='ground'&&pubRemark.hidden)showPubRemark(cornerNames[name]??name,'Bin gleich wieder da. Muss mal runter.',t,4);
@@ -359,7 +361,9 @@ function drawUsingWc(name,fixture,age,t=performance.now()/1000){
  }
  const h=spriteHeight(name);
  const rearColumn=seatedRoles.indexOf(name)*verticalSeatTileWidth;
- if(rearColumn>=0&&verticalSeatArt.complete&&verticalSeatArt.naturalWidth){
+ if(name==='Holger'&&holgerShirtless(t)){
+   drawHolgerAtWc(x,y,h,t,rearColumn);
+ }else if(rearColumn>=0&&verticalSeatArt.complete&&verticalSeatArt.naturalWidth){
    const art=characterArt[name],w=h*.49,upper=h*.63;
    oval(x,y,8,2,'#33303788');
    ctx.drawImage(verticalSeatArt,rearColumn,poseTileHeight,verticalSeatTileWidth,62,x-w/2,y-h,w,upper+1);
@@ -376,4 +380,24 @@ function drawUsingWc(name,fixture,age,t=performance.now()/1000){
    line([[x+3,y-23],[x+3,y-17]],'#c0e0dd');
    box(x+3+Math.round(Math.sin(age*19)),y-16,1,1,'#e1f2e6');
  }
+}
+
+function drawHolgerAtWc(x,y,height,t,column){
+ const bare=shirtlessArt.Holger;
+ const art=wearsBoxers('Holger',t)?holgerInBriefs(bare,null):bare;
+ if(!art?.complete||!art.naturalWidth||!verticalBareSeatArt.complete||!verticalBareSeatArt.naturalWidth){
+   drawWcGuest('Holger',x,y,t);
+   return;
+ }
+ // Cut at the waist of the standing sprite so the waistband and legs stay together.
+ const waist=52;
+ const width=height*art.naturalWidth/art.naturalHeight;
+ const top=y-height;
+ const upper=height*waist/art.naturalHeight;
+ oval(x,y,8,2,'#33303788');
+ ctx.save();
+ ctx.imageSmoothingEnabled=false;
+ ctx.drawImage(verticalBareSeatArt,column+7,poseTileHeight,50,53,x-width/2,top,width,upper);
+ ctx.drawImage(art,0,waist,art.naturalWidth,art.naturalHeight-waist,x-width/2,top+upper,width,height-upper);
+ ctx.restore();
 }

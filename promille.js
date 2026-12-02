@@ -36,6 +36,8 @@ function playerAsleep(){return evening.sleeping===true;}
 function wearsBoxers(name,t){
  if(!shirtlessArt[name])return false;
  if(name==='Holger'){
+   const outfit=guestWcTrips.get(name)?.outfit;
+   if(outfit)return outfit.boxers;
    if(t<holgerBoxersUntil)return true;
    if(tableTalk.active?.shirtProtest)return false;
  }
