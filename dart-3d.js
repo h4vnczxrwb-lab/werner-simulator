@@ -56,7 +56,7 @@ function dartSpread(alcohol,skill,direct){
 }
 function actualDartHit(aim,name,t,direct){
  const target=dartTargetForAim(aim);
- const spread=dartSpread(personAlcohol(name,t),dartSkill(name),direct);
+ const spread=dartSpread(personAlcohol(name,t),dartSkill(name),direct)*(name===playerName()?playerDartSpreadFactor():1);
  const offset=()=>((Math.random()+Math.random())-1)*spread;
  return {x:target.x+offset(),y:target.y+offset()};
 }
@@ -81,7 +81,7 @@ function openDart3d(){
 }
 function closeDart3d(){dart3dPanel.hidden=true;}
 function dartSway(t){
- const alcohol=ledger.alcohol/300;
+ const alcohol=ledger.alcohol/sleepLevel*playerDartSpreadFactor();
  return [Math.sin(t*3.6)*.13*alcohol+Math.sin(t*7.1)*.036*alcohol,
    Math.cos(t*4.1)*.11*alcohol];
 }

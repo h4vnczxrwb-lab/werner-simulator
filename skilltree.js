@@ -1,0 +1,90 @@
+'use strict';
+
+const maxSkillLevel=3;
+const tolerancePerLevel=20;
+const budgetPerLevel=200;
+const dartControlPerLevel=.08;
+const kneipenSkills={
+ tolerance:{label:'Trinkfestigkeit',effect:level=>formatPromille(sleepLevel+level*tolerancePerLevel)+' bis zum Einschlafen'},
+ budget:{label:'Tagesbudget',effect:level=>mark(startingCash+level*budgetPerLevel)+' am nächsten Abend'},
+ darts:{label:'Dartskill',effect:level=>level===0?'Normale Wurfstreuung':Math.round(100*level*dartControlPerLevel)+' % weniger Wurfstreuung und Schwanken'},
+};
+const skillTreeDialog=document.querySelector('#skill-tree');
+const skillTreePoints=document.querySelector('#skill-tree-points');
+const skillTreeList=document.querySelector('#skill-tree-branches');
+const skillTreeFeedback=document.querySelector('#skill-tree-feedback');
+
+function earnedSkillPoints(xp){
+ return eveningRanks.filter(([minimum])=>minimum>0&&xp>=minimum).length;
+}
+function checkedSkillLevels(saved,xp){
+ let remaining=earnedSkillPoints(xp);
+ return Object.fromEntries(Object.keys(kneipenSkills).map(key=>{
+   const value=Number.isSafeInteger(saved?.[key])?saved[key]:0;
+   const level=Math.max(0,Math.min(maxSkillLevel,remaining,value));
+   remaining-=level;
+   return [key,level];
+ }));
+}
+function availableSkillPoints(progress){
+ const spent=Object.values(progress.skills??{}).reduce((sum,level)=>sum+level,0);
+ return Math.max(0,earnedSkillPoints(progress.xp)-spent);
+}
+function playerSleepThreshold(progress=ledger.progress){
+ return sleepLevel+(progress?.skills?.tolerance??0)*tolerancePerLevel;
+}
+function eveningBudget(progress=ledger.progress){
+ return startingCash+(progress?.skills?.budget??0)*budgetPerLevel;
+}
+function playerDartSpreadFactor(){
+ return 1-(ledger.progress?.skills?.darts??0)*dartControlPerLevel;
+}
+
+function openSkillTree(){
+ if(!gameStarted||skillTreeDialog.open)return;
+ skillTreeFeedback.textContent='';
+ renderSkillTree();
+ skillTreeDialog.showModal();
+}
+function renderSkillTree(focusSkill=null){
+ const progress=eveningProgress();
+ const available=availableSkillPoints(progress);
+ skillTreePoints.textContent=available+' freie Skillpunkte · '+progress.xp+' Rang-XP';
+ const sections=Object.entries(kneipenSkills).map(([id,skill])=>{
+   const level=progress.skills?.[id]??0;
+   const section=document.createElement('section');
+   const title=document.createElement('h3');
+   title.textContent=skill.label;
+   const current=document.createElement('p');
+   current.textContent='Stufe '+level+' / '+maxSkillLevel+' · '+skill.effect(level);
+   section.append(title,current);
+   if(level<maxSkillLevel){
+     const next=document.createElement('p');
+     next.textContent='Nächste Stufe · '+skill.effect(level+1);
+     section.append(next);
+   }
+   const button=addButton(section,level===maxSkillLevel?'Voll ausgebaut':skill.label+' verbessern · 1 Punkt',()=>upgradeKneipenSkill(id));
+   button.type='button';
+   button.dataset.skill=id;
+   button.disabled=available===0||level===maxSkillLevel;
+   return section;
+ });
+ skillTreeList.replaceChildren(...sections);
+ if(focusSkill){
+   const button=skillTreeList.querySelector('[data-skill="'+focusSkill+'"]');
+   (button?.disabled?skillTreeDialog.querySelector('form button'):button)?.focus();
+ }
+}
+function upgradeKneipenSkill(id){
+ if(!gameStarted||!skillTreeDialog.open||!Object.hasOwn(kneipenSkills,id))return;
+ const progress=eveningProgress();
+ const level=progress.skills?.[id]??0;
+ if(level>=maxSkillLevel||!availableSkillPoints(progress))return;
+ progress.skills??=checkedSkillLevels(null,progress.xp);
+ progress.skills[id]=level+1;
+ storeLedger();
+ skillTreeFeedback.textContent=kneipenSkills[id].label+' ist jetzt auf Stufe '+(level+1)+'.';
+ renderSkillTree(id);
+}
+for(const button of document.querySelectorAll('[data-open-skill-tree]'))
+ button.addEventListener('click',openSkillTree);

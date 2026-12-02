@@ -31,7 +31,7 @@ const schnitzelChoices=['jagerschnitzel','zigeunerschnitzel','rahmschnitzel','ko
 const startingCash=2000;
 const apprenticePay=20000;
 const tvTime=23*60;
-const roles=['Tim','Idde','Manu','Toady','Patrick','Holger','Kai','Raymundo'];
+const roles=['Tim','Idde','Manu','Toady','Patrick','Holger','Kai','Raymundo','Michael'];
 const socialNames=new Set([...roles,'Werner','Lissy','Elleg','Hogan','Michael',...Object.keys(cornerNames),...kerbGuests.map(guest=>guest.name)]);
 let selectedRole='Tim';
 function playerName(){return selectedRole;}
@@ -53,7 +53,10 @@ const roomNames={regulars:'Stammtisch',stools:'Tresen'};
 const emptyLedger=()=>({day:1,progress:{xp:0,stats:emptyEveningStats(1,playerArrivalAlcohol(playerName()))},cashFinds:{},social:{},condomPack:null,cash:playerName()==='Holger'?apprenticePay:startingCash,tab:0,tabSince:0,alcohol:playerArrivalAlcohol(playerName()),promilleVersion:1,rankingBeer:0,bladder:0,dirtyHands:false,wcWarned:false,wernerMood:0,wernerTalkDay:0,parentTalkDay:0,dartResults:{},servings:{},glassSeats:{},jars:{},jarFills:{},dirty:{},dirtyGlassSeats:{},cigarettes:0,holgerSpent:0,blowRounds:[],stories:checkedEveningStories(null,1),kerbCup:null,barDutyDay:0,selfTapPending:false,chickenRecipe:false,hoganSceneDay:0,hoganMemory:null,kerbMorningDay:0});
 function checkedLedger(saved){
  if(!saved||!['day','cash','tab','tabSince','alcohol'].every(key=>Number.isSafeInteger(saved[key])&&saved[key]>=0)||
-   saved.day<1||saved.alcohol>(saved.promilleVersion===1?sleepLevel:100))return null;
+   saved.day<1||saved.promilleVersion!==1&&saved.alcohol>100)return null;
+ const alcohol=saved.promilleVersion===1?saved.alcohol:saved.alcohol*3;
+ const progress=checkedEveningProgress(saved.progress,saved.day,alcohol);
+ if(alcohol>playerSleepThreshold(progress))return null;
  const servings=Object.fromEntries(Object.entries(saved.servings??{}).filter(([at,item])=>Object.hasOwn(seats,at)&&typeof item==='string'&&Object.hasOwn(drinks,item)));
  const jars=Object.fromEntries(Object.entries(saved.jars??{}).filter(([at,amount])=>servings[at]==='machine'&&Number.isInteger(amount)&&amount>0&&amount<=1000));
  for(const at of Object.keys(servings))if(servings[at]==='machine'&&!jars[at])delete servings[at];
@@ -89,8 +92,7 @@ function checkedLedger(saved){
  const kerbMorningDay=saved.kerbMorningDay===day?day:0;
  const bladder=Number.isSafeInteger(saved.bladder)&&saved.bladder>=0?Math.min(bladderLimit,saved.bladder):0;
  const dirtyHands=saved.dirtyHands===true,wcWarned=saved.wcWarned===true;
- const alcohol=saved.promilleVersion===1?saved.alcohol:saved.alcohol*3;
- return {day,cash,progress:checkedEveningProgress(saved.progress,day,alcohol),cashFinds:checkedCashFinds(saved.cashFinds,day),social:checkedSocial(saved.social,day),condomPack:checkedCondomPack(saved.condomPack,day),tab,tabSince,alcohol,promilleVersion:1,rankingBeer:Number.isSafeInteger(saved.rankingBeer)&&saved.rankingBeer>=0?saved.rankingBeer:0,bladder,dirtyHands,wcWarned,wernerMood,wernerTalkDay,parentTalkDay,dartResults,servings,glassSeats,jars,jarFills,dirty,dirtyGlassSeats,cigarettes,holgerSpent,blowRounds,stories,kerbCup,barDutyDay,selfTapPending,chickenRecipe,hoganSceneDay,hoganMemory,kerbMorningDay};
+ return {day,cash,progress,cashFinds:checkedCashFinds(saved.cashFinds,day),social:checkedSocial(saved.social,day),condomPack:checkedCondomPack(saved.condomPack,day),tab,tabSince,alcohol,promilleVersion:1,rankingBeer:Number.isSafeInteger(saved.rankingBeer)&&saved.rankingBeer>=0?saved.rankingBeer:0,bladder,dirtyHands,wcWarned,wernerMood,wernerTalkDay,parentTalkDay,dartResults,servings,glassSeats,jars,jarFills,dirty,dirtyGlassSeats,cigarettes,holgerSpent,blowRounds,stories,kerbCup,barDutyDay,selfTapPending,chickenRecipe,hoganSceneDay,hoganMemory,kerbMorningDay};
 }
 function readLedger(){
  return checkedLedger(saveJson(ledgerKey(),null))??emptyLedger();
@@ -244,7 +246,7 @@ function nextEvening(morning=false,openingLine=null){
  }
  finishEveningProgress();
  const day=ledger.day+1;
- ledger={...ledger,day,social:checkedSocial(ledger.social,day),condomPack:null,cash:ledger.cash+startingCash,alcohol:playerArrivalAlcohol(playerName()),bladder:0,rankingBeer:0,dirtyHands:false,wcWarned:false,servings:{},glassSeats:{},jars:{},jarFills:{},dirty:{},dirtyGlassSeats:{},holgerSpent:0,kerbCup:null,selfTapPending:false,hoganSceneDay:0,kerbMorningDay:morning?day:0};
+ ledger={...ledger,day,social:checkedSocial(ledger.social,day),condomPack:null,cash:ledger.cash+eveningBudget(),alcohol:playerArrivalAlcohol(playerName()),bladder:0,rankingBeer:0,dirtyHands:false,wcWarned:false,servings:{},glassSeats:{},jars:{},jarFills:{},dirty:{},dirtyGlassSeats:{},holgerSpent:0,kerbCup:null,selfTapPending:false,hoganSceneDay:0,kerbMorningDay:morning?day:0};
  resetRoom();
  if(morning){jumpTo(afterKerbStart);refresh();}
  storeLedger();
@@ -283,7 +285,7 @@ function switchRole(role){
  resetLissyGreeting();
  if(activeRun==='legacy')saveWrite(oldRoleKey,role);
  const next=readLedger();
- ledger={...next,...shared,cash:next.cash+Math.max(0,personalDay-next.day)*startingCash,
+ ledger={...next,...shared,cash:next.cash+Math.max(0,personalDay-next.day)*eveningBudget(next.progress),
    alcohol:Math.max(next.day===personalDay?next.alcohol:0,incomingAlcohol)};
  if(next.day!==personalDay){
    ledger.rankingBeer=0;
@@ -295,7 +297,7 @@ function switchRole(role){
  if(returningGuest&&!evening.arrived.includes(previous)&&t-evening.guestStart>=arrivalDelay(returningGuest)+returningGuest.plan.duration)
    evening.arrived.push(previous);
  evening.arrived=evening.arrived.filter(name=>name!==role);
- evening.sleeping=ledger.alcohol>=sleepLevel;
+ evening.sleeping=ledger.alcohol>=playerSleepThreshold();
  evening.autoShirt=false;
  evening.autoBoxers=false;
  state.shirtOn=true;
@@ -1122,7 +1124,7 @@ function advanceEvening(t){
  if(evening.sip&&t-evening.sip.begin>=servingDuration(evening.sip.key)){
    const {at}=evening.sip;
    evening.sip=null;
-   if(readyAt(at)&&ledger.alcohol<sleepLevel&&!evening.order&&actionMenuSource===locationActions)speak(playerName(),'Das war gut.',locationActions);
+   if(readyAt(at)&&ledger.alcohol<playerSleepThreshold()&&!evening.order&&actionMenuSource===locationActions)speak(playerName(),'Das war gut.',locationActions);
  }
  advanceRoundGlasses(t);
  advanceCleanup(t);

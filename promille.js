@@ -30,7 +30,7 @@ function personAlcohol(name,t=performance.now()/1000){
 function personAsleep(name,t){
  if(name==='Werner')return wernerSleepAtTv(t??performance.now()/1000);
  if(name==='Elleg'&&(t??performance.now()/1000)<evening.ellegWokenUntil)return false;
- return name!=='Hogan'&&personAlcohol(name,t)>=sleepLevel;
+ return name!=='Hogan'&&personAlcohol(name,t)>=(name===playerName()?playerSleepThreshold():sleepLevel);
 }
 function playerAsleep(){return evening.sleeping===true;}
 function wearsBoxers(name,t){
@@ -42,14 +42,14 @@ function wearsBoxers(name,t){
  return name===playerName()?evening.autoBoxers:personAlcohol(name,t)>=(name==='Holger'?holgerPantsLevel:pantsLevel);
 }
 function recordPlayerDrink(value){
- ledger.alcohol=Math.min(sleepLevel,ledger.alcohol+value);
+ ledger.alcohol=Math.min(playerSleepThreshold(),ledger.alcohol+value);
  const {stats}=eveningProgress();
  stats.peak=Math.max(stats.peak,ledger.alcohol);
 }
 function recordGuestDrink(name,value){guestPromille.set(name,(guestPromille.get(name)??0)+value);}
 function slurLine(name,words){
  const alcohol=personAlcohol(name);
- if(alcohol<slurLevel||alcohol>=sleepLevel||typeof words!=='string'||words.includes(' DM')||
+ if(alcohol<slurLevel||alcohol>=(name===playerName()?playerSleepThreshold():sleepLevel)||typeof words!=='string'||words.includes(' DM')||
    name==='Idde'&&words.startsWith(iddeHomeLine)||name==='Hogan'&&words.startsWith(hoganSpiceThreat))return words;
  return words.replace(/\b(also|noch|nein|schon|komm|ich)\b/i,part=>part+' … '+part.toLowerCase());
 }
@@ -113,7 +113,7 @@ function refreshGuestPromille(t){
 function advancePromille(t){
  updateFigurePromille(t);
  refreshGuestPromille(t);
- if(!playerAsleep()&&ledger.alcohol>=sleepLevel&&!evening.sip){
+ if(!playerAsleep()&&ledger.alcohol>=playerSleepThreshold()&&!evening.sip){
    evening.sleeping=true;
    evening.group=null;evening.smoke=null;
    state.trail=[];state.freeTarget=null;state.queued=null;

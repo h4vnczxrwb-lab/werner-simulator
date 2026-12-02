@@ -253,6 +253,16 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 #rank-hud-title{min-height:44px;text-align:right;font-size:.82rem}
 #rank-list{width:min(calc(100vw - 24px),470px);max-height:calc(100dvh - 24px);overflow:auto;
  padding:clamp(12px,4vw,25px);background:#29202b;color:#f5d6ac;border:2px solid #9a706d}
+#skill-tree{width:min(calc(100vw - 24px),640px);max-height:calc(100dvh - 24px);overflow:auto;padding:16px;background:#29202b;color:#f5d6ac;border:2px solid #9a706d}
+#skill-tree::backdrop{background:#100e18df}
+#skill-tree h2,#skill-tree h3{margin:0 0 7px}
+#skill-tree > p{margin:6px 0}
+#skill-tree-branches{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:7px;margin:12px 0}
+#skill-tree-branches section{padding:9px;border:1px solid #73504a;background:#342632}
+#skill-tree-branches p{min-height:0;margin:5px 0;font-size:.81rem}
+#skill-tree button,#skill-tree-open{min-height:44px}
+#skill-tree button:disabled{opacity:.55}
+#skill-tree form{text-align:right}
 #rank-list::backdrop{background:#100c19eb}
 #rank-list h2{margin:0 0 8px;font-size:1.2rem}
 #rank-list table{width:100%;margin:12px 0;border-collapse:collapse}
@@ -406,7 +416,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <div class="player-start">
 <label>Spielername <input id="player-alias" maxlength="24" autocomplete="nickname" aria-describedby="player-alias-hint"></label>
 <small id="player-alias-hint">Optional. Dein Name steht dann in der öffentlichen Bestenliste.</small>
-<label>Figur <select id="start-role"><option>Tim</option><option>Idde</option><option>Manu</option><option>Toady</option><option>Patrick</option><option>Holger</option><option>Kai</option><option value="Raymundo">Mundi</option></select></label>
+<label>Figur <select id="start-role"><option>Tim</option><option>Idde</option><option>Manu</option><option>Toady</option><option>Patrick</option><option>Holger</option><option>Kai</option><option value="Raymundo">Mundi</option><option>Michael</option></select></label>
 </div>
 <button id="new-game" type="button" disabled>Neues Spiel</button>
 <button id="new-kerb" type="button" disabled>Rimmener Kerb starten</button>
@@ -446,7 +456,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <header><h1 id="game-heading" tabindex="-1">Werner Simulator</h1><div class="time"><span id="evening-year">1995</span> · <span id="time">20:15 Uhr</span></div><div class="game-audio"><button id="game-music" type="button" aria-pressed="false">Musik an</button> <button id="game-sound-test" type="button">Ton testen</button><span id="game-audio-status" role="status"></span></div><div id="rank-hud"><button id="rank-hud-title" type="button" data-open-rank-list aria-haspopup="dialog" aria-controls="rank-list">Auswärtiger · 0 XP</button>
 <progress id="rank-hud-progress" value="0" max="20" aria-label="Fortschritt zum nächsten Kneipenrang"></progress>
 <span id="rank-hud-next">20 XP bis Kneipenneuling</span></div></header>
-<div class="ledger" aria-label="Geld und Zustand"><label class="role-picker"><span>Spielen als</span> <select id="role" aria-label="Spielen als"><option>Tim</option><option>Idde</option><option>Manu</option><option>Toady</option><option>Patrick</option><option>Holger</option><option>Kai</option><option value="Raymundo">Mundi</option></select></label><span>Abend <strong id="day">1</strong></span><span>Bargeld <strong id="cash">20,00 DM</strong></span><span>Deckel <strong id="debt">0,00 DM</strong></span><span id="drunkenness">0,00 ‰ · Nüchtern</span><span id="bladder-status">Blase <strong id="bladder-value">0 %</strong></span></div>
+<div class="ledger" aria-label="Geld und Zustand"><label class="role-picker"><span>Spielen als</span> <select id="role" aria-label="Spielen als"><option>Tim</option><option>Idde</option><option>Manu</option><option>Toady</option><option>Patrick</option><option>Holger</option><option>Kai</option><option value="Raymundo">Mundi</option><option>Michael</option></select></label><span>Abend <strong id="day">1</strong></span><span>Bargeld <strong id="cash">20,00 DM</strong></span><span>Deckel <strong id="debt">0,00 DM</strong></span><span id="drunkenness">0,00 ‰ · Nüchtern</span><span id="bladder-status">Blase <strong id="bladder-value">0 %</strong></span></div>
 <div id="kerb-side-actions" hidden>
 <button type="button" id="kerb-meet">Kerbgäste ansprechen</button>
 <button type="button" id="kerb-chant">Kerbruf anstimmen</button>
@@ -695,10 +705,19 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <dialog id="rank-list" aria-labelledby="rank-list-title">
 <h2 id="rank-list-title">Kneipenränge</h2>
 <p id="rank-list-position"></p>
+<button type="button" data-open-skill-tree aria-haspopup="dialog" aria-controls="skill-tree">Skilltree öffnen</button>
 <table aria-label="Kneipenränge und erforderliche XP">
 <thead><tr><th scope="col">Rang</th><th scope="col">Ab XP</th><th scope="col">Status</th></tr></thead>
 <tbody id="rank-list-rows"></tbody>
 </table>
+<form method="dialog"><button type="submit" autofocus>Schließen</button></form>
+</dialog>
+<dialog id="skill-tree" aria-labelledby="skill-tree-title">
+<h2 id="skill-tree-title">Skilltree</h2>
+<p id="skill-tree-points"></p>
+<p class="hint">Jeder Rangaufstieg bringt einen Skillpunkt. Jede Verbesserung kostet einen Punkt.</p>
+<div id="skill-tree-branches"></div>
+<p id="skill-tree-feedback" role="status"></p>
 <form method="dialog"><button type="submit" autofocus>Schließen</button></form>
 </dialog>
 <dialog id="evening-summary" aria-labelledby="evening-summary-title">
@@ -712,7 +731,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 </div>
 <section class="evening-summary-rank"><h3><button id="summary-rank" type="button" data-open-rank-list aria-haspopup="dialog" aria-controls="rank-list">Kneipenrang</button></h3>
 <progress id="summary-rank-progress" value="0" max="20" aria-label="Fortschritt zum nächsten Kneipenrang"></progress>
-<p id="summary-rank-next"></p></section>
+<p id="summary-rank-next"></p><button type="button" data-open-skill-tree aria-haspopup="dialog" aria-controls="skill-tree">Skilltree öffnen</button></section>
 <button id="show-evening-dream" type="button" autofocus>Weiter zum Traum</button>
 </dialog>
 <dialog id="home-dream" aria-labelledby="dream-heading">
@@ -818,6 +837,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 </details>
 <details class="game-fold" id="promille-panel"><summary>Promillewerte der Gäste</summary><p class="hint">Spielwerte</p><ul id="promille-guests" class="hint"></ul></details>
 <button type="button" data-ranking-mode="personal">Bestenliste</button>
+<button type="button" id="skill-tree-open" data-open-skill-tree aria-haspopup="dialog" aria-controls="skill-tree">Skilltree</button>
 <details class="game-fold" id="scoreboard">
 <summary>Statistik und Dart-Rangliste</summary>
 <div class="stats">
@@ -1946,10 +1966,10 @@ document.querySelector('#advance').addEventListener('click',()=>{
  else speak('Werner','Na, da seid ihr ja.');
 });
 </script>
-<script src="./mobile-menus.js?v=207"></script>
+<script src="./mobile-menus.js?v=211"></script>
 <script src="./activities.js?v=172"></script>
 <script src="./kartenblasen.js?v=202"></script>
-<script src="./dart-3d.js?v=172"></script>
+<script src="./dart-3d.js?v=211"></script>
 <script src="./gestures.js?v=181"></script>
 <script src="./seating.js?v=172"></script>
 <script src="./trinken.js?v=183"></script>
@@ -1970,7 +1990,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./front.js?v=204"></script>
 <script src="./kneipensprueche.js?v=184"></script>
 <script src="./statistik.js?v=191"></script>
-<script src="./promille.js?v=206"></script>
+<script src="./promille.js?v=211"></script>
 <script src="./werner-outfit.js?v=172"></script>
 <script src="./saufmaschine.js?v=184"></script>
 <script src="./kneipenspiele.js?v=172"></script>
@@ -2016,12 +2036,13 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./bestenliste.js?v=210"></script>
 <script src="./verstecke.js?v=175"></script>
 <script src="./kondomautomat.js?v=179"></script>
-<script src="./abendbilanz.js?v=203"></script>
+<script src="./abendbilanz.js?v=211"></script>
+<script src="./skilltree.js?v=211"></script>
 <script src="./heimtraum.js?v=197"></script>
 <script src="./kneipen-geheimnisse.js?v=195"></script>
 <script src="./tuerklopfen.js?v=196"></script>
 <script src="./elleg-dekorieren.js?v=210"></script>
-<script src="./evening.js?v=209"></script>
+<script src="./evening.js?v=211"></script>
 <script src="./update-check.js?v=172"></script>
 </body>
 </html>

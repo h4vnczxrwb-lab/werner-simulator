@@ -33,7 +33,7 @@ function checkedEveningProgress(saved,day,alcohol){
        sum+(item.alcohol&&item.ml?Math.floor((stats.drinks[item.name]??0)/item.ml):0),0);
    }
  }
- return {xp:saved.xp,stats};
+ return {xp:saved.xp,stats,skills:checkedSkillLevels(saved.skills,saved.xp)};
 }
 function migratedExperience(){
  const {key,found}=foundSecrets();
