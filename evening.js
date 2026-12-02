@@ -363,6 +363,9 @@ function locationActions(){
    if(smokingAllowed()&&ledger.cigarettes&&!evening.smoke)actions.push(['Zigarette rauchen',startSmoke]);
    if(!readyAt('stools')&&ledger.servings.stools==='beer')actions.push(['Bier am Tresen holen',()=>clickServing('stools')]);
  }
+ if(at==='regulars'&&readyAt(at))actions.push(['Alten Bierdeckel unter die Lampe halten',findLampCoaster]);
+ if(state.room==='ground'&&foundSecrets().found.includes('kerbkassette')&&(state.node==='phone'||at==='stools'))
+   actions.push(['Kassette Seite B einlegen',playKerbCassette]);
  if(canPlayLamps())actions.push(lampAction());
  if(state.room==='ground'&&!playerAsleep())actions.push(['Orte und Spiele',()=>{
    placesMenu.open=true;

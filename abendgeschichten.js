@@ -78,6 +78,12 @@ function checkedEveningStories(source,day){
      ?{day:lost.day,at:lost.at,item:lost.item,cigarettes:lost.item==='cigarettes'&&Number.isSafeInteger(lost.cigarettes)&&lost.cigarettes>0?lost.cigarettes:0}:null,
    lissyParents:Object.fromEntries(Object.keys(lissyParentNames).filter(person=>validDay(source?.lissyParents?.[person]))
      .map(person=>[person,source.lissyParents[person]])),
+   flipperEcho:{
+     last:Number.isSafeInteger(source?.flipperEcho?.last)&&source.flipperEcho.last>0?source.flipperEcho.last:0,
+     free:source?.flipperEcho?.free===true,
+     wonDay:validDay(source?.flipperEcho?.wonDay)?source.flipperEcho.wonDay:0,
+     told:source?.flipperEcho?.told===true,
+   },
    forgotDay:validDay(source?.forgotDay)?source.forgotDay:0,
    coinDay:validDay(source?.coinDay)?source.coinDay:0,
    quizDay:validDay(source?.quizDay)?source.quizDay:0,

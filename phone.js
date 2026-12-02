@@ -63,10 +63,15 @@ function useWallPhone(){
  const note=currentKerbNote();
  if(note?.kind==='number'&&!note.called&&readyAt('phone')){
    speak(playerName(),'Der Hörer hängt am Spiralkabel. Die Nummer vom Kerbzettel hab ich dabei.',[
-     [note.name.split(' aus ')[0]+' vom Wandtelefon anrufen',startKerbPhoneCall],['Hörer hängen lassen',()=>speak(playerName(),'Vielleicht später.',locationActions)],
+     [note.name.split(' aus ')[0]+' vom Wandtelefon anrufen',startKerbPhoneCall],['Hinter das Telefon fassen',findKerbCassette],['Hörer hängen lassen',()=>speak(playerName(),'Vielleicht später.',locationActions)],
    ]);
    actionsMenu.open=true;
- }else speak(playerName(),'Das alte Wandtelefon am Tresen. Der Hörer hängt am Spiralkabel.',locationActions);
+ }else{
+   speak(playerName(),'Das alte Wandtelefon am Tresen. Der Hörer hängt am Spiralkabel.',[
+     ['Hinter das Telefon fassen',findKerbCassette],['Zurück',locationActions],
+   ]);
+   actionsMenu.open=true;
+ }
 }
 function ringToady(t){
  if(playerName()==='Toady'){

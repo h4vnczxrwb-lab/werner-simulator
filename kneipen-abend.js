@@ -275,6 +275,7 @@ function openLampActions(shade){
  speak(playerName(),'Der Lampenschirm: '+shade.name+'.',[
    ['Lampenschirm verbiegen',()=>playWithLamp(shade,false)],
    ['Mit Kochlöffeln draufhauen',()=>playWithLamp(shade,true)],
+   ...(shade===pubLamps[0]?[['Alten Bierdeckel unter die Lampe halten',findLampCoaster]]:[]),
    ['Andere Lampe',openLampPicker]
  ]);
  actionsMenu.open=true;

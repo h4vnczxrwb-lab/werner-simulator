@@ -83,7 +83,9 @@ function finishPinballRound(game){
    paintPinballHighscores(ranked);
  }
  const score=pinballFormat.format(game.score);
- updatePinballHud(record?'Neuer Highscore! '+score+' Punkte.':'Endstand: '+score+' Punkte.');
+ const won=recordFlipperEcho(game.score);
+ updatePinballHud(won?'Zweimal '+score+' Punkte! Die nächste Runde ist frei.':
+   record?'Neuer Highscore! '+score+' Punkte.':'Endstand: '+score+' Punkte.');
 }
 
 function newPinballGame(role=playerName()){
@@ -94,7 +96,7 @@ function updatePinballHud(message){
  pinballScore.textContent=pinballFormat.format(pinball.score)+' Punkte · '+pinball.balls+' '+(pinball.balls===1?'Kugel':'Kugeln');
  if(message)pinballStatus.textContent=message;
  pinballLaunch.disabled=Boolean(pinball.ball);
- pinballLaunch.textContent=pinball.paid&&pinball.balls?'Kugel starten':'1 DM einwerfen';
+ pinballLaunch.textContent=pinball.paid&&pinball.balls?'Kugel starten':ledger.stories.flipperEcho?.free?'Freirunde starten':'1 DM einwerfen';
 }
 
 function openPinball(){
@@ -102,7 +104,7 @@ function openPinball(){
  prepareRoomAudio();
  pinball=newPinballGame();
  paintPinballHighscores();
- updatePinballHud('1 DM für drei Kugeln.');
+ updatePinballHud(ledger.stories.flipperEcho?.free?'Deine nächste Runde ist kostenlos.':'1 DM für drei Kugeln.');
  pinballPanel.showModal();
  paintPinball();
 }
@@ -116,7 +118,7 @@ function closePinball(){
 function launchPinball(){
  if(!pinball||pinball.ball)return;
  if(!pinball.paid||!pinball.balls){
-   if(!payArcadeCredit('pinball')){updatePinballHud('Du brauchst 1 DM Bargeld.');return;}
+   if(!takeFlipperCredit()){updatePinballHud('Du brauchst 1 DM Bargeld.');return;}
    if(!pinball.balls)pinball=newPinballGame();
    pinball.paid=true;
  }
