@@ -14,16 +14,16 @@ const seatedSpriteCuts={
 const rearHeadRows=[26,26,27,25,26,27,29,27,26];
 const seatedSpriteCache=new WeakMap();
 
-function figurePath(points,color){
- ctx.beginPath();
- ctx.moveTo(...points[0]);
+function figurePath(points,color,c=ctx){
+ c.beginPath();
+ c.moveTo(...points[0]);
  for(const point of points.slice(1)){
-   if(point.length===2)ctx.lineTo(...point);
-   else ctx.quadraticCurveTo(...point);
+   if(point.length===2)c.lineTo(...point);
+   else c.quadraticCurveTo(...point);
  }
- ctx.closePath();
- ctx.fillStyle=color;
- ctx.fill();
+ c.closePath();
+ c.fillStyle=color;
+ c.fill();
 }
 
 function seatedStandingSprite(art,cell,name){

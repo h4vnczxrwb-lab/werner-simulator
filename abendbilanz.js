@@ -1,10 +1,18 @@
 'use strict';
 
 const eveningRanks=[
- [0,'Auswärtiger'],[20,'Kneipenneuling'],[35,'Grallegänger'],[45,'Regelmäßiger Besucher'],
- [80,'Stammgast'],[100,'Dauergast'],[125,'Kerbborsch-Aspirant'],[185,'Kerbborsch'],
- [260,'Erfahrener Kerbborsch'],[360,'Kerbvadder'],
+ [0,'Auswärtiger'],[32,'Kneipenneuling'],[65,'Grallegänger'],[100,'Regelmäßiger Besucher'],
+ [155,'Stammgast'],[220,'Dauergast'],[300,'Kerbborsch-Aspirant'],[410,'Kerbborsch'],
+ [550,'Erfahrener Kerbborsch'],[720,'Kerbvadder'],
 ];
+const oldRankThresholds=[0,20,35,45,80,100,125,185,260,360];
+const routineXpLimit=12;
+const routineActivities=['gruss','gespraech','deckel','wc','waschen','runde','spiel'];
+const majorAchievements={
+ hoganArm:['Hogan im Armdrücken besiegt',12],hoganBeer:['Hogan beim Bierexen besiegt',12],
+ cornerRace:['Wetttrinken am Ecktisch gewonnen',9],cornerInvite:['Mit einer Einladung vom Ecktisch mitgegangen',7],
+ puppetSafe:['Kerbpuppendiebstahl verhindert',18],puppetReturned:['Kerbpuppe zurückgeholt',10],
+};
 const specialDrinks={'machine:beer':'Bier aus der Saufmaschine','machine:asbach':'Asbach-Cola aus der Saufmaschine',duel:'Bier beim Wettrinken'};
 const eveningSummary=document.querySelector('#evening-summary');
 const progressPopups=[];
@@ -14,7 +22,7 @@ function progressCount(value){
  return Number.isSafeInteger(value)&&value>=0?value:0;
 }
 function emptyEveningStats(day,alcohol){
- return {day,peak:alcohol,food:{},drinks:{},events:{},spent:0,tab:0,fluid:0,alcoholServings:0,xp:0,routine:0,bonus:0,finished:false};
+ return {day,peak:alcohol,food:{},drinks:{},events:{},spent:0,tab:0,fluid:0,alcoholServings:0,xp:0,routine:0,bonus:0,routineActions:[],milestones:[],finished:false};
 }
 function checkedEveningProgress(saved,day,alcohol){
  if(!saved||!Number.isSafeInteger(saved.xp)||saved.xp<0)return null;
@@ -24,6 +32,8 @@ function checkedEveningProgress(saved,day,alcohol){
    for(const key of ['peak','spent','tab','fluid','alcoholServings','xp','routine','bonus'])stats[key]=progressCount(source[key]);
    stats.peak=Math.max(alcohol,stats.peak);
    stats.finished=source.finished===true;
+   stats.routineActions=routineActivities.filter(key=>Array.isArray(source.routineActions)&&source.routineActions.includes(key));
+   stats.milestones=Object.keys(majorAchievements).filter(key=>Array.isArray(source.milestones)&&source.milestones.includes(key));
    for(const key of ['food','drinks','events']){
      stats[key]=Object.fromEntries(Object.entries(source[key]??{}).filter(([name,count])=>
        name.length<=96&&progressCount(count)>0).slice(0,40));
@@ -34,21 +44,29 @@ function checkedEveningProgress(saved,day,alcohol){
    }
  }
  const skillPointFound=saved.skillPointFound===true;
- return {xp:saved.xp,stats,skills:checkedSkillLevels(saved.skills,saved.xp,skillPointFound),
+ const xp=saved.xpVersion===2?saved.xp:upgradeRankXp(saved.xp);
+ return {xp,xpVersion:2,stats,skills:checkedSkillLevels(saved.skills,xp,skillPointFound),
    skillResetUsed:saved.skillResetUsed===true,skillPointFound};
+}
+function upgradeRankXp(xp){
+ const index=oldRankThresholds.findLastIndex(minimum=>xp>=minimum);
+ const oldMin=oldRankThresholds[index],oldNext=oldRankThresholds[index+1];
+ const newMin=eveningRanks[index][0],newNext=eveningRanks[index+1]?.[0];
+ return oldNext===undefined?newMin+(xp-oldMin):
+   newMin+Math.floor((xp-oldMin)*(newNext-newMin)/(oldNext-oldMin));
 }
 function migratedExperience(){
  const {key,found}=foundSecrets();
  const friends=Object.values(ledger.social).reduce((sum,{score})=>sum+Math.max(0,score),0);
  const wins=rankingProfile?.scores.siege?.score??0;
  const legacyPoints=found.length*20+Math.min(45,Math.max(0,Number(saveRead(key+':rang'))||0,friends+wins));
- if(legacyPoints>=140&&found.length>=5)return 360;
+ if(legacyPoints>=140&&found.length>=5)return upgradeRankXp(360);
  // Legacy scores keep the same XP conversion when new ranks are inserted.
  const thresholds=[[0,0],[10,20],[25,45],[45,80],[65,125],[90,185],[110,260]];
- return thresholds.findLast(([minimum])=>legacyPoints>=minimum)[1];
+ return upgradeRankXp(thresholds.findLast(([minimum])=>legacyPoints>=minimum)[1]);
 }
 function eveningProgress(){
- ledger.progress??={xp:migratedExperience(),stats:emptyEveningStats(ledger.day,ledger.alcohol)};
+ ledger.progress??={xp:migratedExperience(),xpVersion:2,stats:emptyEveningStats(ledger.day,ledger.alcohol)};
  if(ledger.progress.stats.day!==ledger.day)
    ledger.progress.stats=emptyEveningStats(ledger.day,ledger.alcohol);
  ledger.progress.stats.peak=Math.max(ledger.progress.stats.peak,ledger.alcohol);
@@ -140,10 +158,7 @@ function progressConsumption(key,volume=null){
  const first=!Object.hasOwn(list,name);
  list[name]=(first?0:list[name])+(volume===null?1:volume);
  if(volume>0&&drinks[key]?.alcohol)stats.alcoholServings++;
- if(first&&stats.routine<6){
-   stats.routine+=2;
-   addEveningXp(2);
- }
+ if(first)addRoutineXp(stats,2);
 }
 function firstEveningDrinkCount(){
  const {stats}=eveningProgress();
@@ -151,12 +166,34 @@ function firstEveningDrinkCount(){
  const sharedPortions=shared.reduce((sum,[key,portion])=>sum+(stats.drinks[specialDrinks[key]]??0)/portion,0);
  return stats.alcoholServings+Math.floor(sharedPortions);
 }
-function progressAchievement(name,xp=4){
+function addRoutineXp(stats,xp){
+ const award=Math.min(xp,Math.max(0,routineXpLimit-stats.routine));
+ stats.routine+=award;
+ addEveningXp(award);
+}
+function progressRoutineAction(key){
+ if(!gameStarted)return;
+ const {stats}=eveningProgress();
+ if(stats.routineActions.includes(key))return;
+ stats.routineActions.push(key);
+ addRoutineXp(stats,1);
+}
+function progressMajorAchievement(key){
+ if(!gameStarted)return;
+ const {stats}=eveningProgress();
+ if(stats.milestones.includes(key))return;
+ const [name,xp]=majorAchievements[key];
+ stats.milestones.push(key);
+ stats.events[name]=(Object.hasOwn(stats.events,name)?stats.events[name]:0)+1;
+ addEveningXp(xp);
+ storeLedger();
+}
+function progressAchievement(name,xp=4,uncapped=false){
  if(!gameStarted)return;
  const {stats}=eveningProgress();
  stats.events[name]=(Object.hasOwn(stats.events,name)?stats.events[name]:0)+1;
- const award=Math.min(xp,Math.max(0,12-stats.bonus));
- stats.bonus+=award;
+ const award=uncapped?xp:Math.min(xp,Math.max(0,12-stats.bonus));
+ if(!uncapped)stats.bonus+=award;
  addEveningXp(award);
  storeLedger();
 }

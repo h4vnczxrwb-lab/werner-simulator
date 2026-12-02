@@ -52,6 +52,7 @@ function openHogan(){
 function hoganTalkActions(){
  return [
    ...hoganSecretTrade(),
+   ...pubFindTalkOptions('Hogan'),
    ...friendlyBeerAction('Hogan'),
    ['Armdrücken gegen Hogan',()=>openHoganDuel('arm')],
    ['Bier exen gegen Hogan',()=>openHoganDuel('beer')],

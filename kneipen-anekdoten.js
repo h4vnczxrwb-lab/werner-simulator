@@ -316,6 +316,7 @@ function personalConversation(name){
      const score=Math.max(-10,Math.min(10,conversationScore(name)+change));
      if(name==='Werner')ledger.wernerMood=score;
      ledger.social[name]={...ledger.social[name],score,day:ledger.day};
+     progressRoutineAction('gespraech');
      storeLedger();
      speak(name,reply,[...friendlyBeerAction(name),back]);
    }]),

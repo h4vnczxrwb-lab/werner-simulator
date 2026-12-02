@@ -107,7 +107,7 @@ function finishHoganDuel(won,forfeit,t){
  if(run?.phase!=='playing')return;
  run.phase='done';
  run.won=won;
- if(won)rankVictory(run.kind==='beer'?'exen':'arm');
+ if(won)rankVictory(run.kind==='beer'?'exen':'arm',run.kind==='beer'?'hoganBeer':'hoganArm');
  hoganDuelHit.hidden=true;
  hoganDuelTrack.hidden=true;
  hoganDuelStatus.textContent=won?'Du hast Hogan knapp geschlagen!':forfeit?'Du hast aufgegeben. Hogan gewinnt.':

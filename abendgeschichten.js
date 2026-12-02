@@ -118,6 +118,7 @@ function checkedEveningStories(source,day){
      ?{day:lost.day,at:lost.at,item:lost.item,cigarettes:lost.item==='cigarettes'&&Number.isSafeInteger(lost.cigarettes)&&lost.cigarettes>0?lost.cigarettes:0}:null,
    lissyParents:Object.fromEntries(Object.keys(lissyParentNames).filter(person=>validDay(source?.lissyParents?.[person]))
      .map(person=>[person,source.lissyParents[person]])),
+   pubFinds:checkedPubFinds(source?.pubFinds,day),
    introduced:source?.introduced===true,
    heardWernerStories:Array.isArray(source?.heardWernerStories)?
      [...new Set(source.heardWernerStories.filter(id=>Number.isInteger(id)&&Object.hasOwn(wernerStories,id)))]:[],
@@ -369,7 +370,7 @@ function rematchFor(kind){
 }
 function tvActions(){
  const t=performance.now()/1000;
- const options=[];
+ const options=pubFindAction('kerbfoto');
  if(wernerAtTv(t)){
    if(!eveningScenes.tvSeated)options.push(['Zu Werner setzen',()=>{
      eveningScenes.tvSeated=true;
@@ -379,7 +380,7 @@ function tvActions(){
      speak(wernerSleepAtTv(performance.now()/1000)?playerName():'Werner',
        wernerSleepAtTv(performance.now()/1000)?'Das Bild grisselt weiter. Werner schnarcht.':'Vorsicht, ich guck doch gerade!',tvActions);
    }]);
-   if(!wernerSleepAtTv(t))options.push(['Mit Werner unterhalten',talkToWerner],...wernerVolumeActions(tvActions),...wernerSecretTrade(tvActions));
+   if(!wernerSleepAtTv(t))options.push(['Mit Werner unterhalten',talkToWerner],...wernerVolumeActions(tvActions),...wernerSecretTrade(tvActions),...pubFindTalkOptions('Werner'));
  }
  options.push(['Zurück zum Stammtisch',()=>travel('regulars',regulars)]);
  return options;

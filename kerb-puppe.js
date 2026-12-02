@@ -1,6 +1,6 @@
 'use strict';
 
-const kerbOutfitXp=125;
+const kerbOutfitXp=300;
 const kerbPuppetSeat=[313,266];
 const kerbPuppetOpen=document.querySelector('#kerb-puppet-open');
 const kerbPuppetPanel=document.querySelector('#kerb-puppet-panel');
@@ -131,9 +131,9 @@ function advanceKerbPuppet(){
  }
  const reactionTime=record.splitWatch?2:record.lissyWatch?7:16;
  if(kerbPuppetPhase(record)==='approaching'&&now>=record.attempt+reactionTime){
-   if(record.splitWatch)finishKerbPuppet(record,'safe','Werner','Der Posten am Baum hat ihn gesehen. An der Tür haben sie ihn abgefangen.',6);
-   else if(record.lissyWatch)finishKerbPuppet(record,'safe','Lissy','Den hab ich kommen sehen. Die Puppe bleibt sitzen!',5);
-   else if(record.backup)finishKerbPuppet(record,'safe','Werner','Gut eingeteilt! Die Wache hat den Kerl vorm Stuhl abgefangen.',5);
+   if(record.splitWatch)finishKerbPuppet(record,'safe','Werner','Der Posten am Baum hat ihn gesehen. An der Tür haben sie ihn abgefangen.');
+   else if(record.lissyWatch)finishKerbPuppet(record,'safe','Lissy','Den hab ich kommen sehen. Die Puppe bleibt sitzen!');
+   else if(record.backup)finishKerbPuppet(record,'safe','Werner','Gut eingeteilt! Die Wache hat den Kerl vorm Stuhl abgefangen.');
    else{
      record.outcome='stolen';
      storeLedger();
@@ -142,9 +142,9 @@ function advanceKerbPuppet(){
  }
  if(!kerbPuppetPanel.hidden)renderKerbPuppet(record);
 }
-function finishKerbPuppet(record,outcome,speaker,words,xp){
+function finishKerbPuppet(record,outcome,speaker,words){
  record.outcome=outcome;
- progressAchievement(outcome==='returned'?'Kerbpuppe zurückgeholt':'Kerbpuppe bewacht',xp);
+ progressMajorAchievement(outcome==='returned'?'puppetReturned':'puppetSafe');
  unlockSecret(outcome==='returned'?'puppenrettung':'puppenwache');
  showSceneSpeech(speaker,words,5,{defer:true});
 }
@@ -166,12 +166,12 @@ function actAtKerbPuppet(action){
    showSceneSpeech('Werner','Alles klar, Kerbvadder. Ich stell zwei Leute an die Puppe.',5,{defer:true});
    storeLedger();
  }else if(action==='intercept'&&phase==='approaching'){
-   if(role)finishKerbPuppet(record,'safe',playerName(),'Finger weg! Die Puppe bleibt bei uns auf de Kerb.',6);
-   else finishKerbPuppet(record,'safe','Lissy','Gut, dass du gerufen hast! He, du da, lass die Puppe sitzen!',4);
+   if(role)finishKerbPuppet(record,'safe',playerName(),'Finger weg! Die Puppe bleibt bei uns auf de Kerb.');
+   else finishKerbPuppet(record,'safe','Lissy','Gut, dass du gerufen hast! He, du da, lass die Puppe sitzen!');
  }else if(action==='recover'&&phase==='stolen'){
    finishKerbPuppet(record,'returned','Werner',role?
      'Ihr habt sie hinterm Kerbbaum gefunden. Setzt sie wieder hin und bleibt diesmal dabei.':
-     'Der Tipp war richtig. Die Puppe lag hinterm Kerbbaum. Jetzt passt einer auf.',4);
+     'Der Tipp war richtig. Die Puppe lag hinterm Kerbbaum. Jetzt passt einer auf.');
  }
  renderKerbPuppet(record);
 }
@@ -205,6 +205,37 @@ function renderKerbPuppet(record){
  if(phase==='approaching')addButton(kerbPuppetActions,role?'Den Fremden abfangen':'Lissy warnen',()=>actAtKerbPuppet('intercept'));
  if(phase==='stolen')addButton(kerbPuppetActions,role?'Hinterm Kerbbaum nachsehen':'Werner Bescheid sagen',()=>actAtKerbPuppet('recover'));
 }
+function drawKerbPuppetFigure(c){
+ const box=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h);};
+ figurePath([[-8,-10],[-2,-10],[-2,-5],[-5,1],[-5,4],[-10,4],[-10,-4]],'#504961',c);
+ figurePath([[2,-10],[8,-10],[11,-4],[10,4],[5,4],[5,0],[2,-5]],'#655873',c);
+ box(-10,-5,6,2,'#766881');
+ box(6,-5,5,2,'#82718a');
+ box(-11,3,7,3,'#30262c');
+ box(5,3,7,3,'#30262c');
+ box(-9,-25,18,17,'#7c3d48');
+ box(-6,-24,13,15,'#a75051');
+ box(-6,-19,2,7,'#ba6559');
+ box(4,-17,2,8,'#88434a');
+ box(-3,-10,6,1,'#c18368');
+ box(-12,-23,4,12,'#8e4550');
+ box(9,-23,4,12,'#753b45');
+ box(-13,-12,5,4,'#c7a477');
+ box(9,-12,5,4,'#c7a477');
+ box(-6,-36,12,12,'#cdac77');
+ box(3,-34,3,9,'#ac875b');
+ box(-5,-35,7,2,'#e1c48b');
+ box(-7,-34,2,1,'#a98553');
+ box(6,-32,2,1,'#c5a36d');
+ box(-4,-32,2,2,'#5c463c');
+ box(2,-32,2,2,'#5c463c');
+ box(-2,-27,4,1,'#846347');
+ box(-9,-39,18,4,'#dbbd7b');
+ box(-6,-43,12,4,'#ad8853');
+ box(-6,-40,12,1,'#8d5749');
+ box(-7,-24,14,3,'#e1ba76');
+ box(4,-22,3,7,'#e1ba76');
+}
 function drawKerbPuppet(t){
  const record=kerbPuppetRecord();
  const phase=kerbPuppetPhase(record);
@@ -217,36 +248,7 @@ function drawKerbPuppet(t){
  box(-10,-25,19,4,'#8e6245');
  box(-12,-6,25,4,'#ad7e56');
  box(-12,-2,25,2,'#5e3d33');
- if(phase!=='stolen'){
-   figurePath([[-8,-10],[-2,-10],[-2,-5],[-5,1],[-5,4],[-10,4],[-10,-4]],'#504961');
-   figurePath([[2,-10],[8,-10],[11,-4],[10,4],[5,4],[5,0],[2,-5]],'#655873');
-   box(-10,-5,6,2,'#766881');
-   box(6,-5,5,2,'#82718a');
-   box(-11,3,7,3,'#30262c');
-   box(5,3,7,3,'#30262c');
-   box(-9,-25,18,17,'#7c3d48');
-   box(-6,-24,13,15,'#a75051');
-   box(-6,-19,2,7,'#ba6559');
-   box(4,-17,2,8,'#88434a');
-   box(-3,-10,6,1,'#c18368');
-   box(-12,-23,4,12,'#8e4550');
-   box(9,-23,4,12,'#753b45');
-   box(-13,-12,5,4,'#c7a477');
-   box(9,-12,5,4,'#c7a477');
-   box(-6,-36,12,12,'#cdac77');
-   box(3,-34,3,9,'#ac875b');
-   box(-5,-35,7,2,'#e1c48b');
-   box(-7,-34,2,1,'#a98553');
-   box(6,-32,2,1,'#c5a36d');
-   box(-4,-32,2,2,'#5c463c');
-   box(2,-32,2,2,'#5c463c');
-   box(-2,-27,4,1,'#846347');
-   box(-9,-39,18,4,'#dbbd7b');
-   box(-6,-43,12,4,'#ad8853');
-   box(-6,-40,12,1,'#8d5749');
-   box(-7,-24,14,3,'#e1ba76');
-   box(4,-22,3,7,'#e1ba76');
- }
+ if(phase!=='stolen')drawKerbPuppetFigure(ctx);
  ctx.restore();
  label('KERBPUPPE',x,y+16,'#ffe2a5',7);
 

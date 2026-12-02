@@ -1,0 +1,149 @@
+'use strict';
+
+const pubFindSpots={
+ dartzettel:{hit:[142,145,10,19],at:'dart',action:'Hinter den Dartautomaten schauen'},
+ kerbfoto:{hit:[289,16,24,16],at:'hall',action:'Kerbfoto ansehen'},
+ ellegkarte:{hit:[188,84,12,16],at:'stools',action:'Unter Ellegs Hocker schauen'},
+};
+const inventoryDialog=document.querySelector('#inventory');
+const photoDialog=document.querySelector('#pub-photo');
+const photoCanvas=document.querySelector('#pub-photo-picture');
+const photoFlip=document.querySelector('#pub-photo-flip');
+const photoBack=document.querySelector('#pub-photo-back');
+
+function checkedPubFinds(source,day){
+ return Object.fromEntries([...Object.keys(pubFindSpots),'ellegkarteZurueck'].flatMap(id=>{
+   const value=source?.[id];
+   return Number.isSafeInteger(value)&&value>=1&&value<=day?[[id,value]]:[];
+ }));
+}
+function pubFinds(){return ledger.stories.pubFinds;}
+function collectPubFind(id){
+ if(pubFinds()[id])return;
+ pubFinds()[id]=ledger.day;
+ unlockSecret(id,false);
+ progressAchievement(secretAchievements[id].title,8,true);
+}
+function drawPubFindSpots(){
+ const {hit:[x,y]}=pubFindSpots.kerbfoto;
+ box(x,y,24,16,'#4e3438');
+ box(x+1,y+1,22,14,'#916648');
+ box(x+3,y+3,18,10,'#c7a982');
+ box(x+4,y+4,16,8,'#644e43');
+ for(let i=0;i<4;i++)box(x+5+i*4,y+5+i%2,3,6-i%2,'#b59270');
+ if(!pubFinds().dartzettel){
+   box(143,153,5,7,'#c6af83');
+   box(143,155,4,1,'#755845');
+ }
+ if(!pubFinds().ellegkarte){
+   box(190,95,5,4,'#e1c49b');
+   box(192,96,1,1,'#963e4a');
+ }
+}
+function clickPubFind(x,y){
+ if(state.room!=='ground'||hallwayVisible()||dartFocus()||playerAsleep()||mustUseWc())return false;
+ const id=Object.keys(pubFindSpots).find(key=>hitRegion(pubFindSpots[key].hit,x,y)&&
+   (key==='kerbfoto'||!pubFinds()[key]));
+ if(!id)return false;
+ const {at}=pubFindSpots[id];
+ if(readyAt(at))inspectPubFind(id);
+ else travel(at,()=>inspectPubFind(id));
+ return true;
+}
+function pubFindAction(id){
+ return pubFinds()[id]&&id!=='kerbfoto'?[]:[[pubFindSpots[id].action,()=>{
+   const {at}=pubFindSpots[id];
+   if(readyAt(at))inspectPubFind(id);
+   else travel(at,()=>inspectPubFind(id));
+ }]];
+}
+function inspectPubFind(id){
+ if(!readyAt(pubFindSpots[id].at)||dartFocus()||playerAsleep())return;
+ if(id==='kerbfoto'){openPubPhoto();return;}
+ if(pubFinds()[id])return;
+ collectPubFind(id);
+ const words=id==='dartzettel'?'Ein alter Turnierzettel. Hogan hat das Finale verloren. Gegen Lissy!':
+   'Ellegs Herz-Ass! Ich steck’s ein und geb’s ihm morgen zurück.';
+ speak(playerName(),words,[['Inventar öffnen',openInventory],['Zurück',id==='dartzettel'?darts:bar]]);
+ actionsMenu.open=true;
+}
+function openPubPhoto(){
+ if(photoDialog.open)return;
+ photoCanvas.hidden=false;
+ photoBack.hidden=true;
+ photoFlip.textContent='Foto umdrehen';
+ const c=photoCanvas.getContext('2d');
+ c.fillStyle='#59453b';c.fillRect(0,0,144,82);
+ c.fillStyle='#7b634e';c.fillRect(0,8,144,49);
+ c.fillStyle='#392d28';c.fillRect(0,56,144,26);
+ c.save();c.translate(83,61);drawKerbPuppetFigure(c);c.restore();
+ c.fillStyle='#b9a489';c.fillRect(91,26,10,5);c.fillRect(97,31,5,26);c.fillRect(88,26,4,11);
+ c.fillStyle='#875c3f';c.fillRect(0,56,144,12);
+ c.fillStyle='#ae835a';c.fillRect(0,56,144,3);
+ photoDialog.showModal();
+}
+photoFlip.addEventListener('click',()=>{
+ const flipped=photoBack.hidden;
+ photoCanvas.hidden=flipped;
+ photoBack.hidden=!flipped;
+ photoFlip.textContent=flipped?'Vorderseite anschauen':'Foto umdrehen';
+ if(flipped)collectPubFind('kerbfoto');
+});
+function pubFindTalkOptions(name){
+ if(state.room!=='ground'||personAsleep(name))return [];
+ if(name==='Hogan'&&pubFinds().dartzettel)return [['Hogan den Turnierzettel zeigen',()=>{
+   speak('Hogan','Falsch aufgeschrieben! Des zählt net, du Labbing.',hoganTalkActions());
+   showSceneSpeech('Lissy','Zwanzig Punkte Rest hattest du. Einmal Doppel-Zehn, und das Finale war meins.',6,{defer:true});
+ }]];
+ if(name==='Werner'&&pubFinds().kerbfoto)return [['Werner nach dem Kerbfoto fragen',()=>{
+   if(!readyAt('stools')&&!readyAt('chair')){travel(state.late?'chair':'stools',()=>showWernerPubPhoto());return;}
+   showWernerPubPhoto();
+ }]];
+ if(name==='Elleg'&&canReturnEllegCard())return [['Elleg sein Herz-Ass zurückgeben',()=>{
+   travel('stools',returnEllegCard);
+ }]];
+ return [];
+}
+function showWernerPubPhoto(){
+ if(personAsleep('Werner'))return;
+ speak('Werner','Ich war kurz im Keller. Wie ich hochkomm, hockt die Puppe an meinem Platz und Lissy ruft: „Werner, zapf mal!“',state.late?tvActions:counterActions);
+}
+function canReturnEllegCard(){
+ const found=pubFinds().ellegkarte;
+ return found&&found<ledger.day&&!pubFinds().ellegkarteZurueck&&evening.arrived.includes('Elleg')&&
+   evening.ellegLeaving===null&&!hasGuestWcTrip('Elleg')&&!personAsleep('Elleg')&&!playerAsleep()&&!mustUseWc();
+}
+function returnEllegCard(){
+ if(!readyAt('stools')||!canReturnEllegCard())return;
+ pubFinds().ellegkarteZurueck=ledger.day;
+ progressAchievement('Elleg hat sein Herz-Ass wieder',4,true);
+ speak('Elleg','Mein Herz-Ass! Das hab ich gesucht!',counterActions);
+ showSceneSpeech('Werner','Des war genau die Karte, mit der du verloren hast, Elleg!',5,{defer:true});
+}
+function openInventory(){
+ if(!gameStarted||inventoryDialog.open)return;
+ const list=document.querySelector('#inventory-items'),items=[];
+ const add=(name,detail)=>items.push([name,detail]);
+ const finds=pubFinds();
+ const {found}=foundSecrets();
+ for(const [id,title] of [['gewuerz','Lissys Hähnchengewürz'],['kastanie','Goldene Kastanie'],
+   ['heftchen','Werners Heftchen'],['kerbkassette','Kerb-Kassette'],['letzterstrich','Alter Bierdeckel']]){
+   if(found.includes(id))add(title,hasSecretItem(id)?'Dabei':'Abgegeben');
+ }
+ if(ledger.progress?.skillPointFound)add('Werners alter Zapfschein','Gefunden · +1 Skillpunkt');
+ if(finds.dartzettel)add('Hogans Turnierzettel','Dabei');
+ if(finds.kerbfoto)add('Falsches Kerbfoto','Im Festsaal · Rückseite gelesen');
+ if(finds.ellegkarte)add('Ellegs Herz-Ass',finds.ellegkarteZurueck?'Zurückgegeben':
+   ledger.day===finds.ellegkarte?'Dabei · Ab morgen zurückgeben':'Dabei · Kannst du Elleg zurückgeben');
+ if(ledger.cigarettes>0)add('Zigaretten',String(ledger.cigarettes));
+ if(ledger.condomPack?.day===ledger.day)add('Kondompackung','Dabei');
+ document.querySelector('#inventory-empty').hidden=items.length>0;
+ list.replaceChildren(...items.map(([name,detail])=>{
+   const row=document.createElement('li'),title=document.createElement('strong'),description=document.createElement('span');
+   title.textContent=name;description.textContent=detail;
+   row.append(title,description);
+   return row;
+ }));
+ inventoryDialog.showModal();
+}
+document.querySelector('#inventory-open').addEventListener('click',openInventory);

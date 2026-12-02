@@ -50,7 +50,7 @@ const seats={
  table5:[windowTableX+9,102,windowTableX+11,88]
 };
 const roomNames={regulars:'Stammtisch',stools:'Tresen'};
-const emptyLedger=()=>({day:1,progress:{xp:0,stats:emptyEveningStats(1,playerArrivalAlcohol(playerName()))},cashFinds:{},social:{},condomPack:null,cash:playerName()==='Holger'?apprenticePay:startingCash,tab:0,tabSince:0,alcohol:playerArrivalAlcohol(playerName()),promilleVersion:1,rankingBeer:0,bladder:0,dirtyHands:false,wcWarned:false,wernerMood:0,wernerTalkDay:0,parentTalkDay:0,dartResults:{},servings:{},glassSeats:{},jars:{},jarFills:{},dirty:{},dirtyGlassSeats:{},cigarettes:0,holgerSpent:0,blowRounds:[],stories:checkedEveningStories(null,1),kerbCup:null,barDutyDay:0,selfTapPending:false,chickenRecipe:false,hoganSceneDay:0,hoganMemory:null,kerbMorningDay:0});
+const emptyLedger=()=>({day:1,progress:{xp:0,xpVersion:2,stats:emptyEveningStats(1,playerArrivalAlcohol(playerName()))},cashFinds:{},social:{},condomPack:null,cash:playerName()==='Holger'?apprenticePay:startingCash,tab:0,tabSince:0,alcohol:playerArrivalAlcohol(playerName()),promilleVersion:1,rankingBeer:0,bladder:0,dirtyHands:false,wcWarned:false,wernerMood:0,wernerTalkDay:0,parentTalkDay:0,dartResults:{},servings:{},glassSeats:{},jars:{},jarFills:{},dirty:{},dirtyGlassSeats:{},cigarettes:0,holgerSpent:0,blowRounds:[],stories:checkedEveningStories(null,1),kerbCup:null,barDutyDay:0,selfTapPending:false,chickenRecipe:false,hoganSceneDay:0,hoganMemory:null,kerbMorningDay:0});
 function checkedLedger(saved){
  if(!saved||!['day','cash','tab','tabSince','alcohol'].every(key=>Number.isSafeInteger(saved[key])&&saved[key]>=0)||
    saved.day<1||saved.promilleVersion!==1&&saved.alcohol>100)return null;
@@ -138,7 +138,7 @@ function settle(){
  changeCash(-payment,at,host());
  rollAwayCoin(at,payment);
  ledger.tab-=payment;
- if(!ledger.tab)ledger.tabSince=0;
+ if(!ledger.tab){ledger.tabSince=0;progressRoutineAction('deckel');}
  storeLedger();
  speak(host(),ledger.tab?'Danke. Offen sind noch '+mark(ledger.tab)+'.':'Passt. Dein Deckel ist bezahlt.',locationActions);
 }
@@ -345,6 +345,8 @@ function canCallIntoPub(){
 }
 function callIntoPub(target=null){
  if(!canCallIntoPub())return;
+ progressRoutineAction('gruss');
+ storeLedger();
  const who=displayGuestName(playerName());
  const guests=[...new Set(visiblePeople.map(({name})=>name))]
    .filter(name=>name!==playerName()&&!personAsleep(name));
@@ -454,7 +456,8 @@ function actionList(at,call){
 }
 function counterActions(){
  const actions=actionList('stools',false);
- actions.push(...glaserActions('stools'),...foundItemQuestions('Werner'));
+ actions.push(...glaserActions('stools'),...foundItemQuestions('Werner'),...pubFindAction('ellegkarte'),
+   ...pubFindTalkOptions('Werner'),...pubFindTalkOptions('Elleg'));
  if(canRedistributeSkills())actions.push(['Skillpunkte neu verteilen',offerSkillRedistribution]);
  if(firstVisitPending()&&!state.late)actions.unshift(['Bei Werner und Lissy vorstellen',firstVisitAtCounter]);
  if(eveningScenes.firstBeerOffer&&!ledger.servings.stools&&!evening.order)actions.unshift(
@@ -722,6 +725,7 @@ function deliver(order,t=performance.now()/1000){
  }
  if(order.payment==='gift'&&!order.roundBy&&!order.kitchenFinale)ledger.holgerSpent+=order.cost;
  if(order.round){
+   if(order.payment==='cash'||order.payment==='tab')progressRoutineAction('runde');
    recordHolgerRound(order);
    const payer=order.roundBy??'Holger';
    const guest=clubAt(order.at).find(({name})=>name!==payer&&name!==playerName());

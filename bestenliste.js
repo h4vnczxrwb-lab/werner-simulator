@@ -36,6 +36,9 @@ const secretAchievements={
  heftchen:{title:'Diskrete Fundsache',description:'Werners Heftchen unter dem Sessel gefunden.'},
  gewuerz:{title:'Lissys geheimes Hähnchengewürz',description:'Das Gewürz von der Metro im Küchenschrank entdeckt.'},
  zapfschein:{title:'Werners alter Zapfschein',description:'Unter dem Schrankboden gefunden. Der Fund bringt einen Skillpunkt.'},
+ dartzettel:{title:'Hogans Angstgegner',description:'Lissys Sieg auf dem Turnierzettel hinter dem Dartautomaten entdeckt.'},
+ kerbfoto:{title:'Das falsche Kerbfoto',description:'Das Foto der Kerbpuppe am Zapfhahn umgedreht.'},
+ ellegkarte:{title:'Ellegs letzte Karte',description:'Das Herz-Ass unter Ellegs Stammhocker gefunden.'},
  ellegkrone:{title:'Der schlafende König',description:'Elleg mit allen sechs Teilen dekoriert, ohne ihn zu wecken.'},
  puppenwache:{title:'Auf der Kerbwache',description:'Den Diebstahl der Kerbpuppe verhindert.'},
  puppenrettung:{title:'Wieder auf dem Stuhl',description:'Die gestohlene Kerbpuppe zurückgeholt.'},
@@ -50,12 +53,12 @@ function foundSecrets(){
  return {key,found:Array.isArray(saved)?saved.filter(id=>Object.hasOwn(secretAchievements,id)):[]};
 }
 
-function unlockSecret(id){
+function unlockSecret(id,awardXp=true){
  if(!Object.hasOwn(secretAchievements,id))return false;
  const {key,found}=foundSecrets();
  if(found.includes(id))return false;
  saveWrite(key,JSON.stringify([...found,id]));
- progressAchievement(secretAchievements[id].title,5);
+ if(awardXp)progressAchievement(secretAchievements[id].title,5,true);
  return true;
 }
 
@@ -110,10 +113,11 @@ function countRankingSuccess(category){
  noteHighScore(category,(rankingProfile?.scores[category]?.score??0)+1);
 }
 
-function rankVictory(category){
+function rankVictory(category,achievement){
  countRankingSuccess('siege');
  if(category)countRankingSuccess(category);
- progressAchievement(category?rankingMetrics[category]??'Spiel gewonnen':'Spiel gewonnen');
+ if(achievement)progressMajorAchievement(achievement);
+ else progressAchievement(category?rankingMetrics[category]??'Spiel gewonnen':'Spiel gewonnen');
 }
 
 function recordRankingBeer(volume){

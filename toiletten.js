@@ -134,6 +134,7 @@ function finishPlayerWcAction(summary=''){
  playerWcAction=null;
  if(fixture.kind==='wash'){ledger.dirtyHands=false;ledger.wcWarned=false;}
  else{ledger.bladder=0;nextBladderWarning=0;}
+ progressRoutineAction(fixture.kind==='wash'?'waschen':'wc');
  storeLedger();
  speak(playerName(),summary||(fixture.kind==='wash'?'Hände sauber.':'So, fertig.'),restroomActions(fixture.room));
  actionsMenu.open=true;

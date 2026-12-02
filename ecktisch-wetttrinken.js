@@ -82,7 +82,7 @@ function finishCornerRace(){
    speak(cornerNames[name],'Netter Versuch. Aber für heute bleiben wir unter uns.'+total,locationActions);
    return;
  }
- rankVictory('exen');
+ rankVictory('exen','cornerRace');
  if(ledger.alcohol>=slurLevel){
    speak(cornerNames[name],'Gewonnen hast du.'+total+' Setz dich erst mal wieder zu uns.',locationActions);
    return;
@@ -176,6 +176,7 @@ function drawWcEscort(t){
  sprite(x,y,name,t,position<1,null,Math.sign(nextX-x)||state.facing);
 }
 function showWcCutaway(name){
+ progressMajorAchievement('cornerInvite');
  wcCutawayOpen=true;
  wcCutaway.hidden=false;
  document.querySelector('#wc-cutaway-line').textContent=cornerNames[name]+' schließt die Tür.';

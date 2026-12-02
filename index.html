@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="217">
+<meta name="werner-build" content="218">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -268,6 +268,15 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 #skill-tree button,#skill-tree-open{min-height:44px}
 #skill-tree button:disabled{opacity:.55}
 #skill-tree form{text-align:right}
+#inventory,#pub-photo{width:min(calc(100vw - 24px),27rem);max-height:calc(100dvh - 24px);overflow:auto;background:#2c222c;color:#ffe4ae;border:1px solid #98715c;padding:1rem}
+#inventory::backdrop,#pub-photo::backdrop{background:#100c19eb}
+#inventory h2,#pub-photo h2{margin:0 0 .6rem}
+#inventory ul{list-style:none;padding:0}
+#inventory li{padding:.55rem 0;border-bottom:1px solid #65493e}
+#inventory li span{display:block;color:#dbb995;font-size:.85em}
+#inventory button,#inventory-open,#pub-photo button{min-height:44px}
+#pub-photo-picture{display:block;width:100%;height:auto;border:6px solid #dbc3a0;image-rendering:pixelated}
+#pub-photo-back{padding:1.5rem;background:#dbc3a0;color:#563a30;text-align:center;font-family:Georgia,serif;font-size:1.6rem}
 #rank-list::backdrop{background:#100c19eb}
 #rank-list h2{margin:0 0 8px;font-size:1.2rem}
 #rank-list table{width:100%;margin:12px 0;border-collapse:collapse}
@@ -716,6 +725,19 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <canvas id="kerb-shirt-print" width="536" height="230" role="img" aria-label="Aufdruck Rimmener Kerb 1995 auf dem grünen Kerbshirt"></canvas>
 <form method="dialog"><button type="submit" autofocus>Schließen</button></form>
 </dialog>
+<dialog id="inventory" aria-labelledby="inventory-title">
+<h2 id="inventory-title">Inventar</h2>
+<p id="inventory-empty">Du hast noch keine Gegenstände gefunden.</p>
+<ul id="inventory-items"></ul>
+<form method="dialog"><button>Schließen</button></form>
+</dialog>
+<dialog id="pub-photo" aria-labelledby="pub-photo-title">
+<h2 id="pub-photo-title">Kerbfoto</h2>
+<canvas id="pub-photo-picture" width="144" height="82" role="img" aria-label="Die Kerbpuppe sitzt hinter der Theke neben dem Zapfhahn."></canvas>
+<p id="pub-photo-back" hidden>„Werner“</p>
+<button type="button" id="pub-photo-flip">Foto umdrehen</button>
+<form method="dialog"><button>Schließen</button></form>
+</dialog>
 <dialog id="rank-list" aria-labelledby="rank-list-title">
 <h2 id="rank-list-title">Kneipenränge</h2>
 <p id="rank-list-position"></p>
@@ -852,6 +874,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <details class="game-fold" id="promille-panel"><summary>Promillewerte der Gäste</summary><p class="hint">Spielwerte</p><ul id="promille-guests" class="hint"></ul></details>
 <button type="button" data-ranking-mode="personal">Bestenliste</button>
 <button type="button" id="skill-tree-open" data-open-skill-tree aria-haspopup="dialog" aria-controls="skill-tree">Skilltree</button>
+<button type="button" id="inventory-open" aria-haspopup="dialog" aria-controls="inventory">Inventar</button>
 <details class="game-fold" id="scoreboard">
 <summary>Statistik und Dart-Rangliste</summary>
 <div class="stats">
@@ -1431,6 +1454,7 @@ function ground(t){
  }
  drawRegister(t);
  drawDartCabinet(t);
+ drawPubFindSpots();
  label('DART',149,160,'#e9cc97');
  oval(171,221,17,44,'#4a312b');
  label('STAMMTISCH',169,269,'#f3ca8e');
@@ -1776,7 +1800,7 @@ function hall(){
    else if(wernerAtTv(t))speak('Werner',wernerTvLine(),tvActions);
    else speak(playerName(),'Werner ist auf dem Weg zum Fernseher.',tvActions);
  });
- else speak(playerName(),'Hinten ist der kleine Festsaal. Der Fernseher steht schon bereit.');
+ else speak(playerName(),'Hinten ist der kleine Festsaal. Der Fernseher steht schon bereit.',pubFindAction('kerbfoto'));
 }
 function restroom(via,after=null){
  state.returnNode=via;
@@ -1930,7 +1954,7 @@ canvas.addEventListener('click',event=>{
    const serving=servingAtPoint(x,y);
    if(serving){clickServing(serving);return;}
  }
- if(state.room==='ground'&&clickWernerChair(x,y))return;
+ if(state.room==='ground'&&(clickPubFind(x,y)||clickWernerChair(x,y)))return;
  if(state.room==='ground'&&clickKitchenCabinet(x,y))return;
  if(state.room==='ground'&&clickTableCoin(x,y))return;
  if(hallwayVisible()&&clickVendingReturn(x,y))return;
@@ -1983,14 +2007,14 @@ document.querySelector('#advance').addEventListener('click',()=>{
  else speak('Werner','Na, da seid ihr ja.');
 });
 </script>
-<script src="./mobile-menus.js?v=211"></script>
-<script src="./activities.js?v=172"></script>
+<script src="./mobile-menus.js?v=218"></script>
+<script src="./activities.js?v=218"></script>
 <script src="./kartenblasen.js?v=212"></script>
 <script src="./dart-3d.js?v=211"></script>
 <script src="./gestures.js?v=181"></script>
 <script src="./seating.js?v=216"></script>
 <script src="./trinken.js?v=183"></script>
-<script src="./seated-figures.js?v=209"></script>
+<script src="./seated-figures.js?v=218"></script>
 <script src="./tablett.js?v=181"></script>
 <script src="./laughter.js?v=208"></script>
 <script src="./table-scenes.js?v=216"></script>
@@ -2001,24 +2025,24 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./corner-table.js?v=172"></script>
 <script src="./stammtisch-95.js?v=203"></script>
 <script src="./kerb.js?v=208"></script>
-<script src="./kerb-puppe.js?v=216"></script>
+<script src="./kerb-puppe.js?v=218"></script>
 <script src="./title-menu.js?v=214"></script>
 <script src="./save-transfer.js?v=172"></script>
 <script src="./front.js?v=216"></script>
 <script src="./kneipensprueche.js?v=184"></script>
-<script src="./statistik.js?v=212"></script>
+<script src="./statistik.js?v=218"></script>
 <script src="./promille.js?v=211"></script>
 <script src="./werner-outfit.js?v=172"></script>
 <script src="./saufmaschine.js?v=184"></script>
 <script src="./kneipenspiele.js?v=172"></script>
-<script src="./ecktisch-wetttrinken.js?v=197"></script>
+<script src="./ecktisch-wetttrinken.js?v=218"></script>
 <script src="./zigarettenautomat.js?v=172"></script>
 <script src="./kneipen-ausstattung.js?v=179"></script>
 <script src="./urinal-game.js?v=172"></script>
-<script src="./toiletten.js?v=197"></script>
-<script src="./bildaktionen.js?v=216"></script>
+<script src="./toiletten.js?v=218"></script>
+<script src="./bildaktionen.js?v=218"></script>
 <script src="./nachtverlauf.js?v=185"></script>
-<script src="./abendgeschichten.js?v=216"></script>
+<script src="./abendgeschichten.js?v=218"></script>
 <script src="./kerb-dartturnier.js?v=172"></script>
 <script src="./thekendienst.js?v=216"></script>
 <script src="./werner-geschichten.js?v=216"></script>
@@ -2033,8 +2057,8 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kerb-zugabe.js?v=172"></script>
 <script src="./kerb-notizen.js?v=172"></script>
 <script src="./bananenweizen.js?v=172"></script>
-<script src="./hogan.js?v=192"></script>
-<script src="./hogan-duelle.js?v=217"></script>
+<script src="./hogan.js?v=218"></script>
+<script src="./hogan-duelle.js?v=218"></script>
 <script src="./fruehschoppen.js?v=203"></script>
 <script src="./kerbgeruechte.js?v=172"></script>
 <script src="./dart-doppel.js?v=172"></script>
@@ -2049,18 +2073,19 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./freunde-bewegung.js?v=172"></script>
 <script src="./kneipenbetrieb.js?v=179"></script>
 <script src="./michael.js?v=184"></script>
-<script src="./kneipen-anekdoten.js?v=192"></script>
-<script src="./bestenliste.js?v=217"></script>
+<script src="./kneipen-anekdoten.js?v=218"></script>
+<script src="./bestenliste.js?v=218"></script>
 <script src="./verstecke.js?v=217"></script>
 <script src="./kondomautomat.js?v=179"></script>
-<script src="./abendbilanz.js?v=217"></script>
+<script src="./abendbilanz.js?v=218"></script>
 <script src="./skilltree.js?v=217"></script>
 <script src="./kneipenskills.js?v=217"></script>
 <script src="./heimtraum.js?v=197"></script>
 <script src="./kneipen-geheimnisse.js?v=195"></script>
 <script src="./tuerklopfen.js?v=196"></script>
 <script src="./elleg-dekorieren.js?v=212"></script>
-<script src="./evening.js?v=216"></script>
+<script src="./kneipen-fundstuecke.js?v=218"></script>
+<script src="./evening.js?v=218"></script>
 <script src="./update-check.js?v=214"></script>
 </body>
 </html>
