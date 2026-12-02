@@ -18,7 +18,7 @@ const streetActors=[];
 const streetArrivals=new Map();
 const holgerPaydayLine='Heute hau ich mein gesamtes erstes Lehrlingsgehalt auf den Kopf!';
 const streetSchedule=[
- [3,'Elleg',false,role=>role==='Tim'&&ledger.day%2?'Timmi! Bist du mit de Maschine da? Geht mich nix an.':'Ich hab nirgends reingespritzt.'],
+ [3,'Elleg',false,role=>role==='Raymundo'?ellegRaymundoGreeting:role==='Tim'&&ledger.day%2?'Timmi! Bist du mit de Maschine da? Geht mich nix an.':'Ich hab nirgends reingespritzt.'],
  [9,'Idde',true,()=> 'Ich muss zwar schaffen, aber kurz zum Werner muss sein.'],
  [14,'Toady',false,role=>'Hey '+role+', komm rein.'],
  [18,'GastBraun',true,()=> 'Komm, oben rechts ist bestimmt noch frei.'],

@@ -207,6 +207,7 @@ function resetRoom(startOutside=true){
  evening.reminderDay=0;
  evening.ellegLeaving=null;
  evening.ellegGreetingRole=null;
+ evening.ellegGreetedRaymundo=false;
  clearActivities();
  state.room=startOutside?'street':'ground';state.seat=null;state.seatChoice=null;state.shirtOn=true;state.maskUntil=0;state.facing=1;
  resetFront();
@@ -934,6 +935,8 @@ function arrangeGuestTables(key=activeRunSeed??activeRun){
    guest.plan=walkPlan([...approach,guest.seat],62);
  }
 }
+const ellegEarliestExit=25*60;
+const ellegRaymundoGreeting='Mexico! Chico!';
 const ellegExit=walkPlan([ellegSeat,nodes.stools,...route('stools','foyer').map(id=>nodes[id])],65);
 const ellegSleepArt=new Image();
 ellegSleepArt.src='./elleg-sleep.png';
@@ -955,17 +958,33 @@ function drawEllegDrink(t,x,y){
 function advanceEllegAside(t){
  const role=playerName();
  const canGreet=()=>state.room==='ground'&&!dartFocus()&&!playerAsleep()&&role===playerName()&&
-   role!=='Elleg'&&evening.ellegLeaving===null&&!personAsleep('Elleg',t);
+   role!=='Elleg'&&onlineGuest()?.role!=='Elleg'&&evening.arrived.includes('Elleg')&&
+   evening.ellegLeaving===null&&!hasGuestWcTrip('Elleg')&&!personAsleep('Elleg');
  const distance=sceneSpeechDistance({name:'Elleg'});
+ const raymundoNear=()=>{
+   if(!canGreet()||!raymundoVisible()||hallwayVisible())return false;
+   const now=performance.now()/1000;
+   const [x,y]=raymundoPosition(now);
+   const {pos,walking}=guestSeat('Elleg',ellegSeat,now);
+   return !walking&&Math.hypot(x-pos[0],y-pos[1])<=44&&sceneSpeechDistance({name:'Elleg'})<=68;
+ };
+ if(!evening.ellegGreetedRaymundo&&raymundoNear()){
+   showSceneSpeech('Elleg',ellegRaymundoGreeting,4.5,{
+     nearby:raymundoNear,
+     onStart:()=>{evening.ellegGreetedRaymundo=true;},
+   });
+ }
  if(!canGreet()||distance>51)evening.ellegGreetingRole=null;
  if(evening.ellegGreetingRole===role||!canGreet()||distance>38)return;
- showSceneSpeech('Elleg',role==='Tim'?'Timmi!!!':role+'!',4.5,{
+ showSceneSpeech('Elleg',role==='Raymundo'?ellegRaymundoGreeting:role==='Tim'?'Timmi!!!':role+'!',4.5,{
    nearby:()=>canGreet()&&!personAsleep('Elleg',performance.now()/1000)&&sceneSpeechDistance({name:'Elleg'})<=45,
    onStart:()=>{evening.ellegGreetingRole=role;},
  });
 }
 function ellegTalk(){
- const greeting=playerName()==='Tim'&&!tableConversationTurns.has('Elleg')?'Timmi! Bist du mit de Maschine da?':null;
+ const role=playerName();
+ const greeting=tableConversationTurns.has('Elleg')||personAsleep('Elleg')?null:
+   role==='Raymundo'?ellegRaymundoGreeting:role==='Tim'?'Timmi! Bist du mit de Maschine da?':null;
  talkAtTable('Elleg',greeting);
 }
 function visitGuest(name){
@@ -1011,7 +1030,7 @@ function jumpTo(minutes){
  syncNightProgress(minutes);
  syncHogan(minutes);
  document.querySelector('#time').textContent=formatHour(minutes);
- if(minutes<24*60){evening.ellegLeaving=null;refresh();}
+ if(minutes<ellegEarliestExit){evening.ellegLeaving=null;refresh();}
 }
 function advanceClock(t){
  const previous=evening.minutes;
@@ -1032,7 +1051,7 @@ function advanceClock(t){
    refreshLocationMenu();
    storeLedger();
  }
- if(clock>=24*60&&evening.ellegLeaving===null){
+ if(clock>=ellegEarliestExit&&evening.ellegLeaving===null){
    evening.ellegLeaving=t;
    if(state.room==='ground')refresh();
  }
