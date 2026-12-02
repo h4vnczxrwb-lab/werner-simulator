@@ -50,7 +50,10 @@ function ringToFindHolger(){
 function askMerleForHolger(){
  setVillageScene(playerName(),'Ist Holger da?');
  waitAtHolgersHome(1900,()=>setVillageScene('Merle · Sprechanlage','Holger ist nicht da. Er ist wahrscheinlich arbeiten.',
-   'Weiter',()=>setVillageScene(playerName(),'Arbeiten? Der sitzt doch beim Werner.')));
+   'Weiter',()=>{
+     setVillageScene(playerName(),'Arbeiten? Der sitzt doch beim Werner.');
+     finishVillageDoorVisit();
+   }));
 }
 function arriveWithHolger(){
  holgerHomeActor.style.backgroundImage='url("'+roomSoundUrl('./holger-sprite.png')+'")';

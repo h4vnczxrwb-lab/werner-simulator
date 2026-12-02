@@ -83,33 +83,32 @@ function visitNeighborHouses(){
 function walkToIddesDoor(){
  setNeighborDoors(false);
  walkAtNeighborHouses(iddeDoorPath,()=>{
+   focusVillageDoor(70.8,58);
    if(playerName()==='Idde'){
      playDoorbell();
      setVillageScene('','Ding Dong!');
      waitAtNeighborHouses(1500,()=>{
        showOwnHomeReply('Idde');
-       returnFromNeighborDoor(iddeDoorPath);
+       waitAtNeighborHouses(3400,()=>returnFromNeighborDoor(iddeDoorPath));
      });
    }else{
-     waitAtNeighborHouses(350,()=>returnFromNeighborDoor(iddeDoorPath,()=>{
-       setVillageScene(playerName(),'Lieber nicht. Petra scheint sauer zu sein.');
-     }));
+     setVillageScene(playerName(),'Lieber nicht. Petra scheint sauer zu sein.');
+     waitAtNeighborHouses(2500,()=>returnFromNeighborDoor(iddeDoorPath));
    }
  });
 }
-function returnFromNeighborDoor(path,after){
- walkAtNeighborHouses([...path.slice(0,-1).reverse(),neighborSidewalk],()=>{
-   after?.();
-   setNeighborDoors(true);
- });
+function returnFromNeighborDoor(path){
+ clearVillageDoorFocus();
+ walkAtNeighborHouses([...path.slice(0,-1).reverse(),neighborSidewalk],()=>setNeighborDoors(true));
 }
 function ringAtToadysDoor(){
  setNeighborDoors(false);
  walkAtNeighborHouses(toadyDoorPath,()=>{
+   focusVillageDoor(33.2,58);
    playDoorbell(.78);
    setVillageScene('','Ding Dong!');
    waitAtNeighborHouses(1500,()=>{
-     if(showOwnHomeReply('Toady'))returnFromNeighborDoor(toadyDoorPath);
+     if(showOwnHomeReply('Toady'))waitAtNeighborHouses(3400,()=>returnFromNeighborDoor(toadyDoorPath));
      else setVillageScene('Gerd · Sprechanlage','Ja??','Nach Sascha fragen',askGerdForSascha);
    });
  });
@@ -123,7 +122,7 @@ function answerGerd(){
  setVillageScene(playerName(),'Ok.');
  waitAtNeighborHouses(1350,()=>{
    setVillageScene('Gerd · Sprechanlage','Sagt em Tobias er soll heimkommen!');
-   returnFromNeighborDoor(toadyDoorPath);
+   waitAtNeighborHouses(3500,()=>returnFromNeighborDoor(toadyDoorPath));
  });
 }
 iddeHomeDoor.addEventListener('click',walkToIddesDoor);

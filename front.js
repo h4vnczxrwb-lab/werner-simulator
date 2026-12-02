@@ -2,6 +2,7 @@
 
 const frontArt=new Image();
 frontArt.src='./kneipenfront.webp';
+const homeDayLabel='Nach Hause · Tag beenden';
 const frontEntry=document.querySelector('#front-entry');
 const kerbSickButton=document.querySelector('#kerb-sick');
 let frontDoorAt=null;
@@ -31,7 +32,7 @@ const streetSchedule=[
 
 function resetFront(){
  frontDoorAt=null;
- windowKnock=null;
+ resetWindowKnock();
  frontEntry.textContent='Kneipe betreten';
  frontDoorFollowup=null;
  frontEntry.disabled=false;
@@ -53,8 +54,9 @@ function arrivalDelay(guest){
 }
 function enterPub(after){
  if(state.room!=='street'||frontEntry.disabled||frontDoorAt!==null||playerAsleep())return;
- if(streetReturn&&evening.minutes>=closingTimeFor()&&!mustUseWc()){
-   knockAfterClosing();
+ if(pubClosedForNight()&&!mustUseWc()){
+   if(closedDoorStep&&canKnockAfterClosing())knockAfterClosing();
+   else inspectClosedPubDoor();
    return;
  }
  frontEntry.disabled=true;
@@ -110,15 +112,41 @@ function talkOutside(name){
 function outdoorChatters(t){
  return streetActors.filter(guest=>guest.pause&&t>=guest.pauseAt&&t<guest.resumeAt);
 }
+function pubClosedForNight(){return evening.minutes>=closingTimeFor();}
+function homeDayAction(){return [homeDayLabel,finishDayHome];}
 function streetOptions(){
+ if(pubClosedForNight()){
+   const knock=closedDoorLabel();
+   return [...(canKnockAfterClosing()&&closedDoorStep?[[knock,knockAfterClosing]]:[]),homeDayAction()];
+ }
  const chitChat=outdoorChatters(performance.now()/1000).map(guest=>['Mit '+(displayGuestName(guest.name))+' quatschen',()=>talkOutside(guest.name)]);
  if(kerbPuppetAvailable())chitChat.unshift(['Zur Kerbpuppe',openKerbPuppet]);
  const rumor=kerbRumorStreetAction();
  if(rumor)chitChat.unshift(rumor);
  if(ledger.cigarettes)chitChat.unshift(['Zigarette rauchen · '+ledger.cigarettes,startSmoke]);
- if(canKnockAfterClosing())chitChat.unshift(['An die Tür klopfen',knockAfterClosing]);
- chitChat.push(...villageRouteActions());
+ chitChat.push(...villageRouteActions(),homeDayAction());
  return [...outsideSoilActions(),...chitChat];
+}
+function finishDayHome(){
+ if(eveningScenes.homeward||mustUseWc())return;
+ if(pubClosedForNight()&&evening.order?.phase!=='return')evening.order=null;
+ if(playerAsleep()){startHomeDream();return;}
+ if(state.room==='street'){
+   if(villageRouteDialog.open)villageRouteDialog.close();
+   if(villageDialog.open)villageDialog.close();
+   walkHomeFromStreet();
+ }else if(state.room==='ground'){
+   const seat=state.seat??eveningScenes.lastSeat;
+   leavePub(()=>{
+     recordForgottenItem(seat);
+     walkHomeFromStreet();
+   });
+ }else if(state.room==='basement'){
+   travel('landing',()=>{
+     returnToPubYard();
+     finishDayHome();
+   });
+ }
 }
 function walkHomeFromStreet(){
  if(state.room!=='street'||playerAsleep()||mustUseWc()||frontEntry.disabled||eveningScenes.homeward)return;
@@ -149,7 +177,7 @@ function spawnStreetGuest(name,begin,fromRight,pause=false,fromPub=false){
 }
 function refreshKerbSick(t=performance.now()/1000){
  if(!kerbSickButton)return;
- const available=kerb.active&&state.room==='street'&&ledger.alcohol>=100;
+ const available=kerb.active&&state.room==='street'&&!pubClosedForNight()&&ledger.alcohol>=100;
  kerbSickButton.hidden=!available;
  kerbSickButton.disabled=playerStreetSick!==null||t<nextKerbSick||frontEntry.disabled||frontDoorAt!==null||
    Boolean(state.trail.length||state.freeTarget)||mustUseWc();
@@ -198,10 +226,9 @@ function advanceFront(t){
  if(streetReturn||kerb.active||onlineSession||isAfterKerbMorning())advanceClock(t);
  advanceKerbSick(t);
  advanceWindowKnock(t);
- const entranceLabel=mustUseWc()?'Kneipe betreten':canKnockAfterClosing()?'An die Tür klopfen':
-   streetReturn&&evening.minutes>=closingTimeFor()?'Geschlossen':'Kneipe betreten';
+ const entranceLabel=pubClosedForNight()&&!mustUseWc()?'Geschlossen':'Kneipe betreten';
  if(frontEntry.textContent!==entranceLabel)frontEntry.textContent=entranceLabel;
- if(ledger.stories.home?.day===ledger.day&&frontDoorAt===null)return;
+ if(frontDoorAt===null&&(ledger.stories.home?.day===ledger.day||pubClosedForNight()&&!mustUseWc()))return;
  advanceKerb(t);
  advanceKerbRumorOffer();
  if(evening.smoke&&t-evening.smoke.begin>=6.4)evening.smoke=null;
@@ -212,7 +239,8 @@ function advanceFront(t){
  }
  for(const [delay,name,fromRight] of streetSchedule){
    const gone=name==='Holger'&&holgerWasEscorted()||name==='Elleg'&&evening.ellegLeaving!==null||name==='Idde'&&evening.leaving;
-   if(name===playerName()||gone||t<streetSince+delay||streetVisitSeen.has(name))continue;
+   const arrival=name==='Holger'&&!streetReturn&&ledger.day===1?6:delay;
+   if(name===playerName()||gone||t<streetSince+arrival||streetVisitSeen.has(name))continue;
    const end=spawnStreetGuest(name,t,fromRight,name==='Holger');
    if(!streetReturn)streetArrivals.set(name,end);
  }
@@ -220,10 +248,17 @@ function advanceFront(t){
  for(const guest of streetActors){
    const greetAt=guest.pause?guest.pauseAt+.6:guest.end-2.1;
    if(!guest.greeted&&t>=greetAt&&t<guest.end){
+     if(guest.name==='Holger'&&!streetReturn&&ledger.day===1){
+       showSceneSpeech('Holger',holgerPaydayLine,5.5,{
+         nearby:()=>!villageDialog.open&&!villageRouteDialog.open&&!frontEntry.disabled&&
+           !pubClosedForNight()&&performance.now()/1000<guest.end,
+         onStart:()=>{guest.greeted=true;},
+       });
+       continue;
+     }
      guest.greeted=true;
      if(guest.name!=='GastPflaume'&&!state.trail.length&&!state.freeTarget&&frontDoorAt===null){
-       if(guest.name==='Holger'&&!streetReturn&&ledger.day===1)showSceneAside('Holger',holgerPaydayLine,5);
-       else if(guest.name==='GastBraun')showSceneAside(guest.name,kerb.active?'Endlich Kerb!':'Komm, oben rechts ist bestimmt noch frei.',5);
+       if(guest.name==='GastBraun')showSceneAside(guest.name,kerb.active?'Endlich Kerb!':'Komm, oben rechts ist bestimmt noch frei.',5);
        else talkOutside(guest.name);
      }
    }
@@ -275,6 +310,7 @@ function enterTaproom(){
 }
 function foyerActions(){
  if(!hallwayVisible()||playerAsleep()||mustUseWc())return [];
+ if(pubClosedForNight())return [homeDayAction()];
  const games=[['pinball','Flipper spielen'],['retro','Wonder Boy spielen'],['waldlicht','Rimhorner Heimweg spielen']];
  return [
    ['Schankraum betreten',enterTaproom],
@@ -286,6 +322,7 @@ function foyerActions(){
      });
    }]),
    ['Zigarettenautomat ansehen',()=>travel('foe',vending)],
+   ['Durch den Hintereingang in den Hof',leavePubThroughBackDoor],
    ['Vor die Kneipe gehen',leavePub],
  ];
 }

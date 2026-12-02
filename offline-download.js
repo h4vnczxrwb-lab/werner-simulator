@@ -9,13 +9,6 @@ const installed=Number(new URLSearchParams(location.search).get('installiert'));
 let downloadUrl;
 let preparedBuild;
 
-const play=document.querySelector('#play-fresh');
-play.addEventListener('click',()=>{
- const target=new URL(play.href);
- target.searchParams.set('_wernerRefresh',String(Date.now()));
- play.href=target.href;
-});
-
 async function releaseFile(path,build){
  const url=new URL(path,localPage);
  if(url.origin!==localPage.origin||!url.pathname.startsWith(localPage.pathname))throw Error('Ungültige Spieldatei');

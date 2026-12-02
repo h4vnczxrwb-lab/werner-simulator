@@ -137,8 +137,10 @@ function advanceClosing(t){
    stopStereo();
    refreshAfterKerb();
    if(state.room==='ground'){
+     refresh();
+     setActionMenu([homeDayAction()]);
      showPubRemark('Lissy','Hebt ihr koa Bett??? So, Feierabend! Jetzt mach ich die Musik aus.',t,7,true);
-   }
+   }else if(state.room==='street')setActionMenu(streetOptions);
    storeLedger();
    return;
  }

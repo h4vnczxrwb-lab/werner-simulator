@@ -17,15 +17,16 @@ function takeUrinalLine(){
  return urinalLines[nextUrinalLine++%urinalLines.length];
 }
 const wcFixtures={
- urinalLeft:{room:'wc1',pos:[113,136],hit:[104,91,18,35],kind:'urinal'},
- urinalRight:{room:'wc1',pos:[133,136],hit:[124,91,18,35],kind:'urinal'},
- toiletMen:{room:'wc1',pos:[200,121],hit:[188,100,23,36],kind:'toilet'},
- sinkMen:{room:'wc1',pos:[167,131],hit:[155,94,24,34],kind:'wash'},
- toiletWomen:{room:'wc2',pos:[314,121],hit:[303,100,22,36],kind:'toilet'},
- sinkWomen:{room:'wc2',pos:[247,131],hit:[235,94,24,34],kind:'wash'},
+ urinalLeft:{room:'wc1',pos:[113,136],queue:[108,158],hit:[104,91,18,35],kind:'urinal'},
+ urinalRight:{room:'wc1',pos:[133,136],queue:[130,158],hit:[124,91,18,35],kind:'urinal'},
+ toiletMen:{room:'wc1',pos:[200,121],queue:[181,158],hit:[188,100,23,36],kind:'toilet'},
+ sinkMen:{room:'wc1',pos:[167,131],queue:[155,158],hit:[155,94,24,34],kind:'wash'},
+ toiletWomen:{room:'wc2',pos:[314,121],queue:[308,158],hit:[303,100,22,36],kind:'toilet'},
+ sinkWomen:{room:'wc2',pos:[247,131],queue:[263,158],hit:[235,94,24,34],kind:'wash'},
 };
 const guestFluids=new Map();
-let playerWcAction=null;
+let playerWcAction=null,playerWcPending=null;
+let nextWcTicket=0;
 const guestWcTrips=new Map();
 let nextBladderWarning=0;
 let bladderWarningIndex=0;
@@ -34,7 +35,8 @@ let nextGuestWc=0;
 function resetRestroomActions(){
  closeUrinalGame();
  guestFluids.clear();
- playerWcAction=null;
+ playerWcAction=playerWcPending=null;
+ nextWcTicket=0;
  guestWcTrips.clear();
  nextBladderWarning=0;
  bladderWarningIndex=0;
@@ -59,7 +61,7 @@ function reflectBladder(){
  bladderValue.textContent=percent+' %';
  bladderStatus.setAttribute('data-urgency',percent>=100?'full':percent>=75?'high':'normal');
  const locked=mustUseWc();
- bladderButton.hidden=!locked||urinalGame!==null||playerWcAction!==null;
+ bladderButton.hidden=!locked||urinalGame!==null||playerWcAction!==null||playerWcPending!==null;
  bladderButton.disabled=Boolean(state.trail.length||state.freeTarget);
  if(locked)bladderButton.textContent=state.room==='street'?'Blase voll · Rein zum WC':state.room==='basement'?'Blase voll · Ans Pissoir':'Blase voll · Jetzt aufs WC';
  document.querySelector('#role').disabled=locked;
@@ -68,14 +70,14 @@ function reflectBladder(){
 }
 function urgentRestroomActions(){
  return [
-   ['Ans Pissoir · Fußball-Zielspiel',()=>useWcFixture(wcFixtures.urinalLeft,true)],
+   ['Ans Pissoir · Fußball-Zielspiel',useRoomUrinal],
    ['Toilette benutzen',()=>useWcFixture(wcFixtures.toiletMen)],
  ];
 }
 bladderButton.addEventListener('click',()=>{
  if(!mustUseWc())return;
  if(state.room==='street')enterPub();
- else if(state.room==='basement')useWcFixture(wcFixtures.urinalLeft,true);
+ else if(state.room==='basement')useRoomUrinal();
  else restroom();
 });
 function recordGuestFluid(name,volume){
@@ -92,27 +94,49 @@ function restroomActions(room='wc1'){
    ['Toilette benutzen',()=>useWcFixture(wcFixtures.toiletWomen)],
    ['Hände waschen',()=>useWcFixture(wcFixtures.sinkWomen)],
  ]:[
-   ['Ans Pissoir · Fußball-Zielspiel',()=>useWcFixture(wcFixtures.urinalLeft,true)],
+   ['Ans Pissoir · Fußball-Zielspiel',useRoomUrinal],
    ['Toilette benutzen',()=>useWcFixture(wcFixtures.toiletMen)],
    ['Hände waschen',()=>useWcFixture(wcFixtures.sinkMen)],
  ];
  if(playerName()==='Kai')action.push(['Im Slip auf der Kellertreppe grölen',kaiPlayerStairGag]);
- return [...action,['Wieder nach oben',()=>travel('landing',upstairs)]];
+ return [...action,['Wieder nach oben',()=>travel('landing',upstairs)],['In den Hof',()=>travel('landing',returnToPubYard)]];
+}
+function useRoomUrinal(){
+ const t=performance.now()/1000;
+ const {urinalLeft,urinalRight}=wcFixtures;
+ useWcFixture(canClaimWcFixture(urinalLeft,t)?urinalLeft:urinalRight,true);
 }
 function useWcFixture(fixture,play=false){
- if(state.room!=='basement'||playerAsleep()||wcCutawayOpen||mustUseWc()&&fixture.kind==='wash')return;
- const t=performance.now()/1000;
- if(wcFixtureOccupied(fixture,t)){
-   const alternate=fixture===wcFixtures.urinalLeft?wcFixtures.urinalRight:wcFixtures.urinalLeft;
-   if(fixture.kind==='urinal'&&!wcFixtureOccupied(alternate,t))useWcFixture(alternate,play);
-   else speak(playerName(),'Besetzt. Ich warte kurz.',restroomActions(fixture.room));
+ if(state.room!=='basement'||playerAsleep()||wcCutawayOpen||playerWcAction||mustUseWc()&&fixture.kind==='wash')return;
+ if(playerWcPending?.fixture===fixture)return;
+ const request={fixture,play,ticket:++nextWcTicket,spot:null,ready:false,claim:false,walkTarget:null};
+ playerWcPending=request;
+ if(canClaimWcFixture(fixture,performance.now()/1000,request)){
+   approachPlayerWc(request);
    return;
  }
- walkOnFloor(...fixture.pos,fixture.room,()=>{
-   if(wcFixtureOccupied(fixture,performance.now()/1000)){
-     speak(playerName(),'Da war jemand schneller. Ich warte kurz.',restroomActions(fixture.room));
-     return;
-   }
+ request.spot=wcWaitingSpot(fixture);
+ trackPlayerWcWalk(request,request.spot,'lower',()=>{
+   request.ready=true;
+   speak(playerName(),'Besetzt. Ich warte, bis frei ist.',restroomActions(fixture.room));
+ });
+}
+function trackPlayerWcWalk(request,point,node,arrive){
+ const previous=state.freeTarget;
+ walkOnFloor(...point,node,()=>{
+   if(playerWcPending!==request)return;
+   request.walkTarget=null;
+   arrive();
+ });
+ if(playerWcPending!==request||request.ready&&!request.claim)return;
+ if(state.freeTarget===previous)playerWcPending=null;
+ else request.walkTarget=state.freeTarget;
+}
+function approachPlayerWc(request){
+ const {fixture,play}=request;
+ request.claim=true;
+ trackPlayerWcWalk(request,fixture.pos,fixture.room,()=>{
+   playerWcPending=null;
    const duration=fixture.kind==='urinal'?3.3:fixture.kind==='toilet'?4.2:2;
    playerWcAction={fixture,begin:performance.now()/1000,duration};
    if(fixture.kind!=='wash'){
@@ -125,6 +149,17 @@ function useWcFixture(fixture,play=false){
    if(fixture.kind==='urinal'&&play)openUrinalGame(words);
  });
 }
+function advancePlayerWcQueue(t){
+ const request=playerWcPending;
+ if(!request)return;
+ const moving=state.trail.length||state.freeTarget;
+ if(state.room!=='basement'||playerAsleep()||
+   (request.walkTarget?state.freeTarget!==request.walkTarget:moving)){
+   playerWcPending=null;
+   return;
+ }
+ if(request.ready&&canClaimWcFixture(request.fixture,t,request))approachPlayerWc(request);
+}
 function shouldWarnDirtyHands(){
  return ledger.dirtyHands&&!ledger.wcWarned;
 }
@@ -136,10 +171,14 @@ function finishPlayerWcAction(summary=''){
  else{ledger.bladder=0;nextBladderWarning=0;}
  progressRoutineAction(fixture.kind==='wash'?'waschen':'wc');
  storeLedger();
- speak(playerName(),summary||(fixture.kind==='wash'?'Hände sauber.':'So, fertig.'),restroomActions(fixture.room));
- actionsMenu.open=true;
+ const finished=()=>{
+   speak(playerName(),summary||(fixture.kind==='wash'?'Hände sauber.':'So, fertig.'),restroomActions(fixture.room));
+   actionsMenu.open=true;
+ };
+ walkOnFloor(fixture.pos[0],144,fixture.room,finished);
 }
 function advanceRestroomActions(t){
+ advancePlayerWcQueue(t);
  if(playerWcAction){
    if(state.room!=='basement'||state.trail.length||state.freeTarget){
      playerWcAction=null;
@@ -163,7 +202,7 @@ function advanceRestroomActions(t){
    reflectBladder();
  }
  if(locked)reflectBladder();
- if(bladderPercent()>=75&&!playerAsleep()&&!playerWcAction&&!urinalGame&&t>=nextBladderWarning){
+ if(bladderPercent()>=75&&!playerAsleep()&&!playerWcAction&&!playerWcPending&&!urinalGame&&t>=nextBladderWarning){
    nextBladderWarning=t+13;
    const words=['Ich muss so aufs Klo.','Ich muss so schiffen.'];
    const line=words[bladderWarningIndex++%words.length];
@@ -173,10 +212,39 @@ function advanceRestroomActions(t){
  advanceGuestRestroom(t);
 }
 function restroomGuestUsing(trip,t){
- return t>=trip.useAt&&t<trip.leaveAt;
+ return trip.useAt!==null&&t>=trip.useAt&&t<trip.leaveAt;
 }
 function wcFixtureOccupied(fixture,t){
- return [...guestWcTrips.values()].some(trip=>trip.fixture===fixture&&restroomGuestUsing(trip,t));
+ return playerWcAction?.fixture===fixture||
+   (playerWcPending?.fixture===fixture&&playerWcPending.claim)||
+   [...guestWcTrips.values()].some(trip=>trip.fixture===fixture&&trip.useAt!==null&&t<trip.leaveAt+.35);
+}
+function canClaimWcFixture(fixture,t,request=null){
+ if(wcFixtureOccupied(fixture,t))return false;
+ const ticket=request?.ticket??Infinity;
+ if(playerWcPending?.fixture===fixture&&playerWcPending.ready&&playerWcPending.ticket<ticket)return false;
+ return ![...guestWcTrips.values()].some(trip=>trip.fixture===fixture&&trip.useAt===null&&
+   trip.waitAt<=t&&trip.ticket<ticket);
+}
+function wcWaitingSpot(fixture){
+ const [x,y]=fixture.queue;
+ const trips=[...guestWcTrips.values()];
+ const used=trips.filter(trip=>trip.fixture===fixture&&trip.useAt===null).map(trip=>trip.spot[1]);
+ if(playerWcPending?.fixture===fixture&&playerWcPending.spot)used.push(playerWcPending.spot[1]);
+ let row=y;
+ while(used.includes(row))row+=12;
+ return [x,row];
+}
+function reserveGuestWc(trip,t){
+ const {fixture,spot,down,back}=trip;
+ const door=fixture.room==='wc2'?nodes.wcDoor2:nodes.wcDoor1;
+ const approach=[spot,door,nodes[fixture.room],fixture.pos];
+ trip.approach=walkPlan(approach,79);
+ trip.approachAt=t;
+ trip.useAt=t+trip.approach.duration;
+ trip.leaveAt=trip.useAt+(kerb.active?6:4);
+ trip.up=walkPlan([...approach.slice(1).reverse(),...down.points.map(({pos})=>pos).reverse()],79);
+ trip.end=trip.leaveAt+trip.up.duration+back.duration;
 }
 function talkToRestroomGuest(name,t=performance.now()/1000){
  const trip=guestWcTrips.get(name);
@@ -187,7 +255,12 @@ function talkToRestroomGuest(name,t=performance.now()/1000){
 }
 function advanceGuestRestroom(t){
  for(const [name,trip] of guestWcTrips){
-   if(t>=trip.end){guestWcTrips.delete(name);continue;}
+   if(t>=trip.end){
+     guestWcTrips.delete(name);
+     if(!kerb.active)nextGuestWc=t+12;
+     continue;
+   }
+   if(trip.useAt===null&&t>=trip.waitAt&&canClaimWcFixture(trip.fixture,t,trip))reserveGuestWc(trip,t);
    if(state.room==='basement'&&restroomGuestUsing(trip,t)&&!trip.remarked&&(!timedSpeech||t>=timedSpeech.until)){
      trip.remarked=true;
      const atUrinal=trip.fixture.kind==='urinal';
@@ -232,33 +305,38 @@ function advanceGuestRestroom(t){
    const men=[wcFixtures.urinalRight,wcFixtures.toiletMen,wcFixtures.urinalLeft];
    if(ambient%3===1)men.unshift(men.splice(1,1)[0]);
    const fixtures=women?[wcFixtures.toiletWomen]:men;
-   const fixture=fixtures.find(item=>playerWcAction?.fixture!==item&&
-     ![...guestWcTrips.values()].some(trip=>trip.fixture===item&&t<trip.leaveAt));
-   if(!fixture)continue;
+   const fixture=fixtures.find(item=>canClaimWcFixture(item,t))??fixtures[0];
+   const spot=wcWaitingSpot(fixture);
    const upstairsPoints=[pos,nodes[at],...route(at,'stairs').map(id=>nodes[id])];
-   const downstairsPoints=[nodes.landing,...route('landing',fixture.room).map(id=>nodes[id]),fixture.pos];
+   const downstairsPoints=[nodes.landing,nodes.lower,spot];
    const out=walkPlan(upstairsPoints,75),down=walkPlan(downstairsPoints,79);
-   const up=walkPlan([...downstairsPoints].reverse(),79),back=walkPlan([...upstairsPoints].reverse(),75);
-   const useAt=t+out.duration+down.duration,leaveAt=useAt+(kerb.active?6:4);
-   guestWcTrips.set(name,{name,fixture,t,out,down,up,back,useAt,leaveAt,end:leaveAt+up.duration+back.duration});
+   const back=walkPlan([...upstairsPoints].reverse(),75);
+   const waitAt=t+out.duration+down.duration;
+   guestWcTrips.set(name,{name,fixture,spot,t,out,down,back,waitAt,ticket:++nextWcTicket,useAt:null,end:Infinity});
    fluid.volume=0;
-   nextGuestWc=kerb.active?t+2.7:leaveAt+up.duration+back.duration+12;
+   nextGuestWc=t+2.7;
    if(state.room==='ground'&&pubRemark.hidden)showPubRemark(cornerNames[name]??name,'Bin gleich wieder da. Muss mal runter.',t,4);
    break;
  }
 }
 function drawGuestRestroomTrip(t){
  for(const trip of guestWcTrips.values()){
-   const {name,fixture,out,down,up,back,useAt,leaveAt}=trip;
-   if(state.room==='basement'&&restroomGuestUsing(trip,t)){
+   const {name,fixture,out,down,approach,up,back,waitAt,approachAt,useAt,leaveAt}=trip;
+   const downAt=trip.t+out.duration;
+   const backAt=up?leaveAt+up.duration:Infinity;
+   const upstairs=t<downAt||t>=backAt;
+   if(upstairs?state.room!=='ground':state.room!=='basement')continue;
+   if(restroomGuestUsing(trip,t)){
      drawUsingWc(name,fixture,t-useAt,t);
      continue;
    }
-   const downAt=trip.t+out.duration,backAt=leaveAt+up.duration;
-   const upstairs=t<downAt||t>=backAt;
-   if((state.room==='ground')!==upstairs||restroomGuestUsing(trip,t))continue;
-   const [path,start]=t<downAt?[out,trip.t]:t<useAt?[down,downAt]:t<backAt?[up,leaveAt]:[back,backAt];
-   const p=limit((t-start)/path.duration);
+   if(t>=waitAt&&useAt===null){
+     drawWcGuest(name,...trip.spot,t);
+     continue;
+   }
+   const [path,start]=t<downAt?[out,trip.t]:t<waitAt?[down,downAt]:
+     t<useAt?[approach,approachAt]:t<backAt?[up,leaveAt]:[back,backAt];
+   const p=path.duration?limit((t-start)/path.duration):1;
    const [x,y]=along(path,p),[ahead]=along(path,Math.min(1,p+.03));
    drawWcGuest(name,x,y,t,true,Math.sign(ahead-x)||1);
  }

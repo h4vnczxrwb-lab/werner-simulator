@@ -33,28 +33,40 @@ const knockStories=[
    'Geh heim, bevor ich dir noch einen Stapel Teller rausreich. Schlaf gut!',
  ],
 ];
-let windowKnock=null;
+let windowKnock=null,closedDoorStep=0;
 
+function resetWindowKnock(){
+ windowKnock=null;
+ closedDoorStep=0;
+}
 function canKnockAfterClosing(){
- return state.room==='street'&&returningFromPub()&&evening.minutes>=closingTimeFor()&&
+ return state.room==='street'&&pubClosedForNight()&&ledger.stories.knockDay!==ledger.day&&
    !windowKnock&&!eveningScenes.homeward&&!playerAsleep()&&!mustUseWc()&&playerStreetSick===null;
 }
-
+function closedDoorLabel(){return closedDoorStep===2?'Noch mal klopfen':'An die Tür klopfen';}
+function inspectClosedPubDoor(){
+ if(canKnockAfterClosing())closedDoorStep=Math.max(1,closedDoorStep);
+ speakStreet(playerName(),ledger.stories.knockDay===ledger.day?'Abgeschlossen. Ich geh besser nach Hause.':'Hm, abgeschlossen.');
+ actionsMenu.open=true;
+}
 function knockAfterClosing(){
- if(!canKnockAfterClosing())return;
- if(ledger.stories.knockDay===ledger.day){
-   speakStreet(playerName(),'Lieber nicht. Ich geh besser nach Hause.');
-   return;
- }
+ if(!canKnockAfterClosing()||!closedDoorStep)return;
+ if(state.freeTarget?.x===109&&state.freeTarget?.y===269)return;
  walkOnFloor(109,269,'frontSteps',()=>{
    if(!canKnockAfterClosing())return;
+   playDoorKnock();
+   if(closedDoorStep===1){
+     closedDoorStep=2;
+     speakStreet(playerName(),'Keine Antwort. Ich klopf noch mal.');
+     actionsMenu.open=true;
+     return;
+   }
    const now=performance.now()/1000;
    const story=ledger.stories.knockStory??0;
-   playDoorKnock();
    windowKnock={start:now,next:now+.66,line:0,pending:false,story,lines:knockStories[story]};
+   setActionMenu(streetOptions);
  });
 }
-
 function advanceWindowKnock(t){
  const scene=windowKnock;
  if(!scene)return;

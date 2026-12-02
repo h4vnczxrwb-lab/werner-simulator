@@ -51,22 +51,25 @@
  const status=document.querySelector('#game-version');
  const refresh=document.querySelector('#game-refresh');
  const note=document.querySelector('#game-update-note');
+ const playUrl=new URL('./?v=133',location.href);
  const page=new URL(location.href);
- let attemptedBuild=Number(page.searchParams.get('_wernerBuild'))||0;
+ const invite=page.searchParams.get('runde');
+ if(invite)playUrl.searchParams.set('runde',invite);
+ if(page.href!==playUrl.href)history.replaceState(history.state,'',playUrl);
+ const attemptKey='werner-web-reload:'+playUrl.pathname;
+ let attemptedBuild=0;
+ try{attemptedBuild=Number(sessionStorage.getItem(attemptKey))||0;}catch{}
  let latest=build,lastCheck=0,checking=false,navigating=false;
- if(build>=attemptedBuild&&page.searchParams.has('_wernerRefresh')){
-   page.searchParams.delete('_wernerBuild');
-   page.searchParams.delete('_wernerRefresh');
-   history.replaceState(history.state,'',page);
-   attemptedBuild=0;
- }
- function reload(freshBuild){
+ async function reload(freshBuild){
    if(navigating||gameStarted)return;
    navigating=true;
-   const target=new URL(location.href);
-   target.searchParams.set('_wernerBuild',String(freshBuild));
-   target.searchParams.set('_wernerRefresh',String(Date.now()));
-   location.replace(target.href);
+   attemptedBuild=freshBuild;
+   try{sessionStorage.setItem(attemptKey,String(freshBuild));}catch{}
+   try{
+     const response=await fetch(playUrl,{cache:'reload',signal:AbortSignal.timeout?.(7000)});
+     if(response.ok&&!gameStarted){location.reload();return;}
+   }catch{/* The same link can be refreshed again after a connection problem. */}
+   navigating=false;
  }
  function showStatus(){
    status.hidden=false;

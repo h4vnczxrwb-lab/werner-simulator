@@ -1,6 +1,11 @@
 'use strict';
 
 const villageDialog=document.querySelector('#village-place');
+const villagePicture=document.querySelector('#village-place-picture');
+const villageWalker=document.querySelector('#village-walker');
+const villageContinue=document.querySelector('#village-place-continue');
+const fireStationBell=document.querySelector('#fire-station-bell');
+const villageReducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const villageTitle=document.querySelector('#village-place-title');
 const villageArt=document.querySelector('#village-place-art');
 const villageSpeaker=document.querySelector('#village-place-speaker');
@@ -14,32 +19,40 @@ const gralleDoorLeaf=document.querySelector('#gralle-door-leaf');
 const gralleElke=document.querySelector('#gralle-elke');
 let villageAct=null,villageOtherAct=null;
 let gralleTimeout=null;
+let currentVillagePlace=null,villageWalkFrame=null,villagePauseTimer=null;
+let villageWalkerPosition=null,villageWalkerFacing=1;
 const villageRouteDialog=document.querySelector('#village-route');
 const villageRouteTitle=document.querySelector('#village-route-title');
 const villageRouteChoices=document.querySelector('#village-route-choices');
 const villagePlaces={
  gralle:{title:'Café zur schönen Aussicht · Die Gralle',path:'gralle-rimhorn.webp',
    image:'Die Gralle mit cremefarbener Fassade, brauner Klinkerseite und Eingang an der Straße.',
+   door:{actions:[knockAtGralle],focus:[18,60],path:[[34,86],[23,77],[19,70],[18,67]]},
    option:'Zur Gralle',walk:[28,286],anchor:'frontStreet',arrive:visitGralle},
  fire:{title:'Feuerwehrhaus Rimhorn',path:'feuerwehrhaus-rimhorn.webp',
    image:'Weißes Feuerwehrhaus mit rotem Ziegeldach und gepflastertem Hof.',
+   door:{actions:[ringAtFireStation],focus:[49,66],path:[[41,93],[46,86],[49,79],[49,76]]},
    option:'Zum Feuerwehrhaus',walk:[18,286],anchor:'frontStreet',arrive:visitFireStation},
  michaelHome:{title:'Michaels Elternhaus',path:'michaels-elternhaus.webp',
    image:'Weißes Fachwerkhaus mit rotem Ziegeldach, gepflastertem Hof und Sandsteinmauer.',
+   door:{actions:[ringAtMichaelsHome],focus:[53,60],path:[[37,94],[45,87],[50,76],[52,68]]},
    option:'Zu Michael',walk:[20,287],anchor:'frontStreet',arrive:visitMichaelsHome},
  raymundoHome:{title:'Bei Raymundo und Lupita',path:'raymundos-zuhause.webp',
    image:'Rotes Sandsteinhaus an einer Straßenecke mit gemusterten Stufen vor der Haustür.',
+   door:{actions:[ringAtRaymundosHome],focus:[52,68],path:[[35,94],[45,91],[52,88],[53,84]]},
    option:'Zu Raymundo',walk:[20,287],anchor:'frontStreet',arrive:visitRaymundosHome},
  kaiHome:{title:'Kais Elternhaus',path:'kais-elternhaus.webp',
    image:'Weißer Bungalow mit flachem Walmdach, überdachtem Eingang, Vorgarten und grüner Böschung links.',
+   door:{actions:[ringAtKaisHome],focus:[38,51],path:[[23,72],[29,68],[32,62],[36,58]]},
    option:'Zu Kai',walk:[16,285],anchor:'frontStreet',arrive:visitKaisHome},
  pitch:{title:'Sportplatz des 1. FC Rimhorn',path:'sportplatz-rimhorn.webp',
    image:'Fußballplatz vor dem Vereinsheim mit bewaldetem Hang dahinter.',
    option:'Zum Sportplatz',walk:[420,294],anchor:'frontSteps',arrive:visitFootballPitch},
  home:{title:'Holgers Elternhaus',path:'holgers-elternhaus.webp',
    image:'Helles Klinkerhaus mit rotem Ziegeldach und einem schmalen Weg am bewaldeten Hang.',
+   door:{actions:[ringToFindHolger,ringWithHolger,takeHolgerUpstairs],focus:[32,60],path:[[24,93],[26,81],[29,72],[31,67]]},
    option:'Zu Holgers Elternhaus',walk:[420,294],anchor:'frontSteps',arrive:visitHolgersHome},
- pubYard:{title:'Hof hinterm Werner',path:'werner-hof.webp',
+ pubYard:{title:'Hof hinterm Werner',path:'werner-hof.webp?v=236',
    image:'Gepflasterter Hof hinter der Kneipe. Der WC-Eingang liegt am Ende der Einfahrt neben dem weißen Auto.',
    option:'Um die Kneipe in den Hof',anchor:'frontYard',arrive:visitPubYard},
  neighbors:{title:'Bei Idde und Toady',path:'idde-toady-haeuser.webp',
@@ -47,9 +60,11 @@ const villagePlaces={
    option:'Zu Idde und Toady',walk:[22,289],anchor:'frontStreet',arrive:visitNeighborHouses},
  timHome:{title:'Tims Elternhaus',path:'tims-elternhaus.webp',
    image:'Helles Wohnhaus mit dunklem Holzbalkon und Gartentor.',
+   door:{actions:[ringAtTimsHome],focus:[30.6,69],path:[[40,94],[36,91],[32,87],[30.6,84.5]]},
    option:'Zu Tims Elternhaus',walk:[22,289],anchor:'frontStreet',arrive:visitTimsHome},
  patrickManuelHome:{title:'Patricks und Manuels Haus',path:'patrick-manuel-elternhaus.webp',
    image:'Weißes Haus mit dunklem Ziegeldach, gepflastertem Hof und Sprechanlage am Eingang.',
+   door:{actions:[ringAtPatrickManuelHome],focus:[34,58],path:[[46,91],[39,81],[36,73],[34,70]]},
    option:'Zu Patrick und Manuel',walk:[22,289],anchor:'frontStreet',arrive:visitPatrickManuelHome},
 };
 const villageRoutes=[
@@ -60,25 +75,35 @@ const walletFindCash=500,walletFindXp=8;
 const gralleErrandCash=1000,gralleErrandXp=14;
 
 function canVisitVillagePlaces(){
- return gameStarted&&state.room==='street'&&!playerAsleep()&&!mustUseWc()&&
+ return !pubClosedForNight()&&gameStarted&&state.room==='street'&&!playerAsleep()&&!mustUseWc()&&
    !frontEntry.disabled&&frontDoorAt===null&&!eveningScenes.homeward&&playerStreetSick===null;
 }
 function villageRouteActions(){
  if(!canVisitVillagePlaces())return [];
  return villageRoutes.map(route=>[route.arrow+' '+route.title,()=>openVillageRoute(route)]);
 }
-function openVillageRoute(route){
- if(!canVisitVillagePlaces()||villageRouteDialog.open||villageDialog.open)return;
- villageRouteTitle.textContent=route.title;
+function openVillageRoute(route=null){
+ if(pubClosedForNight()&&villageDialog.open){
+   setVillageScene(playerName(),'Für heute reicht’s. Ich gehe heim.',homeDayLabel,finishDayHome);
+   return;
+ }
+ if(!canVisitVillagePlaces()||villageRouteDialog.open)return;
+ if(route?villageDialog.open:!villageDialog.open)return;
+ villageRouteTitle.textContent=route?.title??'Wohin weiter?';
  villageRouteChoices.replaceChildren();
  const add=(words,action)=>addButton(villageRouteChoices,words,()=>{
    villageRouteDialog.close();
    if(canVisitVillagePlaces())action();
  });
- if(route===villageRoutes[0])add('Nach Hause',walkHomeFromStreet);
- for(const key of route.places){
+ if(!route)add('Zum Werner',goToWernerFromVillage);
+ if(route===villageRoutes[0]||!route)add(homeDayLabel,finishDayHome);
+ for(const key of route?.places??villageRoutes.flatMap(({places})=>places)){
    const place=villagePlaces[key];
-   add(place.option,()=>walkToVillagePlace(place));
+   if(place===currentVillagePlace)continue;
+   add(!route&&place===villagePlaces.pubYard?'In Werners Hof':place.option,()=>{
+     if(route)walkToVillagePlace(place);
+     else showVillagePlace(place,place.arrive,true);
+   });
  }
  villageRouteDialog.showModal();
 }
@@ -90,6 +115,7 @@ function clickVillageRoute(x,y){
  return true;
 }
 function drawVillageArrows(){
+ if(pubClosedForNight())return;
  for(const {hit:[x,y,w,h],arrow} of villageRoutes){
    box(x,y,w,h,'#30252d');
    outline(x,y,w,h,'#ce9e63');
@@ -102,20 +128,112 @@ function walkToVillagePlace(place,arrive=place.arrive){
  if(place.walk)walkOnFloor(...place.walk,place.anchor,show);
  else travel(place.anchor,show);
 }
-function showVillagePlace(place,arrive=place.arrive){
- if(!canVisitVillagePlaces()||villageDialog.open)return;
+function showVillagePlace(place,arrive=place.arrive,fromVillage=false){
+ if(villageDialog.open!==fromVillage)return;
+ const yardAfterClosing=place===villagePlaces.pubYard&&!fromVillage&&gameStarted&&state.room==='street'&&
+   pubClosedForNight()&&!playerAsleep();
+ if(!canVisitVillagePlaces()&&!yardAfterClosing)return;
+ resetVillagePlace();
+ currentVillagePlace=place;
+ if(fromVillage)placeTim(place.anchor);
  villageTitle.textContent=place.title;
  villageArt.src='./'+place.path;
  villageArt.alt=place.image;
- villageClose.textContent=place===villagePlaces.pubYard?'Zurück vor die Kneipe':'Zurück zur Kneipe';
+ villageClose.textContent=place===villagePlaces.pubYard?'Vorne herum':'Zum Werner';
+ if(place.door){
+   villageWalker.src=characterArt[playerName()].src;
+   placeVillageWalker(place.door.path[0]);
+   villageWalker.hidden=false;
+ }
+ arrive();
+ if(!fromVillage)villageDialog.showModal();
+ else villageContinue.focus();
+}
+function resetVillagePlace(){
+ currentVillagePlace=null;
+ cancelAnimationFrame(villageWalkFrame);
+ clearTimeout(villagePauseTimer);
+ villageWalkFrame=villagePauseTimer=null;
+ villageWalkerPosition=null;
+ villageWalkerFacing=1;
+ villageWalker.hidden=true;
+ clearVillageDoorFocus();
  resetGralleScene();
  resetFootballPitch();
  resetHolgersHome();
  resetPubYard();
  resetNeighborHouses();
  resetFamilyHomes();
- arrive();
- villageDialog.showModal();
+}
+function goToWernerFromVillage(){
+ if(pubClosedForNight()){openVillageRoute();return;}
+ if(currentVillagePlace===villagePlaces.pubYard)walkAroundPubFront();
+ else returnToWernerStreet();
+}
+function returnToWernerStreet(){
+ if(!villageDialog.open)return;
+ villageDialog.close();
+ placeTim('frontSteps');
+ refresh();
+ setActionMenu(streetOptions);
+}
+function focusVillageDoor(x,y){
+ villagePicture.style.setProperty('--door-x',x+'%');
+ villagePicture.style.setProperty('--door-y',y+'%');
+ villagePicture.style.setProperty('--door-shift',((50-x)*.26)+'%');
+ villagePicture.dataset.doorFocus='';
+}
+function clearVillageDoorFocus(){delete villagePicture.dataset.doorFocus;}
+function placeVillageWalker([x,y],bob=0){
+ if(villageWalkerPosition&&Math.abs(x-villageWalkerPosition[0])>.01){
+   villageWalkerFacing=Math.sign(x-villageWalkerPosition[0]);
+ }
+ villageWalkerPosition=[x,y];
+ villageWalker.style.left=x+'%';
+ villageWalker.style.top=(y-bob)+'%';
+ villageWalker.style.height=(9+(y-55)*.17)+'%';
+ villageWalker.style.transform='translate(-50%,-100%) scaleX('+villageWalkerFacing+')';
+}
+function walkAtVillagePlace(path,arrive=null){
+ const visit=currentVillagePlace;
+ const walk=walkPlan([villageWalkerPosition,...path],25);
+ const start=performance.now();
+ function step(now){
+   if(!villageDialog.open||currentVillagePlace!==visit)return;
+   const elapsed=Math.max(0,now-start)/1000;
+   const moving=!villageReducedMotion.matches&&elapsed<walk.duration;
+   placeVillageWalker(along(walk,moving?elapsed/walk.duration:1),moving?Math.abs(Math.sin(elapsed*21))*.45:0);
+   if(moving)villageWalkFrame=requestAnimationFrame(step);
+   else{
+     villageWalkFrame=null;
+     arrive?.();
+   }
+ }
+ villageWalkFrame=requestAnimationFrame(step);
+}
+function finishVillageDoorVisit(pause=4000){
+ clearTimeout(villagePauseTimer);
+ villagePauseTimer=setTimeout(()=>{
+   villagePauseTimer=null;
+   const door=currentVillagePlace?.door;
+   if(!villageDialog.open||!door)return;
+   clearVillageDoorFocus();
+   leoOnBalcony.hidden=true;
+   walkAtVillagePlace(door.path.slice(0,-1).reverse());
+ },pause);
+}
+function performVillageAction(action){
+ if(!villageDialog.open||!action||villageWalkFrame!==null)return;
+ if(action===finishDayHome){action();return;}
+ if(pubClosedForNight()){openVillageRoute();return;}
+ if(!canVisitVillagePlaces())return;
+ const door=currentVillagePlace?.door;
+ if(!door?.actions.includes(action)){action();return;}
+ const [x,y]=door.path.at(-1);
+ const atDoor=()=>{focusVillageDoor(...door.focus);action();};
+ if(villageWalkerPosition[0]===x&&villageWalkerPosition[1]===y){atDoor();return;}
+ setVillageScene(villageSpeaker.textContent,villageDialogue.textContent);
+ walkAtVillagePlace(door.path.slice(1),atDoor);
 }
 function setVillageScene(speaker,words,action='',next=null,alternative=null){
  delete villageDialog.dataset.petraQuiet;
@@ -124,6 +242,7 @@ function setVillageScene(speaker,words,action='',next=null,alternative=null){
  villageAction.textContent=action;
  villageAction.hidden=!action;
  gralleDoor.hidden=next!==knockAtGralle;
+ fireStationBell.hidden=next!==ringAtFireStation;
  villageAct=next;
  villageAlternative.textContent=alternative?.[0]??'';
  villageAlternative.hidden=!alternative;
@@ -135,34 +254,29 @@ function setVillageScene(speaker,words,action='',next=null,alternative=null){
  raymundoHomeBell.hidden=next!==ringAtRaymundosHome;
  kaiHomeBell.hidden=next!==ringAtKaisHome;
  pubYardWc.hidden=true;
+ pubYardBackDoor.hidden=true;
 }
-villageAction.addEventListener('click',()=>{
- if(villageDialog.open&&canVisitVillagePlaces())villageAct?.();
-});
-villageAlternative.addEventListener('click',()=>{
- if(villageDialog.open&&canVisitVillagePlaces())villageOtherAct?.();
-});
+villageAction.addEventListener('click',()=>performVillageAction(villageAct));
+villageAlternative.addEventListener('click',()=>performVillageAction(villageOtherAct));
+villageContinue.addEventListener('click',()=>openVillageRoute());
+villageClose.addEventListener('click',goToWernerFromVillage);
 gralleDoor.addEventListener('click',()=>villageAction.click());
+fireStationBell.addEventListener('click',()=>villageAction.click());
 villageDialog.addEventListener('close',()=>{
- if(villageDialog.open)return;
- resetGralleScene();
- resetFootballPitch();
- resetHolgersHome();
- resetPubYard();
- resetNeighborHouses();
- resetFamilyHomes();
+ if(!villageDialog.open)resetVillagePlace();
 });
 function visitFireStation(){
  if(ledger.stories.fireStationWallet){
    setVillageScene(playerName(),'Hier hab ich meinen Geldbeutel wiederbekommen.');
  }else{
    setVillageScene(playerName(),'Im Feuerwehrhaus brennt noch Licht. Vielleicht ist jemand da.',
-     'Am Feuerwehrhaus klingeln',()=>{
-       playDoorbell(.85);
-       setVillageScene('Jugendwart','Ei, guck mal bei den Jugendhelmen im Flur. Da lag nach der Übung was.',
-         'Am Helmregal nachsehen',collectFireStationWallet);
-     });
+     'Am Feuerwehrhaus klingeln',ringAtFireStation);
  }
+}
+function ringAtFireStation(){
+ playDoorbell(.85);
+ setVillageScene('Jugendwart','Ei, guck mal bei den Jugendhelmen im Flur. Da lag nach der Übung was.',
+   'Am Helmregal nachsehen',collectFireStationWallet);
 }
 function collectFireStationWallet(){
  if(ledger.stories.fireStationWallet)return;

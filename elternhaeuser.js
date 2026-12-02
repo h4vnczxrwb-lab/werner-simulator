@@ -4,8 +4,9 @@ const timHomeBell=document.querySelector('#tim-home-bell');
 const patrickManuelHomeBell=document.querySelector('#patrick-manuel-home-bell');
 const michaelHomeBell=document.querySelector('#michael-home-bell');
 const raymundoHomeBell=document.querySelector('#raymundo-home-bell');
+const raymundoFlag=document.querySelector('#raymundo-home-flag');
 const kaiHomeBell=document.querySelector('#kai-home-bell');
-const familyHomeVisitor=document.querySelector('#family-home-visitor');
+const kaiGrandmotherCall=document.querySelector('#kai-grandmother-call');
 const leoOnBalcony=document.querySelector('#leo-on-balcony');
 const leoCanvas=leoOnBalcony.getContext('2d');
 const leoSprites=new Image();
@@ -14,8 +15,6 @@ const leoFrameWidth=36;
 const leoFrameHeight=64;
 const leoWalkPoses=[1,2,3,4,5,6];
 const leoBalconyPath=[[286,235],[295,242],[310,247]];
-const michaelHomeExit=[[52,66],[50,76],[45,87],[37,94]];
-const raymundoHomeExit=[[53,84],[52,88],[45,91],[35,96]];
 // The clear areas above and between the balusters in tims-elternhaus.webp.
 const leoBalconyOpenings=new Path2D();
 leoBalconyOpenings.rect(0,0,640,211);
@@ -31,9 +30,8 @@ const homeReplies=[
  'Jetzt klingel net das ganze Haus wach. Probier deinen Schlüssel noch mal.',
 ];
 const lastHomeReply=new Map();
-let familyHomeTimeout=null;
+let familyHomeTimeout=null,kaiCallTimeout=null;
 let leoAnimationFrame=null;
-let familyHomeExitFrame=null;
 let timHomeVisit=0;
 
 function showOwnHomeReply(owner,action='',next=null){
@@ -46,18 +44,19 @@ function showOwnHomeReply(owner,action='',next=null){
 }
 function resetFamilyHomes(){
  clearTimeout(familyHomeTimeout);
+ clearTimeout(kaiCallTimeout);
+ kaiCallTimeout=null;
+ kaiGrandmotherCall.hidden=true;
  cancelAnimationFrame(leoAnimationFrame);
- cancelAnimationFrame(familyHomeExitFrame);
  familyHomeTimeout=null;
  leoAnimationFrame=null;
- familyHomeExitFrame=null;
  timHomeVisit++;
  timHomeBell.hidden=true;
  patrickManuelHomeBell.hidden=true;
  michaelHomeBell.hidden=true;
  raymundoHomeBell.hidden=true;
+ raymundoFlag.hidden=true;
  kaiHomeBell.hidden=true;
- familyHomeVisitor.hidden=true;
  leoOnBalcony.hidden=true;
 }
 function waitAtFamilyHome(delay,next){
@@ -127,7 +126,10 @@ async function walkLeoToBalcony(){
 }
 function askLeoForTim(){
  setVillageScene(playerName(),'Ist der Tim da?');
- waitAtFamilyHome(1750,()=>setVillageScene('Leo','Der meld sich nid bei mir ab. Gugg ma beim Werner oder in de Gralle.'));
+ waitAtFamilyHome(1750,()=>{
+   setVillageScene('Leo','Der meld sich nid bei mir ab. Gugg ma beim Werner oder in de Gralle.');
+   finishVillageDoorVisit(4750);
+ });
 }
 function visitPatrickManuelHome(){
  const ownHome=playerName()==='Patrick'||playerName()==='Manu';
@@ -149,10 +151,12 @@ function askRonnyForPatrickAndManuel(){
 }
 function thankRonny(){
  setVillageScene(playerName(),'Danke.');
- waitAtFamilyHome(1000,()=>setVillageScene(ronnyIntercom,'Ich muss los kadde spiele beim Werner.'));
+ waitAtFamilyHome(1000,()=>{
+   setVillageScene(ronnyIntercom,'Ich muss los kadde spiele beim Werner.');
+   finishVillageDoorVisit();
+ });
 }
 function visitMichaelsHome(){
- showFamilyHomeVisitor(michaelHomeExit);
  setVillageScene(playerName(),'Ob der Michael da ist?','Klingeln',ringAtMichaelsHome);
 }
 function ringAtMichaelsHome(){
@@ -162,13 +166,36 @@ function ringAtMichaelsHome(){
    setVillageScene('Lotte','Pedi, es had geklingelt!');
    waitAtFamilyHome(2000,()=>{
      setVillageScene('Pedi','Ich kann grad nid ich Spiel Super Nintendo!');
-     waitAtFamilyHome(3200,()=>leaveFamilyHome(michaelHomeExit));
+     finishVillageDoorVisit(4400);
    });
  });
 }
 function visitRaymundosHome(){
- showFamilyHomeVisitor(raymundoHomeExit);
+ drawRaymundoFlag();
+ raymundoFlag.hidden=false;
  setVillageScene(playerName(),'Ob der Raymundo daheim ist?','Klingeln',ringAtRaymundosHome);
+}
+function drawRaymundoFlag(){
+ const paint=raymundoFlag.getContext('2d');
+ paint.clearRect(0,0,26,20);
+ paint.fillStyle='#4b342e';
+ paint.fillRect(1,2,24,2);
+ ['#287455','#eee2cc','#bb3d3a'].forEach((color,index)=>{
+   paint.fillStyle=color;
+   paint.fillRect(2+index*7,4,7,14);
+ });
+ paint.fillStyle='#694735';
+ paint.fillRect(11,8,2,4);
+ paint.fillRect(13,10,3,2);
+ paint.fillRect(14,7,1,3);
+ paint.fillStyle='#b18651';
+ paint.fillRect(15,8,2,1);
+ paint.fillStyle='#436849';
+ paint.fillRect(10,12,2,2);
+ paint.fillRect(12,14,4,1);
+ paint.fillRect(16,12,1,2);
+ paint.fillStyle='#211a2140';
+ paint.fillRect(2,16,21,2);
 }
 function ringAtRaymundosHome(){
  playDoorbell();
@@ -177,7 +204,7 @@ function ringAtRaymundosHome(){
    setVillageScene('Lupita','Rayyyymuuundo!!!');
    waitAtFamilyHome(2250,()=>{
      setVillageScene('Lupita','¿Quién es? ¡Ay Dios mío, estoy en el baño!');
-     waitAtFamilyHome(3650,()=>leaveFamilyHome(raymundoHomeExit));
+     finishVillageDoorVisit(4650);
    });
  });
 }
@@ -187,9 +214,18 @@ function visitKaisHome(){
 function ringAtKaisHome(){
  playDoorbell();
  setVillageScene('','Ding Dong!');
- waitAtFamilyHome(1400,()=>setVillageScene('Anke',
-   'Hallo! Der Kai, der ist gerade beim Fußball, glaube ich.',
-   'Wie geht’s euch denn?',askHowKaiParentsAre));
+ waitAtFamilyHome(1400,()=>{
+   setVillageScene('Anke','Hallo! Der Kai, der ist gerade beim Fußball, glaube ich.',
+     'Wie geht’s euch denn?',askHowKaiParentsAre);
+   kaiCallTimeout=setTimeout(()=>{
+     if(!villageDialog.open)return;
+     kaiGrandmotherCall.hidden=false;
+     kaiCallTimeout=setTimeout(()=>{
+       kaiGrandmotherCall.hidden=true;
+       kaiCallTimeout=null;
+     },2900);
+   },900);
+ });
 }
 function askHowKaiParentsAre(){
  setVillageScene(playerName(),'Wie geht’s euch denn?');
@@ -200,37 +236,10 @@ function answerKaiParents(){
  setVillageScene(playerName(),'Auch gut, danke.');
  waitAtFamilyHome(1100,()=>setVillageScene('Andreas',
    'Ja, der Kai ist beim Fußball. Sollen wir ihm was ausrichten?',
-   'Nein, nein, schon okay.',()=>setVillageScene(playerName(),'Nein, nein, schon okay.')));
-}
-function showFamilyHomeVisitor(path){
- familyHomeVisitor.src=characterArt[playerName()].src;
- placeFamilyHomeVisitor(...path[0]);
- familyHomeVisitor.hidden=false;
-}
-function leaveFamilyHome(path){
- if(familyHomeReducedMotion.matches){
-   villageDialog.close();
-   return;
- }
- const walk=walkPlan(path,24);
- const start=performance.now();
- function step(now){
-   if(!villageDialog.open)return;
-   const elapsed=Math.max(0,now-start)/1000;
-   if(elapsed>=walk.duration){
-     villageDialog.close();
-     return;
-   }
-   const [x,y]=along(walk,elapsed/walk.duration);
-   placeFamilyHomeVisitor(x,y,Math.sin(elapsed*24)*.3);
-   familyHomeExitFrame=requestAnimationFrame(step);
- }
- familyHomeExitFrame=requestAnimationFrame(step);
-}
-function placeFamilyHomeVisitor(x,y,bob=0){
- familyHomeVisitor.style.left=x+'%';
- familyHomeVisitor.style.top=(y+bob)+'%';
- familyHomeVisitor.style.height=(9+(y-55)*.17)+'%';
+   'Nein, nein, schon okay.',()=>{
+     setVillageScene(playerName(),'Nein, nein, schon okay.');
+     finishVillageDoorVisit(2500);
+   }));
 }
 timHomeBell.addEventListener('click',()=>villageAction.click());
 patrickManuelHomeBell.addEventListener('click',()=>villageAction.click());
