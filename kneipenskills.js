@@ -161,15 +161,19 @@ function advanceStammplatzGreeting(t){
 const skillClues=[
  {id:'kerbkassette',hint:'Hier hat mal jemand beim Telefon Musik versteckt.',spot:'phone',line:'Hinterm Telefon ist die Tapete irgendwie locker.'},
  {id:'gewuerz',hint:'In der Küche steht was, das nur ich fürs Hähnchen nehme.',spot:'kitchen',line:'Aus der Ecke mit dem Küchenschrank riecht es würzig.'},
+ {id:'zapfschein',hint:'Der Boden vom alten Küchenschrank wackelt schon ewig.',spot:'kitchen',line:'Der unterste Boden im Küchenschrank sitzt schief.'},
  {id:'simone',hint:'Im Damenklo geht nicht alles beim Putzen weg.',spot:'wc2',line:'Eine Fliese an der Wand im Damenklo sieht anders aus.'},
  {id:'kastanie',hint:'Der Baum draußen hat schon einiges fallen lassen.',spot:'soil',line:'Unter dem Baum glitzert was in der Erde.'},
  {id:'heftchen',hint:'Unter Werners Sessel wird selten gekehrt.',spot:'chair',line:'Unter dem Sessel ragt etwas Papier hervor.'},
  {id:'letzterstrich',hint:'Halt mal einen alten Deckel gegen das Licht.',spot:'regulars',line:'An der Lampe sieht man die Striche auf dem Bierdeckel besser.'},
 ];
+function isSkillClueDiscovered(id,found){
+ return id==='zapfschein'?eveningProgress().skillPointFound:found.includes(id);
+}
 function askLissyForSkillHint(){
  if(!skillLevel('snoop')||state.room!=='ground'||playerAsleep()||mustUseWc()||personAsleep('Lissy'))return;
  const found=foundSecrets().found;
- const hints=skillClues.filter(clue=>!found.includes(clue.id));
+ const hints=skillClues.filter(clue=>!isSkillClueDiscovered(clue.id,found));
  const clue=hints.length?hints[(ledger.day-1)%hints.length]:null;
  speak('Lissy',clue?.hint??'Ei, du hast hier schon gründlich gesucht.',locationActions);
 }
@@ -200,7 +204,7 @@ function noticeSkillClues(t){
  const visit=[activeRun,playerName(),ledger.day].join('/');
  if(visit!==skillClueVisit){skillClueVisit=visit;seenSkillClues.clear();}
  const found=foundSecrets().found;
- const clue=skillClues.find(({id,spot})=>!found.includes(id)&&!seenSkillClues.has(id)&&
+ const clue=skillClues.find(({id,spot})=>!isSkillClueDiscovered(id,found)&&!seenSkillClues.has(id)&&
    (spot==='soil'?state.room==='street'&&isAtOutsideSoil():spot==='wc2'?state.room==='basement'&&state.node==='wc2':
      state.room==='ground'&&state.node===spot));
  if(!clue)return;

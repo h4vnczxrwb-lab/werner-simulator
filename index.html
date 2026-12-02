@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="216">
+<meta name="werner-build" content="217">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -199,6 +199,10 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 #hogan-duel::backdrop{background:#15121bd9}
 #hogan-duel h2{margin:0 0 8px}
 #hogan-duel p{margin:7px 0}
+#hogan-duel-intro{max-width:23rem;margin:10px auto 8px}
+#hogan-duel-closeup{display:grid;place-items:end center;height:clamp(138px,43vh,19rem);height:clamp(138px,43dvh,19rem);overflow:hidden;background:radial-gradient(ellipse at 48% 65%,#634438,#241e27 68%);border:1px solid #755048;border-radius:4px}
+#hogan-duel-closeup img{width:auto;height:100%;max-width:100%;object-fit:contain;object-position:center bottom;image-rendering:pixelated}
+#hogan-duel-intro .speech-bubble{margin-top:8px}
 #hogan-matchup{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
 #hogan-matchup > div{display:grid;justify-items:center;gap:4px;padding:8px 4px;background:#302433;border:1px solid #755048;text-align:center}
 #hogan-matchup img{width:44px;height:48px;object-fit:contain;image-rendering:pixelated}
@@ -671,7 +675,12 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 </section></div>
 <dialog id="hogan-duel" aria-labelledby="hogan-duel-heading">
 <h2 id="hogan-duel-heading"></h2>
+<div id="hogan-duel-intro" hidden>
+<div id="hogan-duel-closeup"><img src="./hogan-portrait.png" alt="Hogan blickt finster."></div>
+<div class="speech-bubble"><strong>Hogan</strong><span id="hogan-duel-challenge"></span></div>
+</div>
 <p id="hogan-duel-hint"></p>
+<div id="hogan-duel-match" hidden>
 <div id="hogan-matchup">
 <div><strong id="hogan-duel-player"></strong><img id="hogan-duel-player-face" alt=""><div class="race-glass" id="hogan-duel-player-glass" aria-hidden="true"><i></i></div><span id="hogan-duel-player-score"></span></div>
 <div><strong>Hogan</strong><img src="./hogan-portrait.png" alt=""><div class="race-glass" id="hogan-duel-rival-glass" aria-hidden="true"><i></i></div><span id="hogan-duel-rival-score"></span></div>
@@ -681,6 +690,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <p id="hogan-duel-status" role="status"></p>
 <div id="hogan-duel-answer" class="speech-bubble" hidden><strong>Hogan</strong><span>Du Labbing!</span></div>
 <p id="hogan-duel-crowd" hidden>Werner, Lissy und alle Gäste in der Kneipe lachen sich kaputt.</p>
+</div>
 <button type="button" id="hogan-duel-start">Los!</button>
 <button type="button" id="hogan-duel-hit" hidden></button>
 <button type="button" id="hogan-duel-back">Zurück in die Kneipe</button>
@@ -2024,7 +2034,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kerb-notizen.js?v=172"></script>
 <script src="./bananenweizen.js?v=172"></script>
 <script src="./hogan.js?v=192"></script>
-<script src="./hogan-duelle.js?v=197"></script>
+<script src="./hogan-duelle.js?v=217"></script>
 <script src="./fruehschoppen.js?v=203"></script>
 <script src="./kerbgeruechte.js?v=172"></script>
 <script src="./dart-doppel.js?v=172"></script>
@@ -2040,12 +2050,12 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kneipenbetrieb.js?v=179"></script>
 <script src="./michael.js?v=184"></script>
 <script src="./kneipen-anekdoten.js?v=192"></script>
-<script src="./bestenliste.js?v=210"></script>
-<script src="./verstecke.js?v=175"></script>
+<script src="./bestenliste.js?v=217"></script>
+<script src="./verstecke.js?v=217"></script>
 <script src="./kondomautomat.js?v=179"></script>
-<script src="./abendbilanz.js?v=216"></script>
-<script src="./skilltree.js?v=216"></script>
-<script src="./kneipenskills.js?v=216"></script>
+<script src="./abendbilanz.js?v=217"></script>
+<script src="./skilltree.js?v=217"></script>
+<script src="./kneipenskills.js?v=217"></script>
 <script src="./heimtraum.js?v=197"></script>
 <script src="./kneipen-geheimnisse.js?v=195"></script>
 <script src="./tuerklopfen.js?v=196"></script>

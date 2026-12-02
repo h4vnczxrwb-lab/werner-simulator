@@ -5,7 +5,9 @@ const kitchenCabinet={bounds:[80,102,22,22],taps:0,touched:-Infinity,openAt:null
 function clickKitchenCabinet(x,y){
  const [left,top,w,h]=kitchenCabinet.bounds;
  if(dartFocus()||x<left||x>=left+w||y<top||y>=top+h)return false;
- if(state.node==='kitchen'&&!state.trail.length)inspectKitchenCabinet();
+ if(readyAt('kitchen')&&kitchenCabinet.openAt!==null&&y>=top+h-5&&!eveningProgress().skillPointFound)
+   liftKitchenShelf();
+ else if(state.node==='kitchen'&&!state.trail.length)inspectKitchenCabinet();
  else travel('kitchen',inspectKitchenCabinet);
  return true;
 }
@@ -21,9 +23,21 @@ function inspectKitchenCabinet(){
  }
  kitchenCabinet.openAt??=t;
  const newlyFound=unlockSecret('gewuerz');
+ const options=[['Geheime Errungenschaften',()=>openRanking('secret')],['Zurück',kitchen]];
+ if(!eveningProgress().skillPointFound)options.unshift(['Lockeren Schrankboden anheben',liftKitchenShelf]);
  speak(playerName(),newlyFound?'Da ist es ja! Lissys geheimes Hähnchengewürz von der Metro.':
-   'Lissys Hähnchengewürz steht noch hinten im Schrank.',[
-   ['Geheime Errungenschaften',()=>openRanking('secret')],['Zurück',kitchen],
+   'Lissys Hähnchengewürz steht noch hinten im Schrank.',options);
+}
+function liftKitchenShelf(){
+ if(!readyAt('kitchen')||kitchenCabinet.openAt===null)return;
+ const progress=eveningProgress();
+ if(progress.skillPointFound)return;
+ progress.skillPointFound=true;
+ unlockSecret('zapfschein');
+ progressFloat('+1 Skillpunkt','#ffe2a0');
+ storeLedger();
+ speak(playerName(),'Werners alter Zapfschein! Hinten drauf stehen seine Tricks von damals. Das gibt einen Skillpunkt.',[
+   ['Skilltree öffnen',openSkillTree],['Zurück',kitchen],
  ]);
 }
 
@@ -39,6 +53,10 @@ function drawKitchenCabinet(t){
  box(x+13,y+6,5,6,'#a84433');
  box(x+13,y+5,5,2,'#cdb57f');
  box(x+14,y+8,3,2,'#eadcb1');
+ if(opened&&!ledger.progress?.skillPointFound){
+   box(x+7,y+h-5,w-9,2,'#ac7854');
+   box(x+13,y+h-6,5,1,'#e1c69b');
+ }
  const panel=Math.round((w-3)*(1-swing*.82));
  box(x+1+rattle,y+1,panel,h-2,'#946345');
  box(x+2+rattle,y+2,Math.max(1,panel-2),2,'#bb895c');

@@ -33,7 +33,9 @@ function checkedEveningProgress(saved,day,alcohol){
        sum+(item.alcohol&&item.ml?Math.floor((stats.drinks[item.name]??0)/item.ml):0),0);
    }
  }
- return {xp:saved.xp,stats,skills:checkedSkillLevels(saved.skills,saved.xp),skillResetUsed:saved.skillResetUsed===true};
+ const skillPointFound=saved.skillPointFound===true;
+ return {xp:saved.xp,stats,skills:checkedSkillLevels(saved.skills,saved.xp,skillPointFound),
+   skillResetUsed:saved.skillResetUsed===true,skillPointFound};
 }
 function migratedExperience(){
  const {key,found}=foundSecrets();

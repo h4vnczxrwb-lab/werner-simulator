@@ -3,16 +3,21 @@
 const hoganDuels={
  arm:{
    title:'Armdrücken gegen Hogan',action:'Drücken',period:1.04,
+   challenge:'Leg den Arm hin. Ich drück dich weg, du Labbing.',
    targets:[.54,.65,.42,.60,.48,.68],perfect:.052,good:.105,
    hint:'Drück, wenn der Zeiger im goldenen Feld ist. Er wechselt nach jedem Versuch die Richtung. Hogan hält sechs Mal dagegen.',
  },
  beer:{
    title:'Bier exen gegen Hogan',action:'Schluck',period:.84,
+   challenge:'Heb dei Glas. Des is leer, bevor du überhaupt anfängst, du Labbing.',
    targets:[.43,.57,.48,.62,.49,.59],perfect:.044,good:.095,
    hint:'Trink das Glas vor Hogan leer. Tipp für jeden Schluck ins goldene Zeitfenster. Nur saubere Treffer leeren das Glas schnell genug.',
  },
 };
 const hoganDuelPanel=document.querySelector('#hogan-duel');
+const hoganDuelIntro=document.querySelector('#hogan-duel-intro');
+const hoganDuelMatch=document.querySelector('#hogan-duel-match');
+const hoganDuelChallenge=document.querySelector('#hogan-duel-challenge');
 const hoganDuelStart=document.querySelector('#hogan-duel-start');
 const hoganDuelHit=document.querySelector('#hogan-duel-hit');
 const hoganDuelBack=document.querySelector('#hogan-duel-back');
@@ -41,6 +46,9 @@ function openHoganDuel(kind){
  if(hoganDuel||state.room!=='ground'||!hoganVisible()||playerAsleep()||mustUseWc()||dartFocus())return;
  const config=hoganDuels[kind];
  hoganDuel={kind,config,phase:'ready',player:0,rival:0,turn:0,playedTurn:-1,feedback:''};
+ hoganDuelIntro.hidden=false;
+ hoganDuelMatch.hidden=true;
+ hoganDuelChallenge.textContent=config.challenge;
  document.querySelector('#hogan-duel-heading').textContent=config.title;
  document.querySelector('#hogan-duel-hint').textContent=config.hint;
  document.querySelector('#hogan-duel-player').textContent=displayGuestName(playerName());
@@ -160,6 +168,8 @@ hoganDuelStart.addEventListener('click',()=>{
  run.start=performance.now()/1000+.65;
  run.phase='playing';
  run.feedback='Mach dich bereit.';
+ hoganDuelIntro.hidden=true;
+ hoganDuelMatch.hidden=false;
  hoganDuelStart.hidden=true;
  hoganDuelHit.hidden=false;
  hoganDuelHit.setAttribute('aria-disabled','true');

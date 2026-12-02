@@ -35,6 +35,7 @@ const secretAchievements={
  simone:{title:'simone was here',description:'Die Lippenstiftspur an der Fliese im Damen-WC entdeckt.'},
  heftchen:{title:'Diskrete Fundsache',description:'Werners Heftchen unter dem Sessel gefunden.'},
  gewuerz:{title:'Lissys geheimes Hähnchengewürz',description:'Das Gewürz von der Metro im Küchenschrank entdeckt.'},
+ zapfschein:{title:'Werners alter Zapfschein',description:'Unter dem Schrankboden gefunden. Der Fund bringt einen Skillpunkt.'},
  ellegkrone:{title:'Der schlafende König',description:'Elleg mit allen sechs Teilen dekoriert, ohne ihn zu wecken.'},
  puppenwache:{title:'Auf der Kerbwache',description:'Den Diebstahl der Kerbpuppe verhindert.'},
  puppenrettung:{title:'Wieder auf dem Stuhl',description:'Die gestohlene Kerbpuppe zurückgeholt.'},
