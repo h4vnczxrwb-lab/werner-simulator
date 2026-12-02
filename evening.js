@@ -1395,15 +1395,6 @@ function drawGuests(t){
    atActorDepth(feet,()=>label(guest.name,x,y-Math.round(height*(seated?.53:1))-6,'#f1c890',7));
  }
 }
-function serviceFocus(t){
- const order=evening.order;
- if(!order||order.guest||!readyAt(order.at)||order.phase==='return')return null;
- if(order.phase==='prep')return {x:175,y:137};
- if(order.phase!=='carry')return null;
- const progress=(t-order.begin-order.prep-.62)/order.plan.duration;
- const [x,y]=along(order.plan,progress);
- return {x:(x+state.x)*.5,y:(y+state.y)*.5};
-}
 const wernerPoses=Object.fromEntries(['carry-a','carry-b','set-down','wash','wash-b'].map(name=>{
  const pose=new Image();pose.src='./werner-'+name+'.png';pose.wernerPose=name;return [name,pose];
 }));

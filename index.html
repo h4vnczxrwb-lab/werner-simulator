@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="238">
+<meta name="werner-build" content="239">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -1200,10 +1200,10 @@ function updateCamera(dt,first=false){
  if(changed||!pinch&&(state.trail.length||state.freeTarget))cameraPin=null;
  const scale=targetZoom();
  const width=canvas.width/scale,height=canvas.height/scale;
- const focus=state.room==='ground'?serviceFocus(state.last):null;
+ const [playerX,playerY]=playerWalkOrigin();
  const centerX=state.room==='basement'&&sceneZoom===null?220:
-   (sceneZoom===null&&inFoyer()?201:null)??focus?.x??(state.room!=='ground'||state.trail.length||state.freeTarget||state.freePosition?state.x:Math.max(207,Math.min(state.node.startsWith('table')?310:270,state.x)));
- const centerY=state.room==='basement'&&sceneZoom===null?183.22:(focus?.y??state.y)-(state.room==='ground'?36:21);
+   (sceneZoom===null&&inFoyer()?201:null)??(state.room!=='ground'||state.trail.length||state.freeTarget||state.freePosition?playerX:Math.max(207,Math.min(state.node.startsWith('table')?310:270,playerX)));
+ const centerY=state.room==='basement'&&sceneZoom===null?183.22:playerY-(state.room==='ground'?36:21);
  const x=Math.max(0,Math.min(canvas.width-width,cameraPin?.x??centerX-width/2));
  const y=Math.max(0,Math.min(canvas.height-height,cameraPin?.y??centerY-height/2));
  const f=first||changed||pinch?1:1-Math.exp(-dt*7);
@@ -2238,7 +2238,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./nachbarhaeuser.js?v=237"></script>
 <script src="./elternhaeuser.js?v=236"></script>
 <script src="./dorf-orte.js?v=237"></script>
-<script src="./evening.js?v=237"></script>
+<script src="./evening.js?v=239"></script>
 <script src="./update-check.js?v=236"></script>
 </body>
 </html>
