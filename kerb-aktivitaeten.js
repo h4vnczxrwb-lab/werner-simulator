@@ -270,6 +270,7 @@ function finishKerbDance(game){
  danceClose.textContent='Zurück zur Kerb';
  const record=kerbActivityState();
  record.danceBest=Math.max(record.danceBest,game.hits);
+ if(game.hits>0&&game.hits===game.steps.length)unlockSecret('kerbtakt');
  if(game.guest){
    if(!game.encore){
      record.talks[game.guest].danced=true;

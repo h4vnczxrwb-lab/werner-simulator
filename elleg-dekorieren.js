@@ -195,6 +195,7 @@ ellegDecorFinish.addEventListener('click',()=>{
    ledger.stories.ellegDecoratedDay=ledger.day;
    progressAchievement('Elleg dekoriert',4);
  }
+ if(ellegDecorItems.every(Boolean))unlockSecret('ellegkrone');
  prepareRoomAudio();
  playRoomSound('./werner-lachen.wav',0,1.35);
  showSceneSpeech('Werner','Ei, guck dir den Elleg an. Der merkt gar nix!',5,{defer:true});

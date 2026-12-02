@@ -150,6 +150,7 @@ function finishBarDuty(left){
  if(game?.type!=='shift')return;
  noteHighScore('theke',game.correct);
  if(game.correct)progressAchievement('Thekenschicht · '+game.correct+' richtig',Math.min(5,game.correct+1));
+ if(game.correct>0&&game.correct===game.queue.length)unlockSecret('thekeperfekt');
  closeTapGame();
  if(!readyAt('stools'))return;
  const line=left?'Ich übernehm wieder.':game.correct===game.queue.length?'Sauber! Ich könnt dich öfter hinter die Theke stellen.':

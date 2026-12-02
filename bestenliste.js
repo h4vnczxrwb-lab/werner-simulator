@@ -35,6 +35,11 @@ const secretAchievements={
  simone:{title:'simone was here',description:'Die Lippenstiftspur an der Fliese im Damen-WC entdeckt.'},
  heftchen:{title:'Diskrete Fundsache',description:'Werners Heftchen unter dem Sessel gefunden.'},
  gewuerz:{title:'Lissys geheimes Hähnchengewürz',description:'Das Gewürz von der Metro im Küchenschrank entdeckt.'},
+ ellegkrone:{title:'Der schlafende König',description:'Elleg mit allen sechs Teilen dekoriert, ohne ihn zu wecken.'},
+ puppenwache:{title:'Auf der Kerbwache',description:'Den Diebstahl der Kerbpuppe verhindert.'},
+ puppenrettung:{title:'Wieder auf dem Stuhl',description:'Die gestohlene Kerbpuppe zurückgeholt.'},
+ thekeperfekt:{title:'Jeder Strich sitzt',description:'Bei Werners Thekenschicht alle Biere richtig gezapft und angeschrieben.'},
+ kerbtakt:{title:'Kein Schritt daneben',description:'Beim Kerbtanz jeden Schritt im Takt getroffen.'},
 };
 
 function foundSecrets(){
@@ -174,7 +179,7 @@ function drawRanking(){
      item.append(heading,document.createElement('br'),description);
      return item;
    }));
-   achievements.querySelector('p').hidden=found.length>0;
+   achievements.querySelector('p').textContent=found.length+' von '+Object.keys(secretAchievements).length+' entdeckt.';
    return;
  }
  const personal=rankingMode==='personal';

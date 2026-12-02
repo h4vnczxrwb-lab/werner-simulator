@@ -135,6 +135,7 @@ function advanceKerbPuppet(){
 function finishKerbPuppet(record,outcome,speaker,words,xp){
  record.outcome=outcome;
  progressAchievement(outcome==='returned'?'Kerbpuppe zurückgeholt':'Kerbpuppe bewacht',xp);
+ unlockSecret(outcome==='returned'?'puppenrettung':'puppenwache');
  showSceneSpeech(speaker,words,5,{defer:true});
 }
 function actAtKerbPuppet(action){
