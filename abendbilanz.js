@@ -69,15 +69,18 @@ function openKneipenRankList(){
  const {title,next}=rankForExperience(xp);
  document.querySelector('#rank-list-position').textContent=title+' · '+xp+' XP · '+
    (next?'Noch '+(next[0]-xp)+' XP bis '+next[1]:'Höchster Rang erreicht');
- const rows=eveningRanks.map(([minimum,name])=>{
+ const rows=eveningRanks.map(([minimum,name],index)=>{
    const row=document.createElement('tr');
    const rank=document.createElement('th');
    rank.scope='row';
    rank.textContent=name;
-   if(minimum===eveningRanks[2][0]){
-     const unlock=document.createElement('small');
-     unlock.textContent=' · Deckel bei Werner';
-     rank.append(unlock);
+   const unlock=minimum===eveningRanks[2][0]?'Deckel bei Werner':
+     !eveningRanks[index+1]?'Kerbshirt, Hut und Wache einteilen':
+     minimum===kerbOutfitXp?'Kerbshirt und Puppe bewachen':'';
+   if(unlock){
+     const detail=document.createElement('small');
+     detail.textContent=' · '+unlock;
+     rank.append(detail);
    }
    const points=document.createElement('td');
    points.textContent=minimum;

@@ -159,7 +159,14 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 #online-name{display:block;width:100%;margin-top:5px;padding:8px;min-height:44px;background:#30232a;color:#f1d8b5;border:1px solid #846053;font:inherit}
 #online-room{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 7px;font-size:.82rem} #online-room[hidden]{display:none}
 #kerb-side-actions:not([hidden]){display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px} #kerb-side-actions button{min-height:44px}
-#kerb-guess-panel{padding:9px;margin:6px 0;border:1px solid #846053;background:#31252b} #kerb-guess-panel input{width:7ch;margin:0 6px;padding:8px}
+:is(#kerb-guess-panel,#kerb-puppet-panel){padding:9px;margin:6px 0;border:1px solid #846053;background:#31252b} #kerb-puppet-panel button{margin:0 6px 6px 0}
+#kerb-shirt-detail{width:min(calc(100% - 24px),560px);padding:16px;background:#30232a;color:#ffe2a5;border:1px solid #846053;border-radius:8px}
+#kerb-shirt-detail::backdrop{background:#21191bd9}
+#kerb-shirt-detail h2{margin:0 0 12px}
+#kerb-shirt-detail canvas{display:block;width:100%;height:auto;background:#426b65;border-radius:4px}
+#kerb-shirt-detail form{margin-top:12px;text-align:right}
+#kerb-shirt-detail button{min-height:44px}
+#kerb-guess-panel input{width:7ch;margin:0 6px;padding:8px}
 #kerb-grill-screen{display:block;width:min(100%,480px);height:auto;margin:auto;image-rendering:pixelated} #kerb-grill button{min-height:44px}
 #kerb-dance h2{margin:0 0 7px} #kerb-dance-screen{width:min(100%,480px);height:auto;display:block;margin:auto;image-rendering:pixelated}
 #kerb-dance-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:7px 0} #kerb-dance button{min-height:44px} #kerb-dance-steps button[data-cue]{background:#e5b572;color:#291924;border-color:#f3d29a}
@@ -348,7 +355,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <label>Figur <select id="start-role"><option>Tim</option><option>Idde</option><option>Manu</option><option>Toady</option><option>Patrick</option><option>Holger</option><option>Kai</option><option value="Raymundo">Mundi</option></select></label>
 </div>
 <button id="new-game" type="button" disabled>Neues Spiel</button>
-<button id="new-kerb" type="button" disabled>Rimhorner Kerb starten</button>
+<button id="new-kerb" type="button" disabled>Rimmener Kerb starten</button>
 <p id="start-status" class="hint" role="status">Spiel wird geladen …</p>
 <button type="button" data-ranking-mode="overall">Ewige Bestenliste</button>
 <button type="button" data-ranking-mode="personal">Meine Rekorde</button>
@@ -358,7 +365,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <summary>Zusammen spielen</summary>
 <label id="online-name-field">Spielername <input id="online-name" type="text" maxlength="24" autocomplete="nickname" required></label>
 <label>Figur <select id="online-role"><option>Tim</option><option>Idde</option><option>Manu</option><option>Toady</option><option>Patrick</option><option>Holger</option></select></label>
-<label id="online-kerb-option"><input id="online-kerb" type="checkbox"> Rimhorner Kerb</label>
+<label id="online-kerb-option"><input id="online-kerb" type="checkbox"> Rimmener Kerb</label>
 <button type="button" id="online-enter">Kneipe öffnen</button>
 <button type="button" id="online-new-room" hidden>Neue Runde öffnen</button>
 <p id="online-title-status" class="hint" role="status">Eröffne eine Runde zu zweit und verschicke den Einladungslink.</p>
@@ -389,11 +396,18 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <div id="kerb-side-actions" hidden>
 <button type="button" id="kerb-meet">Kerbgäste ansprechen</button>
 <button type="button" id="kerb-chant">Kerbruf anstimmen</button>
+<button type="button" id="kerb-shirt-open" aria-haspopup="dialog" aria-controls="kerb-shirt-detail">Kerbshirt ansehen</button>
+<button type="button" id="kerb-puppet-open" hidden>Kerbpuppe</button>
 <button type="button" id="kerb-guess-open" hidden>Kerbbaum schätzen</button>
 <button type="button" id="kerb-dance-open" hidden>Tanzfläche</button>
 <button type="button" id="kerb-grill-open" hidden>Am Bratwurstgrill spielen</button>
 <button type="button" id="kerb-last-song" hidden>Letztes Lied wählen</button>
 </div>
+<section id="kerb-puppet-panel" aria-label="Kerbpuppe" hidden>
+<p id="kerb-puppet-status" role="status"></p>
+<div id="kerb-puppet-actions"></div>
+<button id="kerb-puppet-close" type="button">Schließen</button>
+</section>
 <section id="kerb-guess-panel" aria-label="Kerbbaum schätzen" hidden>
 <form id="kerb-guess-form"><label>Dein Tipp in Metern <input type="text" inputmode="decimal" id="kerb-guess-input" maxlength="5" required></label><button type="submit">Tipp abgeben</button></form>
 <p id="kerb-guess-status" role="status"></p><button id="kerb-guess-close" type="button">Schließen</button>
@@ -603,6 +617,11 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <button type="button" id="hogan-duel-hit" hidden></button>
 <button type="button" id="hogan-duel-back">Zurück in die Kneipe</button>
 </dialog>
+<dialog id="kerb-shirt-detail" aria-labelledby="kerb-shirt-title">
+<h2 id="kerb-shirt-title">Kerbshirt</h2>
+<canvas id="kerb-shirt-print" width="536" height="230" role="img" aria-label="Aufdruck Rimmener Kerb 1995 auf dem grünen Kerbshirt"></canvas>
+<form method="dialog"><button type="submit" autofocus>Schließen</button></form>
+</dialog>
 <dialog id="rank-list" aria-labelledby="rank-list-title">
 <h2 id="rank-list-title">Kneipenränge</h2>
 <p id="rank-list-position"></p>
@@ -727,7 +746,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <details class="game-fold" id="setup-menu">
 <summary>Abend, Musik und Ansicht</summary>
 <div class="setup">
-<button id="kerb-evening" type="button" aria-pressed="false">Rimhorner Kerb</button>
+<button id="kerb-evening" type="button" aria-pressed="false">Rimmener Kerb</button>
 <a class="game-button" id="stereo-playlist" data-external-music href="https://open.spotify.com/playlist/4hCvYwf3wBBBJlKqnPCtiw" target="_blank" rel="noopener noreferrer">Playlist auf Spotify öffnen</a>
 <button id="stereo-power" type="button" aria-pressed="false">Anlage anmachen</button>
 <button id="stereo-request" type="button">Werner um Barbie Girl bitten</button>
@@ -1160,6 +1179,9 @@ function paintCharacter(art,x,y,height,t,walking,face,cell,masked,name,arm,seat,
    arm={seatGesture:{target:'out',lift:smooth(age/.42)*(1-smooth((age-3.5)/.7))*(.8+.2*Math.sin(age*7.6))}};
  }else if(seat&&motion?.friendType==='smoke')arm=smokingPose(motion.age,0,bare);
  const seatGesture=arm?.seatGesture;
+ const kerbOutfit=kerbClothing(name);
+ const kerbShirt=kerbOutfit&&!bare&&!boxers&&!(cell&&kerbOutfitLevel(name,t)>0)&&
+   !(motion?.friendType==='shirt'&&motion.phase>=.51);
  const slumps=asleep&&seat&&seat.kind!=='armchair';
  if(!slumps)sleepSeatStarts.delete(name);
  const rigged=seat&&!(seat.kind==='armchair'&&name==='Werner'&&art!==characterArt.Werner);
@@ -1168,8 +1190,10 @@ function paintCharacter(art,x,y,height,t,walking,face,cell,masked,name,arm,seat,
    const slump=slumps?Math.max(.001,smooth((t-sleepSeatStarts.get(name))/.65)):0;
    paintSeatedFigure(art,cell,name,height,seat,arm,t,facing,slump,bare,boxers,masked,motion);
  }else if(motion&&!asleep){
+   if(kerbShirt)body=kerbStandingShirt(body,cell);
    paintFriendMotion(body,bounds,name,motion,body===shirtlessArt[name]||body===kaiBriefArt||body===mundiBriefArt||body===michaelBareArt,seat,facing);
  }else if(arm?.drink){
+   if(kerbShirt)body=kerbStandingShirt(body,cell);
    const view=sipView(seat,height,facing);
    drawGlassSip(body,cell,bounds,name,height,arm.drink,view,bareHolger||art===shirtlessArt[name],masked,boxers);
  }else if(seat&&!vertical&&!cell&&bare&&bareSeatWaists[name]){
@@ -1178,6 +1202,7 @@ function paintCharacter(art,x,y,height,t,walking,face,cell,masked,name,arm,seat,
  }else if(!(!boxers&&seat&&!vertical&&!arm&&!cell&&art===characterArt[name]&&drawSideSeatIdle(name,height))&&
     (!vertical||!drawVerticalSeat(name,height,seat,arm,bareHolger||art===shirtlessArt[name],boxers))){
    const upperBody=seat&&drawSeatedLegs(name,height,boxers);
+   if(kerbShirt)body=kerbStandingShirt(body,cell);
    if(arm&&(!arm.art||arm.art.complete&&arm.art.naturalWidth))drawGesturingSprite(body,bounds,name,arm,upperBody,bareWerner,bareHolger);
    else drawPoseFrame(body,cell??(bareWerner?[0,0,art.naturalWidth,art.naturalHeight]:null),bounds,upperBody);
  }
@@ -1186,6 +1211,10 @@ function paintCharacter(art,x,y,height,t,walking,face,cell,masked,name,arm,seat,
    const [,,sw,sh]=active?arm.cell:[0,0,0,0];
    const poseWidth=height*sw/sh;
    drawWernerMask(active?arm.art:art,active?arm.cell:cell,active?[-poseWidth/2,-height,poseWidth,height]:bounds);
+ }
+ if(!rigged){
+   if(kerbShirt)drawKerbShirtPrint(1,-height*.65,Math.min(width*.55,height*.25),facing);
+   if(kerbOutfit==='leader')drawKerbHat(0,-height+1,height*.28);
  }
  ctx.restore();
  if(vertical)drawNearSeatForeground(seat,[x,y]);
@@ -1389,6 +1418,7 @@ function tick(now){
  paintKeg(t);
  advanceOnline(t);
  advanceKerbActivities(t);
+ advanceKerbPuppet();
  advanceKerbEncore(t);
  advanceKerbNote(t);
  if(!cupPanel.hidden&&!readyForDart())closeKerbCup();
@@ -1748,7 +1778,8 @@ canvas.addEventListener('click',event=>{
    if(returningFromPub()&&x>=10&&x<73&&y>=297&&y<=317&&!mustUseWc()){walkHomeFromStreet();return;}
    if(mustUseWc()){hitFrontDoor(x,y);return;}
    if(clickOutsideSoil(x,y))return;
-   if(person)showPersonActions(person);
+   if(isKerbPuppetHit(x,y))openKerbPuppet();
+   else if(person)showPersonActions(person);
    else if(kerb.active&&x>=332&&x<=380&&y>=75&&y<=278)openKerbGuess();
    else hitFrontDoor(x,y);
    return;
@@ -1832,7 +1863,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./gestures.js?v=181"></script>
 <script src="./seating.js?v=172"></script>
 <script src="./trinken.js?v=183"></script>
-<script src="./seated-figures.js?v=183"></script>
+<script src="./seated-figures.js?v=203"></script>
 <script src="./tablett.js?v=181"></script>
 <script src="./laughter.js?v=172"></script>
 <script src="./table-scenes.js?v=197"></script>
@@ -1841,11 +1872,12 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./phone.js?v=195"></script>
 <script src="./pub-details.js?v=197"></script>
 <script src="./corner-table.js?v=172"></script>
-<script src="./stammtisch-95.js?v=184"></script>
-<script src="./kerb.js?v=184"></script>
+<script src="./stammtisch-95.js?v=203"></script>
+<script src="./kerb.js?v=203"></script>
+<script src="./kerb-puppe.js?v=203"></script>
 <script src="./title-menu.js?v=177"></script>
 <script src="./save-transfer.js?v=172"></script>
-<script src="./front.js?v=197"></script>
+<script src="./front.js?v=203"></script>
 <script src="./kneipensprueche.js?v=184"></script>
 <script src="./statistik.js?v=191"></script>
 <script src="./promille.js?v=198"></script>
@@ -1859,7 +1891,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./toiletten.js?v=197"></script>
 <script src="./bildaktionen.js?v=192"></script>
 <script src="./nachtverlauf.js?v=185"></script>
-<script src="./abendgeschichten.js?v=199"></script>
+<script src="./abendgeschichten.js?v=203"></script>
 <script src="./kerb-dartturnier.js?v=172"></script>
 <script src="./thekendienst.js?v=202"></script>
 <script src="./werner-geschichten.js?v=184"></script>
@@ -1876,7 +1908,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./bananenweizen.js?v=172"></script>
 <script src="./hogan.js?v=192"></script>
 <script src="./hogan-duelle.js?v=197"></script>
-<script src="./fruehschoppen.js?v=172"></script>
+<script src="./fruehschoppen.js?v=203"></script>
 <script src="./kerbgeruechte.js?v=172"></script>
 <script src="./dart-doppel.js?v=172"></script>
 <script src="./stille-post.js?v=172"></script>
@@ -1894,7 +1926,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./bestenliste.js?v=201"></script>
 <script src="./verstecke.js?v=175"></script>
 <script src="./kondomautomat.js?v=179"></script>
-<script src="./abendbilanz.js?v=202"></script>
+<script src="./abendbilanz.js?v=203"></script>
 <script src="./heimtraum.js?v=197"></script>
 <script src="./kneipen-geheimnisse.js?v=195"></script>
 <script src="./tuerklopfen.js?v=196"></script>

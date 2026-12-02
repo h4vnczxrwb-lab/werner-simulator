@@ -20,11 +20,11 @@ function afterKerbAvailable(){
 }
 function refreshAfterKerb(){
  afterKerbButton.hidden=!afterKerbAvailable();
- document.querySelector('#evening-year').textContent=isAfterKerbMorning()?'1997 · Frühschoppen nach der Kerb':'1995';
+ document.querySelector('#evening-year').textContent=isAfterKerbMorning()?'1995 · Frühschoppen nach der Kerb':'1995';
  if(kerb.active){
    const meal=kerbMealAt();
    const label={morning:'Frühschoppen',hering:'Heringsessen',bratwurst:'Bratwurst vom Grill'}[meal];
-   document.querySelector('#evening-year').textContent='Kerb · 1997'+(label?' · '+label:'');
+   document.querySelector('#evening-year').textContent='Kerb · 1995'+(label?' · '+label:'');
  }
 }
 function beginAfterKerb(){

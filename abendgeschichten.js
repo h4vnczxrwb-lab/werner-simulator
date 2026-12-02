@@ -142,6 +142,7 @@ function checkedEveningStories(source,day){
    lastChicken:checkedLastChicken(source?.lastChicken,day),
    deckSlip:checkedDeckSlip(source?.deckSlip,day),
    kerbActivities:readKerbActivities(source?.kerbActivities,day),
+   kerbPuppet:readKerbPuppet(source?.kerbPuppet,day),
    kerbDate:readKerbDate(source?.kerbDate,day),
    kerbNote:readKerbNote(source?.kerbNote,day),
    kerbWingDay:validDay(source?.kerbWingDay)?source.kerbWingDay:0,

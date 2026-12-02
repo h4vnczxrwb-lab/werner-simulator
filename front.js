@@ -111,6 +111,7 @@ function outdoorChatters(t){
 }
 function streetOptions(){
  const chitChat=outdoorChatters(performance.now()/1000).map(guest=>['Mit '+(displayGuestName(guest.name))+' quatschen',()=>talkOutside(guest.name)]);
+ if(kerbPuppetAvailable())chitChat.unshift(['Zur Kerbpuppe',openKerbPuppet]);
  const rumor=kerbRumorStreetAction();
  if(rumor)chitChat.unshift(rumor);
  if(ledger.cigarettes)chitChat.unshift(['Zigarette rauchen · '+ledger.cigarettes,startSmoke]);
@@ -293,7 +294,7 @@ function drawFront(t){
  }
  drawKnockWindow(t);
  drawOutsideSoil();
- if(kerb.active)drawStreetKerb(t);
+ if(kerb.active){drawStreetKerb(t);drawKerbPuppet(t);}
  drawPubRain(t);
  if(streetReturn){
    box(10,297,62,12,'#30252d');

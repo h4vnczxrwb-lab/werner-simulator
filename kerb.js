@@ -41,7 +41,7 @@ const kerbCalls=[
  ['Prost, ihr Säcke!','Prost, du Sack!','Sauft, ihr Säcke!','Sauf, du Sack!'],
 ];
 const kerbChantButton=document.querySelector('#kerb-chant');
-const kerbSong='Die Rimhorner Kerb, die Rimhorner Kerb, die Rimhorner Kerb ist da! Heidi heido, heidi heida!';
+const kerbSong='Die Rimmener Kerb, die Rimmener Kerb, die Rimmener Kerb ist da! Heidi heido, heidi heida!';
 function startKerbCall(index,speaker,t){
  kerb.chorus={lines:kerbCalls[index],speaker,index:0,next:t,room:state.room};
 }
@@ -64,10 +64,10 @@ const kerbHands=[
  [[-3,-66],[4,-90]],[[-1,-66],[4,-89]],[[2,-66],[2,-89]],[[-3,-66],[2,-92]],
 ];
 const kerbGuests=[
- {name:'Markus aus Seckmauern',wc:'wc1',drinkEvery:142,alcohol:24,drink:20,spot:[298+windowTableShift,133],delay:.6,at:'table4',height:40},
+ {name:'Markus aus Seckmauern',kerbCrew:true,wc:'wc1',drinkEvery:142,alcohol:24,drink:20,spot:[298+windowTableShift,133],delay:.6,at:'table4',height:40},
  {name:'Sandra aus Breitenbrunn',wc:'wc2',drinkEvery:169,alcohol:38,drink:19,spot:[353+windowTableShift,223],delay:1.9,at:'table2',height:43},
  {name:'Stefan aus Lützelbach',wc:'wc1',drinkEvery:119,alcohol:45,drink:21,spot:[198,123],delay:3.4,at:'stools',height:40},
- {name:'Nicole aus Haingrund',wc:'wc2',drinkEvery:154,alcohol:85,drink:16,spot:[358+windowTableShift,175],delay:5.0,at:'table3',height:45},
+ {name:'Nicole aus Haingrund',kerbCrew:true,wc:'wc2',drinkEvery:154,alcohol:85,drink:16,spot:[358+windowTableShift,175],delay:5.0,at:'table3',height:45},
  {name:'Andreas aus Höchst',wc:'wc1',drinkEvery:131,alcohol:115,drink:24,spot:[292,65],delay:6.4,at:'rear',height:41},
  {name:'Tanja aus Mümling-Grumbach',wc:'wc2',drinkEvery:159,alcohol:20,drink:17,spot:[357+windowTableShift,265],delay:7.8,at:'table1',height:44},
  {name:'Thomas aus Breitenbrunn',wc:'wc1',drinkEvery:147,alcohol:60,drink:19,spot:[286+windowTableShift,182],delay:9.1,at:'table3',height:41},
@@ -96,7 +96,7 @@ function resetKerb(){
  closeKerbCup();
  Object.assign(kerb,{active:false,begin:0,next:0,chant:0,meal:null,chorus:null});
  kerbButton.setAttribute('aria-pressed','false');
- kerbButton.textContent='Rimhorner Kerb';
+ kerbButton.textContent='Rimmener Kerb';
  document.querySelector('#evening-year').textContent='1995';
 }
 
@@ -117,7 +117,7 @@ function startKerbDay(){
 }
 function startKerb(withMusic,t=performance.now()/1000,begin=t){
  Object.assign(kerb,{active:true,begin,next:t+9,chant:0,meal:null,chorus:null});
- document.querySelector('#evening-year').textContent='Kerb · 1997';
+ document.querySelector('#evening-year').textContent='Kerb · 1995';
  kerbButton.setAttribute('aria-pressed','true');
  kerbButton.textContent='Kerb beenden';
  if(withMusic&&!stereo.on&&gameMusicWanted&&!externalGameMusic)startStereo(t,0);
@@ -344,7 +344,7 @@ function advanceKerbDay(t){
  const meal=kerbMealAt();
  if(kerb.meal===meal)return;
  const labels={morning:'Frühschoppen',hering:'Heringsessen',bratwurst:'Bratwurst vom Grill'};
- document.querySelector('#evening-year').textContent='Kerb · 1997'+(meal?' · '+labels[meal]:'');
+ document.querySelector('#evening-year').textContent='Kerb · 1995'+(meal?' · '+labels[meal]:'');
  const hadMeal=kerb.meal!==null;
  kerb.meal=meal;
  if(!meal||state.room!=='ground')return;

@@ -98,21 +98,23 @@ function seatedHead(art,cell,name,index,face,neck,hair,headRows){
    const offset=face==='profile'?34:32;
    const sourceY=face==='rear'?108:0;
    ctx.drawImage(atlas,column*sheetWidth+offset-17,sourceY,34,rows,neck-17,-82-rows,34,rows);
-   return;
+   return -81-rows;
  }
  if(face==='rear'){
    const longHair=name==='Lissy'||[2,3,5,7].includes(index);
    figurePath([[neck-8,-88],[neck-11,-94,neck-9,-101],[neck-6,-107,neck+1,-107],
      [neck+8,-107,neck+10,-99],[neck+12,-93,neck+8,longHair?-83:-87],[neck-4,longHair?-82:-86]],hair);
    line([[neck-6,-101],[neck-3,-104],[neck+4,-104],[neck+7,-100]],figureColor(hair,1.35),1.5);
-   return;
+   return -107;
  }
  const actor=characterArt[name]??art;
  const [sx,sy,sw,sh]=cell??[0,0,actor.naturalWidth,actor.naturalHeight];
  const [left,right,rows]=kerbHeadCrops[index]??seatedHeadCrops[name]??[0,sw,headRows];
  const scale=108/sh;
  const width=(right-left)*scale;
- ctx.drawImage(actor,sx+left,sy,right-left,rows,neck-width/2,-84-rows*scale,width,rows*scale);
+ const top=-84-rows*scale;
+ ctx.drawImage(actor,sx+left,sy,right-left,rows,neck-width/2,top,width,rows*scale);
+ return top+1;
 }
 
 function paintSeatedTorso(neck,hip,build,profile,front,skin,shirt,detail,bare){
@@ -218,8 +220,10 @@ function paintSeatedFigure(art,cell,name,height,seat,arm,t,facing,slump,wantedBa
    [neck+lips[0]-(profile?34:32),-82-headRowsForView[column]+lips[1]]:
    [rear?-7:neck+(name==='Michael'?-1:1),-89]);
  const posing=action?sipArmPose(drink??{age:0,spot:[0,0],held:false},height,view,headMouth,gesture):null;
- const outfitShirt=outfit?'#ac9b86':shirt;
+ const kerbOutfit=kerbClothing(name);
+ const outfitShirt=outfit?'#ac9b86':kerbOutfit?kerbShirtColor:shirt;
  const armArt=seatedArmArtwork(name,!hasShirt,outfitShirt);
+ if(kerbOutfit&&!outfit)armArt.sleeveLength=.57;
  const shadedShirt=figureColor(outfitShirt,.70);
  if(hasShirt)armArt.sleeve=[shadedShirt,outfitShirt];
  armArt.skin=skin;
@@ -251,7 +255,8 @@ function paintSeatedFigure(art,cell,name,height,seat,arm,t,facing,slump,wantedBa
  ctx.restore();
 
  const head=()=>{
-   seatedHead(art,cell,name,index,view.face,neck,hair,headRows);
+   const top=seatedHead(art,cell,name,index,view.face,neck,hair,headRows);
+   if(kerbOutfit==='leader')drawKerbHat(neck,top,25);
    if(maskVisible){
      oval(neck,-96,11,11,'#d58d83');
      oval(neck+4,-92,8,5,'#b76d67');
@@ -267,7 +272,9 @@ function paintSeatedFigure(art,cell,name,height,seat,arm,t,facing,slump,wantedBa
    if(!posing&&(rear||profile&&active===1))drawArm(active,true);
    ctx.save();
    ctx.scale(unit,unit);
-   paintSeatedTorso(neck,hip,build,profile,!rear,skin,outfitShirt,detail,!hasShirt);
+   paintSeatedTorso(neck,hip,build,profile,!rear,skin,outfitShirt,kerbOutfit?null:detail,!hasShirt);
+   if(kerbOutfit&&hasShirt&&!outfit&&!undressing)
+     drawKerbShirtPrint(profile?1:0,-68,Math.min(25,build*1.05),profile?facing:1);
    if(!front||!posing)head();
    ctx.restore();
    if(profile&&passive===0)drawArm(passive,false,undressing?lift:0);

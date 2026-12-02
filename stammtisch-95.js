@@ -552,7 +552,7 @@ function startTableTalk(t,at,speakers){
    shirtProtest:story.shirtProtest,protestAt:null};
  tableTalk.lastTable=pair[0].table;
  tableTalk.next=t+length+7+tableTalk.index%4*2;
- const location='Am '+nameOf(pair[0].table)+(kerb.active?' · 1997':' · 1995');
+ const location='Am '+nameOf(pair[0].table)+(kerb.active?' · 1995':' · 1995');
  tableTalkPlace.textContent=story.topic?location+' · '+story.topic:location;
  tableTalkLines.replaceChildren();
  tableTalkLines.scrollTop=0;
