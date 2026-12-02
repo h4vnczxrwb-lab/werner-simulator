@@ -750,11 +750,11 @@ document.querySelector('#destinations').addEventListener('click',event=>{
 });
 let gameStarted=false;
 const state={room:'ground',node:'entry',x:250,y:271,trail:[],freeTarget:null,queued:null,late:false,routes:false,wide:false,facing:1,shirtOn:true,maskUntil:0,seat:null,seatChoice:null,returnNode:'stairs'};
-const windowTableShift=24,windowTableX=307+windowTableShift;
+const windowTableShift=24,windowTableX=307+windowTableShift,windowWallX=386;
 const condomCabinet=[312,151,23,30];
 const nodes={
  frontStreet:[47,286],frontSteps:[88,269],frontDoor:[99,233],
- entry:[250,271], foe:[219,313], pinball:[120,313], retro:[72,313], waldlicht:[165,313], foyer:[250,313], frontExit:[365,317], aisle2:[250,218], aisle3:[250,164], aisle4:[250,108], rear:[250,63],
+ entry:[250,271], foe:[219,313], pinball:[120,313], retro:[72,313], waldlicht:[165,313], foyer:[250,313], frontExit:[windowWallX-10,314], aisle2:[250,218], aisle3:[250,164], aisle4:[250,108], rear:[250,63],
  table1:[293+windowTableShift,252],table2:[293+windowTableShift,221],table3:[293+windowTableShift,173],table4:[293+windowTableShift,128],table5:[293+windowTableShift,84],
  regulars:[217,228],stools:[194,108],niche:[163,164],dart:[183,161],kitchendoor:[110,140],phone:[120,132],kitchen:[82,140],
  hatch:[180,150],behind:[133,149],server:[133,108],
@@ -792,7 +792,7 @@ const places=[
 ];
 const wcStairs={hit:[10,125,30,43]};
 const hallwayFloor=[15,286,371,43];
-const hallwayExit=[windowTableX,286,386-windowTableX,43];
+const hallwayExit=[windowWallX-39,nodes.frontExit[1]-14,44,29];
 const hallwayCabinets={
  retro:[56,250,32,49],pinball:[104,248,32,51],waldlicht:[149,251,32,48],foe:[198,270,40,31],
 };
@@ -1180,13 +1180,27 @@ function drawDartCabinet(t){
  label('LÖWEN',129,184,'#d6c7aa',4);
 }
 
+function drawEastWallInset(y,frame,panel,edge){
+ box(windowWallX-4,y-14,9,29,frame);
+ box(windowWallX-2,y-12,5,25,panel);
+ box(windowWallX-2,y-12,1,25,edge);
+}
+function drawHallwayExit(){
+ const [,y]=nodes.frontExit;
+ wall(windowWallX,286,5,43);
+ drawEastWallInset(y,'#4e3431','#815740','#bb8765');
+ box(windowWallX-1,y-9,3,7,'#523c3e');
+ box(windowWallX-1,y+2,1.5,2,'#e1ba7a');
+ box(windowWallX-5,y+13,10,2,'#c38e68');
+ label('RAUS →',windowWallX-24,y-6,'#f3ca8e',8);
+}
 function ground(t){
  box(0,0,440,330,'#252839');
  floor(12,146,35,hallwayVisible()?183:158,false);
  floor(...hallwayFloor,false);floor(43,177,70,20,false);
  floor(48,101,64,51,false);tiles(106,48,285,233);floor(240,11,151,40,true);
  wall(106,48,128,5);wall(106,48,5,88);wall(106,149,5,30);wall(106,194,5,87);
- wall(386,11,5,274);wall(240,10,151,4);wall(240,13,4,40);
+ wall(windowWallX,11,5,274);wall(240,10,151,4);wall(240,13,4,40);
  wall(241,48,23,5);wall(283,48,106,5);
  wall(106,277,129,5);wall(266,277,125,5);
  wall(48,98,64,4);wall(47,100,4,52);wall(48,149,62,4);
@@ -1194,9 +1208,8 @@ function ground(t){
  steps(12,141,20,23);label('WC ↓',26,131,'#bec5d1');
  box(16,304,369,23,'#3f3038');
  box(17,304,367,1,'#886452');
- box(windowTableX,304,386-windowTableX,23,'#58404a');
- door(nodes.frontExit[0],327);
- label('RAUS ↓',358,317,'#f3ca8e',8);
+ box(windowTableX,304,windowWallX-windowTableX,23,'#58404a');
+ drawHallwayExit();
  label('FESTSAAL',355,22,'#e8b884');
  box(261,18,20,13,'#342b31');box(264,20,13,8,'#41434e');box(261,33,20,3,'#5c4034');
  drawWernerLateTv(t);
@@ -1226,11 +1239,9 @@ function ground(t){
  oval(171,221,17,44,'#4a312b');
  label('STAMMTISCH',169,269,'#f3ca8e');
  for(const y of tableRows){
-   box(382,y-14,9,29,'#4e3431');
-   box(384,y-12,5,25,'#4e586b');
-   box(384,y-12,1,25,'#798398');
-   box(384,y-1,5,2,'#352f3c');
-   box(381,y+13,10,2,'#896955');
+   drawEastWallInset(y,'#4e3431','#4e586b','#798398');
+   box(windowWallX-2,y-1,5,2,'#352f3c');
+   box(windowWallX-5,y+13,10,2,'#896955');
    drawTableShadow(windowTableX,y);
  }
  drawSeating();
@@ -1716,8 +1727,7 @@ canvas.addEventListener('click',event=>{
  if(wcPassage){if(compactMenus?.matches)placesMenu.open=false;travel(wcPassage.id,wcPassage.act);return;}
  if(state.room==='ground'&&onHallwayExit(x,y)){
    if(compactMenus?.matches)placesMenu.open=false;
-   if(inFoyer()&&!state.trail.length)leavePub();
-   else travel('foyer',speakFoyer);
+   leavePub();
    return;
  }
  const p=items.find(o=>o.id==='entry'&&hit(o))??
