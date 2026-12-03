@@ -10,12 +10,13 @@ const cardBlowCtx=cardBlowView.getContext?.('2d');
 const blowStackCenter=200;
 const bottleLip=153;
 const cardHalfWidth=38;
+const blowCardDepth=.56;
 const bottleSupport=10;
 let cardBlow=null;
 
 function newCardBlow(at,names){
  return {at,names,turn:0,count:32,offset:0,slip:0,cleared:0,nextAt:0,result:null,
-   aim:null,press:null,puff:null,falling:[]};
+   aim:null,press:null,puff:null,falling:[],pack:shuffleCards()};
 }
 function openCardBlow(at,opponent=null){
  const guests=cardGroup(at);
@@ -25,6 +26,7 @@ function openCardBlow(at,opponent=null){
    speak(playerName(),'Für die Runde fehlt mir das Bargeld. Einen Deckel gibt’s ab Grallegänger.',locationActions);
    return;
  }
+ closeCardTable();
  cardBlow=newCardBlow(at,[playerName(),...names]);
  cardBlow.rematch=opponent;
  cardBlowPanel.hidden=false;
@@ -38,6 +40,10 @@ function closeCardBlow(){
 function blowTop(game){
  return bottleLip-Math.max(1,game.count)*1.25;
 }
+function blowDrawTop(game){
+ return bottleLip-Math.max(1,game.count)*blowCardDepth;
+}
+function blowYShift(game){return blowDrawTop(game)-blowTop(game);}
 function blowStability(game){
  return Math.abs(game.offset+game.slip*.42/Math.max(game.count,1))/bottleSupport;
 }
@@ -116,14 +122,15 @@ function fireCardBlow(game,x,y,seconds,t,jitter){
  if(game.result)return;
  const who=game.names[game.turn];
  const alcohol=personAlcohol(who,t);
- const initialTop=blowTop(game);
+ const initialTop=blowDrawTop(game),initialCount=game.count;
  const result=blowCards(game,x,y,seconds,alcohol,jitter,game.turn===0?cardBlowControlFactor():1);
  game.puff={x,y,until:t+.31,dx:x<blowStackCenter?1:-1};
- result.dropped.forEach((sign,i)=>game.falling.push({sign,at:t+i*.038,y:initialTop,x:blowStackCenter+game.offset}));
+ result.dropped.forEach((sign,i)=>game.falling.push({sign,at:t+i*.038,y:initialTop,x:blowStackCenter+game.offset,
+   card:blowCardIdentity(game,initialCount-i)}));
  if(result.lost){
    if(result.lost==='stack'){
      const sign=Math.sign(game.offset)||1;
-     for(let i=0;i<game.count;i++)game.falling.push({sign,at:t+i*.014,y:initialTop+i,x:blowStackCenter+game.offset});
+     for(let i=0;i<game.count;i++)game.falling.push({sign,at:t+i*.014,y:initialTop+i*blowCardDepth,x:blowStackCenter+game.offset,card:blowCardIdentity(game,game.count-i)});
      game.count=0;
    }
    settleCardBlow(game,who,result.lost);
@@ -168,37 +175,30 @@ function drawCardBlow(game,t,c=cardBlowCtx){
  oval(200,187,23,12,'#364e3b');block(177,185,46,44,'#344c39');
  block(180,198,40,22,'#c7a876');block(184,202,31,12,'#9e5839');
  block(181,187,3,40,'#638153');
- for(let i=game.count-1;i>=0;i--){
-   const x=blowStackCenter+game.offset*(1-i/Math.max(game.count,1)*.28)+(i===0?game.slip:0);
-   drawBlowCard(c,x,blowTop(game)+i*1.25,i===0);
- }
+ paintCardStack(c,blowStackCenter+game.offset,blowDrawTop(game),cardHalfWidth*2,game.count,{depth:blowCardDepth,slip:game.slip});
  game.falling=game.falling.filter(card=>t-card.at<1.1);
- for(const card of game.falling){
-   const age=t-card.at;
+ for(const falling of game.falling){
+   const age=t-falling.at;
    if(age<0)continue;
-   c.save();
-   c.translate(card.x+card.sign*age*125,card.y-25*age+155*age*age);
-   c.rotate(card.sign*age*5);
-   drawBlowCard(c,0,0,true);
-   c.restore();
+   paintCardFlight(c,falling.card,falling.x+falling.sign*age*125,
+     falling.y-25*age+155*age*age,39,falling.sign*age*8);
  }
  if(game.puff&&t<game.puff.until){
    const {x,y,dx,until}=game.puff;
-   for(let i=0;i<4;i++)block(x-dx*(10+i*10),y-6+i*2,9-i,1,'#bde1de');
+   for(let i=0;i<4;i++)block(x-dx*(10+i*10),y+blowYShift(game)-6+i*2,9-i,1,'#bde1de');
  }
  if(!game.result&&game.turn===0){
    const [ax,ay]=game.aim??[168,blowTop(game)+1];
-   oval(ax,ay,3.4,3.4,blowStability(game)>.72?'#f0a27c':'#f1d096');
+   oval(ax,ay+blowYShift(game),3.4,3.4,blowStability(game)>.72?'#f0a27c':'#f1d096');
    if(game.press)block(139,241,122*limit((t-game.press.at)/.85),3,'#efcc86');
  }
 }
-function drawBlowCard(c,x,y,top){
- c.fillStyle=top?'#f5dfb2':'#917255';c.fillRect(x-cardHalfWidth,y,cardHalfWidth*2,top?6:1.3);
- if(top){c.fillStyle='#a45b57';c.fillRect(x-cardHalfWidth+3,y+1,cardHalfWidth*2-6,2);}
+function blowCardIdentity(game,count){
+ return game.pack?.[count-1]??playingCardAt(count-1);
 }
 function blowPointerPosition(event){
  const bounds=cardBlowView.getBoundingClientRect();
- return [(event.clientX-bounds.left)*400/bounds.width,(event.clientY-bounds.top)*255/bounds.height];
+ return [(event.clientX-bounds.left)*400/bounds.width,(event.clientY-bounds.top)*255/bounds.height-(cardBlow?blowYShift(cardBlow):0)];
 }
 function beginBlow(game,aim,id){
  if(!game||game.result||game.turn!==0||game.press)return false;

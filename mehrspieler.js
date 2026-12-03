@@ -287,9 +287,9 @@ function updateOnlineMatch(session,prior){
  }
  if(game.kind==='cards'&&prior?.kind==='cards'&&prior.winner===null&&prior.count>game.count){
    const t=performance.now()/1000;
-   const start=blowTop(prior);
+   const start=blowDrawTop(prior);
    session.falling=Array.from({length:Math.min(prior.count-game.count,8)},(_,i)=>({
-     at:t+.04*i,x:200+prior.offset,y:start,sign:game.offset<prior.offset?-1:1,
+     at:t+.04*i,x:200+prior.offset,y:start,sign:game.offset<prior.offset?-1:1,card:blowCardIdentity(prior,prior.count-i),
    }));
  }
  const firstFinish=game.winner!==null&&(prior?.start!==game.start||prior?.winner==null);
@@ -447,7 +447,9 @@ function takeOnlineAim(x,y,seconds){
 }
 function onlinePoint(event){
  const rect=onlineBoard.getBoundingClientRect();
- return [(event.clientX-rect.left)*400/rect.width,(event.clientY-rect.top)*255/rect.height];
+ const game=onlineSession?.game;
+ const offset=game?.kind==='cards'?blowYShift(game):0;
+ return [(event.clientX-rect.left)*400/rect.width,(event.clientY-rect.top)*255/rect.height-offset];
 }
 onlineBoard.addEventListener('pointerdown',event=>{
  if(!onlineSession?.game||onlineSession.game.turn!==onlineSession.index||onlineSession.game.winner!==null)return;

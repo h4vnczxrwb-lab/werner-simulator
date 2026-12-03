@@ -20,6 +20,7 @@ const questCalls={
    line:'Nach der letzten Übung ist ein Geldbeutel liegen geblieben. Komm zum Feuerwehrhaus und schau bei den Jugendhelmen nach.'},
  feuerschluessel:{caller:'Jugendwart',title:'Der alte Geräteschrankschlüssel',item:'Schlüssel mit Feuerwehranhänger',
    line:'Der alte Schlüssel vom Geräteschrank fehlt. Werner hatte ihn zuletzt. Vielleicht ist er ihm hinten am Fernseher aus der Tasche gefallen.'},
+ gruenewald:{direct:true,title:'Grünewald-Challenge',line:'Frag Grünewald auf der Kerb nach einem Tipp für Sandra.'},
  ...villageErrands,
 };
 
@@ -39,6 +40,7 @@ function questProgress(id){
    return ['erledigt','kopie'].includes(stage)?'done':stage?'active':'new';
  }
  switch(id){
+   case 'gruenewald':return s.gruenewaldComplete?'done':gruenewaldStep()?'active':'new';
    case 'kassette':return h.breakfast.told?'done':h.cassette?'active':'new';
    case 'karten':return ['elleg','erledigt'].includes(h.ace?.outcome)?'done':h.cards?'active':'new';
    case 'kai':return h.kai==='erledigt'?'done':h.kai?'active':'new';
@@ -53,6 +55,7 @@ function questProgress(id){
 // These three quests already awarded XP in older saves.
 const existingQuestXp={asbach:12,gralle:14,geldbeutel:8};
 function questRewardXp(id){
+ if(id==='gruenewald')return 100;
  return (existingQuestXp[id]??8)+(questCalls[id]?.story?(roleBonus().storyXp??0):0);
 }
 function checkedQuestRewards(saved){
@@ -71,7 +74,8 @@ function syncQuestRewards(progress){
    if(legacy&&Object.hasOwn(existingQuestXp,id))continue;
    const title='Auftrag gelöst · '+questCalls[id].title;
    progress.stats.events[title]=(progress.stats.events[title]??0)+1;
-   xp+=questRewardXp(id);
+   if(id==='gruenewald')addEveningXp(questRewardXp(id),{workBonus:false});
+   else xp+=questRewardXp(id);
  }
  // The Kerbpuppe already awards XP through its own outcome.
  if(newPuppet)claimed.push('kerbpuppe');
@@ -267,6 +271,13 @@ function renderQuestJournal(){
    const reward=document.createElement('p');
    reward.textContent='Belohnung · '+questRewardXp('gralle')+' XP · 1 Skillpunkt';
    blocks.push(title,item,gralleHint,reward);
+ }
+ if(kerb.active||ledger.stories.gruenewaldComplete){
+   const title=document.createElement('h3'),hint=document.createElement('p'),reward=document.createElement('p');
+   title.textContent=questCalls.gruenewald.title;
+   hint.textContent=gruenewaldHint();
+   reward.textContent='Belohnung · 100 XP · 1 Skillpunkt';
+   blocks.push(title,hint,reward);
  }
  const found=houseQuestItems();
  if(ledger.asbach.phase==='schluessel')found.push(['🔑','Garagenschlüssel']);

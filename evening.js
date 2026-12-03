@@ -476,7 +476,7 @@ function locationActions(){
  if(seated){
    if(at==='stools')fixed.push(['Werner an der Theke ablösen',askBarDuty],['Mit Werner unterhalten',talkToWerner]);
    else fixed.push(['Karten spielen',()=>cards(at)],['Am Tisch zuhören',()=>listenAtTable(at)],
-     ['Bierdeckel schnippen',()=>openCoasterFlip(at)]);
+     ['Karten schnippen',()=>openCoasterFlip(at,true)],['Bierdeckel schnippen',()=>openCoasterFlip(at)]);
  }
  if(state.room==='ground'&&!playerAsleep())fixed.push(['Orte und Spiele',()=>{
    placesMenu.open=true;

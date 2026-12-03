@@ -144,11 +144,11 @@ function drawProgressPopups(t){
  });
  ctx.restore();
 }
-function addEveningXp(amount,{story=false}={}){
+function addEveningXp(amount,{story=false,workBonus=true}={}){
  if(amount<=0)return;
  const progress=eveningProgress();
  if(story)amount+=roleBonus().storyXp??0;
- if(roleBonus().workXp){
+ if(workBonus&&roleBonus().workXp){
    // Carry tenths forward so several small awards still earn the full ten percent.
    const tenths=(progress.workXpTenths??0)+amount;
    amount+=Math.floor(tenths/10);

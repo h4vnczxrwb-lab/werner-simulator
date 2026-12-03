@@ -27,6 +27,209 @@ const pubYardPaths={
 let pubYardFrame=null,pubYardWalk=null,pubYardEnteredAt=0;
 let pubYardPosition=pubYardPlayerStart,pubYardAfterWc=null;
 
+let gruenewaldFinale=null;
+const gruenewaldBenchSeats=[
+ {x:pubYardBench.x+28,y:pubYardBench.y+6},
+ {x:pubYardBench.x+42,y:pubYardBench.y+5},
+];
+// Wege im gepflasterten Vordergrund, links vom Mauervorsprung.
+const gruenewaldYardPaths={
+ player:[[125,222],[151,223],[174,214]],
+ sandra:[[212,224],[205,222],[198,214]],
+ crowd:[
+   [[76,234],[108,232],[126,220]],
+   [[91,241],[123,238],[145,231]],
+   [[227,242],[213,239],[207,231]],
+   [[233,239],[230,229],[222,221]],
+ ],
+ coach:[[91,235],[114,227],[137,218],[154,214]],
+};
+let gruenewaldYardPlans;
+const gruenewaldApproachMs=1250,gruenewaldSitMs=650,gruenewaldCrowdMs=1050;
+const gruenewaldDressMs=1200,gruenewaldCoachMs=1100;
+const gruenewaldJackets=[
+ {from:[178,185],ground:[161,212],color:'#527eb0',light:'#9abbd2'},
+ {from:[198,184],ground:[214,211],color:'#974f60',light:'#d79796'},
+];
+
+function playGruenewaldJingle(){
+ const audio=prepareRoomAudio();
+ if(!audio||!effectsOutput)return;
+ for(const [index,note] of [60,64,67,72].entries()){
+   const start=audio.currentTime+.02+index*.12;
+   const oscillator=audio.createOscillator(),gain=audio.createGain();
+   oscillator.type='triangle';
+   oscillator.frequency.value=440*2**((note-69)/12);
+   gain.gain.setValueAtTime(.001,start);
+   gain.gain.exponentialRampToValueAtTime(.13,start+.018);
+   gain.gain.exponentialRampToValueAtTime(.001,start+.21);
+   oscillator.connect(gain);
+   gain.connect(effectsOutput);
+   oscillator.onended=()=>{oscillator.disconnect();gain.disconnect();};
+   oscillator.start(start);
+   oscillator.stop(start+.22);
+ }
+}
+function beginGruenewaldFinale(){
+ if(gruenewaldFinale||!gruenewaldYardReady()||pubYardWalk||pubYardScene.hidden||!villageDialog.open)return;
+ gruenewaldFinale={step:0,pairAt:performance.now(),sitAt:0,crowdAt:0,dressAt:0,coachAt:0,next:null};
+ waitForGruenewaldBeat(gruenewaldApproachMs,gruenewaldGuest,'Hier draußen versteht man wenigstens sein eigenes Wort.',
+   'Auf die Hofbank setzen');
+}
+function waitForGruenewaldBeat(duration,speaker,words,action){
+ setVillageScene(speaker,words);
+ gruenewaldFinale.next={at:performance.now()+(pubYardMotion.matches?0:duration),speaker,words,action};
+}
+function advanceGruenewaldFinale(){
+ if(!gruenewaldFinale||gruenewaldFinale.next||!gruenewaldYardReady()||!villageDialog.open)return;
+ const finale=gruenewaldFinale;
+ switch(++finale.step){
+   case 1:
+     finale.sitAt=performance.now();
+     waitForGruenewaldBeat(gruenewaldSitMs,gruenewaldGuest,'Rück ein Stück näher. Hier bleiben wir noch einen Moment.','Weiter');
+     break;
+   case 2:
+     finale.crowdAt=performance.now();
+     void playRoomSound('./lampentakt-jubel.wav',0,.55);
+     waitForGruenewaldBeat(gruenewaldCrowdMs,gruenewaldFinaleFriends()[0],
+       'Ei guck, da hocken sie! Dat wird ja noch was!','„Macht euch fort!“ rufen');
+     break;
+   case 3:
+     finale.dressAt=performance.now();
+     waitForGruenewaldBeat(gruenewaldDressMs,playerName(),'Macht euch fort! Macht euch fort!','Grünewald kommt dazu');
+     break;
+   case 4:
+     finale.coachAt=performance.now();
+     waitForGruenewaldBeat(gruenewaldCoachMs,kerbStarName,'Ei, lasst die zwei doch in Ruh! Mensch, hat er es doch geschafft.',
+       'Challenge abschließen');
+     setVillageScene(playerName(),'Da kommt Grünewald um die Ecke.');
+     break;
+   case 5:
+     ledger.stories.gruenewaldComplete=true;
+     storeLedger();
+     playGruenewaldJingle();
+     setVillageScene(playerName(),'Grünewald-Challenge geschafft. +100 XP · +1 Skillpunkt','Weiter im Hof',()=>visitPubYard([184,217]));
+     break;
+ }
+}
+function gruenewaldFinaleFriends(){
+ return kerbStarFriends.filter(name=>name!==playerName()).slice(0,gruenewaldYardPaths.crowd.length);
+}
+function gruenewaldYardActor(art,cell,path,amount,h,face){
+ const [x,y]=along(path,amount);
+ return {art,cell,x,y,h,face,walking:amount>0&&amount<1};
+}
+function drawGruenewaldYardPeople(now){
+ const finale=gruenewaldFinale;
+ const step=finale?.step??-1;
+ const fraction=(start,duration)=>pubYardMotion.matches?1:limit((now-start)/duration);
+ const pair=finale?fraction(finale.pairAt,gruenewaldApproachMs):0;
+ gruenewaldYardPlans??={
+   player:walkPlan(gruenewaldYardPaths.player,1),
+   sandra:walkPlan(gruenewaldYardPaths.sandra,1),
+   crowd:gruenewaldYardPaths.crowd.map(path=>walkPlan(path,1)),
+   coach:walkPlan(gruenewaldYardPaths.coach,1),
+ };
+ const {player,sandra,crowd,coach}=gruenewaldYardPlans;
+ const playerArt=characterArt[playerName()];
+ const people=[
+   gruenewaldYardActor(playerArt,[0,0,playerArt.naturalWidth,playerArt.naturalHeight],player,pair,35,1),
+   gruenewaldYardActor(kerbGuestArt,kerbGuestCell(1),sandra,pair,34,-1),
+ ];
+ if(step>=1){
+   const sitting=smooth(fraction(finale.sitAt,gruenewaldSitMs));
+   for(const [index,actor] of people.entries()){
+     const seat=gruenewaldBenchSeats[index];
+     actor.x+=(seat.x-actor.x)*sitting;
+     actor.y+=(seat.y+12-actor.y)*sitting;
+     actor.sitting=sitting;
+   }
+ }
+ if(step>=2&&step<=4){
+   const arriving=fraction(finale.crowdAt,gruenewaldCrowdMs);
+   const leaving=step===4&&!finale.next?fraction(finale.coachAt+gruenewaldCoachMs,1250):0;
+   if(leaving<1){
+     for(const [index,name] of gruenewaldFinaleFriends().entries()){
+       const art=characterArt[name];
+       people.push(gruenewaldYardActor(art,[0,0,art.naturalWidth,art.naturalHeight],crowd[index],
+         arriving*(1-leaving),32,index<2?1:-1));
+     }
+   }
+ }
+ if(step>=4){
+   const amount=fraction(finale.coachAt,gruenewaldCoachMs);
+   people.push(gruenewaldYardActor(kerbStarArt,[0,0,kerbStarArt.naturalWidth,kerbStarArt.naturalHeight],
+     coach,amount,35,1));
+ }
+ return people;
+}
+function drawGruenewaldYardSeated(art,[sx,sy,sw,sh],width,height,sitting){
+ const c=pubYardPaint,left=-Math.round(width/2);
+ const torso=Math.round(sh*.58),leg=sh-torso;
+ const seatDepth=Math.round(height*(1-torso/sh)*(1-sitting)+12*sitting);
+ const torsoHeight=Math.round(height*torso/sh);
+ const hipY=-seatDepth;
+ for(const side of [0,1]){
+   const half=sw/2;
+   const pantLeft=sx+side*half;
+   const legLeft=left+side*width/2;
+   const kneeLeft=legLeft+(side===0?-1:1)*sitting;
+   const thighHeight=Math.round(leg*.39);
+   c.drawImage(art,pantLeft,sy+torso,half,thighHeight,legLeft,hipY,width/2,Math.max(4,thighHeight*.55));
+   c.drawImage(art,pantLeft,sy+torso+thighHeight,half,leg-thighHeight,
+     kneeLeft,hipY+4,width/2,seatDepth-4);
+ }
+ c.drawImage(art,sx,sy,sw,torso,left,hipY-torsoHeight,width,torsoHeight+1);
+}
+function drawGruenewaldJacket(x,y,turn,flat,{color,light}){
+ const c=pubYardPaint;
+ c.save();
+ c.translate(Math.round(x),Math.round(y));
+ c.rotate(turn);
+ c.scale(1,1-flat*.32);
+ c.fillStyle='#25212a';
+ c.fillRect(-6,-1,12,4);
+ c.fillRect(-4,-4,8,10);
+ c.fillStyle=color;
+ c.fillRect(-3,-3,6,8);
+ c.fillRect(-5,0,3,3);
+ c.fillRect(2,0,3,3);
+ c.fillStyle=light;
+ c.fillRect(-2,-3,4,1);
+ c.fillRect(-1,-1,1,5);
+ c.restore();
+}
+function drawGruenewaldCensor(reveal=0){
+ const c=pubYardPaint;
+ c.save();
+ c.globalAlpha=1-reveal;
+ c.translate(0,-Math.round(9*reveal));
+ c.fillStyle='#201920';
+ c.fillRect(159,170,59,38);
+ c.strokeStyle='#e3b577';
+ c.strokeRect(159.5,170.5,58,37);
+ c.fillStyle='#f9d99d';
+ c.font='bold 10px monospace';
+ c.textAlign='center';
+ c.fillText('ZENSIERT',188,193);
+ c.restore();
+}
+function drawGruenewaldBenchGag(now){
+ const finale=gruenewaldFinale;
+ if(!finale||finale.step<2||finale.step>3)return;
+ const dressing=finale.step===3;
+ const elapsed=now-(dressing?finale.dressAt:finale.crowdAt);
+ const reveal=dressing?(pubYardMotion.matches?1:limit((elapsed-820)/300)):0;
+ if(reveal>=1)return;
+ drawGruenewaldCensor(reveal);
+ for(const [index,jacket] of gruenewaldJackets.entries()){
+   const t=dressing?1-smooth(limit((elapsed-index*80)/720)):
+     pubYardMotion.matches?1:smooth(limit((elapsed-index*120)/530));
+   const [x,y]=jacket.from,[gx,gy]=jacket.ground;
+   drawGruenewaldJacket(x+(gx-x)*t,y+(gy-y)*t-4*Math.sin(Math.PI*t),index===0?-t*.7:t*.62,t,jacket);
+ }
+}
+
 function hidePubYardControls(){
  pubYardMen.hidden=pubYardWomen.hidden=pubYardUp.hidden=pubYardBenchButton.hidden=true;
 }
@@ -35,6 +238,7 @@ function resetPubYard(){
  cancelAnimationFrame(pubYardFrame);
  pubYardFrame=null;
  pubYardWalk=null;
+ gruenewaldFinale=null;
  hidePubYardControls();
  pubYardScene.hidden=true;
  pubYardPosition=pubYardPlayerStart;
@@ -47,8 +251,12 @@ function showPubYardEntrances(words){
 }
 function visitPubYard(position=pubYardPlayerStart,afterWc=null){
  if(pubClosedForNight()&&!mustUseWc())setVillageScene(playerName(),'Die Kneipe ist zu. Ich gehe heim.',homeDayLabel,finishDayHome);
+ else if(gruenewaldYardReady())setVillageScene(gruenewaldGuest,'Hier hinten ist gerade keiner. Kommst du mit zur Bank?',
+   'Mit Sandra zur Bank gehen',beginGruenewaldFinale,['Nach oben zum Werner',walkToPubYardBackDoor]);
  else showPubYardEntrances(mustUseWc()?'Ich muss aufs WC.':position===pubYardPlayerStart&&kerb.active?
    'Ei, heut steht ja die halbe Kerb im Hof!':'Vor mir sind die WC-Türen. Links daneben geht’s wieder hoch zum Werner.');
+ gruenewaldFinale=null;
+ cancelAnimationFrame(pubYardFrame);
  pubYardPosition=position;
  pubYardAfterWc=afterWc;
  pubYardEnteredAt=performance.now();
@@ -72,6 +280,7 @@ function walkAroundPubFront(){
 }
 function walkAcrossPubYard(key,words,arrive){
  if(pubYardWalk||pubYardScene.hidden||!villageDialog.open||state.room!=='street'||playerAsleep())return;
+ gruenewaldFinale=null;
  const detour=kerb.active&&key!=='front'&&pubYardPosition[1]>=218?[[146,219],[147,194]]:[];
  pubYardWalk={start:performance.now(),plan:walkPlan([pubYardPosition,...detour,...pubYardPaths[key]],65),arrive};
  setVillageScene(playerName(),words);
@@ -90,6 +299,11 @@ function drawPubYardBench(){
 }
 function drawPubYard(now){
  if(!villageDialog.open||pubYardScene.hidden)return;
+ const next=gruenewaldFinale?.next;
+ if(next&&now>=next.at){
+   gruenewaldFinale.next=null;
+   setVillageScene(next.speaker,next.words,next.action,advanceGruenewaldFinale);
+ }
  const elapsed=(now-pubYardEnteredAt)/1000;
  const motion=pubYardWalk;
  const walk=motion?Math.min(1,(now-motion.start)/1000/motion.plan.duration):0;
@@ -97,27 +311,34 @@ function drawPubYard(now){
  const nextX=motion?along(motion.plan,Math.min(1,walk+.05))[0]:x;
  pubYardPaint.clearRect(0,0,pubYardScene.width,pubYardScene.height);
  pubYardPaint.imageSmoothingEnabled=false;
- const benchHidden=!kerb.active||Boolean(motion);
+ const challenge=!motion&&(gruenewaldFinale||gruenewaldYardReady());
+ const benchHidden=!kerb.active||Boolean(motion)||Boolean(challenge);
  if(pubYardBenchButton.hidden!==benchHidden)pubYardBenchButton.hidden=benchHidden;
- const people=kerb.active?pubYardGuests.map(([i,x,y,h,face],k)=>{
+ const people=challenge?drawGruenewaldYardPeople(now):kerb.active?pubYardGuests.map(([i,x,y,h,face],k)=>{
    const sway=pubYardMotion.matches?0:Math.sin(elapsed*.9+k);
    return {art:kerbGuestArt,cell:[(i%4)*24,Math.floor(i/4)*48,24,48],x:x+sway*(k%3===0?7:2),y,h,face};
  }):[];
  const player=characterArt[playerName()];
- people.push({art:player,cell:[0,0,player.naturalWidth,player.naturalHeight],x,
+ if(!challenge)people.push({art:player,cell:[0,0,player.naturalWidth,player.naturalHeight],x,
    y:y-(motion&&!pubYardMotion.matches?Math.abs(Math.sin(now*.023))*1.4:0),
    h:35+(y-227)*.34,face:nextX<x?-1:1});
- if(kerb.active)people.push({bench:true,y:pubYardBench.y+pubYardBench.h});
- for(const {art,cell,x,y,h,face,bench} of people.sort((a,b)=>a.y-b.y)){
+ if(kerb.active){
+   const seated=challenge&&gruenewaldFinale?.step>=1;
+   people.push({bench:true,y:seated?201:challenge?208:pubYardBench.y+pubYardBench.h});
+ }
+ for(const {art,cell,x,y,h,face,bench,sitting,walking} of people.sort((a,b)=>a.y-b.y)){
    if(bench){drawPubYardBench();continue;}
    if(!art.complete||!art.naturalWidth)continue;
    const width=cell[2]*h/cell[3];
    pubYardPaint.save();
-   pubYardPaint.translate(Math.round(x),Math.round(y));
+   const bob=walking&&!pubYardMotion.matches?Math.abs(Math.sin(now*.023))*1.6:0;
+   pubYardPaint.translate(Math.round(x),Math.round(y-bob));
    pubYardPaint.scale(face,1);
-   pubYardPaint.drawImage(art,...cell,-Math.round(width/2),-Math.round(h),Math.round(width),Math.round(h));
+   if(sitting)drawGruenewaldYardSeated(art,cell,Math.round(width),h,sitting);
+   else pubYardPaint.drawImage(art,...cell,-Math.round(width/2),-Math.round(h),Math.round(width),Math.round(h));
    pubYardPaint.restore();
  }
+ drawGruenewaldBenchGag(now);
  if(motion&&(walk>=1||pubYardMotion.matches)){motion.arrive();return;}
  pubYardFrame=requestAnimationFrame(drawPubYard);
 }

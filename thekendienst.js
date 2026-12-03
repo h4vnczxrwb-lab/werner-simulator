@@ -2,11 +2,11 @@
 
 const selfServiceMinutes=18;
 const shiftSeconds=42;
+const asbachGlassTravel=.38;
 const tapPanel=document.querySelector('#bar-tap-game');
 const tapTitle=document.querySelector('#bar-tap-heading');
 const tapInfo=document.querySelector('#bar-tap-info');
 const tapFill=document.querySelector('#bar-tap-level');
-const tapBeer=document.querySelector('#bar-tap-beer');
 const tapTime=document.querySelector('#bar-tap-time');
 const tapButtons=document.querySelector('#bar-tap-actions');
 const tapExit=document.querySelector('#bar-tap-close');
@@ -73,8 +73,15 @@ function startBarDuty(t,withLissy=false){
  const rotated=[...others.slice(start%Math.max(1,others.length)),...others.slice(0,start%Math.max(1,others.length))];
  const lineup=[...featured,...rotated];
  const queue=Array.from({length:4},(_,i)=>lineup[i%lineup.length]);
+ const sequence=queue[1]==='Toady'?['beer','beer','asbach','beer']:['beer','asbach','beer','asbach'];
+ let asbachInStock=asbachAvailable();
+ const orders=sequence.map((key,i)=>{
+   if(key!=='asbach'||queue[i]==='Toady'||asbachInStock<asbachServing)return 'beer';
+   asbachInStock-=asbachServing;
+   return 'asbach';
+ });
  ledger.barDutyDay=ledger.day;
- tapGame={type:'shift',phase:'order',deadline:t+shiftSeconds,queue,customers,done:0,correct:0,pourStart:null,level:0,withLissy};
+ tapGame={type:'shift',phase:'order',deadline:t+shiftSeconds,queue,orders,customers,done:0,correct:0,pourStart:null,level:0,station:'beer',withLissy};
  storeLedger();
  showTapGame();
  tapPanel.scrollIntoView?.({block:'nearest'});
@@ -87,7 +94,7 @@ function openSelfTap(){
    speak(playerName(),'Mein Bargeld reicht nicht. Einen Deckel gibt’s ab Grallegänger.',locationActions);
    return;
  }
- tapGame={type:'self',phase:ledger.selfTapPending?'tab':'pour',pourStart:null,level:ledger.selfTapPending?1:0};
+ tapGame={type:'self',phase:ledger.selfTapPending?'tab':'pour',pourStart:null,level:ledger.selfTapPending?1:0,station:'beer'};
  showTapGame();
 }
 function showTapGame(){
@@ -103,19 +110,33 @@ function renderTapGame(){
  if(!game)return;
  const shift=game.type==='shift';
  const customer=game.queue?.[game.done];
+ const order=game.orders?.[game.done]??'beer';
+ const asbach=order==='asbach';
  tapTitle.textContent=shift?(game.withLissy?'Für Lissy an der Theke':'Werners Theke'):'Bier selbst zapfen';
  tapTime.hidden=!shift;
  updateTapFill(game.level);
  tapButtons.replaceChildren();
+ if(shift&&(game.phase==='order'||game.phase==='pour'&&game.pourStart===null)){
+   for(const [station,label] of [['asbach','← Zur Asbachflasche'],['beer','Zur Zapfanlage →']]){
+     const button=addButton(tapButtons,label,()=>{
+       if(tapGame!==game||game.pourStart!==null||!['order','pour'].includes(game.phase))return;
+       game.station=station;
+       renderTapGame();
+     });
+     button.setAttribute('aria-pressed',String(game.station===station));
+   }
+ }
+ drawTapScene(game,performance.now()/1000);
  if(game.phase==='order'){
-   const line=customer==='Holger'?'Holger ruft vom Tisch: „Ein Bier! Auf meinen Deckel!“':
+   const line=asbach?customer+': „En Schwazze für mich. Schreibst du’s auf den Deckel?“':
+     customer==='Holger'?'Holger ruft vom Tisch: „Ein Bier! Auf meinen Deckel!“':
      customer+': „Ein Bier für mich. Schreibst du’s auf den Deckel?“';
    tapInfo.textContent=(game.withLissy&&game.done===0?'Lissy: „Ich setz mich kurz an den Stammtisch.“ ':'')+
      (game.comment?game.comment+' ':'')+line+' · '+game.done+' von '+game.queue.length;
    addButton(tapButtons,'Bestellung von '+customer+' annehmen',()=>{
      if(tapGame!==game||game.phase!=='order')return;
      game.small=false;
-     game.phase=customer==='Toady'&&!game.toadyChanged?'change':'pour';
+     game.phase=!asbach&&customer==='Toady'&&!game.toadyChanged?'change':'pour';
      game.level=0;
      renderTapGame();
    });
@@ -132,10 +153,25 @@ function renderTapGame(){
      });
    }
  }else if(game.phase==='pour'){
-   tapInfo.textContent=(shift?customer+' wartet. ':'')+(game.small?'Hahn ungefähr beim halben Glas wieder zu.':'Hahn auf, bei knapp vollem Glas wieder zu.');
-   addButton(tapButtons,game.pourStart===null?'Zapfhahn auf':'Zapfhahn zu',()=>useTap(performance.now()/1000));
+   const instruction=asbach?'Schwenker an den Spender drücken und bis zur 4-cl-Markierung füllen.':
+     game.small?'Hahn ungefähr beim halben Glas wieder zu.':'Biertulpe zapfen. Bei knapp vollem Glas den Hahn schließen.';
+   const correctStation=game.station===order;
+   tapInfo.textContent=(shift?customer+' wartet. ':'')+(correctStation?instruction:
+     asbach?'Für den Asbach-Cola nach links zur Flasche wechseln.':'Für die Biertulpe nach rechts zur Zapfanlage wechseln.');
+   if(correctStation)addButton(tapButtons,asbach?(game.pourStart===null?'Schwenker hochdrücken':'Schwenker absetzen'):
+     (game.pourStart===null?'Zapfhahn auf':'Zapfhahn zu'),()=>useTap(performance.now()/1000));
+ }else if(game.phase==='settling'){
+   tapInfo.textContent='Der Schwenker wird für die Coca-Cola abgestellt.';
+ }else if(game.phase==='cola'){
+   tapInfo.textContent=game.colaAt===null?'Asbach ist drin. Jetzt fehlt noch die Coca-Cola.':'Die Cola schäumt kurz auf.';
+   if(game.colaAt===null)addButton(tapButtons,'Mit Coca-Cola auffüllen',()=>{
+     if(tapGame!==game||game.phase!=='cola'||game.colaAt!==null||!readyAt('stools'))return;
+     game.colaAt=performance.now()/1000;
+     renderTapGame();
+   });
  }else if(shift){
-   tapInfo.textContent=(game.good?'Das Glas passt. ':'Das Glas ist nicht richtig voll. ')+'Auf wessen Deckel kommt das Bier?';
+   tapInfo.textContent=(game.good?'Das Glas passt. ':'Die Füllmenge stimmt nicht. ')+
+     'Auf wessen Deckel kommt '+(asbach?'der Asbach-Cola?':'das Bier?');
    for(const name of game.customers)addButton(tapButtons,'Strich auf '+name+'s Deckel',()=>bookShiftTap(name));
  }else if(!canUseTab()){
    tapInfo.textContent='Bier ist gezapft. Einen Deckel gibt’s ab Grallegänger.';
@@ -149,22 +185,28 @@ function renderTapGame(){
 }
 function updateTapFill(level){
  tapFill.value=level;
- tapBeer.style.height=Math.round(Math.min(1,level)*100)+'%';
 }
 function useTap(t){
  const game=tapGame;
  if(!game||game.phase!=='pour'||!readyAt('stools'))return;
  if(game.type==='shift'&&t>=game.deadline){finishBarDuty(false);return;}
+ const order=game.orders?.[game.done]??'beer';
+ if(game.station!==order)return;
  if(game.pourStart===null){
    if(game.type==='self'&&!selfServiceOpen()){closeTapGame();bar();return;}
    game.pourStart=t;
  }else{
-   game.level=Math.min(1.2,(t-game.pourStart)/1.65);
+   game.level=tapPourLevel(game,t);
    game.good=game.small?game.level>=.45&&game.level<=.65:game.level>=.84&&game.level<=1.05;
    if(game.type==='self'&&game.level<.62){
      game.pourStart=null;game.level=0;renderTapGame();return;
    }
-   game.phase='tab';game.pourStart=null;
+   if(order==='asbach'){
+     game.glassDownAt=t;
+     game.glassDownFrom=limit((t-game.pourStart)/asbachGlassTravel);
+   }
+   game.phase=order==='asbach'?'settling':'tab';
+   game.colaAt=null;game.pourStart=null;
    if(game.type==='self'){
      ledger.selfTapPending=true;
      storeLedger();
@@ -172,15 +214,23 @@ function useTap(t){
  }
  renderTapGame();
 }
+function tapPourLevel(game,t){
+ const asbach=game.orders?.[game.done]==='asbach';
+ return Math.max(0,Math.min(1.2,(t-game.pourStart-(asbach?asbachGlassTravel:0))/(asbach?1.12:1.65)));
+}
 function bookShiftTap(name){
  const game=tapGame;
  if(game?.type!=='shift'||game.phase!=='tab')return;
  if(performance.now()/1000>=game.deadline){finishBarDuty(false);return;}
- const correct=name===game.queue[game.done]&&game.good&&game.orderCorrect!==false;
+ const asbach=game.orders[game.done]==='asbach';
+ const inStock=!asbach||asbachAvailable()>=asbachServing;
+ if(asbach&&inStock)useAsbachStock(asbachServing);
+ const correct=name===game.queue[game.done]&&game.good&&game.orderCorrect!==false&&inStock;
  if(correct)game.correct++;
  if(++game.done===game.queue.length){finishBarDuty(false);return;}
  game.comment=correct?'Werner vom Platz aus: „So gehört sich’s.“':'Werner vom Platz aus: „Pass auf, welcher Deckel wohin kommt!“';
  game.phase='order';game.level=0;game.orderCorrect=true;
+ storeLedger();
  renderTapGame();
 }
 function finishBarDuty(left){
@@ -255,9 +305,19 @@ function paintBarTap(t){
    closeTapGame();bar();return;
  }
  if(game.pourStart!==null){
-   game.level=Math.min(1.2,(t-game.pourStart)/1.65);
+   game.level=tapPourLevel(game,t);
    updateTapFill(game.level);
  }
+ if(game.phase==='settling'&&t-game.glassDownAt>=asbachGlassTravel){
+   game.phase='cola';
+   renderTapGame();
+ }
+ if(game.phase==='cola'&&game.colaAt!==null&&t-game.colaAt>=.68){
+   game.level=1;
+   game.phase='tab';
+   renderTapGame();
+ }
+ drawTapScene(game,t);
 }
 tapExit.addEventListener('click',()=>{
  if(tapGame?.type==='shift')finishBarDuty(true);

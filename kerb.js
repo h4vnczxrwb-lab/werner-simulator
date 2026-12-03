@@ -436,7 +436,7 @@ function talkToKerbStar(){
  }
  if(!pubEveningOpen()||dartFocus())return;
  talkAtTable(kerbStarName,'Gude, {name}! Wart’s ab. Gleich fängt wieder einer mit der Hofbank an.',
-   [kerbStarShirtAction(),kerbStarBenchAction()]);
+   [kerbStarShirtAction(),kerbStarBenchAction(),gruenewaldCoachingAction()]);
 }
 function advanceKerb(t){
  maybeStartEveningStereo(t);
@@ -600,6 +600,12 @@ function kerbOutfit(art,level,tileW,tileH){
  cache.set(level,outfit);kerbOutfitCache.set(art,cache);
  return outfit;
 }
+// Sandra und Stefan verwenden die passenden Figuren aus dem Gästeatlas.
+function kerbGuestSpriteIndex(index){return index===1?2:index===2?1:index;}
+function kerbGuestCell(index){
+ const sprite=kerbGuestSpriteIndex(index);
+ return [(sprite%4)*24,Math.floor(sprite/4)*48,24,48];
+}
 function drawKerbPerson(guest,i,x,y,t,walking,activity='ambient',face=1,seat=null){
  if(guest.name===kerbStarName){
    if(!kerbStarArt.complete||!kerbStarArt.naturalWidth)return;
@@ -611,9 +617,9 @@ function drawKerbPerson(guest,i,x,y,t,walking,activity='ambient',face=1,seat=nul
    return;
  }
  if(!kerbGuestArt.complete||!kerbGuestArt.naturalWidth)return;
- const cell=[(i%4)*24,Math.floor(i/4)*48,24,48];
+ const cell=kerbGuestCell(i);
  const level=kerbOutfitLevel(guest.name,t);
- const gesture=walking?null:guestOrderPose(guest.name,t,seat,x,y)??kerbGesture(i,t,activity);
+ const gesture=walking?null:guestOrderPose(guest.name,t,seat,x,y)??kerbGesture(kerbGuestSpriteIndex(i),t,activity);
  if(gesture?.art?.complete)gesture.art=kerbOutfit(gesture.art,level,48,108);
  drawCharacter(kerbOutfit(kerbGuestArt,level,24,48),x,y,guest.height,t+i*.19,walking,face,cell,false,guest.name,gesture,seat);
 }

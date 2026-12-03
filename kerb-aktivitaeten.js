@@ -1,5 +1,28 @@
 'use strict';
 
+const gruenewaldGuest='Sandra aus Breitenbrunn';
+const gruenewaldRounds=[
+ {
+   offer:'Na, du weißt wohl nicht, wie du Sandra ansprechen sollst, was? Einen Tipp gibt’s für en Bier.',
+   tip:'Erst fragst du, was ihr an der Kerb gefällt. Dann gib ihr was aus, wenn sie Lust drauf hat.',
+   options:['Was gefällt dir hier am besten? Magst du eine Himbi?', 'Du wartest doch bestimmt schon auf mich.'],
+   reply:'Die Musik und dass man hier jeden zweiten kennt. Eine Himbi nehme ich gern.',
+ },
+ {
+   offer:'Ihr habt geredet, aber so richtig läuft’s noch net, he? Für en Bier geb ich dir gern noch einen Tipp.',
+   tip:'Jetzt kannst du ein bissje angeben. Aber erzähl was, worüber ihr beide lachen könnt.',
+   options:['Ich hab hier praktisch die Kerb erfunden.', 'Ich bin ungeschlagener Kerbmeister. Im Schlangestehen am Grill. Noch eine Himbi?'],
+   reply:'Na, so ein Titel ist auch was wert. Beim Warten kannst du mir Gesellschaft leisten.',
+ },
+ {
+   offer:'Ihr versteht euch doch schon ganz gut. Für en Bier geb ich dir noch einen letzten Tipp. Dann könnt’s was werden.',
+   tip:'Wenn ihr euch gut versteht, frag, ob sie mit raus will. Lass ihr die Wahl.',
+   options:['Magst du mit mir raus zur Hofbank? Da können wir in Ruhe weiterreden. Soll ich dir eine Himbi mitnehmen?', 'Komm, ich hab der ganzen Kneipe schon versprochen, dass wir rausgehen.'],
+   reply:'Die Himbi nehme ich mit. Und ja, zur Hofbank komme ich gern mit dir.',
+ },
+];
+const gruenewaldRightChoice=[0,1,0];
+const gruenewaldFinalStep=gruenewaldRounds.length*2;
 const kerbDanceFrom=18*60;
 const treeGuessReveal=19*60;
 const kerbFlirts={
@@ -66,7 +89,8 @@ function readKerbActivities(saved,day){
    }
  }
  const danceBest=current&&Number.isInteger(saved.danceBest)?Math.max(0,Math.min(16,saved.danceBest)):0;
- return {day,guess,talks,danceBest};
+ const challengeStep=current&&Number.isInteger(saved.challengeStep)?Math.max(0,Math.min(gruenewaldFinalStep,saved.challengeStep)):0;
+ return {day,guess,talks,danceBest,challengeStep};
 }
 function kerbActivityState(){
  if(ledger.stories.kerbActivities?.day!==ledger.day)ledger.stories.kerbActivities=readKerbActivities(null,ledger.day);
@@ -142,6 +166,10 @@ function kerbTalkBack(){
 }
 function openKerbFlirt(name){
  if(!kerbTalkAvailable()||!Object.hasOwn(kerbFlirts,name))return;
+ if(name===gruenewaldGuest&&gruenewaldStep()>0&&!ledger.stories.gruenewaldComplete){
+   openGruenewaldConversation();
+   return;
+ }
  const guest=kerbFlirts[name],talk=kerbActivityState().talks[name];
  const back=kerbTalkBack();
  let line,choices=[];
@@ -343,4 +371,96 @@ function advanceKerbActivities(t){
  if(!treePanel.hidden&&evening.minutes>=treeGuessReveal&&treeOpen.textContent!=='Kerbbaum · Auflösung')renderKerbGuess();
  if(street&&kerb.active)treeOpen.textContent=evening.minutes>=treeGuessReveal?'Kerbbaum · Auflösung':'Kerbbaum schätzen';
  advanceDance(t);
+}
+
+function gruenewaldStep(){return kerbActivityState().challengeStep;}
+function gruenewaldYardReady(){
+ return kerbTalkAvailable()&&!ledger.stories.gruenewaldComplete&&gruenewaldStep()===gruenewaldFinalStep;
+}
+function gruenewaldHint(){
+ if(ledger.stories.gruenewaldComplete)return 'Erledigt · Die Geschichte von der Hofbank macht schon die Runde.';
+ const step=gruenewaldStep();
+ if(step===gruenewaldFinalStep)return 'Sandra wartet an der Hofbank hinterm Werner.';
+ const round=Math.floor(step/2)+1;
+ return step%2?'Runde '+round+' von 3 · Probier Grünewalds Rat bei Sandra aus.':
+   'Runde '+round+' von 3 · Frag Grünewald am Tisch nach einem Tipp.';
+}
+function gruenewaldCoachingAction(){
+ return ['Grünewald-Challenge',()=>{
+   if(!kerbTalkAvailable()||!pubEveningOpen())return;
+   if(kerbStarCanTalk())openGruenewaldCoaching();
+   else travel('table4',openGruenewaldCoaching);
+ }];
+}
+function openGruenewaldCoaching(){
+ if(!kerbTalkAvailable()||!pubEveningOpen())return;
+ if(!kerbStarCanTalk()){
+   speak(playerName(),'Ich frag den Grünewald, wenn er wieder am Tisch sitzt.',locationActions);
+   return;
+ }
+ const record=kerbActivityState(),step=record.challengeStep;
+ if(ledger.stories.gruenewaldComplete){
+   speak(kerbStarName,'Na, jetzt erzählen sie eure Hofbankgeschichte auch noch!',locationActions);
+   return;
+ }
+ const talk=['Mit Sandra sprechen',()=>openKerbFlirt(gruenewaldGuest)];
+ if(step===gruenewaldFinalStep){
+   speak(kerbStarName,'Sie hat Ja zur Hofbank gesagt. Na also!',[talk]);
+ }else{
+   const round=gruenewaldRounds[Math.floor(step/2)];
+   if(step%2)speak(kerbStarName,round.tip,[talk]);
+   else{
+     const price=drinks.beer.cost;
+     speak(kerbStarName,round.offer,[
+       ['Ein Bier ausgeben · '+mark(price),()=>{
+         if(!kerbStarCanTalk()||!kerbTalkAvailable()||kerbActivityState()!==record||record.challengeStep!==step)return;
+         if(cashAvailable()<price){
+           speak(playerName(),'Dafür langt mein Bargeld gerade nicht.',[['Zurück',openGruenewaldCoaching]]);
+           actionsMenu.open=true;
+           return;
+         }
+         changeCash(-price,'table4');
+         record.challengeStep++;
+         storeLedger();
+         speak(kerbStarName,round.tip,[talk]);
+         actionsMenu.open=true;
+       }],
+       ['Später',()=>setActionMenu(locationActions)],
+     ]);
+   }
+ }
+ actionsMenu.open=true;
+}
+function openGruenewaldConversation(){
+ const record=kerbActivityState(),step=record.challengeStep;
+ const back=kerbTalkBack();
+ const yard=['Mit Sandra zur Hofbank',goToGruenewaldYard];
+ if(step===gruenewaldFinalStep)speak(gruenewaldGuest,'Ich warte draußen an der Hofbank.',[yard,...back]);
+ else if(step%2===0)speak(gruenewaldGuest,'Wir quatschen später weiter, ja?',back);
+ else{
+   const roundIndex=Math.floor(step/2),round=gruenewaldRounds[roundIndex],price=drinks.himbi.cost;
+   speak(gruenewaldGuest,'Na, was gibt’s?',[
+     ...round.options.map((line,index)=>[line,()=>{
+       if(!kerbTalkAvailable()||kerbActivityState()!==record||record.challengeStep!==step)return;
+       const retry=['Noch mal ansprechen',()=>openKerbFlirt(gruenewaldGuest)];
+       if(index!==gruenewaldRightChoice[roundIndex]){
+         speak(gruenewaldGuest,'Ach komm. Versuch’s noch mal ohne den Spruch.',[retry,...back]);
+       }else if(cashAvailable()<price){
+         speak(playerName(),'Für die Himbi reicht mein Bargeld gerade nicht.',[retry,...back]);
+       }else{
+         changeCash(-price,state.seat??'stools');
+         record.challengeStep++;
+         storeLedger();
+         speak(gruenewaldGuest,round.reply,record.challengeStep===gruenewaldFinalStep?[yard,...back]:back);
+       }
+       actionsMenu.open=true;
+     }]),...back,
+   ]);
+ }
+ actionsMenu.open=true;
+}
+function goToGruenewaldYard(){
+ if(!gruenewaldYardReady())return;
+ if(state.room==='ground')leavePubThroughBackDoor();
+ else walkToVillagePlace(villagePlaces.pubYard);
 }

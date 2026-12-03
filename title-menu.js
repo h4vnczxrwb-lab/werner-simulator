@@ -260,3 +260,9 @@ function initTitleMenu(){
  if(musicWanted)startTitleMusic();
  window.addEventListener('pagehide',()=>{if(gameStarted)storeLedger();});
 }
+
+const overviewDialog=document.querySelector('#game-overview');
+document.querySelector('#game-overview-open').addEventListener('click',()=>{
+ document.querySelector('#overview-secret-count').textContent=String(Object.keys(secretAchievements).length);
+ overviewDialog.showModal();
+});

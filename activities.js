@@ -15,6 +15,7 @@ function clearActivities(){
  closeKerbCup();
  closeCardBlow();
  activities.cards=null;
+ closeCardTable();
  activities.iddeDeclined=false;
 }
 function readyForDart(){return readyAt('dart');}
@@ -256,8 +257,12 @@ function drawDartActivity(t){
 
 const suits=['♣','♠','♥','♦'];
 const ranks=['7','8','9','10','Bube','Dame','König','Ass'];
+function playingCardAt(index){
+ const value=index%ranks.length;
+ return {suit:suits[Math.floor(index/ranks.length)],rank:ranks[value],value};
+}
 function shuffleCards(){
- const pack=suits.flatMap(suit=>ranks.map((rank,value)=>({suit,rank,value})));
+ const pack=Array.from({length:32},(_,index)=>playingCardAt(index));
  for(let i=pack.length-1;i>0;i--){
    const slot=Math.floor(Math.random()*(i+1));
    [pack[i],pack[slot]]=[pack[slot],pack[i]];
@@ -322,8 +327,12 @@ function finishCardGame(game,delta,summary){
  changeCash(cardStake*(1+delta),game.at);
  storeLedger();
  activities.cards=null;
- speak(nameOf(game.at),game.mode+' · '+summary+'. '+(delta>0?'10 Pfennig gewonnen.':delta<0?'10 Pfennig verloren.':'Unentschieden. 10 Pfennig zurück.'),[
-   ['Noch eine Runde Karten',()=>cards(game.at)],['Zurück zum Tisch',()=>tableVisit(game.at)]]);
+ const words=summary+'. '+(delta>0?'10 Pfennig gewonnen.':delta<0?'10 Pfennig verloren.':'Unentschieden. 10 Pfennig zurück.');
+ const options=[['Noch eine Runde Karten',()=>cards(game.at)],['Zurück zum Tisch',()=>tableVisit(game.at)]];
+ if(game.onFinish){
+   closeCardTable();
+   speak(nameOf(game.at),game.mode+' · '+words,options);
+ }else showCardTable(game,words,options.map(([label,action])=>[label,()=>{closeCardTable();action();}]),true);
  game.onFinish?.(delta);
 }
 function hold21(game){
@@ -387,15 +396,15 @@ function advanceMetzger(t){
  finishCardGame(game,loser===playerName()?-1:1,loser===playerName()?'Du bist ohne Spielstein geblieben':loser+' bleibt ohne Spielstein');
 }
 function cardsMenu(game){
- const table=nameOf(game.at);
+
  if(game.mode==='21'){
    const hand=game.players[0].hand;
-   speak(table,'21 · '+game.players.map(player=>player.name).join(', ')+' · '+hand.map(cardName).join(', ')+' = '+score21(hand)+'. Möglichst nah an 21 bleiben.',[
+   showCardTable(game,'21 · '+game.players.map(player=>player.name).join(', ')+' · '+hand.map(cardName).join(', ')+' = '+score21(hand)+'. Möglichst nah an 21 bleiben.',[
      ['Karte ziehen',()=>{if(game.pack.length)hand.push(game.pack.shift());if(score21(hand)>=21||!game.pack.length)hold21(game);else cardsMenu(game);}],
      ['Halten',()=>hold21(game)]
    ]);
  }else if(game.mode==='Heb ab'){
-   speak(table,'Heb ab. Jeder nimmt eine Karte. Die höchste gewinnt.',[
+   showCardTable(game,'Heb ab. Jeder nimmt eine Karte. Die höchste gewinnt.',[
      ['Oben abheben',()=>cutCards(game,.2)],['Mittig abheben',()=>cutCards(game,.5)],['Tief abheben',()=>cutCards(game,.78)]
    ]);
  }else{
@@ -403,10 +412,10 @@ function cardsMenu(game){
    const help='Vier gleiche Karten sammeln. Beim ersten Quartett sofort einen Stein schnappen.';
    if(race){
      const remaining=Math.max(0,race.stones-race.taken.length);
-     speak(table,race.first+' hat vier gleiche! '+remaining+' Spielstein'+(remaining===1?'':'e')+' übrig.',
+     showCardTable(game,race.first+' hat vier gleiche! '+remaining+' Spielstein'+(remaining===1?'':'e')+' übrig.',
        race.taken.includes(playerName())?[]:[['Spielstein schnappen!',()=>claimMetzgerStone(game)]]);
    }else{
-     speak(table,'Metzger · '+(game.last||help)+' Welche Karte gibst du weiter?',
+     showCardTable(game,'Metzger · '+(game.last||help)+' Welche Karte gibst du weiter?',
        game.players[0].hand.map((card,i)=>['Weitergeben: '+cardName(card),()=>passMetzger(game,i,performance.now()/1000)]));
    }
  }
@@ -422,6 +431,7 @@ function cards(at=state.seat){
    ]);
    return;
  }
+ closeCardTable();
  const group=cardGroup(at);
  const actions=[['Jungs zum Kartenspielen rufen',()=>inviteFriends(at,'cards')]];
  if(group.length){

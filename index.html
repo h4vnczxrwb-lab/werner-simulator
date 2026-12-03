@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="318">
+<meta name="werner-build" content="325">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -69,6 +69,14 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.intro-shot{transition:none}.intro-shot.active{animation:none}}
 .game-button{display:inline-block;font-size:.86rem;color:#f7dfb7;background:#38292d;border:1px solid #735044;padding:.54rem .65rem;text-decoration:none}
 .game-button:hover,.game-button:focus-visible{border-color:#ffcf78;background:#624234;color:#fff4da}
+#game-overview{width:min(38rem,calc(100% - 24px))}
+#game-overview h3{margin:1.15rem 0 .4rem;color:#f1ce97}
+#game-overview p,#game-overview ul{margin:.4rem 0;line-height:1.55}
+#game-overview ul{padding-inline-start:1.25rem}
+#game-overview li+li{margin-top:.3rem}
+#game-overview form{margin-top:1.1rem}
+#save-code-panel textarea{width:100%;min-height:5rem;resize:vertical;font:inherit;color:#f7dfb7;background:#241c25;border:1px solid #735044;padding:.5rem}
+
 @media(max-width:760px){
  .title-screen{min-height:auto;padding:10px}.title-frame{grid-template-columns:1fr}.title-scene{grid-row:1}
  .title-copy{padding:20px}.title-copy h1{margin-bottom:16px}.title-copy h1 span{display:inline;margin-left:.18em}
@@ -125,11 +133,14 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 #urinal-records button{min-height:44px}
 #urinal-view{display:block;width:100%;height:auto;touch-action:none;image-rendering:pixelated;cursor:crosshair}
 #urinal-game progress{width:100%;accent-color:#e4be62}
-#card-blow-game{background:#1b1821;padding:10px;border:1px solid #755048}
-.stage:has(#card-blow-game:not([hidden])) :is(#world,#scene-actions,#wc-record-slip,#scene-speech){display:none}
+#card-table-game,#card-blow-game{background:#1b1821;padding:10px;border:1px solid #755048}
+.stage:has(#card-blow-game:not([hidden]),#card-table-game:not([hidden])) :is(#world,#scene-actions,#wc-record-slip,#scene-speech){display:none}
 #card-blow-view{display:block;width:min(100%,540px);height:auto;margin-inline:auto;touch-action:none;image-rendering:pixelated;cursor:crosshair}
 #card-blow-game h2,#card-blow-status{margin:4px 0 8px}
-#card-blow-game button{min-height:44px}
+#card-blow-game button,#card-table-game button{min-height:44px}
+#card-table-view{display:block;width:100%;height:auto;image-rendering:pixelated}
+#card-table-actions{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+#card-table-game h2,#card-table-status{margin:4px 0 8px}
 #coaster-game{background:#1b1821;padding:10px;border:1px solid #755048}
 .stage:has(#coaster-game:not([hidden])) :is(#world,#scene-actions,#wc-record-slip,#scene-speech){display:none}
 #coaster-view{display:block;width:min(100%,540px);height:auto;margin-inline:auto;image-rendering:pixelated}
@@ -151,8 +162,8 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 #bar-tap-game button,#kerb-dart-cup button{min-height:44px}
 #bar-tap-actions{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
 #bar-tap-level{width:min(100%,360px);accent-color:#e5ad58}
-#bar-tap-glass{width:53px;height:76px;margin:9px 0;border:3px solid #bcaaa0;border-radius:4px 4px 9px 9px;position:relative;overflow:hidden;background:#3a2f36}
-#bar-tap-beer{position:absolute;inset:auto 0 0;height:0;background:#c58532;border-top:3px solid #f4dcaa}
+#bar-tap-view{display:block;width:100%;height:auto;margin:.4rem 0;image-rendering:pixelated}
+#bar-tap-actions button[aria-pressed=true]{border-color:#e4b979;color:#ffe4ae}
 #kerb-dart-cup{background:#e8c994;color:#583b2e}
 #kerb-dart-cup li{margin:8px 0}
 #scene-actions{position:absolute;z-index:3;display:grid;gap:4px;max-width:min(48%,188px);padding:7px;background:#211b24f5;border:1px solid #b08461;box-shadow:0 3px 8px #111018a0;transform:translate(8px,var(--tip-offset,-55%))}
@@ -649,12 +660,21 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <button id="title-music" type="button" aria-pressed="false">Titelmusik an</button>
 <span id="title-audio-status" class="hint" role="status"></span>
 <a id="game-updates" class="game-button" href="./updates.html?v=221">Datei und Updates</a>
+<button id="game-overview-open" type="button" aria-haspopup="dialog" aria-controls="game-overview">Übersicht über Spielinhalte</button>
 <a id="game-credits" class="game-button" href="./credits.html">Credits</a>
 <p id="game-version" class="hint" role="status" hidden></p>
 <button type="button" id="game-refresh">Spiel aktualisieren</button>
 <details class="save-transfer">
 <summary>Spielstände sichern oder importieren</summary>
-<button id="save-backup" type="button">Spielstände sichern</button>
+<details id="save-code-panel">
+<summary>Spielstand-Code</summary>
+<label for="save-code">Code zum Kopieren oder Einfügen</label>
+<textarea id="save-code" rows="3" maxlength="2800000" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+<button id="save-code-create" type="button">Code erstellen</button>
+<button id="save-code-copy" type="button">Code kopieren</button>
+<button id="save-code-load" type="button">Code laden</button>
+</details>
+<button id="save-backup" type="button">Spielstände als Datei sichern</button>
 <label>Spielstände importieren <input id="save-restore" type="file" accept=".json,application/json"></label>
 <p class="hint" id="save-transfer-status" role="status" hidden></p>
 </details>
@@ -666,6 +686,28 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 </figure>
 </section>
 </main>
+<dialog id="game-overview" aria-labelledby="game-overview-title">
+<h2 id="game-overview-title">Übersicht über Spielinhalte</h2>
+<h3>Was du beim Werner vorhast</h3>
+<p>Spiel dich durch die Abende in Rimhorn, verdien dir einen Platz am Stammtisch und steig im Kneipenrang auf. Der Höhepunkt ist die Rimmener Kerb. Versuch, dort und an den anderen Abenden möglichst viele Aufträge und Challenges zu lösen.</p>
+<h3>Figur wählen und Hinweise verfolgen</h3>
+<p>Wähle deine Figur passend zu deinem Spielstil. Tim startet jeden Tag mit Opas Fünfer, Idde sammelt schneller XP und Mundi kommt leichter mit anderen ins Gespräch. Den jeweiligen Vorteil siehst du direkt bei der Figurenauswahl.</p>
+<p>Sprich auch an späteren Abenden wieder mit den Leuten. Je nach Uhrzeit und deinen bisherigen Entscheidungen ändern sich die Dialoge. Wenn Werners Wandtelefon klingelt, geh hin und heb ab. Offene Aufträge findest du unter „Quests“.</p>
+<h3>Minispiele</h3>
+<ul>
+<li>Flipper, Dart und Kerb-Dartturnier, Wonder Boy, Rimhorner Heimweg</li>
+<li>Kartenspielen, Kartenblasen, Kartenschnipsen, Bierdeckelschnippen, Würfeln mit dem Lederbecher</li>
+<li>Armdrücken und Wetttrinken gegen Hogan, Trinkduelle am Ecktisch, Saufmaschine</li>
+<li>Werners Zapfspiel, Fasswechsel, Pissoir-Elfmeter, Rauchkringel und Lampentrommeln</li>
+</ul>
+<h3>Besondere Ereignisse und Geheimnisse</h3>
+<p>Auf der Kerb gibt es unter anderem den Kerbtanz, das Kerbbaumschätzen und die Kerbpuppenwache. Im Spiel warten <span id="overview-secret-count"></span> geheime Funde und Herausforderungen auf dich.</p>
+<p>Eine geheime Kerb-Challenge hat einen Namen: die <strong>Grünewald-Challenge</strong>. Was dahintersteckt, findest du auf der Kerb heraus.</p>
+<h3>Bestenliste und Spielstände</h3>
+<p>Mit einem Spielernamen kannst du um Rekorde spielen, etwa am Flipper, beim Dart oder bei der Saufmaschine. Online übermittelte Rekorde stehen geräteübergreifend in der „Ewigen Bestenliste“.</p>
+<p>Deine Spielstände bleiben im Browser, in dem du auf dieser Website spielst. Mit einem Spielstand-Code oder einer Sicherungsdatei kannst du sie auf einen anderen Browser oder ein anderes Gerät mitnehmen.</p>
+<form method="dialog"><button type="submit" autofocus>Zurück zur Figurenauswahl</button></form>
+</dialog>
 <dialog id="rimhorn-intro" aria-label="Rimhorn 1995 · Vorspann">
 <div class="intro-frame">
 <img class="intro-shot intro-panorama" alt="Pixelpanorama von Rimhorn mit den Häusern vor dem bewaldeten Hang" data-src="./rimhorn-panorama-pixel.webp">
@@ -856,6 +898,13 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <p class="hint">Tippe ins Becken und zieh den Strahl auf den Ball.</p>
 <button id="urinal-close" type="button">Fertig</button>
 </section>
+<section id="card-table-game" aria-labelledby="card-table-heading" hidden>
+<h2 id="card-table-heading">Karten spielen</h2>
+<p id="card-table-status" role="status"></p>
+<canvas id="card-table-view" width="400" height="255" aria-label="Kartentisch mit eigenem Blatt, Mitspielern und Nachziehstapel"></canvas>
+<div id="card-table-actions"></div>
+<button id="card-table-leave" type="button">Tischansicht schließen</button>
+</section>
 <section id="card-blow-game" aria-labelledby="card-blow-heading" hidden>
 <h2 id="card-blow-heading">Kartenblasen</h2>
 <p id="card-blow-status" role="status"></p>
@@ -869,7 +918,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <h2 id="coaster-heading">Bierdeckelschnippen</h2>
 <p id="coaster-status" role="status"></p>
 <canvas id="coaster-view" width="400" height="220" aria-label="Bierdeckel fliegen über der Tischkante. Die goldene Markierung zeigt den Fangzeitpunkt."></canvas>
-<p class="hint">Schnipp die Deckel hoch und fang sie, wenn der Zeiger im goldenen Feld steht.</p>
+<p id="coaster-hint" class="hint">Schnipp die Deckel hoch und fang sie, wenn der Zeiger im goldenen Feld steht.</p>
 <button id="coaster-flip" type="button">Schnippen</button>
 <button id="coaster-back" type="button">Zurück zum Tisch</button>
 </section>
@@ -887,7 +936,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <h2 id="bar-tap-heading">Werners Theke</h2>
 <p id="bar-tap-time"></p>
 <p id="bar-tap-info" role="status"></p>
-<div id="bar-tap-glass" aria-hidden="true"><i id="bar-tap-beer"></i></div>
+<canvas id="bar-tap-view" width="640" height="322" role="img" aria-label="Asbach im Wandspender und Coca-Cola links, Edelstahl-Zapfanlage und Biertulpe rechts."></canvas>
 <label for="bar-tap-level">Füllstand</label>
 <progress id="bar-tap-level" value="0" max="1.2"></progress>
 <div id="bar-tap-actions"></div>
@@ -921,8 +970,9 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 </dialog>
 <dialog id="werner-tv" aria-labelledby="werner-tv-heading">
 <h2 id="werner-tv-heading">Werners Fernseher</h2>
-<canvas id="werner-tv-picture" width="440" height="440" role="img" aria-label="Röhrenfernseher auf einer Holzkommode. Das Nachtprogramm blendet Beate U. und FSK 18 ein."></canvas>
-<form method="dialog"><button autofocus>Zurück in die Kneipe</button></form>
+<canvas id="werner-tv-picture" width="440" height="440" role="img" aria-label="Röhrenfernseher auf einer Holzkommode."></canvas>
+<button type="button" id="werner-tv-replay" hidden>Werbespot abspielen</button>
+<form method="dialog"><button autofocus>Schließen</button></form>
 </dialog>
 <dialog id="hogan-duel" aria-labelledby="hogan-duel-heading">
 <h2 id="hogan-duel-heading"></h2>
@@ -1920,6 +1970,7 @@ function tick(now){
  advanceKai(t);
  paintUrinalGame(t);
  advanceHoganDuel(t);
+ paintCardTable();
  paintCardBlow(t);
  paintCoasterFlip(t);
  paintTableSideGame(t);
@@ -2405,8 +2456,9 @@ document.querySelector('#advance').addEventListener('click',()=>{
 </script>
 <script src="./wegfindung.js?v=226"></script>
 <script src="./mobile-menus.js?v=250"></script>
-<script src="./activities.js?v=248"></script>
-<script src="./kartenblasen.js?v=212"></script>
+<script src="./activities.js?v=322"></script>
+<script src="./kartengrafik.js?v=322"></script>
+<script src="./kartenblasen.js?v=322"></script>
 <script src="./dart-3d.js?v=244"></script>
 <script src="./gestures.js?v=317"></script>
 <script src="./seating.js?v=290"></script>
@@ -2421,11 +2473,11 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./pub-details.js?v=275"></script>
 <script src="./corner-table.js?v=281"></script>
 <script src="./stammtisch-95.js?v=203"></script>
-<script src="./kerb.js?v=312"></script>
+<script src="./kerb.js?v=320"></script>
 <script src="./kerb-puppe.js?v=282"></script>
-<script src="./title-menu.js?v=312"></script>
+<script src="./title-menu.js?v=320"></script>
 <script src="./rimhorn-intro.js?v=257"></script>
-<script src="./save-transfer.js?v=312"></script>
+<script src="./save-transfer.js?v=320"></script>
 <script src="./front.js?v=282"></script>
 <script src="./haschert.js?v=316"></script>
 <script src="./kneipensprueche.js?v=184"></script>
@@ -2440,20 +2492,21 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kneipen-ausstattung.js?v=318"></script>
 <script src="./urinal-game.js?v=265"></script>
 <script src="./toiletten.js?v=279"></script>
-<script src="./bildaktionen.js?v=318"></script>
+<script src="./bildaktionen.js?v=319"></script>
 <script src="./nachtverlauf.js?v=312"></script>
 <script src="./abendlauf.js?v=250"></script>
 <script src="./hausgeschichten.js?v=272"></script>
 <script src="./dorf-questketten.js?v=272"></script>
 <script src="./weitere-hausquests.js?v=272"></script>
 <script src="./weitere-dorfauftraege.js?v=312"></script>
-<script src="./quest-telefon.js?v=312"></script>
+<script src="./quest-telefon.js?v=319"></script>
 <script src="./dorfgeschichten.js?v=312"></script>
 <script src="./kneipenabende.js?v=246"></script>
 <script src="./kneipen-szenen.js?v=258"></script>
-<script src="./abendgeschichten.js?v=291"></script>
+<script src="./abendgeschichten.js?v=322"></script>
 <script src="./kerb-dartturnier.js?v=172"></script>
-<script src="./thekendienst.js?v=258"></script>
+<script src="./zapfanlage-nahaufnahme.js?v=325"></script>
+<script src="./thekendienst.js?v=325"></script>
 <script src="./werner-geschichten.js?v=312"></script>
 <script src="./spaet-in-der-kneipe.js?v=246"></script>
 <script src="./kleine-alltagsszenen.js?v=285"></script>
@@ -2461,8 +2514,8 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./regen-und-cds.js?v=184"></script>
 <script src="./stammtisch-andenken.js?v=243"></script>
 <script src="./fasswechsel.js?v=258"></script>
-<script src="./mehrspieler.js?v=312"></script>
-<script src="./kerb-aktivitaeten.js?v=312"></script>
+<script src="./mehrspieler.js?v=322"></script>
+<script src="./kerb-aktivitaeten.js?v=320"></script>
 <script src="./kerb-zugabe.js?v=172"></script>
 <script src="./kerb-notizen.js?v=250"></script>
 <script src="./bananenweizen.js?v=172"></script>
@@ -2480,7 +2533,8 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./waldlicht.js?v=237"></script>
 <script src="./retro-automat.js?v=283"></script>
 <script src="./kneipen-abend.js?v=317"></script>
-<script src="./werner-fernseher.js?v=291"></script>
+<script src="./urquell-werbespot.js?v=325"></script>
+<script src="./werner-fernseher.js?v=325"></script>
 <script src="./lampentakt.js?v=318"></script>
 <script src="./freunde-bewegung.js?v=172"></script>
 <script src="./kneipenbetrieb.js?v=179"></script>
@@ -2489,7 +2543,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./bestenliste.js?v=223"></script>
 <script src="./verstecke.js?v=279"></script>
 <script src="./kondomautomat.js?v=266"></script>
-<script src="./abendbilanz.js?v=312"></script>
+<script src="./abendbilanz.js?v=319"></script>
 <script src="./skilltree.js?v=312"></script>
 <script src="./kneipenskills.js?v=312"></script>
 <script src="./heimtraum.js?v=288"></script>
@@ -2500,11 +2554,11 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./asbach-vorrat.js?v=272"></script>
 <script src="./sportheim.js?v=272"></script>
 <script src="./holger-heimweg.js?v=252"></script>
-<script src="./werner-hof.js?v=285"></script>
+<script src="./werner-hof.js?v=321"></script>
 <script src="./nachbarhaeuser.js?v=251"></script>
 <script src="./elternhaeuser.js?v=269"></script>
 <script src="./dorf-orte.js?v=272"></script>
-<script src="./evening.js?v=318"></script>
+<script src="./evening.js?v=322"></script>
 <script src="./update-check.js?v=236"></script>
 </body>
 </html>

@@ -15,6 +15,53 @@ const wernerTvSnow=wernerTvPicture.createImageData(240,180);
 const wernerTvMotion=matchMedia('(prefers-reduced-motion: reduce)');
 let lastWernerTvFrame=-1;
 
+const wernerTvReplay=document.querySelector('#werner-tv-replay');
+const wernerTvAdTrack='./rimmener-urquell-ton.mp3';
+let wernerTvAd=null;
+function wernerTvPowered(){return state.late;}
+function stopWernerTvAd(){
+ const ad=wernerTvAd;
+ wernerTvAd=null;
+ if(ad?.player){
+   try{ad.player.stop();}catch{/* Playback already ended. */}
+ }
+ ad?.media?.pause();
+}
+async function playWernerTvAdSound(ad){
+ if(externalGameMusic&&!externalAudioCanMix())return;
+ const buffer=roomAudio?await loadRoomSound(wernerTvAdTrack):null;
+ if(wernerTvAd!==ad||!wernerTvDialog.open)return;
+ const elapsed=Math.max(0,performance.now()/1000-ad.start);
+ if(elapsed>=urquellSpotDuration)return;
+ if(buffer&&roomAudio.state==='running'){
+   const source=roomAudio.createBufferSource(),gain=roomAudio.createGain();
+   source.buffer=buffer;
+   gain.gain.value=.5;
+   source.connect(gain);gain.connect(effectsOutput);
+   source.onended=()=>{source.disconnect();gain.disconnect();};
+   ad.player=source;
+   source.start(0,Math.min(elapsed,buffer.duration-.01));
+ }else{
+   const media=new Audio(roomSoundUrl(wernerTvAdTrack));
+   ad.media=media;
+   media.volume=.38;
+   media.currentTime=elapsed;
+   await media.play().catch(()=>{});
+ }
+}
+function startWernerTvAd(t){
+ if(!wernerTvDialog.open||!wernerTvPowered())return;
+ stopWernerTvAd();
+ const ad=wernerTvAd={start:t};
+ wernerTvCanvas.setAttribute('aria-label','Werbespot für Rimmener Urquell. Aus frischem Goldbachwasser gebraut.');
+ void playWernerTvAdSound(ad).catch(()=>{});
+}
+function paintWernerTvOff(p){
+ const glass=p.createRadialGradient(120,76,15,120,88,146);
+ glass.addColorStop(0,'#383d38');glass.addColorStop(1,'#141819');
+ p.fillStyle=glass;p.fillRect(0,0,240,180);
+}
+
 function drawWernerTvTransmission(t,asleep){
  const frame=wernerTvMotion.matches?0:Math.floor(t*15);
  const state=frame*2+Number(asleep);
@@ -94,7 +141,7 @@ function drawWernerTvTransmission(t,asleep){
  p.fillRect(0,0,240,180);
 }
 
-function drawWernerTelevision(p,x,y,width,height,t){
+function drawWernerTelevision(p,x,y,width,height,t,closeup=false){
  p.save();
  p.translate(x,y);
  p.scale(width,height);
@@ -107,7 +154,22 @@ function drawWernerTelevision(p,x,y,width,height,t){
    p.fillStyle='#30282e';
    p.fillRect(.085,.01,.83,.57);
  }
- drawWernerTvTransmission(t,wernerSleepAtTv(t));
+ if(closeup&&wernerTvAd){
+   p.beginPath();
+   wernerTvGlassPath(p);
+   p.closePath();
+   p.clip();
+   const [left,top,right,bottom]=wernerTvGlass;
+   p.translate(left,top);p.scale((right-left)/480,(bottom-top)/360);
+   drawUrquellSpot(p,Math.min(t-wernerTvAd.start,urquellSpotDuration),wernerTvMotion.matches);
+   p.restore();
+   return;
+ }
+ if(wernerTvPowered())drawWernerTvTransmission(t,wernerSleepAtTv(t));
+ else{
+   lastWernerTvFrame=-1;
+   paintWernerTvOff(wernerTvPicture);
+ }
  p.beginPath();
  wernerTvGlassPath(p);
  p.closePath();
@@ -173,15 +235,25 @@ function drawWernerLateTv(t){
  if(wernerTvDialog.open)paintWernerTvCloseup(t);
 }
 function paintWernerTvCloseup(t){
+ const powered=wernerTvPowered();
+ wernerTvReplay.hidden=!powered;
+ if(!wernerTvAd)wernerTvCanvas.setAttribute('aria-label',powered?
+   'Röhrenfernseher auf einer Holzkommode mit laufendem Programm.':'Ausgeschalteter Röhrenfernseher auf einer Holzkommode.');
  wernerTvCloseup.clearRect(0,0,440,440);
- drawWernerTelevision(wernerTvCloseup,56,12,328,416,t);
+ drawWernerTelevision(wernerTvCloseup,56,12,328,416,t,true);
 }
 function visitWernerTelevision(){
+ if(wernerTvPowered()){
+   prepareRoomAudio();
+   if(roomAudio&&(!externalGameMusic||externalAudioCanMix()))void loadRoomSound(wernerTvAdTrack);
+ }
  travel('chair',()=>{
    if(!readyAt('chair')||pubClosedForNight()||wernerTvDialog.open)return;
    dismissSceneActions();
    wernerTvDialog.showModal();
-   paintWernerTvCloseup(performance.now()/1000);
+   const t=performance.now()/1000;
+   if(wernerTvPowered())startWernerTvAd(t);
+   paintWernerTvCloseup(t);
  });
 }
 function clickWernerTelevision(x,y){
@@ -189,4 +261,12 @@ function clickWernerTelevision(x,y){
  visitWernerTelevision();
  return true;
 }
-window.addEventListener('werner:title',()=>{if(wernerTvDialog.open)wernerTvDialog.close();});
+wernerTvReplay.addEventListener('click',()=>{
+ prepareRoomAudio();
+ startWernerTvAd(performance.now()/1000);
+});
+wernerTvDialog.addEventListener('close',()=>{if(!wernerTvDialog.open)stopWernerTvAd();});
+window.addEventListener('werner:title',()=>{
+ stopWernerTvAd();
+ if(wernerTvDialog.open)wernerTvDialog.close();
+});

@@ -158,6 +158,7 @@ function checkedEveningStories(source,day){
    lastChicken:checkedLastChicken(source?.lastChicken,day),
    deckSlip:checkedDeckSlip(source?.deckSlip,day),
    kerbActivities:readKerbActivities(source?.kerbActivities,day),
+   gruenewaldComplete:source?.gruenewaldComplete===true,
    kerbPuppet:readKerbPuppet(source?.kerbPuppet,day),
    ellegDecoratedDay:validDay(source?.ellegDecoratedDay)?source.ellegDecoratedDay:0,
    kerbDate:readKerbDate(source?.kerbDate,day),
@@ -178,7 +179,8 @@ function checkedEveningStories(source,day){
      return match&&name(match.name)&&validDay(match.day)&&typeof match.won==='boolean'
        ?[[kind,{name:match.name,day:match.day,won:match.won,announced:match.announced===true}]]:[];
    })),
-   flipBest:Number.isInteger(source?.flipBest)&&source.flipBest>=1&&source.flipBest<=5?source.flipBest:0,
+   flipBest:Number.isSafeInteger(source?.flipBest)&&source.flipBest>0?source.flipBest:0,
+   cardFlipBest:Number.isSafeInteger(source?.cardFlipBest)&&source.cardFlipBest>0?source.cardFlipBest:0,
  };
 }
 function resetEveningScenes(){
@@ -408,34 +410,50 @@ function advanceTvScene(t){
  showPubRemark('Werner','Chrrrr …',t,5);
 }
 
-function openCoasterFlip(at){
+function openCoasterFlip(at,withCards=false){
  if(!readyAt(at)||state.seat!==at||cardBlow||activities.cards||tableSideGame)return;
  const group=cardGroup(at);
- const counter=evening.arrived.find(name=>canJoinTable(name)&&!group.includes(name))??group.find(name=>name!=='Holger');
- flips={at,count:1,phase:'ready',start:0,counter};
+ closeCardTable();
+ flips={at,count:1,phase:'ready',start:0,pack:withCards?shuffleCards():null};
+ document.querySelector('#coaster-heading').textContent=withCards?'Kartenschnipsen':'Bierdeckelschnippen';
+ document.querySelector('#coaster-view').setAttribute('aria-label',withCards?
+   'Spielkarten an der Tischkante. Die goldene Markierung zeigt den Fangzeitpunkt.':
+   'Bierdeckel an der Tischkante. Die goldene Markierung zeigt den Fangzeitpunkt.');
+ document.querySelector('#coaster-hint').textContent=withCards?
+   'Schnipp die Karten hoch und fang sie im goldenen Zeitfenster. Nach jedem Fang kommt eine Karte auf den Stapel.':
+   'Schnipp die Deckel hoch und fang sie, wenn der Zeiger im goldenen Feld steht.';
  flipPanel.hidden=false;
- updateCoasterFlip(group.includes('Holger')?'Holger: „Fünf übereinander schaff ich locker.“':'Leg einen Deckel an den Tischrand.');
+ updateCoasterFlip(withCards?'Eine Spielkarte liegt am Tischrand.':group.includes('Holger')?
+   'Holger: „Fünf übereinander schaff ich locker.“':'Leg einen Deckel an den Tischrand.');
 }
 function closeCoasterFlip(){
  flips=null;
  flipPanel.hidden=true;
 }
 function flipTiming(game){
- const alcohol=ledger.alcohol/300;
- return {duration:1.22+game.count*.065,target:.77+game.count*.014,window:(.18-game.count*.017)*(1-.48*alcohol)};
+ const difficulty=1-Math.exp(-(game.count-1)/7);
+ const duration=1.26+.32*difficulty;
+ const target=.78+.12*difficulty;
+ const soberWindow=.014+.195*Math.exp(-(game.count-1)/6);
+ const window=soberWindow*(1-.48*limit(ledger.alcohol/300))/duration;
+ return {duration,target,window};
+}
+function flipObjects(game,count){
+ return count+(game.pack?(count===1?' Karte':' Karten'):' Deckel');
 }
 function updateCoasterFlip(words){
- flipStatus.textContent=words;
- flipButton.textContent=flips.phase==='airborne'?'Fangen!':flips.phase==='done'?'Nochmal mit einem':'Schnippen';
+ const record=ledger.stories[flips.pack?'cardFlipBest':'flipBest'];
+ flipStatus.textContent=words+' Rekord: '+flipObjects(flips,record)+'.';
+ flipButton.textContent=flips.phase==='airborne'?'Fangen!':flips.phase==='done'?'Neue Runde':'Schnippen';
 }
 function useCoasterButton(t){
  const game=flips;
  if(!game)return;
  if(game.phase==='done'){
-   openCoasterFlip(game.at);
+   openCoasterFlip(game.at,Boolean(game.pack));
  }else if(game.phase==='ready'){
    game.phase='airborne';game.start=t;
-   updateCoasterFlip(game.count+' Deckel in der Luft.');
+   updateCoasterFlip(flipObjects(game,game.count)+' in der Luft.');
  }else{
    const {duration,target,window}=flipTiming(game);
    const progress=(t-game.start)/duration;
@@ -444,19 +462,43 @@ function useCoasterButton(t){
 }
 function finishCoasterCatch(caught){
  const game=flips;
- if(caught){
-   noteHighScore('deckelschnippen',game.count);
-   if(game.count>ledger.stories.flipBest){ledger.stories.flipBest=game.count;storeLedger();}
-   if(game.count<5){
-     const count=['','Einer','Zwei','Drei','Vier'][game.count];
-     const comment=game.counter?game.counter+': „'+count+'!“':'Gefangen!';
-     game.count++;game.phase='ready';
-     updateCoasterFlip(comment+' Jetzt '+game.count+' übereinander.');
-     return;
-   }
+ if(!caught){
+   game.phase='done';
+   updateCoasterFlip(game.count===1?'Daneben.':'Daneben. Gefangen: '+flipObjects(game,game.count-1)+'.');
+   return;
  }
- game.phase='done';
- updateCoasterFlip(caught?'Fünf gefangen! Das hat jeder am Tisch gesehen.':'Daneben. Dein Rekord: '+ledger.stories.flipBest+' Deckel.');
+ const recordKey=game.pack?'cardFlipBest':'flipBest';
+ if(!game.pack)noteHighScore('deckelschnippen',game.count);
+ const newRecord=game.count>ledger.stories[recordKey];
+ if(newRecord){
+   ledger.stories[recordKey]=game.count;
+   storeLedger();
+ }
+ game.count++;
+ if(game.pack&&game.count>game.pack.length)game.pack.push(...shuffleCards());
+ game.phase='ready';
+ updateCoasterFlip((newRecord?'Neuer Rekord!':'Gefangen!')+' Jetzt '+flipObjects(game,game.count)+' übereinander.');
+}
+const rimhornerCoasterArt=new Image();
+rimhornerCoasterArt.src='./alter-bierdeckel.png';
+function paintRimhornerCoaster(c,x,y,width,tilt){
+ c.save();
+ c.translate(x,y);
+ c.scale(1,tilt);
+ c.fillStyle='#956942';
+ c.beginPath();
+ c.arc(0,0,width/2,0,Math.PI*2);
+ c.fill();
+ if(rimhornerCoasterArt.complete&&rimhornerCoasterArt.naturalWidth){
+   c.clip();
+   c.drawImage(rimhornerCoasterArt,-width/2,-width/2,width,width);
+ }
+ c.fillStyle='#5e3827';
+ c.textAlign='center';
+ c.font='bold '+Math.round(width*.17)+'px serif';
+ c.fillText('Rimhorner',0,-1);
+ c.fillText('Stube',0,width*.16);
+ c.restore();
 }
 function paintCoasterFlip(t){
  const game=flips;
@@ -469,11 +511,31 @@ function paintCoasterFlip(t){
  if(!flipCtx)return;
  const c=flipCtx,r=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h);};
  r(0,0,400,220,'#211d27');r(0,162,400,58,'#714637');r(0,162,400,3,'#c1855c');
- const height=airborne?Math.sin(progress*Math.PI)*105:0;
- const x=airborne?125+progress*93:125;
- for(let i=game.count-1;i>=0;i--){
-   c.save();c.translate(x,155-height-i*3);c.rotate(airborne?Math.PI*2*progress:0);
-   r(-24,-7,48,14,'#bd965f');r(-22,-7,45,10,'#e2caa0');r(-15,-5,28,2,'#ac644d');c.restore();
+ const flying=airborne&&game.phase==='airborne';
+ const height=flying?Math.sin(progress*Math.PI)*93:0;
+ const x=flying?125+progress*93:125;
+ const count=game.phase==='done'?game.count-1:game.count;
+ const visible=Math.min(count,24);
+ const depth=count?Math.min(1.35,29/visible):0;
+ if(game.pack){
+   if(flying){
+     const fan=Math.min(5,visible);
+     const stackY=148-height-(visible-fan)*depth;
+     if(visible>fan)paintCardStack(c,x,stackY+visible*depth,60,visible-fan,{depth,lip:11});
+     for(let i=fan-1;i>=0;i--){
+       paintCardFlight(c,game.pack[count-1-i],x+i*4,stackY-i*3,36,Math.PI*2*progress);
+     }
+   }else paintCardStack(c,x,158-visible*depth,69,visible,{depth,lip:21});
+ }else if(visible){
+   const tilt=flying?Math.max(.18,Math.abs(Math.cos(progress*Math.PI*2))*.92):.42;
+   const layersY=151-height;
+   for(let i=0;i<visible;i++){
+     c.fillStyle=i%2?'#976d46':'#d7b17b';
+     c.beginPath();
+     c.ellipse(x,layersY-i*depth,33,33*tilt,0,0,Math.PI*2);
+     c.fill();
+   }
+   paintRimhornerCoaster(c,x,layersY-(visible-1)*depth,66,tilt);
  }
  if(airborne){
    r(71,190,258,6,'#3c2d37');r(71+258*(target-window),189,516*window,8,'#c09d60');r(71+258*progress,186,3,14,'#f6e2bb');
