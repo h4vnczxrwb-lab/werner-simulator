@@ -1,0 +1,245 @@
+'use strict';
+
+const questCalls={
+ wimpel:{caller:'Leo',title:'Leos Köln-Wimpel',item:'Wimpel vom 1. FC Köln',line:()=>houseKeepsakes.wimpel.request},
+ taubenring:{caller:'Gerd',title:'Gerds Taubenring',item:'Blauer Taubenring',line:()=>houseKeepsakes.taubenring.request},
+ kassette:{caller:'Lupita',title:'Lupitas Kassette und der Frühschoppen',item:'Kassette und alter Kerb-Zettel',
+   line:'Auf der Fensterbank liegt eine Kassette für Raymundo. Auf Seite B ist eine alte Durchsage. Hör mal rein, wenn du magst.'},
+ glasnudeln:{caller:'Merle',title:'Merles Glasnudeln',item:'Glasnudel-Rezept',line:()=>houseKeepsakes.glasnudeln.request},
+ brotdose:{caller:'Petra',title:'Petras gelbe Brotdose',item:'Gelbe Brotdose',line:()=>houseKeepsakes.brotdose.request},
+ karten:{caller:'Ronny',title:'Ronnys Kartenspiel und das Herz-Ass',item:'Kartenspiel und Herz-Ass',
+   line:'Ich find mei Kadde net. Gester hatt ich se beim Telefon in der Hand. Kommst du am Haus vorbei und schaust mal?'},
+ controller:{caller:'Lotte',title:'Pedis zweiter Controller',item:'Super-Nintendo-Controller mit rotem Punkt',line:()=>houseKeepsakes.controller.request},
+ kai:{caller:'Andreas',title:'Kais Spielbericht',item:'Gefalteter Spielbericht des FC Rimhorn',
+   line:'Beim Fußball lag ein Spielbericht für Kai. Er vergisst den sonst morgen wieder. Kannst du kurz bei uns klingeln und ihn mitnehmen?'},
+ asbach:{caller:'Stanges Klaus',title:'Asbach-Nachschub für Werner',item:'Garagenschlüssel und Drei-Liter-Flasche Asbach',
+   line:'Hinten im Regal in der Sportheim-Garage steht noch eine Drei-Liter-Flasche Asbach für Werner. Der Schlüssel liegt am linken Torpfosten.'},
+ gralle:{caller:'Elke',title:'Ein Bierfass für Werner',item:'Elkes Bierfass',
+   line:'Hier ist die Elke aus de Gralle. Der Werner hat nach Bier gefragt. Ich stell ein Fass bereit. Klopf nachher bei mir an.'},
+ geldbeutel:{caller:'Jugendwart',title:'Geldbeutel vom Jugendfeuerwehrabend',item:'Geldbeutel',
+   line:'Nach der letzten Übung ist ein Geldbeutel liegen geblieben. Komm zum Feuerwehrhaus und schau bei den Jugendhelmen nach.'},
+ feuerschluessel:{caller:'Jugendwart',title:'Der alte Geräteschrankschlüssel',item:'Schlüssel mit Feuerwehranhänger',
+   line:'Der alte Schlüssel vom Geräteschrank fehlt. Werner hatte ihn zuletzt. Vielleicht ist er ihm hinten am Fernseher aus der Tasche gefallen.'},
+};
+
+function checkedQuestPhone(source,day){
+ return {
+   active:Object.hasOwn(questCalls,source?.active)?source.active:null,
+   ringDay:Number.isSafeInteger(source?.ringDay)&&source.ringDay>=1&&source.ringDay<=day?source.ringDay:0,
+ };
+}
+function ownQuestPhone(){return villageStories().questPhone;}
+function questProgress(id){
+ const h=houseQuests();
+ const s=ledger.stories;
+ if(Object.hasOwn(houseKeepsakes,id)){
+   const stage=h.keepsakes[id];
+   return ['erledigt','kopie'].includes(stage)?'done':stage?'active':'new';
+ }
+ switch(id){
+   case 'kassette':return h.breakfast.told?'done':h.cassette?'active':'new';
+   case 'karten':return ['elleg','erledigt'].includes(h.ace?.outcome)?'done':h.cards?'active':'new';
+   case 'kai':return h.kai==='erledigt'?'done':h.kai?'active':'new';
+   case 'asbach':return ledger.asbach.phase==='erledigt'?'done':
+     ledger.asbach.phase==='flasche'||ledger.asbach.hinted?'active':'new';
+   case 'gralle':return s.gralleErrand==='erledigt'?'done':s.gralleErrand?'active':'new';
+   case 'geldbeutel':return s.fireStationWallet?'done':'new';
+   case 'feuerschluessel':return villageStories().fireKey==='gefunden'?'active':villageStories().fireKey?'done':'new';
+   default:return 'new';
+ }
+}
+function questAccess(id){
+ return ownQuestPhone().active===id||questProgress(id)!=='new';
+}
+function activePhoneQuest(){
+ const active=ownQuestPhone().active;
+ if(active&&questProgress(active)!=='done')return active;
+ return Object.keys(questCalls).find(id=>questProgress(id)==='active')??null;
+}
+function nextPhoneQuest(){
+ if(activePhoneQuest())return null;
+ return Object.keys(questCalls).find(id=>questProgress(id)==='new')??null;
+}
+function startPhoneQuest(id){
+ ownQuestPhone().active=id;
+ if(Object.hasOwn(houseKeepsakes,id))setKeepsakeStage(id,'suchen');
+ else{
+   if(id==='karten')houseQuests().cards='suchen';
+   if(id==='asbach')ledger.asbach.hinted=true;
+   if(id==='gralle')ledger.stories.gralleErrand='aufgabe';
+   storeLedger();
+ }
+}
+function questCallText(id){
+ const {line}=questCalls[id];
+ return typeof line==='function'?line():line;
+}
+
+let ringingQuest=null;
+const questRingButton=document.querySelector('#quest-ring');
+function resetQuestRing(){
+ ringingQuest=null;
+ questRingButton.hidden=true;
+}
+function clearQuestRing(){
+ resetQuestRing();
+ showPhoneLine('','');
+ refreshQuestJournal();
+}
+function ringQuestPhone(){
+ prepareRoomAudio();
+ playRoomSound('./holger-klingel.wav',0,.35);
+}
+function advanceQuestPhone(t){
+ if(ringingQuest){
+   if(!pubEveningOpen()||t>=ringingQuest.until){
+     clearQuestRing();
+     return false;
+   }
+   if(t>=ringingQuest.nextSound){
+     ringingQuest.nextSound=t+7;
+     ringQuestPhone();
+   }
+   return true;
+ }
+ if(ownQuestPhone().ringDay===ledger.day||!pubEveningOpen()||evening.minutes<20*60+30||
+   evening.minutes>=lastCallFor()||!['idle','done'].includes(phoneCall.phase)||
+   petraRing!==null||petraHandset||kerbNoteCalling||asbachSupplierCalling(t)||phoneDartWaiting()||
+   !storyChoiceAvailable()||wernerStory||sockScene)return false;
+ const id=nextPhoneQuest();
+ if(!id)return false;
+ ownQuestPhone().ringDay=ledger.day;
+ ringingQuest={id,until:t+32,nextSound:t+7};
+ storeLedger();
+ questRingButton.hidden=false;
+ ringQuestPhone();
+ showPhoneLine('Wandtelefon','Klingeling! Jemand möchte dich sprechen.');
+ const [x,y]=nodes.phone;
+ showSceneSpeech('Wandtelefon','Klingeling! Zum Telefon gehen.',5,{x,y:y-30});
+ return true;
+}
+function walkToQuestPhone(){
+ if(!ringingQuest||!pubEveningOpen())return;
+ if(readyAt('phone'))answerQuestPhone();
+ else{
+   ringingQuest.until=Math.max(ringingQuest.until,performance.now()/1000+12);
+   travel('phone',answerQuestPhone);
+ }
+}
+function answerQuestPhone(){
+ if(!ringingQuest||!readyAt('phone')||!pubEveningOpen())return;
+ const {id}=ringingQuest;
+ const {caller}=questCalls[id];
+ if(!openStoryChoice(caller,questCallText(id),[
+   ['Auftrag annehmen',()=>{
+     startPhoneQuest(id);
+     speak(playerName(),'Ist notiert. Den Hinweis findest du unter „Quests“.',locationActions);
+   }],
+   ['Heute ablehnen',()=>speak(caller,'Alles klar. Ich ruf morgen noch mal an.',locationActions)],
+ ]))return;
+ clearQuestRing();
+}
+questRingButton.addEventListener('click',walkToQuestPhone);
+
+function questJournalHint(id){
+ const h=houseQuests();
+ if(Object.hasOwn(houseKeepsakes,id)){
+   const quest=houseKeepsakes[id],stage=h.keepsakes[id];
+   if(stage==='dabei')return quest.bring+'.';
+   if(stage==='hinweis')return quest.clue;
+ }
+ if(id==='asbach'){
+   if(ledger.asbach.phase==='flasche')return 'Bring Werner die Drei-Liter-Flasche. Nach dem Wechsel ist er hinten am Fernseher.';
+   if(ledger.asbach.phase==='schluessel')return 'Der Garagenschlüssel ist im Inventar. Öffne die Garage am Sportheim und schau ins Regal.';
+ }
+ if(id==='kassette'){
+   const {cassette,breakfast}=h;
+   if(breakfast.omaDay)return 'Erzähl ab dem nächsten Abend am Stammtisch, warum der Frühschoppen verschoben wurde.';
+   if(breakfast.poster)return 'Frag Kais Oma nach der abweichenden Uhrzeit auf dem alten Kerb-Zettel.';
+   if(cassette?.stage==='erledigt')return 'Lies den alten Kerb-Zettel im Schaukasten am Sportplatz.';
+   if(cassette?.stage==='privat')return 'Frag Raymundo ab dem nächsten Abend, was er auf Seite B gehört hat.';
+   if(cassette?.stage==='dabei')return 'Zeig Raymundo die Kassette beim Werner. Wenn du Raymundo spielst, kannst du sie am Stammtisch selbst auflegen.';
+ }
+ if(id==='karten'){
+   const {cards,ace}=h;
+   if(ace?.outcome==='revanche')return 'Geh ab dem nächsten Abend zu Elleg, solange er wach ist, und spiel die „Heb ab“-Revanche.';
+   if(ace?.outcome==='zu-ronny')return 'Bring das Herz-Ass zu Ronnys Briefkasten.';
+   if(ace?.card&&ace.elleg)return 'Klär mit Elleg, wem das Herz-Ass gehört.';
+   if(ace?.started){
+     if(!ace.patrick||!ace.manu)return 'Frag Patrick und Manuel beim Werner nach dem fehlenden Herz-Ass.';
+     return 'Folge den Spuren zu Elke in die Gralle und zu Elleg beim Werner.';
+   }
+   if(cards==='zurück')return 'Klingel ab dem nächsten Abend noch mal bei Ronny. Er wollte sein Blatt durchzählen.';
+   if(cards==='gefunden')return 'Leg Ronnys Kartenspiel in den Briefkasten.';
+   return 'Klingel bei Patrick und Manuel. Ronny erinnert sich, wo er die Karten zuletzt in der Hand hatte.';
+ }
+ if(id==='kai'&&h.kai)return 'Gib Kai den Spielbericht beim Werner. Als Kai kannst du den Bericht am Stammtisch lesen.';
+ if(id==='gralle'&&ledger.stories.gralleErrand==='fass')return 'Bring Werner das Bierfass. Spät am Abend sitzt er hinten am Fernseher.';
+ if(id==='feuerschluessel'&&villageStories().fireKey==='gefunden')return 'Bring den Schlüssel zum Feuerwehrhaus oder zeig ihn Werner.';
+ return questCallText(id);
+}
+
+const questJournal=document.querySelector('#quest-journal');
+function refreshQuestJournal(){
+ if(questJournal.open||!document.querySelector('#mobile-quests').hidden)renderQuestJournal();
+}
+function renderQuestJournal(){
+ const active=activePhoneQuest();
+ const heading=document.createElement('h3');
+ heading.textContent=active?questCalls[active].title:'Kein aktiver Auftrag';
+ const hint=document.createElement('p');
+ hint.textContent=active?questJournalHint(active):!nextPhoneQuest()?'Alle Telefonaufträge sind gelöst.':
+   ringingQuest?'Das Wandtelefon klingelt. Geh hin und heb ab.':
+   ownQuestPhone().ringDay===ledger.day?'Der nächste Anruf kommt am nächsten Abend.':'Achte beim Werner aufs Wandtelefon.';
+ const blocks=[heading];
+ if(active){
+   const item=document.createElement('p');
+   item.textContent='Gegenstand · '+questCalls[active].item;
+   blocks.push(item);
+ }
+ blocks.push(hint);
+ const found=houseQuestItems();
+ if(ledger.asbach.phase==='schluessel')found.push(['🔑','Garagenschlüssel']);
+ if(ledger.asbach.phase==='flasche')found.push(['🍾','Drei-Liter-Flasche Asbach']);
+ if(ledger.stories.gralleErrand==='fass')found.push(['🛢️','Elkes Bierfass']);
+ if(ledger.stories.fireStationWallet)found.push(['👛','Geldbeutel vom Jugendfeuerwehrabend']);
+ if(hasFireKey())found.push(['🔑','Alter Schlüssel mit Feuerwehranhänger']);
+ if(found.length){
+   const title=document.createElement('h3'),list=document.createElement('ul');
+   title.textContent='Gefundene Questgegenstände';
+   for(const [,name] of found){
+     const entry=document.createElement('li');
+     entry.textContent=name;
+     list.append(entry);
+   }
+   blocks.push(title,list);
+ }
+ const otherHints=[];
+ const finds=pubFinds();
+ if(finds.dartzettel)otherHints.push('Alter Turnierzettel · Zeig ihn Hogan.');
+ if(finds.ellegkarte&&!finds.ellegkarteZurueck)
+   otherHints.push('Ellegs Herz-Ass · Bring es Elleg an einem späteren Abend zurück.');
+ if(foundSecrets().found.includes('kerbkassette'))
+   otherHints.push('Kerb-Kassette vom Wandtelefon · Hör an einem anderen Abend weiter, wenn das Abspielen angeboten wird.');
+ if(otherHints.length){
+   const title=document.createElement('h3'),list=document.createElement('ul');
+   title.textContent='Weitere Fundstücke';
+   for(const text of otherHints){
+     const entry=document.createElement('li');
+     entry.textContent=text;
+     list.append(entry);
+   }
+   blocks.push(title,list);
+ }
+ const done=document.createElement('p');
+ done.className='hint';
+ done.textContent=Object.keys(questCalls).filter(id=>questProgress(id)==='done').length+' von '+Object.keys(questCalls).length+' Aufträgen gelöst';
+ blocks.push(done);
+ const side=document.querySelector('#mobile-quest-log');
+ side.replaceChildren(...blocks);
+ document.querySelector('#quest-journal-body').replaceChildren(...blocks.map(block=>block.cloneNode(true)));
+}
+document.querySelector('#quest-journal-open').addEventListener('click',()=>{
+ renderQuestJournal();
+ questJournal.showModal();
+});

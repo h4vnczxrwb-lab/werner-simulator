@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="249">
+<meta name="werner-build" content="250">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -354,13 +354,19 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){#sport-key span{animation:none;color:#fff4ab}}
 @keyframes across-sportplatz{from{left:8%}to{left:53%}}
 @media(prefers-reduced-motion:reduce){#sport-rider{animation:none;left:35%}}
-#inventory,#pub-photo,#group-photo,#story-choice{width:min(calc(100vw - 24px),27rem);max-height:calc(100dvh - 24px);overflow:auto;background:#2c222c;color:#ffe4ae;border:1px solid #98715c;padding:1rem}
-#inventory::backdrop,#pub-photo::backdrop,#group-photo::backdrop,#story-choice::backdrop{background:#100c19eb}
+#inventory,#pub-photo,#group-photo,#story-choice,#quest-journal{width:min(calc(100vw - 24px),27rem);max-height:calc(100dvh - 24px);overflow:auto;background:#2c222c;color:#ffe4ae;border:1px solid #98715c;padding:1rem}
+#inventory::backdrop,#pub-photo::backdrop,#group-photo::backdrop,#story-choice::backdrop,#quest-journal::backdrop{background:#100c19eb}
 #inventory h2,#pub-photo h2{margin:0 0 .6rem}
 #inventory ul{list-style:none;padding:0}
 #inventory li{display:flex;align-items:center;gap:.7rem;padding:.45rem 0;border-bottom:1px solid #65493e}
 .inventory-icon{display:grid;place-items:center;flex:0 0 2rem;height:2rem;font:1.25rem/1 system-ui,sans-serif;background:#3c2c36;border:1px solid #65493e;border-radius:4px}
-#inventory button,#inventory-open,#pub-photo button{min-height:44px}
+#inventory button,#inventory-open,#pub-photo button,#quest-journal button,#quest-journal-open{min-height:44px}
+#quest-ring{display:block;width:100%;margin:.5rem 0;background:#e5b572;color:#2a1c24;font-weight:bold;min-height:44px}
+#mobile-quests,#quest-journal-body{overflow-wrap:anywhere}
+:is(#mobile-quests,#quest-journal-body) h3{margin:.65rem 0 .3rem;color:#ffe4ae}
+:is(#mobile-quests,#quest-journal-body) p{margin:.3rem 0 .6rem}
+:is(#mobile-quests,#quest-journal-body) ul{margin:.3rem 0 .7rem;padding-left:1.35rem}
+@media(max-width:820px){#quest-journal-open{display:none}}
 #story-choice{width:min(calc(100vw - 24px),32rem);margin:auto}
 #story-choice h2{margin:0 0 .55rem;font-size:1.2rem}
 #story-choice-line{margin:0 0 1rem;line-height:1.45}
@@ -897,6 +903,11 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <ul id="inventory-items"></ul>
 <form method="dialog"><button>Schließen</button></form>
 </dialog>
+<dialog id="quest-journal" aria-labelledby="quest-journal-title">
+<h2 id="quest-journal-title">Quests</h2>
+<div id="quest-journal-body"></div>
+<form method="dialog"><button>Schließen</button></form>
+</dialog>
 <dialog id="story-choice" aria-labelledby="story-choice-speaker" aria-describedby="story-choice-line">
 <h2 id="story-choice-speaker"></h2>
 <p id="story-choice-line"></p>
@@ -995,6 +1006,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <button type="button" id="smoke-game-launch" hidden>Rauchkringel formen</button>
 <button type="button" id="front-entry" hidden>Kneipe betreten</button>
 <button type="button" id="home-day" hidden>Nach Hause · Tag beenden</button>
+<button type="button" id="quest-ring" hidden>☎ Klingeling! Zum Wandtelefon</button>
 <button id="after-kerb" type="button" hidden>Am nächsten Morgen zum Frühschoppen</button>
 <details class="game-fold" id="places-menu">
 <summary>Orte</summary>
@@ -1008,6 +1020,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <nav id="mobile-menu-tabs" aria-label="Spielmenüs">
 <button type="button" data-mobile-panel="mobile-actions" aria-controls="mobile-actions" aria-expanded="false">Aktionen</button>
 <button type="button" data-mobile-panel="mobile-places" aria-controls="mobile-places" aria-expanded="false">Orte</button>
+<button type="button" data-mobile-panel="mobile-quests" aria-controls="mobile-quests" aria-expanded="false">Quests</button>
 <button type="button" data-mobile-panel="mobile-info" aria-controls="mobile-info" aria-expanded="false">Info</button>
 <button type="button" data-mobile-panel="mobile-game" aria-controls="mobile-game" aria-expanded="false">Spiel</button>
 <button type="button" data-mobile-panel="mobile-kerb" aria-controls="mobile-kerb" aria-expanded="false">Kerb</button>
@@ -1015,6 +1028,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <div id="mobile-actions" data-mobile-body hidden><p id="mobile-no-actions" class="hint" hidden>Hier gibt es gerade keine Aktionen.</p></div>
 <div id="mobile-places" data-mobile-body hidden><p id="mobile-no-places" class="hint" hidden>Tippe auf die Eingangstür oder auf „Kneipe betreten“.</p></div>
 <div id="mobile-info" data-mobile-body hidden></div>
+<div id="mobile-quests" data-mobile-body hidden><div id="mobile-quest-log"></div></div>
 <div id="mobile-game" data-mobile-body hidden><div id="mobile-settings-buttons"></div></div>
 <div id="mobile-kerb" data-mobile-body hidden></div>
 <div id="mobile-kerb-activities"></div>
@@ -1051,6 +1065,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <details class="game-fold" id="promille-panel"><summary>Promillewerte der Gäste</summary><p class="hint">Spielwerte</p><ul id="promille-guests" class="hint"></ul></details>
 <button type="button" data-ranking-mode="personal">Bestenliste</button>
 <button type="button" id="skill-tree-open" data-open-skill-tree aria-haspopup="dialog" aria-controls="skill-tree">Skilltree</button>
+<button type="button" id="quest-journal-open" aria-haspopup="dialog" aria-controls="quest-journal">Quests</button>
 <button type="button" id="inventory-open" aria-haspopup="dialog" aria-controls="inventory">Inventar</button>
 <details class="game-fold" id="scoreboard">
 <summary>Statistik und Dart-Rangliste</summary>
@@ -1987,7 +2002,7 @@ function hall(){
    else speak(playerName(),'Werner ist auf dem Weg zum Fernseher.',tvActions);
  });
  else speak(playerName(),'Hinten ist der kleine Festsaal. Der Fernseher steht schon bereit.',[
-   ...pubFindAction('kerbfoto'),...keepsakeTvActions().map(([label,action])=>[label,()=>travel('chair',action)]),
+   ...pubFindAction('kerbfoto'),...fireKeyChairActions().filter(([,action])=>action===findFireKey),...keepsakeTvActions().map(([label,action])=>[label,()=>travel('chair',action)]),
  ]);
 }
 function restroom(after=null){
@@ -2203,7 +2218,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 });
 </script>
 <script src="./wegfindung.js?v=226"></script>
-<script src="./mobile-menus.js?v=247"></script>
+<script src="./mobile-menus.js?v=250"></script>
 <script src="./activities.js?v=248"></script>
 <script src="./kartenblasen.js?v=212"></script>
 <script src="./dart-3d.js?v=244"></script>
@@ -2216,7 +2231,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./table-scenes.js?v=245"></script>
 <script src="./geschirr.js?v=223"></script>
 <script src="./abräumrunde.js?v=172"></script>
-<script src="./phone.js?v=245"></script>
+<script src="./phone.js?v=250"></script>
 <script src="./pub-details.js?v=242"></script>
 <script src="./corner-table.js?v=223"></script>
 <script src="./stammtisch-95.js?v=203"></script>
@@ -2239,11 +2254,12 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./toiletten.js?v=242"></script>
 <script src="./bildaktionen.js?v=248"></script>
 <script src="./nachtverlauf.js?v=237"></script>
-<script src="./abendlauf.js?v=249"></script>
-<script src="./hausgeschichten.js?v=249"></script>
+<script src="./abendlauf.js?v=250"></script>
+<script src="./hausgeschichten.js?v=250"></script>
 <script src="./dorf-questketten.js?v=249"></script>
-<script src="./weitere-hausquests.js?v=249"></script>
-<script src="./dorfgeschichten.js?v=247"></script>
+<script src="./weitere-hausquests.js?v=250"></script>
+<script src="./quest-telefon.js?v=250"></script>
+<script src="./dorfgeschichten.js?v=250"></script>
 <script src="./kneipenabende.js?v=246"></script>
 <script src="./kneipen-szenen.js?v=246"></script>
 <script src="./abendgeschichten.js?v=249"></script>
@@ -2259,7 +2275,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./mehrspieler.js?v=247"></script>
 <script src="./kerb-aktivitaeten.js?v=210"></script>
 <script src="./kerb-zugabe.js?v=172"></script>
-<script src="./kerb-notizen.js?v=172"></script>
+<script src="./kerb-notizen.js?v=250"></script>
 <script src="./bananenweizen.js?v=172"></script>
 <script src="./hogan.js?v=218"></script>
 <script src="./hogan-duelle.js?v=218"></script>
@@ -2279,7 +2295,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./michael.js?v=184"></script>
 <script src="./kneipen-anekdoten.js?v=249"></script>
 <script src="./bestenliste.js?v=223"></script>
-<script src="./verstecke.js?v=246"></script>
+<script src="./verstecke.js?v=250"></script>
 <script src="./kondomautomat.js?v=179"></script>
 <script src="./abendbilanz.js?v=218"></script>
 <script src="./skilltree.js?v=217"></script>
@@ -2289,14 +2305,14 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./tuerklopfen.js?v=236"></script>
 <script src="./elleg-dekorieren.js?v=212"></script>
 <script src="./kneipen-fundstuecke.js?v=249"></script>
-<script src="./asbach-vorrat.js?v=223"></script>
-<script src="./sportheim.js?v=249"></script>
+<script src="./asbach-vorrat.js?v=250"></script>
+<script src="./sportheim.js?v=250"></script>
 <script src="./holger-heimweg.js?v=249"></script>
 <script src="./werner-hof.js?v=237"></script>
 <script src="./nachbarhaeuser.js?v=249"></script>
-<script src="./elternhaeuser.js?v=249"></script>
-<script src="./dorf-orte.js?v=249"></script>
-<script src="./evening.js?v=249"></script>
+<script src="./elternhaeuser.js?v=250"></script>
+<script src="./dorf-orte.js?v=250"></script>
+<script src="./evening.js?v=250"></script>
 <script src="./update-check.js?v=236"></script>
 </body>
 </html>

@@ -3,7 +3,6 @@
 const asbachCapacity=3000;
 const asbachServing=40;
 const asbachMachineFill=200;
-const asbachQuestThreshold=120;
 const asbachOrderThreshold=240;
 const asbachRewardCash=800;
 const asbachRewardXp=12;
@@ -55,15 +54,15 @@ function asbachStockStatus(){
  actionsMenu.open=true;
 }
 function asbachCounterActions(){
- const {ml,phase}=ledger.asbach;
+ const {phase}=ledger.asbach;
  const options=[['Asbach-Vorrat ansehen',asbachStockStatus]];
  if(phase==='flasche'&&!personAsleep('Werner'))options.unshift(['Werner die Drei-Liter-Flasche bringen',deliverSportAsbach]);
- else if(phase!=='erledigt'&&ml<=asbachQuestThreshold&&!state.late)
+ else if(questAccess('asbach')&&phase!=='erledigt'&&!state.late)
    options.unshift(['Werner nach Asbach-Nachschub fragen',askSportAsbach]);
  return options;
 }
 function askSportAsbach(){
- if(!readyAt('stools')||state.late||ledger.asbach.phase==='erledigt'||ledger.asbach.phase==='flasche')return;
+ if(!questAccess('asbach')||!readyAt('stools')||state.late||ledger.asbach.phase==='erledigt'||ledger.asbach.phase==='flasche')return;
  ledger.asbach.hinted=true;
  storeLedger();
  speak('Werner',asbachSportTip(),counterActions);
@@ -86,16 +85,8 @@ function advanceAsbachSupplier(t){
  const supply=ledger.asbach;
  const atBar=state.room==='ground'&&!hallwayVisible()&&!state.late&&!playerAsleep()&&!dartFocus();
  if(!atBar||dialogueIsPending(t)||document.querySelector('dialog[open]'))return;
- if(supply.phase!=='erledigt'&&!supply.hinted&&supply.phase!=='flasche'&&
-   supply.ml<=asbachQuestThreshold&&Math.hypot(state.x-nodes.stools[0],state.y-nodes.stools[1])<75){
-   showSceneSpeech('Werner',asbachSportTip(),7,{
-     nearby:()=>state.room==='ground'&&!hallwayVisible()&&Math.hypot(state.x-nodes.stools[0],state.y-nodes.stools[1])<75,
-     onStart:()=>{supply.hinted=true;storeLedger();refreshLocationMenu();},
-   });
-   return;
- }
  if(supply.ordered!==ledger.day||supply.told||evening.order||cleanupJob||corner.delivery||wernerStory||tapGame||
-   nightProgress.beerStart!==null||wernerCopyScene||sockScene||phoneActor('Lissy')||kerbNoteCalling)return;
+   nightProgress.beerStart!==null||wernerCopyScene||sockScene||phoneActor('Lissy')||kerbNoteCalling||ringingQuest)return;
  supply.told=true;
  supplierCallUntil=t+5.5;
  storeLedger();

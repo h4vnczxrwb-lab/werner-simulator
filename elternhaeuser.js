@@ -241,7 +241,8 @@ function ringAtKaisHome(){
  waitAtFamilyHome(1400,()=>{
    setVillageScene('Anke','Hallo! Der Kai, der ist gerade beim Fußball, glaube ich.',
      'Wie geht’s euch denn?',askHowKaiParentsAre,
-     canAskOmaAboutBreakfast()?['Kais Oma nach dem alten Kerb-Zettel fragen',askOmaAboutBreakfast]:null);
+     canAskOmaAboutBreakfast()?['Kais Oma nach dem alten Kerb-Zettel fragen',askOmaAboutBreakfast]:null,
+     questAccess('kai')&&!houseQuests().kai?['Nach dem Spielbericht fragen',offerKaiHomeChoice]:null);
    kaiCallTimeout=setTimeout(()=>{
      if(!villageDialog.open)return;
      kaiGrandmotherCall.hidden=false;
@@ -260,7 +261,7 @@ function askHowKaiParentsAre(){
 function answerKaiParents(){
  setVillageScene(playerName(),'Auch gut, danke.');
  waitAtFamilyHome(1100,()=>{
-   if(storyNight('kai-haus')&&playerName()!=='Kai'&&!houseQuests().kai){
+   if(questAccess('kai')&&!houseQuests().kai){
      offerKaiHomeChoice();
      return;
    }

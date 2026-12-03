@@ -52,20 +52,27 @@ function visitFootballPitch(announce=true){
 function inspectSportGoalpost(){
  resetFootballPitch();
  sportPicture.dataset.closeup='goalpost';
- sportKey.hidden=Boolean(ledger.asbach.phase);
+ sportKey.hidden=Boolean(ledger.asbach.phase)||!sportGarageQuestOpen();
  setVillageScene(playerName(),sportKey.hidden?'Am linken Torpfosten liegt nichts mehr.':'Der linke Torpfosten.',
    'Zurück zum Sportplatz',()=>visitFootballPitch(false));
 }
 function collectSportKey(){
- if(sportKey.hidden||sportPicture.dataset.closeup!=='goalpost'||ledger.asbach.phase)return;
+ if(!sportGarageQuestOpen()||sportKey.hidden||sportPicture.dataset.closeup!=='goalpost'||ledger.asbach.phase)return;
  ledger.asbach.phase='schluessel';
  sportKey.hidden=true;
  storeLedger();
  setVillageScene(playerName(),'Ein Garagenschlüssel. Ich steck ihn ein.','Zurück zum Sportplatz',()=>visitFootballPitch(false));
 }
+function sportGarageQuestOpen(){
+ return questAccess('asbach')||['suchen','hinweis'].includes(keepsakeStage('wimpel'));
+}
 function openSportGarage(){
  dismissSportShout();
  const {phase}=ledger.asbach;
+ if(!sportGarageQuestOpen()){
+   setVillageScene(playerName(),'Das ist die Garage vom Sportheim.');
+   return;
+ }
  if(!phase){
    setVillageScene(playerName(),'Die Garage links ist abgeschlossen. Vielleicht liegt der Schlüssel am Torpfosten.',
      'Linken Torpfosten ansehen',inspectSportGoalpost);
@@ -79,7 +86,7 @@ function openSportGarage(){
  resetFootballPitch();
  villageArt.src='./sportheim-garage.webp';
  villageArt.alt='Bierkisten, Bierfässer und rechts im Regal eine große Asbach-Flasche.';
- sportBottle.hidden=phase!=='schluessel';
+ sportBottle.hidden=phase!=='schluessel'||!questAccess('asbach');
  sportWimpelCrate.hidden=!crate;
  const crateAction=crate?['Kiste unten im Regal ansehen',inspectWimpelCrate]:null;
  setVillageScene(playerName(),sportBottle.hidden?'Unten rechts im Regal steht eine Kiste mit Zahlenschloss.':
@@ -88,7 +95,7 @@ function openSportGarage(){
    sportBottle.hidden?()=>visitFootballPitch(false):collectSportAsbach,crateAction);
 }
 function collectSportAsbach(){
- if(ledger.asbach.phase!=='schluessel')return;
+ if(!questAccess('asbach')||ledger.asbach.phase!=='schluessel')return;
  ledger.asbach.phase='flasche';
  storeLedger();
  visitFootballPitch(false);

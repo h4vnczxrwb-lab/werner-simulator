@@ -278,13 +278,13 @@ function visitFireStation(){
 }
 function ringAtFireStation(){
  playDoorbell(.85);
- const wallet=ledger.stories.fireStationWallet;
+ const wallet=questAccess('geldbeutel')&&!ledger.stories.fireStationWallet;
  const key=hasFireKey()?['Nach dem alten Schlüssel fragen',askFireStationAboutKey]:null;
- setVillageScene('Jugendwart',wallet?'Ei, was gibt’s?':'Ei, guck mal bei den Jugendhelmen im Flur. Da lag nach der Übung was.',
-   wallet?key?.[0]??'':'Am Helmregal nachsehen',wallet?key?.[1]??null:collectFireStationWallet,wallet?null:key,keepsakeFireStationAction());
+ setVillageScene('Jugendwart',wallet?'Ei, guck mal bei den Jugendhelmen im Flur. Da lag nach der Übung was.':'Ei, was gibt’s?',
+   wallet?'Am Helmregal nachsehen':key?.[0],wallet?collectFireStationWallet:key?.[1],wallet?key:null,keepsakeFireStationAction());
 }
 function collectFireStationWallet(){
- if(ledger.stories.fireStationWallet)return;
+ if(!questAccess('geldbeutel')||ledger.stories.fireStationWallet)return;
  ledger.stories.fireStationWallet=true;
  changeCash(walletFindCash,'frontStreet');
  unlockSecret('feuerwehrgeldbeutel',false);
@@ -293,7 +293,7 @@ function collectFireStationWallet(){
    hasFireKey()?'Nach dem alten Schlüssel fragen':'',hasFireKey()?askFireStationAboutKey:null);
 }
 function youthFireStationHint(){
- if(ledger.stories.fireStationWallet)return [];
+ if(!questAccess('geldbeutel')||ledger.stories.fireStationWallet)return [];
  return [['Lissy nach dem Jugendfeuerwehrabend fragen',()=>{
    speak('Lissy','Hast du nicht nach der letzten Übung im Feuerwehrhaus deinen Geldbeutel gesucht? Frag mal beim Jugendwart nach.',locationActions);
  }]];
@@ -330,7 +330,8 @@ function knockAtGralle(){
    }else if(phase==='erledigt'){
      setVillageScene('Elke','Hat der Werner das Fass gut angeschlossen? Sag ihm, das Leergut kann er mir später bringen.',...ace);
    }else{
-     setVillageScene('Elke','Ja …?','Elke, Werner will ein Fass kaufen.',askElkeForKeg,ace.length?ace:null);
+     const keg=questAccess('gralle')?['Elke, Werner will ein Fass kaufen.',askElkeForKeg]:ace;
+     setVillageScene('Elke','Ja …?',keg[0],keg[1],keg!==ace&&ace.length?ace:null);
    }
  });
 }
@@ -358,7 +359,7 @@ function fetchGralleKeg(){
  });
 }
 function collectGralleKeg(){
- if(['fass','erledigt'].includes(ledger.stories.gralleErrand))return;
+ if(!questAccess('gralle')||['fass','erledigt'].includes(ledger.stories.gralleErrand))return;
  ledger.stories.gralleErrand='fass';
  storeLedger();
  gralleScenery.dataset.phase='handed';
@@ -369,12 +370,10 @@ function gralleErrandActions(){
  if(phase==='fass'&&!personAsleep('Werner'))return [['Werner Elkes Bierfass bringen',deliverGralleKeg]];
  if(state.late||phase==='erledigt'||phase==='fass'||personAsleep('Werner'))return [];
  if(phase==='aufgabe')return [['Werner nach dem Bierfass fragen',askGralleErrand]];
- if(keg?.phase==='empty'||evening.minutes>=22*60)
-   return [['Werner nach Biernachschub fragen',askGralleErrand]];
  return [];
 }
 function askGralleErrand(){
- if(!readyAt('stools')||state.late||['fass','erledigt'].includes(ledger.stories.gralleErrand))return;
+ if(!questAccess('gralle')||!readyAt('stools')||state.late||['fass','erledigt'].includes(ledger.stories.gralleErrand))return;
  if(ledger.stories.gralleErrand!=='aufgabe'){
    ledger.stories.gralleErrand='aufgabe';
    storeLedger();

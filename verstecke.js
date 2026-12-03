@@ -235,7 +235,7 @@ function clickTableCoin(x,y){
 function clickWernerChair(x,y){
  if(state.room!=='ground'||!hitRegion([301,36,23,10],x,y))return false;
  if(playerAsleep()||mustUseWc()||pubClosedForNight())return true;
- if(storyNight('schlüssel')&&villageStories().fireKey===null){findFireKey();return true;}
+ if(questAccess('feuerschluessel')&&villageStories().fireKey===null){findFireKey();return true;}
  if(foundSecrets().found.includes('heftchen'))return false;
  travel('chair',()=>{
    if(!unlockSecret('heftchen'))return;

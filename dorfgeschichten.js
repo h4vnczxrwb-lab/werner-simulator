@@ -14,6 +14,7 @@ function readVillageStories(data,day){
    mario:rumor&&valid(rumor.day)&&Object.hasOwn(marioVersions,rumor.version)?
      {day:rumor.day,version:rumor.version,replied:rumor.replied===true}:null,
    houseQuests:readHouseQuests(data?.houseQuests,day),
+   questPhone:checkedQuestPhone(data?.questPhone,day),
    holgerVersion:data?.holgerVersion===true,
    iddeVersion:data?.iddeVersion===true,
    iddeStoryDone:data?.iddeStoryDone===true,
@@ -132,11 +133,11 @@ function payHolgerDeckel(){
  villagePubScene(host(),'Holgers zwei Striche sind bezahlt. Wenn er fragt, sag ich ihm, wer’s war.');
 }
 function fireKeyChairActions(){
- return villageStories().fireKey===null&&storyNight('schlüssel')?[['Unter Werners Sessel nachsehen',findFireKey]]:
+ return villageStories().fireKey===null&&questAccess('feuerschluessel')?[['Unter Werners Sessel nachsehen',findFireKey]]:
    hasFireKey()&&!personAsleep('Werner')?[['Werner den Schlüssel zurückgeben',returnFireKeyToWerner]]:[];
 }
 function findFireKey(){
- if(!storyNight('schlüssel')||state.room!=='ground'||villageStories().fireKey!==null||playerAsleep()||mustUseWc())return;
+ if(!questAccess('feuerschluessel')||state.room!=='ground'||villageStories().fireKey!==null||playerAsleep()||mustUseWc())return;
  travel('chair',()=>{
    if(villageStories().fireKey!==null)return;
    villageStories().fireKey='gefunden';
@@ -164,5 +165,6 @@ function showFireKeyAtTable(){
 function askFireStationAboutKey(){
  if(!resolveFireKey('feuerwehr'))return;
  setVillageScene('Jugendwart','Der gehört zum alten Geräteschrank. Das Schloss ist längst getauscht. Ich häng ihn zu den alten Abzeichen.',
-   ledger.stories.fireStationWallet?'':'Am Helmregal nachsehen',ledger.stories.fireStationWallet?null:collectFireStationWallet);
+   questAccess('geldbeutel')&&!ledger.stories.fireStationWallet?'Am Helmregal nachsehen':'',
+   questAccess('geldbeutel')&&!ledger.stories.fireStationWallet?collectFireStationWallet:null);
 }

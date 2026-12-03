@@ -31,7 +31,7 @@ function openKerbNote(){
 function startKerbPhoneCall(){
  const note=currentKerbNote();
  if(note?.kind!=='number'||note.called||!readyAt('phone'))return;
- if(!['idle','done'].includes(phoneCall.phase)){
+ if(ringingQuest||!['idle','done'].includes(phoneCall.phase)){
    speak('Lissy','Telefon ist grad besetzt. Wart noch kurz.',[['Noch mal zum Telefon',useWallPhone]]);
    return;
  }

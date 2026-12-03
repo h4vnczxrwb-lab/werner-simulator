@@ -116,6 +116,7 @@ function storeLedger(){
  refreshKneipenrang();
  reflectPromille();
  reflectBladder();
+ refreshQuestJournal();
 }
 function mark(n){return (n/100).toFixed(2).replace('.',',')+' DM';}
 function oldTab(){return ledger.tab>0&&ledger.tabSince<ledger.day;}
@@ -269,6 +270,8 @@ function switchRole(role){
  const shared={day:ledger.day,asbach:ledger.asbach,cashFinds:ledger.cashFinds,servings:ledger.servings,glassSeats:ledger.glassSeats,jars:ledger.jars,
    jarFills:ledger.jarFills,dirty:ledger.dirty,dirtyGlassSeats:ledger.dirtyGlassSeats,holgerSpent:ledger.holgerSpent,
    kerbMorningDay:ledger.kerbMorningDay,selfTapPending:ledger.selfTapPending,blowRounds:ledger.blowRounds};
+ const {houseQuests:sharedHouseQuests,questPhone,fireKey}=villageStories();
+ const {gralleErrand,fireStationWallet}=ledger.stories;
  const previous=selectedRole;
  evening.sip=null;
  evening.smoke=null;
@@ -288,6 +291,8 @@ function switchRole(role){
  const next=readLedger();
  ledger={...next,...shared,cash:next.cash+Math.max(0,personalDay-next.day)*eveningBudget(next.progress),
    alcohol:Math.max(next.day===personalDay?next.alcohol:0,incomingAlcohol)};
+ Object.assign(ledger.stories,{gralleErrand,fireStationWallet});
+ Object.assign(villageStories(),{houseQuests:sharedHouseQuests,questPhone,fireKey});
  if(next.day!==personalDay){
    ledger.rankingBeer=0;
    ledger.bladder=0;
@@ -489,7 +494,7 @@ function counterActions(){
 }
 function tableActions(at){
  const actions=actionList(at,true);
- actions.push(...glaserActions(at),...storySkillActions(at),...(at==='regulars'?[...marioTableActions(),...houseQuestTableActions(),...anonymousGiftActions(),...ellegClosingActions(),...finalCutletActions()]:[]));
+ actions.push(...glaserActions(at),...storySkillActions(at),...(at==='regulars'?[...marioTableActions(),...houseQuestTableActions(),...kaiReportTableActions(),...anonymousGiftActions(),...ellegClosingActions(),...finalCutletActions()]:[]));
  if(at==='regulars'){
    if(canTellBreakfastStory())actions.unshift(['Vom verschobenen Frühschoppen erzählen',tellBreakfastStory]);
    actions.push(...aceClueActions(playerName()),...keepsakePubActions(playerName()));

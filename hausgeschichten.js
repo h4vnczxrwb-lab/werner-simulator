@@ -33,29 +33,38 @@ function finishKaiHome(line){
  finishVillageDoorVisit(3000);
 }
 function offerKaiHomeChoice(){
- houseDoorChoice('Andreas','Ja, der Kai ist beim Fußball. Sollen wir ihm was ausrichten?',[
-   ['„Nein, nein, schon okay.“',()=>{
-     setHouseQuest('kai','gedeckt');
-     finishKaiHome('Nein, nein, schon okay.');
-   }],
-   ['„Der Kai sitzt beim Werner.“',()=>{
-     setHouseQuest('kai','erzählt');
-     setVillageScene('Andreas','Beim Werner? Dann weiß ich ja, wo ich ihn finde.');
-     finishVillageDoorVisit(3500);
-   }],
- ]);
+ if(!questAccess('kai')||houseQuests().kai)return;
+ const take=choice=>{
+   setHouseQuest('kai',choice);
+   setVillageScene('Andreas',own?'Hier, der gefaltete Spielbericht. Heb ihn gut auf.':'Hier, der gefaltete Spielbericht. Gib ihn Kai, wenn du ihn siehst.');
+   finishVillageDoorVisit(3500);
+ };
+ const own=playerName()==='Kai';
+ houseDoorChoice('Andreas',own?'Hier ist dein Spielbericht, Kai. Der lag noch am Sportplatz.':
+   'Danke fürs Vorbeikommen. Ich hab hier Kais Spielbericht. Ist der noch beim Fußball?',own?
+   [['Den Spielbericht mitnehmen',()=>take('gedeckt')]]:[
+     ['Den Bericht mitnehmen und Kai decken',()=>take('gedeckt')],
+     ['Den Bericht mitnehmen und sagen, dass Kai beim Werner sitzt',()=>take('erzählt')],
+   ]);
+}
+function kaiReportTableActions(){
+ return storyAtStammtisch()&&playerName()==='Kai'&&['gedeckt','erzählt'].includes(houseQuests().kai)?
+   [['Den gefalteten Spielbericht lesen',()=>{
+     setHouseQuest('kai','erledigt');
+     villagePubScene('Kai','Da steht’s: 2:1 für Rimhorn. Und mein Name ist sogar richtig geschrieben!');
+   }]]:[];
 }
 function hearKaiHomeReaction(){
  const choice=houseQuests().kai;
  if(!pubEveningOpen()||!kaiVisible()||personAsleep('Kai')||!['gedeckt','erzählt'].includes(choice))return false;
  setHouseQuest('kai','erledigt');
- villagePubScene('Kai',choice==='gedeckt'?'Danke fürs Decken! Meine Oma ruft mich sogar, wenn sie denkt, ich wär gar net da.':
-   'Was hast’n du meiner Oma erzählt? Die ruft jetzt bestimmt beim Werner an!');
+ villagePubScene('Kai',choice==='gedeckt'?'Danke für den Spielbericht und fürs Decken! Meine Oma ruft mich sogar, wenn sie denkt, ich wär gar net da.':
+   'Danke für den Spielbericht. Was hast’n du meiner Oma erzählt? Die ruft jetzt bestimmt beim Werner an!');
  return true;
 }
 
 function canOfferLupitaCassette(){
- return storyNight('lupita')&&!houseQuests().cassette;
+ return questAccess('kassette')&&!houseQuests().cassette;
 }
 function offerLupitaCassette(){
  const own=playerName()==='Raymundo';
@@ -124,7 +133,7 @@ function hearLupitaTapeInPrivate(){
 
 function ronnyCardsAtDoor(){
  const cards=houseQuests().cards;
- return cards==='suchen'||cards==='gefunden'||!cards&&storyNight('ronny')||ronnyAceAtDoor();
+ return cards==='suchen'||cards==='gefunden'||ronnyAceAtDoor();
 }
 function continueRonnyCardQuest(){
  if(continueRonnyAceQuest())return true;
@@ -138,22 +147,9 @@ function continueRonnyCardQuest(){
      'Nach den Karten suchen',searchRonnyCards);
    return true;
  }
- if(cards||!storyNight('ronny'))return false;
- setVillageScene(ronnyIntercom,'Ich muss los kadde spiele beim Werner.');
- waitAtFamilyHome(2200,()=>{
-   houseDoorChoice(ronnyIntercom,'Ei warte mal. Ich find mei Kadde net. Gester hatt ich se beim Telefon in der Hand.',[
-     ['Vor der Tür nach den Karten suchen',()=>{
-       setHouseQuest('cards','suchen');
-       searchRonnyCards();
-     }],
-     ['Schon mal zum Werner gehen',()=>{
-       setVillageScene(playerName(),'Ich schau ein andermal vorbei.');
-       finishVillageDoorVisit(2900);
-     }],
-   ]);
- });
- return true;
+ return false;
 }
+
 function searchRonnyCards(){
  if(houseQuests().cards!=='suchen')return;
  houseDoorChoice(playerName(),'Neben der Tür steht ein Schuhregal. Auf dem Fensterbrett liegt ein altes Telefonbuch.',[
@@ -179,6 +175,7 @@ function houseQuestItems(){
  const {cassette,cards}=houseQuests();
  const items=[];
  if(cassette?.stage==='dabei')items.push(['📼','Lupitas Kassette']);
+ if(['gedeckt','erzählt'].includes(houseQuests().kai))items.push(['🧾','Kais gefalteter Spielbericht']);
  if(cards==='gefunden')items.push(['🂠','Ronnys Kartenspiel']);
  return items.concat(villageQuestChainItems(),houseKeepsakeItems());
 }

@@ -8,6 +8,7 @@ const phoneActions=document.querySelector('#phone-actions');
 
 function resetPhoneCall(){
  resetPetraCall();
+ resetQuestRing();
  Object.assign(phoneCall,{phase:'idle',started:0,next:null,last:null,plan:null,table:null,seat:null,lissyHome:null,returnPlan:null});
  showPhoneLine('','');
 }
@@ -56,6 +57,7 @@ function fetchToady(t){
  showPhoneLine('Lissy','Ja, warte mal, ich hole ihn.');
 }
 function useWallPhone(){
+ if(ringingQuest){walkToQuestPhone();return;}
  if(petraRing!==null&&!pubScenes().petra){talkToPetra();return;}
  if(playerName()==='Toady'&&phoneCall.phase==='await'){
    if(!readyAt('phone'))return;
@@ -97,6 +99,7 @@ function beginPhoneReturn(t){
  if(readyForDart()&&!dartFocus())darts();
 }
 function advancePhoneCall(t){
+ if(advanceQuestPhone(t))return;
  if(advancePetraCall(t)||phoneCall.phase==='done'||kerbNoteCalling)return;
  const dt=phoneCall.last===null?0:Math.min(.25,Math.max(0,t-phoneCall.last));
  phoneCall.last=t;
@@ -163,7 +166,7 @@ function drawWallPhone(t){
  box(x+6,y+4,2,2,'#b8806a');
  box(x+6,y+7,2,2,'#b8806a');
  line([[x+2,y+11],[x+2,y+15],[x+6,y+16],[x+7,y+12]],'#443640');
- if(!dartFocus()&&(phoneCall.phase==='ring'||petraRing!==null&&!pubScenes().petra)&&Math.floor(t*6)%2===0){
+ if(!dartFocus()&&(ringingQuest||phoneCall.phase==='ring'||petraRing!==null&&!pubScenes().petra)&&Math.floor(t*6)%2===0){
    label('♫',x+7,y-4,'#f5d197',11);
    line([[x+11,y+1],[x+13,y],[x+14,y+2]],'#e3b47e');
  }

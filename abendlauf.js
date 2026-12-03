@@ -2,9 +2,8 @@
 
 const soloEveningMinuteSeconds=1.65;
 const eveningStoryRotation=[
- 'deckel','petra','foto','mario','kai-haus','leo-wimpel','schnitzel','gerd-tauben','lupita','merle-nudeln',
- 'strom','petra-dose','ronny','michael-pad','musik','kassette',
- 'dartwette','bier','feierabend','schlüssel','holger','idde',
+ 'deckel','petra','foto','mario','schnitzel','strom','musik','kassette',
+ 'dartwette','bier','feierabend','holger','idde',
 ];
 function storyNight(id,day=ledger.day){
  return eveningStoryRotation[(day-1)%eveningStoryRotation.length]===id;
@@ -79,14 +78,6 @@ function eveningStoryHint(){
  return ({
    deckel:!evenings.coaster?'Ich schau heute mal an der Theke vorbei.':'',
    petra:!scenes.petra?'Drinnen bleib ich in Hörweite vom Telefon.':'',
-   'kai-haus':!village.houseQuests.kai&&playerName()!=='Kai'?'Ich könnte mal bei Kai daheim klingeln.':'',
-   lupita:!village.houseQuests.cassette?'Ich könnte mal bei Lupita vorbeischauen.':'',
-   ronny:!village.houseQuests.cards?'Ich könnt bei Patrick und Manuel klingeln.':'',
-   'leo-wimpel':!keepsakeStage('wimpel')?'Ich könnt mal bei Leo klingeln.':'',
-   'gerd-tauben':!keepsakeStage('taubenring')?'Der Gerd wollte was wegen seinen Tauben.':'',
-   'merle-nudeln':!keepsakeStage('glasnudeln')?'Bei Merle könnt ich nach den Glasnudeln fragen.':'',
-   'petra-dose':!keepsakeStage('brotdose')?'Ich hör mal, was die Petra ruft.':'',
-   'michael-pad':!keepsakeStage('controller')?'Ich könnte mal bei Lotte und Pedi klingeln.':'',
    foto:!scenes.photo?'Heut wär ein Gruppenfoto am Stammtisch was.':'',
    mario:!village.mario?'Heute frag ich Werner nach der Schubkarre.':'',
    schnitzel:!scenes.cutlet?'Später frag ich Lissy, ob noch ein Kochkässchnitzel da ist.':'',
@@ -96,7 +87,6 @@ function eveningStoryHint(){
    dartwette:!evenings.bet?'Was hat Idde noch mal übers Dartwerfen gesagt?':'',
    bier:!evenings.gift?'Ich schau zuerst am Stammtisch vorbei.':'',
    feierabend:!evenings.elleg?'Heut bleib ich mal bis zur letzten Runde.':'',
-   schlüssel:!village.fireKey?'Was liegt da eigentlich unter Werners Sessel?':'',
    holger:!village.holgerHelpDay?'Ich frag an der Theke mal nach Holgers Deckel.':'',
    idde:!village.iddeStoryDone?'Idde wollte mir noch was erzählen.':'',
  })[current]??'';

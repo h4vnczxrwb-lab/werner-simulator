@@ -27,6 +27,7 @@ let activeMobilePanel=null,desktopSetupOpen=mobileSetup.open;
 
 function showMobilePanel(id){
  activeMobilePanel=id;
+ if(id==='mobile-quests')renderQuestJournal();
  for(const button of mobileTabs){
    const active=button.dataset.mobilePanel===id;
    button.setAttribute('aria-expanded',String(active));

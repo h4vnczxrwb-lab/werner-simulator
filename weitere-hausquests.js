@@ -3,35 +3,35 @@
 const wimpelCode='271';
 const houseKeepsakes={
  wimpel:{
-   host:'Leo',night:'leo-wimpel',guest:'Elleg',item:'Leos Wimpel vom 1. FC Köln',icon:'🚩',
+   host:'Leo',guest:'Elleg',item:'Leos Wimpel vom 1. FC Köln',icon:'🚩',
    request:'Ich hab mei Wimpel vom 1. FC Köln beim Werner verloren. Frag mal den Elleg. Der saß da am Tresen.',
    clue:'Ich hab den Wimpel beim Aufräumen mitgenommen. Der liegt im Sportheim in der Kiste unten rechts in der Garage. Das Schloss hat drei Stellen: '+wimpelCode.split('').join(', ')+'.',
    bring:'Den Wimpel an den Balkon bringen',
    thanks:'Ei, da is er ja! Jetzt kommt der wieder ans Fenster.',
  },
  taubenring:{
-   host:'Gerd · Sprechanlage',night:'gerd-tauben',guest:'Toady',item:'Gerds blauer Taubenring',icon:'📎',
+   host:'Gerd · Sprechanlage',guest:'Toady',item:'Gerds blauer Taubenring',icon:'📎',
    request:'Mir fehlt einer von den blauen Taubenringen. Der Sascha hatte so einen in der Jackentasche. Frag ihn beim Werner.',
    clue:'Den losen Ring hab ich am Sportplatz auf die Bank gelegt, als ich meine Jacke ausgezogen hab. Schau mal in der Ritze von der Sitzbank.',
    bring:'Den blauen Taubenring zurückgeben',
    thanks:'Genau der! Den leg ich gleich zu den anderen, ehe ich wieder suchen muss.',
  },
  glasnudeln:{
-   host:'Merle · Sprechanlage',night:'merle-nudeln',guest:'Lissy',item:'Merles Glasnudel-Rezept',icon:'📝',
+   host:'Merle · Sprechanlage',guest:'Lissy',item:'Merles Glasnudel-Rezept',icon:'📝',
    request:'Seit der Kerb fragen mich alle wieder nach meinen Glasnudeln. Ich hab der Lissy meinen Rezeptzettel geliehen. Bringst du ihn mir mit?',
    clue:'Den Zettel hab ich hinten an die Rezeptkartei geklemmt. Hier, nimm ihn mit. Sag der Merle, ihre Glasnudeln waren als Erstes weg.',
    bring:'Merle das Glasnudel-Rezept bringen',
    thanks:'Danke! Wenn du die nachkochst, die Nudeln erst ganz zum Schluss unterheben.',
  },
  brotdose:{
-   host:'Petra',night:'petra-dose',guest:'Idde',item:'Petras gelbe Brotdose',icon:'🟨',
+   host:'Petra',guest:'Idde',item:'Petras gelbe Brotdose',icon:'🟨',
    request:'Mädchen kommen mir nicht ins Haus! Des kannst du dem Markus ausrichten. Und meine gelbe Brotdose soll er zurückbringen. Die hat er seit der letzten Übung.',
    clue:'Die Dose! Die steht im Feuerwehrhaus. Ich hab sie nach der Übung neben die Jugendhelme gestellt. Frag mal den Jugendwart.',
    bring:'Petra die gelbe Brotdose bringen',
    thanks:'Na endlich. Jetzt kann der Markus morgen sein Brot wieder mitnehmen.',
  },
  controller:{
-   host:'Lotte · aus dem Haus',night:'michael-pad',guest:'Michael',item:'Pedis Super-Nintendo-Controller',icon:'🎮',
+   host:'Lotte · aus dem Haus',guest:'Michael',item:'Pedis Super-Nintendo-Controller',icon:'🎮',
    request:'Der Pedi sucht seinen zweiten Super-Nintendo-Controller. Der mit dem roten Klebepunkt. Frag den Michael, der hatte den zuletzt.',
    clue:'Den mit dem roten Punkt hab ich dem Holger gezeigt. Er liegt noch beim Werner, hinterm Fernseher.',
    bring:'Den Controller mit dem roten Punkt bringen',
@@ -50,34 +50,24 @@ function setKeepsakeStage(id,stage){
 }
 function keepsakeAtDoor(id){
  const stage=keepsakeStage(id);
- return stage==='dabei'||(!stage&&storyNight(houseKeepsakes[id].night));
+ return stage==='dabei';
 }
 function keepsakeDoorAction(id){
- return keepsakeAtDoor(id)?
-   [keepsakeStage(id)==='dabei'?houseKeepsakes[id].bring:'Nachfragen, was los ist',()=>meetKeepsakeHost(id)]:null;
+ return keepsakeAtDoor(id)?[houseKeepsakes[id].bring,()=>meetKeepsakeHost(id)]:null;
 }
 function meetKeepsakeHost(id){
  if(!keepsakeAtDoor(id))return;
  const quest=houseKeepsakes[id];
- if(keepsakeStage(id)==='dabei'){
-   const finish=stage=>{
-     setKeepsakeStage(id,stage);
-     const line=stage==='kopie'?'Hier, nimm die Abschrift. '+quest.thanks:quest.thanks;
-     finishKeepsakeVisit(id,line,id==='controller'?'Pedi · aus dem Haus':quest.host);
-   };
-   const options=[['Zurückgeben',()=>finish('erledigt')]];
-   if(id==='glasnudeln')options.push(['Zurückgeben und um eine Abschrift bitten',()=>finish('kopie')]);
-   houseDoorChoice(quest.host,quest.bring+'?',options);
-   return;
- }
- houseDoorChoice(quest.host,quest.request,[
-   ['Danach suchen',()=>{
-     setKeepsakeStage(id,'suchen');
-     finishKeepsakeVisit(id,'Ich frag beim Werner nach.',playerName());
-   }],
-   ['Später noch mal vorbeikommen',()=>finishKeepsakeVisit(id,'Ich komm später noch mal vorbei.',playerName())],
- ]);
+ const finish=stage=>{
+   setKeepsakeStage(id,stage);
+   const line=stage==='kopie'?'Hier, nimm die Abschrift. '+quest.thanks:quest.thanks;
+   finishKeepsakeVisit(id,line,id==='controller'?'Pedi · aus dem Haus':quest.host);
+ };
+ const options=[['Zurückgeben',()=>finish('erledigt')]];
+ if(id==='glasnudeln')options.push(['Zurückgeben und um eine Abschrift bitten',()=>finish('kopie')]);
+ houseDoorChoice(quest.host,quest.bring+'?',options);
 }
+
 function finishKeepsakeVisit(id,line,speaker){
  setVillageScene(speaker,line);
  const neighborPath=id==='taubenring'?toadyDoorPath:id==='brotdose'?iddeDoorPath:null;
