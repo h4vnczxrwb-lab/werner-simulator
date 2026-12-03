@@ -27,8 +27,8 @@ const wernerStories={
    option:'Werner nach dem Grünewald auf der Kerb fragen',
    question:'Werner, weißt du noch, was mit dem Grünewald auf der Kerb vor zwei Jahren war?',
    lines:[
-     ['Werner','Wisst ihr noch, auf der Kerb vor zwei Jahren? Da hat der Grünewald draußen im Hof auf der Bank die eine geeselt. Wir haben aus’m Fenster geguckt. Auf einmal guckt der hoch, und da stehen die ganzen Leute außenrum.'],
-     ['Lissy','Ja! Und er hat gesagt: „Macht euch fort! Macht euch fort!“ Und dabei hat er einfach weitergeeselt!'],
+     ['Werner','Wisst ihr noch, auf der Kerb vor zwei Jahren? Da hat der Grünewald draußen im Hof die alte Bank zum Wippen gebracht. Wir haben aus’m Fenster geguckt. Auf einmal guckt der hoch, und da stehen die ganzen Leute außenrum.'],
+     ['Lissy','Ja! Und er hat gesagt: „Macht euch fort! Macht euch fort!“ Und die Bank hat immer weitergewippt!'],
    ],
  },
  4:{

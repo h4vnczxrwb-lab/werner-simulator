@@ -407,6 +407,10 @@ function drawStreetKerb(t){
  }
  for(const [i,guest] of kerbGuests.entries()){
    if(hasGuestWcTrip(guest.name))continue;
+   if(guest.name===kerbStarName){
+     drawKerbPerson(guest,i,106,291,t,false,'none');
+     continue;
+   }
    const side=i<3;
    const pace=(t-kerb.begin+i*.86)%18;
    drawKerbPerson(guest,i,side?19+i*18+Math.sin(pace*.36)*9:258+(i-3)*31+Math.sin(pace*.35)*11,side?300-i%2*6:290+(i%3)*7,t,i%3===0);

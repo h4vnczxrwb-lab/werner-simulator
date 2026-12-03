@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="259">
+<meta name="werner-build" content="260">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -2059,6 +2059,7 @@ function clickPerson(name){
  if(talkToRestroomGuest(name)||talkToPlayingGuest(name))return;
  if(name==='Kai'){openKai();return;}
  if(kerbReunionName()===name){openKerbReunion();return;}
+ if(name===kerbStarName&&kerb.active){talkToKerbStar();return;}
  if(kerbGuests.some(guest=>guest.name===name)){
    if(kerbFlirts[name]&&kerb.active){openKerbFlirt(name);return;}
    if(state.room==='street')speakStreet(name,'Endlich Kerb! Kommst du rein?');
@@ -2232,7 +2233,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./gestures.js?v=240"></script>
 <script src="./seating.js?v=216"></script>
 <script src="./trinken.js?v=240"></script>
-<script src="./seated-figures.js?v=240"></script>
+<script src="./seated-figures.js?v=260"></script>
 <script src="./tablett.js?v=181"></script>
 <script src="./laughter.js?v=258"></script>
 <script src="./table-scenes.js?v=259"></script>
@@ -2242,12 +2243,12 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./pub-details.js?v=242"></script>
 <script src="./corner-table.js?v=258"></script>
 <script src="./stammtisch-95.js?v=203"></script>
-<script src="./kerb.js?v=253"></script>
+<script src="./kerb.js?v=260"></script>
 <script src="./kerb-puppe.js?v=218"></script>
 <script src="./title-menu.js?v=247"></script>
 <script src="./rimhorn-intro.js?v=257"></script>
 <script src="./save-transfer.js?v=172"></script>
-<script src="./front.js?v=243"></script>
+<script src="./front.js?v=260"></script>
 <script src="./kneipensprueche.js?v=184"></script>
 <script src="./statistik.js?v=218"></script>
 <script src="./promille.js?v=242"></script>
@@ -2259,7 +2260,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kneipen-ausstattung.js?v=237"></script>
 <script src="./urinal-game.js?v=172"></script>
 <script src="./toiletten.js?v=242"></script>
-<script src="./bildaktionen.js?v=253"></script>
+<script src="./bildaktionen.js?v=260"></script>
 <script src="./nachtverlauf.js?v=237"></script>
 <script src="./abendlauf.js?v=250"></script>
 <script src="./hausgeschichten.js?v=252"></script>
@@ -2273,7 +2274,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./abendgeschichten.js?v=258"></script>
 <script src="./kerb-dartturnier.js?v=172"></script>
 <script src="./thekendienst.js?v=258"></script>
-<script src="./werner-geschichten.js?v=243"></script>
+<script src="./werner-geschichten.js?v=260"></script>
 <script src="./spaet-in-der-kneipe.js?v=246"></script>
 <script src="./kleine-alltagsszenen.js?v=189"></script>
 <script src="./wuerfel-und-muenze.js?v=172"></script>
@@ -2297,7 +2298,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./flipper.js?v=245"></script>
 <script src="./waldlicht.js?v=237"></script>
 <script src="./retro-automat.js?v=220"></script>
-<script src="./kneipen-abend.js?v=223"></script>
+<script src="./kneipen-abend.js?v=260"></script>
 <script src="./freunde-bewegung.js?v=172"></script>
 <script src="./kneipenbetrieb.js?v=179"></script>
 <script src="./michael.js?v=184"></script>

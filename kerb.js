@@ -4,7 +4,7 @@ const kerbStartTime=10*60;
 const kerbLunchTime=12*60;
 const kerbLunchEnd=15*60;
 const kerbGrillTime=18*60;
-const kerb= {active:false,begin:0,next:0,chant:0,meal:null,chorus:null};
+const kerb= {active:false,begin:0,next:0,chant:0,meal:null,chorus:null,starNext:0,starTurn:0};
 const kerbButton=document.querySelector('#kerb-evening');
 const stereoButton=document.querySelector('#stereo-power');
 const gameMusicButton=document.querySelector('#game-music');
@@ -58,7 +58,10 @@ const kerbGuestArt=new Image();
 kerbGuestArt.src='./kerb-gaeste.png';
 const kerbPoseArt=new Image();
 kerbPoseArt.src='./kerb-posen.png';
-const kerbTableChairs=[2,3,null,1,null,3,null,2];
+const kerbStarName='Grünewald';
+const kerbStarArt=new Image();
+kerbStarArt.src='./gruenewald-sprite.png?v=260';
+const kerbTableChairs=[2,3,null,1,null,3,null,2,1];
 const kerbHands=[
  [[-3,-65],[0,-88]],[[-3,-65],[-1,-86]],[[0,-65],[5,-88]],[[-1,-64],[2,-87]],
  [[-3,-66],[4,-90]],[[-1,-66],[4,-89]],[[2,-66],[2,-89]],[[-3,-66],[2,-92]],
@@ -72,6 +75,7 @@ const kerbGuests=[
  {name:'Tanja aus Mümling-Grumbach',occupation:'Ausbildung zur Bürokauffrau',wc:'wc2',drinkEvery:159,alcohol:20,drink:17,spot:[357+windowTableShift,265],delay:7.8,at:'table1',height:44},
  {name:'Thomas aus Breitenbrunn',occupation:'Kfz-Mechanikerlehrling',wc:'wc1',drinkEvery:147,alcohol:60,drink:19,spot:[286+windowTableShift,182],delay:9.1,at:'table3',height:41},
  {name:'Claudia aus Seckmauern',occupation:'Schneidergesellin',wc:'wc2',drinkEvery:177,alcohol:32,drink:19,spot:[297+windowTableShift,242],delay:10.7,at:'table1',height:44},
+ {name:kerbStarName,occupation:'Legendärer Kerbstecher',wc:'wc1',drinkEvery:163,alcohol:0,drink:0,spot:[319+windowTableShift,124],delay:2.6,at:'table4',height:44},
 ];
 
 function kerbDrinkInterval(guest){return guest.drinkEvery;}
@@ -94,7 +98,7 @@ function initKerb(){
 function resetKerb(){
  kerbMusicMuted=false;
  closeKerbCup();
- Object.assign(kerb,{active:false,begin:0,next:0,chant:0,meal:null,chorus:null});
+ Object.assign(kerb,{active:false,begin:0,next:0,chant:0,meal:null,chorus:null,starNext:0,starTurn:0});
  kerbButton.setAttribute('aria-pressed','false');
  kerbButton.textContent='Rimmener Kerb';
  document.querySelector('#evening-year').textContent='1995';
@@ -116,7 +120,7 @@ function startKerbDay(){
  jumpTo(kerbStartTime);
 }
 function startKerb(withMusic,t=performance.now()/1000,begin=t){
- Object.assign(kerb,{active:true,begin,next:t+9,chant:0,meal:null,chorus:null});
+ Object.assign(kerb,{active:true,begin,next:t+9,chant:0,meal:null,chorus:null,starNext:t+6,starTurn:0});
  document.querySelector('#evening-year').textContent='Kerb · 1995';
  kerbButton.setAttribute('aria-pressed','true');
  kerbButton.textContent='Kerb beenden';
@@ -357,12 +361,51 @@ function advanceKerbDay(t){
  showPubRemark(...lines[meal],t,5);
  if(hadMeal||meal!=='morning')refreshLocationMenu();
 }
+const kerbStarBanter=[
+ ['Grünewald! Da is er ja, unser legendärer Kerbstecher!', 'Ei, macht euch fort! Ich bin doch grad erst reingekomme.'],
+ ['Grünewald! Heut bleibt die Bank im Hof aber ganz!', 'Ei, die Bank war vorher schon wacklisch.'],
+ ['Grünewald! Die Hofbank is heut schon für dich reserviert!', 'Ich hock mich heut lieber hierher. Da hält der Stuhl.'],
+ ['Grünewald! Hat die Hofbank die letzte Kerb überlebt?', 'Die Bank schon. Aber die Geschichte werdet ihr nie leid, he?'],
+];
+function advanceKerbStar(t){
+ if(t<kerb.starNext||kerb.chorus||evening.order||dialogueIsPending(t)||document.querySelector('dialog[open]'))return;
+ const guest=kerbGuests[0],star=kerbGuests.at(-1);
+ const available=()=>{
+   if(!kerb.active||!pubEveningOpen()||dartFocus()||hasGuestWcTrip(star.name))return false;
+   const position=kerbGuestPosition(star,performance.now()/1000);
+   return position&&!position.walking&&sceneSpeechDistance({name:star.name})<=100;
+ };
+ if(!available())return;
+ const speaker=sceneSpeechDistance({name:guest.name})<=125&&!personAsleep(guest.name,t)&&!hasGuestWcTrip(guest.name)
+   ?guest.name:'Lissy';
+ const [call,reply]=kerbStarBanter[kerb.starTurn%kerbStarBanter.length];
+ showSceneSpeech(speaker,call,4.5,{
+   nearby:available,
+   onStart:()=>{
+     kerb.starTurn++;
+     kerb.starNext=performance.now()/1000+46;
+   },
+   onComplete:()=>showSceneSpeech(star.name,reply,4.5,{nearby:available}),
+ });
+}
+function talkToKerbStar(){
+ if(state.room==='street'){
+   speakStreet(kerbStarName,'Gude! Heut bleib ich lieber weit weg von de Hofbank.');
+   return;
+ }
+ if(!pubEveningOpen()||dartFocus())return;
+ const options=[['Auf die Hofbank ansprechen',()=>{
+   speak(kerbStarName,'Die Bank war schon vorher wacklisch. Aber dass ihr des jedes Jahr wieder wisst!',locationActions);
+ }]];
+ talkAtTable(kerbStarName,'Gude, {name}! Wart’s ab. Gleich fängt wieder einer mit der Hofbank an.',options);
+}
 function advanceKerb(t){
  maybeStartEveningStereo(t);
  advanceStereo(t);
  const inRoom=state.room==='ground'&&!hallwayVisible()&&!dartFocus();
  const on=kerb.active&&evening.minutes<closingTimeFor();
  if(!on||kerb.chorus?.room!==state.room)kerb.chorus=null;
+ if(on&&inRoom)advanceKerbStar(t);
  if(on&&inRoom&&!kerb.chorus&&t>=kerb.next&&!evening.order&&!dialogueIsPending(t)){
    const turn=kerb.chant++%4;
    if(turn===0||turn===2){
@@ -519,6 +562,15 @@ function kerbOutfit(art,level,tileW,tileH){
  return outfit;
 }
 function drawKerbPerson(guest,i,x,y,t,walking,activity='ambient',face=1,seat=null){
+ if(guest.name===kerbStarName){
+   if(!kerbStarArt.complete||!kerbStarArt.naturalWidth)return;
+   const bite=activity==='eggs'?eggBitePhase(t,i*.49,'kerb-'+i):null;
+   const gesture=walking?null:guestOrderPose(guest.name,t,seat,x,y)??(bite===null?null:{
+     seatGesture:{lift:smooth(bite/.26)*(1-smooth((bite-.68)/.30)),prop:(x,y)=>drawHeldFork(x,y,bite<.5)},
+   });
+   drawCharacter(kerbStarArt,x,y,guest.height,t,walking,face,null,false,guest.name,gesture,seat);
+   return;
+ }
  if(!kerbGuestArt.complete||!kerbGuestArt.naturalWidth)return;
  const cell=[(i%4)*24,Math.floor(i/4)*48,24,48];
  const level=kerbOutfitLevel(guest.name,t);

@@ -120,6 +120,7 @@ function chooseGuestOrder(t,random=Math.random){
      key==='mariacron'&&!stockOut||
      (key==='beer'||key==='pepperbeer'||item.mass)&&host()==='Werner'&&keg?.phase==='empty')continue;
    const people=diners.filter(({name,at,seat})=>{
+     if(name===kerbStarName&&(item.alcohol||key==='machine'))return false;
      if(key==='machine')return pots.get(at).length>=2&&pots.get(at).some(guest=>guest.name===name);
      return !item.drink||canReachServing(seat,name,glassFromSeat(seat),key);
    });
