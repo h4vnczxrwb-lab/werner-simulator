@@ -8,7 +8,7 @@ const pubYardScene=document.querySelector('#pub-yard-scene');
 const pubYardPaint=pubYardScene.getContext('2d');
 const pubYardMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const pubYardBenchArt=new Image();
-pubYardBenchArt.src='./kerb-bierbank.png';
+pubYardBenchArt.src='./kerb-bierbank.png?v=285';
 const pubYardBench={x:153,y:190,w:69,h:25};
 const pubYardGuests=[
  [3,148,185,21,-1],[0,203,188,23,1],[7,119,197,25,1],[1,137,198,26,-1],
@@ -78,7 +78,7 @@ function walkAcrossPubYard(key,words,arrive){
 }
 function inspectPubYardBench(){
  if(!kerb.active||pubYardWalk||pubYardScene.hidden||!villageDialog.open)return;
- openQuestItemDetail('kerb-bierbank.png','Bierbank im Hof','Grünewald war hier');
+ openQuestItemDetail('kerb-bierbank-gravur.png','Gravur auf der Bierbank','Grünewald war hier');
 }
 function drawPubYardBench(){
  const {x,y,w,h}=pubYardBench;

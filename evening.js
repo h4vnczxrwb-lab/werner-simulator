@@ -445,7 +445,10 @@ function actionList(at,call){
  if(currentKerbNote())actions.push(['Kerbzettel ansehen',openKerbNote]);
  if(lostCoin)actions.push(['Fünfmarkstück unterm Tisch suchen',openCoinSearch]);
  if(doorDraft)actions.push(['Tür zumachen',closeDraftDoor]);
- if(forgottenAt()===at)actions.push([lostItemNames[ledger.stories.lost.item]+' mitnehmen',takeForgottenItem]);
+ if(forgottenAt()===at){
+   if(ledger.stories.lost.item==='jacket')actions.push(['Bomberjacke ansehen',inspectForgottenJacket]);
+   actions.push([lostItemNames[ledger.stories.lost.item]+' mitnehmen',takeForgottenItem]);
+ }
  const item=ledger.servings[at];
  if(item==='machine')actions.push(['Jungs rufen',()=>inviteFriends(at)]);
  if(weizenMixup(at)){
@@ -478,6 +481,7 @@ function actionList(at,call){
 }
 function counterActions(){
  const actions=actionList('stools',false);
+ actions.push(...lampSpoonAction());
  actions.push(fernetBottleAction(),himbiBottleAction(),...ellegFernetActions(),...glaserActions('stools'),...foundItemQuestions('Werner'),...pubFindAction('ellegkarte'),
    ...pubFindTalkOptions('Werner'),...pubFindTalkOptions('Elleg'),...breakfastFollowupActions(host()),...keepsakePubActions('Lissy'),...gralleErrandActions(),...asbachCounterActions(),...youthFireStationHint(),...localCounterStoryActions(),...pubEveningCounterActions(),...pubRequestActions());
  if(canRedistributeSkills())actions.push(['Skillpunkte neu verteilen',offerSkillRedistribution]);

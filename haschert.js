@@ -20,6 +20,8 @@ const haschertGoodbye=[
  'Ei, war schee mit euch! Ich muss zurück nach Mömling-Grumbach. Vielleicht is do die Kneip noch uff.',
 ];
 const haschertMofaLine='Des is e gutes Mofa! Hab’s schön getunt. Des hat Power, des glaubste gar net!';
+const haschertMofaBoast='Ja, geil, nicht wahr? Ich habe gerade einen neuen 500-Kubik-Satz drauf.';
+const haschertExhaustCooldown=18;
 const haschertRideOffer='Wer will heim? Isch … ich fahr euch! Mein Mofa steht noch drauße. Des hat Power!';
 const haschertRideReply='Haschert, du hältst dich grad am Tresen fest. Des Mofa bleibt stehe. Mir laafe.';
 const haschertRideReplyOutside='Haschert, du hältst dich grad am Mofa fest. Des bleibt stehe. Mir laafe.';
@@ -59,6 +61,14 @@ function haschertInside(){
 function haschertOutside(){
  return ['parked','walking','kerb-outside'].includes(haschert?.phase);
 }
+function haschertMofaParked(){
+ return ['parked','walking','inside','farewell','outbound','kerb-outside'].includes(haschert?.phase);
+}
+function haschertMofaHeat(t){
+ if(haschert?.phase==='riding'||haschert?.phase==='departing')return 1;
+ if(!haschertMofaParked()||!Number.isFinite(haschert.parked))return 0;
+ return 1-smooth((t-haschert.parked)/haschertExhaustCooldown);
+}
 function haschertPhase(t){
  const visit=haschert;
  if(visit.kerb)return pubClosedForNight()?'kerb-outside':'inside';
@@ -93,6 +103,7 @@ function advanceHaschert(t){
  if(phase!==visit.phase){
    visit.phase=phase;
    if(state.room==='street'){
+     if(phase==='riding'&&!document.querySelector('dialog[open]'))playRoomSound('./haschert-mofa-anrollen.wav',0,1.05);
      if(phase==='parked')showSceneAside(haschertName,'Eisatz!');
      if(actionMenuSource===streetOptions)setActionMenu(streetOptions);
    }
@@ -107,7 +118,25 @@ function haschertCanTalk(){
  return haschertInside()&&pubEveningOpen()&&!dartFocus();
 }
 function haschertStreetAction(){
- return haschertOutside()?[['Mit Haschert quatschen',talkToHaschert]]:[];
+ const actions=haschertOutside()?[['Mit Haschert quatschen',talkToHaschert]]:[];
+ if(haschertMofaParked())actions.push(['Hascherts Mofa ansehen',inspectHaschertMofa]);
+ return actions;
+}
+function inspectHaschertMofa(){
+ if(state.room!=='street'||!haschertMofaParked()||playerAsleep()||mustUseWc()||questItemDetail.open)return;
+ const hot=haschertMofaHeat(performance.now()/1000)>.16;
+ if(!ledger.stories.haschertMofaSeen){
+   ledger.stories.haschertMofaSeen=true;
+   storeLedger();
+ }
+ openQuestItemDetail(hot?'haschert-mofa-heiss.png':'haschert-mofa-nah.png','Hascherts Mofa',hot?
+   'Der Auspuff ist noch heiß. Am Krümmer sieht man die Glut.' : 'Dicker Krümmer, riesiger Auspuff. Haschert hat am Mofa getunt.');
+}
+function clickHaschertMofa(x,y){
+ const [left,feet]=haschertParking;
+ if(!haschertMofaParked()||!hitRegion([left-27,feet-33,54,34],x,y))return false;
+ inspectHaschertMofa();
+ return true;
 }
 function haschertFriendNearby(){
  return haschertFriends.find(name=>name!==playerName()&&sceneSpeechDistance({name})<=145);
@@ -148,7 +177,7 @@ function talkToHaschert(){
  showHaschertTalk(words);
 }
 function askHaschertMofa(){
- if(haschertCanTalk())showHaschertTalk(haschertMofaLine);
+ if(haschertCanTalk())showHaschertTalk(ledger.stories.haschertMofaSeen?haschertMofaBoast:haschertMofaLine);
 }
 function offerHaschertRide(clicked){
  if(!haschertCanTalk()||!haschertTipsy())return;
@@ -191,6 +220,16 @@ function drawHaschertMofa(x,y,t,moving,face=-1){
  ctx.imageSmoothingEnabled=false;
  const bob=moving?Math.round(Math.sin(t*23)*.55):0;
  ctx.drawImage(bike,-28,-35+bob,56,35);
+ const heat=haschertMofaHeat(t);
+ if(heat>0){
+   ctx.save();
+   ctx.translate(0,bob);
+   ctx.globalAlpha*=heat*(.9+.1*Math.sin(t*21));
+   oval(-12,-7,11,3.8,'#ea47274d');
+   line([[-22,-7],[-12,-7],[-4,-8],[1,-10]],'#dc4f2e',2.2);
+   line([[-19,-7],[-11,-7],[-4,-8]],'#ffc168',.85);
+   ctx.restore();
+ }
  if(!moving){
    ctx.strokeStyle='#85878b';
    ctx.lineWidth=1;

@@ -1,12 +1,5 @@
 'use strict';
 
-const pubLamps=[
- {x:169,y:197,name:'Am Stammtisch',tilt:0,hitAt:-Infinity},
- {x:284,y:62,name:'Vor dem Festsaal',tilt:0,hitAt:-Infinity},
- {x:185,y:152,name:'Am Tresen',tilt:0,hitAt:-Infinity},
- {x:347+windowTableShift,y:193,name:'An den Vierertischen',tilt:0,hitAt:-Infinity}
-];
-let lampMenuAvailable=false;
 let pepperPortions=0,pepperJoke=null;
 const lateSnacks=new Set(['pepper','sausage','chips']);
 const guestOrderCounts=new Map();
@@ -20,8 +13,7 @@ function resetPubEveningExtras(){
  guestOrderCounts.clear();
  nextGuestOrder=0;
  guestServing=null;
- lampMenuAvailable=false;
- for(const shade of pubLamps){shade.tilt=0;shade.hitAt=-Infinity;}
+ resetPubLamps();
  closePinball();
  closeWaldlicht();
  closeRetroCabinet();
@@ -247,95 +239,4 @@ function drawWernerLateTv(t){
  box(265+wave,22,1,3,'#9b4865');
  box(265+(wave+5)%12,24,1,2,'#ac6576');
  label('BU',270,26,'#ffe0cb',5);
-}
-
-function canPlayLamps(){
- return state.room==='ground'&&state.late&&ledger.alcohol>=100&&!playerAsleep()&&!mustUseWc();
-}
-
-function syncLampMenu(){
- const available=canPlayLamps();
- if(lampMenuAvailable!==available){
-   lampMenuAvailable=available;
-   refresh();
-   refreshLocationMenu();
- }
-}
-
-function lampAction(){
- return ['Lampenschirme',openLampPicker];
-}
-
-function openLampPicker(){
- if(!canPlayLamps())return;
- speak(playerName(),'Welchen Lampenschirm nehme ich?',pubLamps.map(shade=>[shade.name,()=>openLampActions(shade)]));
- actionsMenu.open=true;
-}
-
-function openLampActions(shade){
- if(!canPlayLamps())return;
- speak(playerName(),'Der Lampenschirm: '+shade.name+'.',[
-   ['Lampenschirm verbiegen',()=>playWithLamp(shade,false)],
-   ['Mit Kochlöffeln draufhauen',()=>playWithLamp(shade,true)],
-   ...(shade===pubLamps[0]?[['Alten Bierdeckel unter die Lampe halten',findLampCoaster]]:[]),
-   ['Andere Lampe',openLampPicker]
- ]);
- actionsMenu.open=true;
-}
-
-function clickLamp(x,y){
- if(!canPlayLamps())return false;
- const shade=pubLamps.find(lamp=>Math.abs(x-lamp.x)<=10&&Math.abs(y-lamp.y)<=6);
- if(!shade)return false;
- openLampActions(shade);
- return true;
-}
-
-function playWithLamp(shade,drum){
- if(!canPlayLamps())return;
- const t=performance.now()/1000;
- const audio=prepareRoomAudio();
- if(drum){
-   shade.hitAt=t;
-   if(audio){
-     for(const [delay,frequency] of [[0,615],[.18,515],[.36,725]]){
-       const start=audio.currentTime+delay+.015;
-       const tone=audio.createOscillator(), gain=audio.createGain();
-       tone.type='triangle';
-       tone.frequency.setValueAtTime(frequency,start);
-       tone.frequency.exponentialRampToValueAtTime(frequency*.68,start+.09);
-       gain.gain.setValueAtTime(.22,start);
-       gain.gain.exponentialRampToValueAtTime(.001,start+.2);
-       tone.connect(gain);gain.connect(effectsOutput);
-       tone.onended=()=>{tone.disconnect();gain.disconnect();};
-       tone.start(start);tone.stop(start+.21);
-     }
-   }
- }else{
-   shade.tilt=shade.tilt>0?-.32:.32;
- }
- playRoomSound('./werner-lachen.wav',drum ? .48 : .12,1.4);
- speak('Werner',drum?'HAHAHAHA! Jetzt trommelt der auch noch mit Kochlöffeln!':'HAHAHAHA! Guckt euch den Lampenschirm an!',[
-   ['Noch mal',()=>openLampActions(shade)],
-   lampAction(),
-   ['Weiter',()=>setActionMenu(locationActions)]
- ]);
-}
-
-function drawPubLamps(t){
- for(const shade of pubLamps){
-   const {x,y,tilt,hitAt}=shade, age=t-hitAt;
-   if(!tilt&&age>.64){lamp(x,y);continue;}
-   light(x,y+4,32,16);
-   ctx.save();
-   ctx.translate(x,y);
-   ctx.rotate(tilt+(age<.64?Math.sin(age*55)*(.64-age)*.55:0));
-   box(-10,-3,20,4,'#6b4132');box(-8,-4,16,4,'#e6a454');box(-5,-1,10,2,'#ffd688');
-   ctx.restore();
-   if(age<.64){
-     const beat=Math.abs(Math.sin(age*18))*5;
-     line([[x-12,y+11],[x-5,y+1+beat]],'#c6925c',2);
-     line([[x+12,y+11],[x+5,y+6-beat]],'#edba7a',2);
-   }
- }
 }

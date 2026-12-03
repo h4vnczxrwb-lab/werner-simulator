@@ -41,6 +41,7 @@ function prepareRoomAudio(){
    loadRoomSound('./werner-wandtelefon.wav');
    loadRoomSound('./werner-lachen.wav');
    loadRoomSound('./lissy-kichern.wav');
+   loadRoomSound('./haschert-mofa-anrollen.wav');
  }catch{/* Recorded effects can still use the browser's audio player. */}
  return roomAudio;
 }

@@ -1,6 +1,9 @@
 'use strict';
 
 const lostItemNames={jacket:'Jacke',cd:'CD',cigarettes:'Zigaretten'};
+const forgottenJacketAsset='vergessene-bomberjacke.png';
+const forgottenJacketArt=new Image();
+forgottenJacketArt.src='./'+forgottenJacketAsset;
 const draftDoorHit=[236,271,28,15];
 let doorDraft=null;
 let draftHappened=false;
@@ -73,6 +76,25 @@ function forgottenAt(){
  const item=ledger.stories.lost;
  return item?(item.day===ledger.day?item.at:'stools'):null;
 }
+function forgottenItemSpot(at){
+ const [,,left,top]=seats[at];
+ return [left-8,top-5];
+}
+function inspectForgottenJacket(){
+ const at=forgottenAt();
+ if(!at||ledger.stories.lost?.item!=='jacket'||!readyAt(at))return;
+ openQuestItemDetail(forgottenJacketAsset,'Vergessene Bomberjacke','Olivgrüner Nylonstoff mit orangefarbenem Futter.',
+   ['Jacke mitnehmen',takeForgottenItem]);
+}
+function clickForgottenJacket(x,y){
+ const at=forgottenAt();
+ if(!at||ledger.stories.lost?.item!=='jacket'||dartFocus()||hallwayVisible())return false;
+ const [left,top]=forgottenItemSpot(at);
+ if(!hitRegion([left-1,top-2,14,10],x,y))return false;
+ if(readyAt(at))inspectForgottenJacket();
+ else travel(at,inspectForgottenJacket);
+ return true;
+}
 function forgottenReturnActions(){
  const item=ledger.stories.lost;
  return item?.day===ledger.day&&ledger.day%3!==0?
@@ -113,11 +135,13 @@ function drawForgottenItem(){
  const item=ledger.stories.lost;
  const at=forgottenAt();
  if(!item||!at)return;
- const [,,left,top]=seats[at];
- const x=left-8,y=top-5;
+ const [x,y]=forgottenItemSpot(at);
  atTableDepth(at,y,()=>{
  if(item.item==='jacket'){
-   box(x,y,11,6,'#3f465d');box(x+2,y,7,5,'#606b7e');box(x+4,y,2,4,'#aaa095');
+   if(forgottenJacketArt.complete&&forgottenJacketArt.naturalWidth)ctx.drawImage(forgottenJacketArt,x,y-1,12,8);
+   else{
+     box(x,y,11,6,'#404936');box(x+2,y,7,5,'#687052');box(x+4,y,2,2,'#bb5d34');
+   }
  }else if(item.item==='cd'){
    box(x,y-1,8,7,'#3d3c4c');oval(x+4,y+2,3,2.4,'#a6bdc2');box(x+4,y+2,1,1,'#e1d49f');
  }else{

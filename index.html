@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="283">
+<meta name="werner-build" content="288">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -235,6 +235,22 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 #hogan-duel button{min-height:44px;margin:3px 5px 0 0}
 #hogan-duel-hit:not([aria-disabled=true]){background:#e5b572;color:#291924;border-color:#f3d29a;font-weight:bold}
 #hogan-duel-hit[aria-disabled=true]{opacity:.62}
+#lamp-rhythm{width:min(calc(100vw - 20px),36rem);max-height:calc(100dvh - 20px);overflow:auto;background:#29212b;color:#ffe4ae;border:2px solid #ad7a56;padding:clamp(10px,3vw,20px);text-align:center}
+#lamp-rhythm::backdrop{background:#100c19eb}
+#lamp-rhythm h2{margin:0 0 .35rem;font-family:Georgia,serif}
+.lamp-rhythm-summary{display:flex;justify-content:space-between;gap:.45rem;flex-wrap:wrap;font-size:.95rem;color:#f5cd91}
+#lamp-rhythm-ring{width:min(100%,44dvh,23rem);min-width:min(100%,176px);aspect-ratio:1;position:relative;margin:.4rem auto;background:radial-gradient(circle,#68432f 0,#3e2d2b 59%,#201a25 75%);border-radius:50%}
+#lamp-rhythm-ring::before{content:'';position:absolute;inset:8%;border:2px solid #c58f5e91;border-radius:50%;pointer-events:none}
+#lamp-rhythm-ring canvas{position:absolute;left:21%;top:10%;width:58%;height:80%;object-fit:contain;image-rendering:pixelated;pointer-events:none}
+#lamp-rhythm-ring button{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);width:clamp(44px,13%,56px);height:clamp(44px,13%,56px);padding:0;border:2px solid #c08b60;border-radius:50%;background:#302630;color:#ffe4af;touch-action:manipulation;font-size:1.04rem;font-weight:bold}
+#lamp-rhythm-ring button[data-cue]{background:#765033;border-color:#ffc780;box-shadow:0 0 calc(5px + 17px*var(--cue,0)) #ffc26e;z-index:1}
+#lamp-rhythm-ring button[data-beat],#lamp-rhythm-ring button[data-strike]{background:#ffc677;color:#2d1f24;border-color:#fff0c1}
+#lamp-rhythm-ring button[data-strike]::after{content:'';position:absolute;left:48%;top:54%;width:7px;height:53px;border-radius:20px;background:#d59c62;box-shadow:inset 2px 0 #f7c484;transform:rotate(-34deg);transform-origin:top;pointer-events:none}
+#lamp-rhythm-ring button[data-strike]::before{content:'';position:absolute;left:calc(48% - 5px);top:calc(54% - 11px);width:16px;height:21px;border-radius:50%;background:#e5ae73;box-shadow:inset 2px 0 #ffe0aa;transform:rotate(-34deg);pointer-events:none}
+#lamp-rhythm-status,#lamp-rhythm-crowd{min-height:1.25em;margin:.45rem 0}
+#lamp-rhythm-crowd{font-weight:bold;color:#f4bb79}
+.lamp-rhythm-controls{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem}
+.lamp-rhythm-controls button{min-height:44px}
 #world{touch-action:none}
 #zoom-controls{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap;margin-bottom:6px}
 #zoom-controls button{min-width:44px;min-height:44px}
@@ -478,6 +494,13 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 .dream-stage[data-setting="till"] .dream-frame::after{background:repeating-linear-gradient(90deg,#46313b 0 22px,#655146 23px 26px)}
 .dream-frame:nth-child(2) .dream-portrait{left:auto;right:9%;height:67%}
 .dream-frame:nth-child(2) .dream-prop{left:10%;right:auto;width:52%}
+.dream-frame .dream-prop[data-prop="lamp"]{width:auto;height:82%;aspect-ratio:13/20;bottom:15%}
+.dream-prop[data-prop="lamp"] canvas{width:100%;height:100%;object-fit:contain;transform-origin:50% 7%}
+.dream-spoon{display:none;position:absolute;left:77%;top:55%;width:7%;height:37%;background:#c88750;
+ border-radius:55% 55% 38% 38%;box-shadow:inset 2px 0 #f3bb76;transform-origin:50% 8%;transform:translate(13px,-13px) rotate(34deg)}
+.dream-spoon::before{content:'';position:absolute;left:-57%;top:-13%;width:214%;height:38%;background:#e2a76c;
+ border-radius:48%;box-shadow:inset 2px 1px #ffd8a1}
+.dream-frame:nth-child(2) .dream-spoon{display:block}
 #home-dream[open] .dream-frame{animation:dream-frame 3.32s both}
 #home-dream[open] .dream-frame:first-child{animation-name:dream-first-frame}
 #home-dream[open] .dream-frame:nth-child(2){animation-delay:2.4s}
@@ -852,6 +875,25 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <button id="kerb-cup-play" type="button">Eintragen</button>
 <button id="kerb-cup-close" type="button">Zurück zum Automaten</button>
 </section></div>
+<dialog id="lamp-rhythm" aria-labelledby="lamp-rhythm-heading">
+<h2 id="lamp-rhythm-heading">Lampentrommeln</h2>
+<div class="lamp-rhythm-summary"><span id="lamp-rhythm-name"></span><strong id="lamp-rhythm-score">0 Punkte</strong></div>
+<div id="lamp-rhythm-ring" role="group" aria-label="Sechs Trefferfelder am Lampenschirm">
+<canvas id="lamp-rhythm-art" width="260" height="400" role="img" aria-label="Bronzener Lampenschirm mit leuchtendem Glas"></canvas>
+<button type="button" style="--x:50%;--y:8%" aria-label="Trefferfeld 1, oben">1</button>
+<button type="button" style="--x:86%;--y:29%" aria-label="Trefferfeld 2, oben rechts">2</button>
+<button type="button" style="--x:86%;--y:71%" aria-label="Trefferfeld 3, unten rechts">3</button>
+<button type="button" style="--x:50%;--y:92%" aria-label="Trefferfeld 4, unten">4</button>
+<button type="button" style="--x:14%;--y:71%" aria-label="Trefferfeld 5, unten links">5</button>
+<button type="button" style="--x:14%;--y:29%" aria-label="Trefferfeld 6, oben links">6</button>
+</div>
+<p id="lamp-rhythm-status" role="status"></p>
+<p id="lamp-rhythm-crowd"></p>
+<div class="lamp-rhythm-controls">
+<button id="lamp-rhythm-play" type="button">Los trommeln</button>
+<form method="dialog"><button>Zurück zur Kneipe</button></form>
+</div>
+</dialog>
 <dialog id="hogan-duel" aria-labelledby="hogan-duel-heading">
 <h2 id="hogan-duel-heading"></h2>
 <div id="hogan-duel-intro" hidden>
@@ -1476,7 +1518,6 @@ function door(x,y,rotate=false){if(rotate){box(x-3,y-8,7,16,'#bf8a5b');box(x-2,y
 function light(x,y,rx,ry){
  for(let i=4;i>=1;i--)oval(x,y,rx*i/4,ry*i/4,'rgba(255,176,83,.052)');
 }
-function lamp(x,y){light(x,y+4,32,16);box(x-10,y-3,20,4,'#6b4132');box(x-8,y-4,16,4,'#e6a454');box(x-5,y-1,10,2,'#ffd688');}
 const regularsTable={left:161,right:181,top:184,bottom:258};
 function drawTableShadow(x,y){
  oval(x+21.5,y+10,25.8,14,'#4a312b');
@@ -1889,6 +1930,7 @@ function tick(now){
    return;
  }
  advanceEvening(t);
+ advanceLampRhythm(t);
  advanceGuestActivities(t,dt);
  document.querySelector('#game-screen').classList.toggle('in-hallway',hallwayVisible());
  syncLampMenu();
@@ -2225,6 +2267,7 @@ canvas.addEventListener('click',event=>{
  if(state.room==='street'){
    if(playerAsleep())return;
    if(mustUseWc()){hitFrontDoor(x,y);return;}
+   if(clickHaschertMofa(x,y))return;
    if(pubClosedForNight()){
      if(x>=54&&x<=131&&y>=178&&y<=280)enterPub();
      else{ speakStreet(playerName(),'Für heute reicht’s. Ich gehe heim.');actionsMenu.open=true; }
@@ -2266,6 +2309,7 @@ canvas.addEventListener('click',event=>{
    return;
  }
  if(state.room==='ground'&&!dartFocus()){
+   if(clickForgottenJacket(x,y))return;
    const serving=servingAtPoint(x,y);
    if(serving){clickServing(serving);return;}
  }
@@ -2332,7 +2376,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./trinken.js?v=281"></script>
 <script src="./seated-figures.js?v=261"></script>
 <script src="./tablett.js?v=181"></script>
-<script src="./laughter.js?v=258"></script>
+<script src="./laughter.js?v=285"></script>
 <script src="./table-scenes.js?v=259"></script>
 <script src="./geschirr.js?v=275"></script>
 <script src="./abräumrunde.js?v=172"></script>
@@ -2346,7 +2390,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./rimhorn-intro.js?v=257"></script>
 <script src="./save-transfer.js?v=172"></script>
 <script src="./front.js?v=282"></script>
-<script src="./haschert.js?v=279"></script>
+<script src="./haschert.js?v=285"></script>
 <script src="./kneipensprueche.js?v=184"></script>
 <script src="./statistik.js?v=218"></script>
 <script src="./promille.js?v=279"></script>
@@ -2369,12 +2413,12 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./dorfgeschichten.js?v=272"></script>
 <script src="./kneipenabende.js?v=246"></script>
 <script src="./kneipen-szenen.js?v=258"></script>
-<script src="./abendgeschichten.js?v=280"></script>
+<script src="./abendgeschichten.js?v=286"></script>
 <script src="./kerb-dartturnier.js?v=172"></script>
 <script src="./thekendienst.js?v=258"></script>
 <script src="./werner-geschichten.js?v=268"></script>
 <script src="./spaet-in-der-kneipe.js?v=246"></script>
-<script src="./kleine-alltagsszenen.js?v=189"></script>
+<script src="./kleine-alltagsszenen.js?v=285"></script>
 <script src="./wuerfel-und-muenze.js?v=279"></script>
 <script src="./regen-und-cds.js?v=184"></script>
 <script src="./stammtisch-andenken.js?v=243"></script>
@@ -2396,7 +2440,8 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./flipper.js?v=245"></script>
 <script src="./waldlicht.js?v=237"></script>
 <script src="./retro-automat.js?v=283"></script>
-<script src="./kneipen-abend.js?v=281"></script>
+<script src="./kneipen-abend.js?v=286"></script>
+<script src="./lampentakt.js?v=288"></script>
 <script src="./freunde-bewegung.js?v=172"></script>
 <script src="./kneipenbetrieb.js?v=179"></script>
 <script src="./michael.js?v=184"></script>
@@ -2407,7 +2452,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./abendbilanz.js?v=269"></script>
 <script src="./skilltree.js?v=269"></script>
 <script src="./kneipenskills.js?v=217"></script>
-<script src="./heimtraum.js?v=220"></script>
+<script src="./heimtraum.js?v=288"></script>
 <script src="./kneipen-geheimnisse.js?v=245"></script>
 <script src="./tuerklopfen.js?v=236"></script>
 <script src="./elleg-dekorieren.js?v=212"></script>
@@ -2415,11 +2460,11 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./asbach-vorrat.js?v=272"></script>
 <script src="./sportheim.js?v=272"></script>
 <script src="./holger-heimweg.js?v=252"></script>
-<script src="./werner-hof.js?v=282"></script>
+<script src="./werner-hof.js?v=285"></script>
 <script src="./nachbarhaeuser.js?v=251"></script>
 <script src="./elternhaeuser.js?v=269"></script>
 <script src="./dorf-orte.js?v=272"></script>
-<script src="./evening.js?v=281"></script>
+<script src="./evening.js?v=286"></script>
 <script src="./update-check.js?v=236"></script>
 </body>
 </html>

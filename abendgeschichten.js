@@ -168,6 +168,8 @@ function checkedEveningStories(source,day){
    guestWeizenDay:validDay(source?.guestWeizenDay)?source.guestWeizenDay:0,
    kerbSickDay:validDay(source?.kerbSickDay)?source.kerbSickDay:0,
    coldReturnDay:validDay(source?.coldReturnDay)?source.coldReturnDay:0,
+   haschertMofaSeen:source?.haschertMofaSeen===true,
+   lampSpoonDay:validDay(source?.lampSpoonDay)?source.lampSpoonDay:0,
    kegCheckDay:validDay(source?.kegCheckDay)?source.kegCheckDay:0,
    onlineCardResult:Number.isSafeInteger(source?.onlineCardResult)&&source.onlineCardResult>0?source.onlineCardResult:0,
    weizenDay:validDay(source?.weizenDay)?source.weizenDay:0,
