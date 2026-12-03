@@ -60,7 +60,8 @@ function meetKeepsakeHost(id){
  const quest=houseKeepsakes[id];
  const finish=stage=>{
    setKeepsakeStage(id,stage);
-   const line=stage==='kopie'?'Hier, nimm die Abschrift. '+quest.thanks:quest.thanks;
+   const line=stage==='kopie'?'Hier, nimm die Abschrift. '+quest.thanks:
+     id==='taubenring'?quest.thanks+' '+gerdFarewell():quest.thanks;
    finishKeepsakeVisit(id,line,id==='controller'?'Pedi · aus dem Haus':quest.host);
  };
  const options=[['Zurückgeben',()=>finish('erledigt')]];

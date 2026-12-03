@@ -6,6 +6,9 @@ const phoneSpeaker=document.querySelector('#phone-speaker');
 const phoneLine=document.querySelector('#phone-line');
 const phoneActions=document.querySelector('#phone-actions');
 
+function gerdFarewell(){
+ return playerName()==='Toady'?'Tobias, komm heim!':'Sagt em Tobias, er soll heimkommen!';
+}
 function resetPhoneCall(){
  resetPetraCall();
  resetQuestRing();
@@ -30,7 +33,7 @@ function nextPhonePhase(phase,t,plan=null){
 }
 function phoneActor(name){
  if(name==='Idde')return Boolean(petraHandset);
- if(name==='Toady')return playerName()!=='Toady'&&['toady-walk','gerd','reply','toady-back'].includes(phoneCall.phase);
+ if(name==='Toady')return playerName()!=='Toady'&&['toady-walk','gerd','reply','gerd-farewell','toady-back'].includes(phoneCall.phase);
  if(name==='Lissy')return !['idle','done'].includes(phoneCall.phase)&&evening.order?.name!=='Lissy';
  return false;
 }
@@ -143,6 +146,12 @@ function advancePhoneCall(t){
      }
      break;
    case 'reply':
+     if(age>=3){
+       nextPhonePhase('gerd-farewell',t);
+       showPhoneLine('Gerd','Tobias, komm heim!');
+     }
+     break;
+   case 'gerd-farewell':
      if(age>=3)beginPhoneReturn(t);
      break;
    case 'toady-back':
@@ -176,7 +185,7 @@ function drawPhoneActors(t){
  if(phoneActor('Lissy')){
    let pos=nodes.phone, walking=false;
    if(phase==='ring'||phase==='fetch')[pos,walking]=phoneWalk(phoneCall.plan,t);
-   if(['await','toady-walk','gerd','reply'].includes(phase)&&phoneCall.seat)pos=[phoneCall.seat[0]+8,phoneCall.seat[1]-2];
+   if(['await','toady-walk','gerd','reply','gerd-farewell'].includes(phase)&&phoneCall.seat)pos=[phoneCall.seat[0]+8,phoneCall.seat[1]-2];
    if(phase==='toady-back')[pos,walking]=phoneWalk(phoneCall.returnPlan,t);
    sprite(...pos,'Lissy',t,walking);
  }
@@ -185,7 +194,7 @@ function drawPhoneActors(t){
    if(phase==='toady-walk'||phase==='toady-back')[pos,walking]=phoneWalk(phoneCall.plan,t);
    sprite(...pos,'Toady',t,walking);
  }
- if(phase==='gerd'||phase==='reply'){
+ if(['gerd','reply','gerd-farewell'].includes(phase)){
    const atThePhone=phoneActor('Toady')||playerName()==='Toady'&&readyAt('phone');
    if(atThePhone)atActorDepth(nodes.phone[1]+.01,()=>{
      const [x,y]=nodes.phone;

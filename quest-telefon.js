@@ -133,9 +133,13 @@ function answerQuestPhone(){
  if(!openStoryChoice(caller,questCallText(id),[
    ['Auftrag annehmen',()=>{
      startPhoneQuest(id);
-     speak(playerName(),'Ist notiert. Den Hinweis findest du unter „Quests“.',locationActions);
+     if(id==='taubenring')speak(caller,gerdFarewell(),locationActions);
+     else speak(playerName(),'Ist notiert. Den Hinweis findest du unter „Quests“.',locationActions);
    }],
-   ['Heute ablehnen',()=>speak(caller,'Alles klar. Ich ruf morgen noch mal an.',locationActions)],
+   ['Heute ablehnen',()=>{
+     const reply='Alles klar. Ich ruf morgen noch mal an.';
+     speak(caller,id==='taubenring'?reply+' '+gerdFarewell():reply,locationActions);
+   }],
  ]))return;
  clearQuestRing();
 }

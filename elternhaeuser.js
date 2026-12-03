@@ -39,7 +39,8 @@ function showOwnHomeReply(owner,action='',next=null){
  const previous=lastHomeReply.get(owner);
  const index=previous===undefined?(ledger.alcohol>=80?0:1):(previous+1)%homeReplies.length;
  lastHomeReply.set(owner,index);
- setVillageScene(homeParents[owner],homeReplies[index],action,next);
+ const reply=owner==='Toady'&&!action?homeReplies[index]+' '+gerdFarewell():homeReplies[index];
+ setVillageScene(homeParents[owner],reply,action,next);
  return true;
 }
 function resetFamilyHomes(){

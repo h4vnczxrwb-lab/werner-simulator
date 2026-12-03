@@ -131,7 +131,7 @@ function askGerdForSascha(){
 function answerGerd(){
  setVillageScene(playerName(),'Ok.');
  waitAtNeighborHouses(1350,()=>{
-   setVillageScene('Gerd · Sprechanlage','Sagt em Tobias er soll heimkommen!');
+   setVillageScene('Gerd · Sprechanlage',gerdFarewell());
    waitAtNeighborHouses(3500,()=>returnFromNeighborDoor(toadyDoorPath));
  });
 }
