@@ -190,7 +190,7 @@ function mouthForSip(art,cell,[left,top,width],name,height,face,bare){
 
 function heldGlassRim(key,side){
  const {mass,weizen}=drinks[key];
- return [(side>0?-4:0)+(mass?4:weizen?3:2),mass?-4:weizen?-4.8:key==='himbi'?-1.8:-2.8];
+ return [(side>0?-4:0)+(mass?4:weizen?3:2),mass?-4:weizen?-4.8:key==='beer'||key==='asbach'?-4.3:key==='fernet'?-4.4:key==='himbi'?-1.8:-2.8];
 }
 function glassLipOffset(side,angle,werner,tall=false,frontKey=null){
  const [x,y]=frontKey?heldGlassRim(frontKey,side):
@@ -214,7 +214,7 @@ function sipArmPose({key,age,spot,held,transfer=false},height,view,lips=null,ges
    hogan?[height*.23,-height*.35]:[armSide*height*.16,-height*.43]);
  const mouth=lips??[side*height*(face==='rear'?.095:.06),-height*.82];
  const drinkingAngle=-side*.91;
- const lipOffset=glassLipOffset(side,drinkingAngle,werner,tall,front?key:null);
+ const lipOffset=glassLipOffset(side,drinkingAngle,werner,tall,front||key==='beer'||key==='asbach'?key:null);
  const mouthGrip=[mouth[0]-lipOffset[0],mouth[1]-lipOffset[1]];
  const tilt=drinkingAngle*smooth((raised-.60)/.40);
  const shoulder=view.shoulder??(hogan?[height*.195,-height*.66]:werner?[height*.125,-height*.76]:

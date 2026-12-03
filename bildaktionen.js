@@ -126,6 +126,7 @@ function refreshFigureLocationActions(source,options){
  return true;
 }
 function figurePortrait(name){
+ if(name===haschertName)return './haschert-standing.png';
  if(name===kerbStarName)return './gruenewald-portrait.png?v=261';
  const corner=Object.hasOwn(cornerNames,name);
  if(!corner&&name in characterArt){
@@ -168,6 +169,7 @@ function personOptions(name){
    options.push(['Um einen freien Platz bitten',()=>reserveStammplatz(name)]);
  if(name==='Lissy'&&skillLevel('snoop')&&state.room==='ground')options.push(['Lissy nach einem Geheimnis fragen',()=>travel('kitchen',askLissyForSkillHint)]);
  options.push(...foundItemQuestions(name),...pubFindTalkOptions(name),...breakfastFollowupActions(name));
+ if(name==='Elleg')options.push(...ellegFernetActions());
  if(name==='Elleg'&&canDecorateElleg())options.unshift(['Schlafenden Elleg dekorieren',visitEllegForDecoration]);
  if(socialNames.has(name)&&name!==playerName())options.push(['Unterhalten',()=>name==='Werner'&&readyAt('stools')?talkToWerner():personalConversation(name)],
    ...friendlyBeerAction(name));

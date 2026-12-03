@@ -194,6 +194,8 @@ function renderKerbPuppet(record){
    returned:'Die Kerbpuppe sitzt wieder auf ihrem Stuhl.',
  };
  kerbPuppetStatus.textContent=messages[phase];
+ if(['waiting','safe','returned'].includes(phase))
+   addButton(kerbPuppetActions,'Kerbpuppe groß ansehen',()=>openQuestItemDetail(kerbPuppetItemImage,'Kerbpuppe'));
  if(phase==='waiting'&&level>=2&&!record.lissyWatch)
    addButton(kerbPuppetActions,'Lissy vorab um Hilfe bitten',()=>actAtKerbPuppet('lissy'));
  if(phase==='waiting'&&role==='leader'){
@@ -235,6 +237,14 @@ function drawKerbPuppetFigure(c){
  box(-6,-40,12,1,'#8d5749');
  box(-7,-24,14,3,'#e1ba76');
  box(4,-22,3,7,'#e1ba76');
+}
+function kerbPuppetItemImage(){
+ const image=document.createElement('canvas');
+ image.width=36;image.height=58;
+ const paint=image.getContext('2d');
+ paint.translate(18,47);
+ drawKerbPuppetFigure(paint);
+ return image.toDataURL();
 }
 function drawKerbPuppet(t){
  const record=kerbPuppetRecord();

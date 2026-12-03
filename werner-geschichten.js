@@ -39,6 +39,15 @@ const wernerStories={
      ['Lissy','Ja, und ihr habt ihn einfach bei sich zu Hause im Garten abgekippt!'],
    ],
  },
+ 5:{
+   option:'Werner nach Haschert und dem Puma fragen',
+   question:'Werner, was erzählen die Leute da vom Haschert und dem Puma?',
+   lines:[
+     ['Werner','In de Gralle geht die Geschichte rum, der Haschert hätt nach einem Abend mit zu viel Äbbelwoi in die Hose gemacht.'],
+     ['Lissy','Und der, der danebenstand, will schwören, es hätt gestunke, als wär da en Puma durchgelaufe!'],
+     ['Werner','Bei jedem, der’s erzählt, wird der Puma größer. Was da wirklich war, weiß bloß der Haschert.'],
+   ],
+ },
 };
 function storyForToday(){return wernerStories[ledger.day]??wernerStories[1];}
 let wernerStory=null;

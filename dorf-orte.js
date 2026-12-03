@@ -10,6 +10,8 @@ const villageTitle=document.querySelector('#village-place-title');
 const villageArt=document.querySelector('#village-place-art');
 const villageSpeaker=document.querySelector('#village-place-speaker');
 const villageDialogue=document.querySelector('#village-place-line');
+const villageItemArt=document.querySelector('#village-item-art');
+const villageItemPreview=document.querySelector('#village-item-preview');
 const villageAction=document.querySelector('#village-place-action');
 const villageClose=document.querySelector('#village-place-close');
 const villageAlternative=document.querySelector('#village-place-alternative');
@@ -74,8 +76,8 @@ const villageRoutes=[
  {title:'Bergauf',arrow:'↖',hit:[8,284,49,32],places:['gralle','fire','neighbors','timHome','patrickManuelHome','michaelHome','raymundoHome','kaiHome']},
  {title:'Bergab',arrow:'↘',hit:[384,284,49,32],places:['pitch','home','pubYard']},
 ];
-const walletFindCash=500,walletFindXp=8;
-const gralleErrandCash=1000,gralleErrandXp=14;
+const walletFindCash=500;
+const gralleErrandCash=1000;
 
 function canVisitVillagePlaces(){
  return !pubClosedForNight()&&gameStarted&&state.room==='street'&&!playerAsleep()&&!mustUseWc()&&
@@ -153,6 +155,8 @@ function showVillagePlace(place,arrive=place.arrive,fromVillage=false){
 }
 function resetVillagePlace(){
  currentVillagePlace=null;
+ villageItemPreview.hidden=true;
+ petraBeltPickup.hidden=true;
  cancelAnimationFrame(villageWalkFrame);
  clearTimeout(villagePauseTimer);
  villageWalkFrame=villagePauseTimer=null;
@@ -242,7 +246,15 @@ function showVillageErrandActions(actions){
  villageErrandButtons.replaceChildren();
  for(const [label,action] of actions)addButton(villageErrandButtons,label,()=>performVillageAction(action));
 }
+function showVillageItem(asset,name){
+ villageItemArt.src='./'+asset;
+ villageItemPreview.setAttribute('aria-label',name+' vergrößern');
+ villageItemPreview.onclick=()=>openQuestItemDetail(asset,name);
+ villageItemPreview.hidden=false;
+}
 function setVillageScene(speaker,words,action='',next=null,alternative=null,extra=null){
+ villageItemPreview.hidden=true;
+ petraBeltPickup.hidden=true;
  showVillageErrandActions([]);
  delete villageDialog.dataset.petraQuiet;
  villageSpeaker.textContent=speaker;
@@ -295,9 +307,10 @@ function collectFireStationWallet(){
  ledger.stories.fireStationWallet=true;
  changeCash(walletFindCash,'frontStreet');
  unlockSecret('feuerwehrgeldbeutel',false);
- progressAchievement('Geldbeutel im Feuerwehrhaus wiedergefunden',walletFindXp,true);
- setVillageScene(playerName(),'Mein Geldbeutel vom Jugendfeuerwehrabend! Der Fünfer ist auch noch drin. +'+mark(walletFindCash)+' · +'+walletFindXp+' XP',
+ storeLedger();
+ setVillageScene(playerName(),'Mein Geldbeutel vom Jugendfeuerwehrabend! Der Fünfer ist auch noch drin. +'+mark(walletFindCash)+' · +'+questRewardXp('geldbeutel')+' XP · +1 Skillpunkt',
    hasFireKey()?'Nach dem alten Schlüssel fragen':'',hasFireKey()?askFireStationAboutKey:null);
+ showVillageItem('feuerwehr-geldbeutel.png','Geldbeutel vom Jugendfeuerwehrabend');
 }
 function youthFireStationHint(){
  if(!questAccess('geldbeutel')||ledger.stories.fireStationWallet)return [];
@@ -379,6 +392,7 @@ function collectGralleKeg(){
  storeLedger();
  gralleScenery.dataset.phase='handed';
  setVillageScene(playerName(),'Das Bierfass ist im Inventar. Ich bring’s dem Werner.');
+ showVillageItem('elkes-bierfass.png','Elkes Bierfass');
 }
 const gralleRequest='Mir geht’s Bier aus. Die Bagage in de Gralle kann ich eigentlich net leiden. Aber ich brauch das Fass. Geh hoch zur Elke und hol mir eins.';
 function canAskWernerForKeg(){
@@ -421,7 +435,7 @@ function deliverGralleKeg(){
  ledger.stories.kegCheckDay=ledger.day;
  changeCash(gralleErrandCash,state.node);
  ledger.wernerMood=Math.min(10,ledger.wernerMood+2);
- progressAchievement('Elkes Bierfass zu Werner gebracht',gralleErrandXp,true);
+ storeLedger();
  speak('Werner',wasEmpty?'Ei, die Elke rettet uns de Abend! Ich schließ das Fass gleich an. Hier, zehn Mark für dich.':
    'Ei, danke! Stell’s hinter die Theke. Das nächste Fass bestell ich wieder beim Händler. Hier, zehn Mark für den Weg.',state.late?tvActions:counterActions);
  actionsMenu.open=true;

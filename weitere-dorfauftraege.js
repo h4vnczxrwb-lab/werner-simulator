@@ -2,17 +2,17 @@
 
 const villageErrands={
  fotoetui:{
-   caller:'Elke',title:'Das Kerb-Negativ',item:'Filmetui mit rotem Gummiband',icon:'🎞️',
+   caller:'Elke',title:'Das Kerb-Negativ',item:'Fotonegativ in der Hülle mit rotem Gummiband',icon:'🎞️',asset:'kerb-fotonegativ.png',
    line:'Ich hab beim Aufräumen ein Filmetui mit rotem Gummiband gefunden. Klopf bei mir an. Der Michael kennt sich doch mit sowas aus.',
    hints:['Klopf bei Elke an der Gralle.','Zeig Michael beim Werner das Filmetui.','Bring das beschriftete Filmetui zu Elke zurück.'],
  },
  handglocke:{
-   caller:'Jugendwart',title:'Die Messingglocke',item:'Messingglocke der Jugendfeuerwehr',icon:'🔔',
+   caller:'Jugendwart',title:'Die Messingglocke',item:'Messingglocke der Jugendfeuerwehr',icon:'🔔',asset:'messingglocke.png',
    line:'Für die Tombola haben wir unsere Messingglocke ans Sportheim ausgeliehen. Die fehlt uns bei der nächsten Übung. Frag mal am Sportplatz nach.',
    hints:['Frag am Sportplatz beim Stanges Klaus nach der Messingglocke.','Such am Sportplatz nach der Glocke. Klaus hat zwei mögliche Stellen genannt.','Bring die Glocke zum Jugendwart ins Feuerwehrhaus.'],
  },
  zollstock:{
-   caller:'Seppel',title:'Der Zollstock unterm Wackeltisch',item:'Seppels Zollstock mit schwarzem Strich',icon:'📏',
+   caller:'Seppel',title:'Der Zollstock unterm Wackeltisch',item:'Seppels Zollstock mit schwarzem Strich',icon:'📏',asset:'seppels-zollstock.png',
    line:'Der Holger hat meinen Zollstock mitgenommen. Hinten ist ein schwarzer Strich drauf. Frag ihn beim Werner, wo er den gelassen hat.',
    hints:['Frag Holger beim Werner nach dem Zollstock. Spielst du selbst Holger, kannst du dich am Stammtisch erinnern.',
      'Frag Elke in der Gralle nach dem Wackeltisch.','Bring den Zollstock zu Seppel an Holgers Elternhaus.'],
@@ -45,7 +45,7 @@ function villageErrandItems(){
  return Object.entries(villageErrands).flatMap(([id,quest])=>{
    const {step}=villageErrandState(id);
    const item=id==='fotoetui'?step===2||step===3:step===3;
-   return item?[[quest.icon,quest.item+(id==='fotoetui'&&step===3?' · beschriftet':'')]]:[];
+   return item?[[quest.icon,quest.item+(id==='fotoetui'&&step===3?' · beschriftet':''),quest.asset]]:[];
  });
 }
 
@@ -55,6 +55,7 @@ function gralleVillageErrandActions(){
  if(photo===1)actions.push(['Elke nach dem Filmetui fragen',()=>{
    if(!moveVillageErrand('fotoetui',1,2))return;
    setVillageScene('Elke','Hier, das Etui mit dem roten Band. Halt das Negativ an den Rändern. Michael kann dir sagen, was drauf ist.');
+   showVillageItem(villageErrands.fotoetui.asset,villageErrands.fotoetui.item);
  }]);
  if(photo===3)actions.push(['Elke das beschriftete Filmetui zurückgeben',()=>{
    const result=villageErrandState('fotoetui').result;
@@ -75,6 +76,7 @@ function collectSeppelRule(result){
  if(!moveVillageErrand('zollstock',2,3,result))return;
  setVillageScene('Elke',result==='filz'?'Stell mal das Glas zurück. Siehste, jetzt steht es gerade. Nimm Seppel seinen Zollstock mit.':
    'Danke fürs Bescheidsagen. Ich räum den Tisch erst mal ab. Seppel kriegt seinen Zollstock wieder.');
+ showVillageItem(villageErrands.zollstock.asset,villageErrands.zollstock.item);
 }
 function sportBellActions(){
  const step=villageErrandState('handglocke').step;
@@ -94,6 +96,7 @@ function sportBellActions(){
      ['In die grüne Gerätekiste schauen',()=>{
        if(!moveVillageErrand('handglocke',2,3))return;
        setVillageScene(playerName(),'Da ist die Messingglocke, in ein altes Trikot gewickelt. Ich bring sie zum Feuerwehrhaus.');
+       showVillageItem(villageErrands.handglocke.asset,villageErrands.handglocke.item);
      }],
    ]);
  }]];

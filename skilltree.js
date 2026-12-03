@@ -24,11 +24,11 @@ const skillTreePoints=document.querySelector('#skill-tree-points');
 const skillTreeList=document.querySelector('#skill-tree-branches');
 const skillTreeFeedback=document.querySelector('#skill-tree-feedback');
 
-function earnedSkillPoints(xp,skillPointFound){
- return eveningRanks.filter(([minimum])=>minimum>0&&xp>=minimum).length+(skillPointFound?1:0);
+function earnedSkillPoints(xp,skillPointFound,questPoints=0){
+ return eveningRanks.filter(([minimum])=>minimum>0&&xp>=minimum).length+(skillPointFound?1:0)+questPoints;
 }
-function checkedSkillLevels(saved,xp,skillPointFound){
- let remaining=earnedSkillPoints(xp,skillPointFound);
+function checkedSkillLevels(saved,xp,skillPointFound,questPoints){
+ let remaining=earnedSkillPoints(xp,skillPointFound,questPoints);
  return Object.fromEntries(Object.keys(kneipenSkills).map(key=>{
    const value=Number.isSafeInteger(saved?.[key])?saved[key]:0;
    const level=Math.max(0,Math.min(maxSkillLevel,remaining,value));
@@ -38,7 +38,7 @@ function checkedSkillLevels(saved,xp,skillPointFound){
 }
 function availableSkillPoints(progress){
  const spent=Object.values(progress.skills??{}).reduce((sum,level)=>sum+level,0);
- return Math.max(0,earnedSkillPoints(progress.xp,progress.skillPointFound)-spent);
+ return Math.max(0,earnedSkillPoints(progress.xp,progress.skillPointFound,progress.questRewards?.length)-spent);
 }
 function playerSleepThreshold(progress=ledger.progress){
  return sleepLevel+(progress?.skills?.tolerance??0)*tolerancePerLevel;
@@ -69,7 +69,8 @@ function renderSkillTree(focusSkill=null){
  const progress=eveningProgress();
  const available=availableSkillPoints(progress);
  skillTreePoints.textContent=available+' freie Skillpunkte · '+progress.xp+' Rang-XP'+
-   (progress.skillPointFound?' · +1 Skillpunkt gefunden':'');
+   (progress.skillPointFound?' · +1 Skillpunkt gefunden':'')+
+   (progress.questRewards?.length?' · '+progress.questRewards.length+' aus Quests':'');
  const sections=Object.entries(kneipenSkills).map(([id,skill])=>{
    const level=progress.skills?.[id]??0;
    const section=document.createElement('section');
@@ -100,7 +101,7 @@ function upgradeKneipenSkill(id){
  const progress=eveningProgress();
  const level=progress.skills?.[id]??0;
  if(level>=maxSkillLevel||!availableSkillPoints(progress))return;
- progress.skills??=checkedSkillLevels(null,progress.xp,progress.skillPointFound);
+ progress.skills??=checkedSkillLevels(null,progress.xp,progress.skillPointFound,progress.questRewards?.length);
  progress.skills[id]=level+1;
  storeLedger();
  skillTreeFeedback.textContent=kneipenSkills[id].label+' ist jetzt auf Stufe '+(level+1)+'.';

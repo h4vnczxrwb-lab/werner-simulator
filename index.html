@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="267">
+<meta name="werner-build" content="273">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -308,8 +308,8 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 #gralle-scenery[data-phase=house] #gralle-elke{--elke-sway-left:-4deg;--elke-sway-right:3deg}
 @keyframes elke-sways{from{transform:rotate(var(--elke-sway-left,-2deg))}to{transform:rotate(var(--elke-sway-right,1.5deg))}}
 #village-place #gralle-scenery:is([data-phase=handover],[data-phase=handed]) #gralle-elke{left:19.2%;bottom:30.3%;height:17%}
-#gralle-keg{position:absolute;z-index:3;left:18%;bottom:32%;width:4.2%;height:6%;border:1px solid #474041;border-radius:20% / 10%;background:linear-gradient(#c1bdab 0 11%,#697a7a 11% 29%,#aaa895 29% 42%,#596665 42% 72%,#aaa895 72% 84%,#566465 84%);box-shadow:2px 2px #30241f80;opacity:0;transition:left .48s ease,bottom .48s ease,opacity .22s ease}
-#gralle-scenery:is([data-phase=handover],[data-phase=handed]) #gralle-keg{left:22%;bottom:30%}
+#village-place #gralle-keg{position:absolute;z-index:3;left:18%;bottom:32%;width:5.2%;height:auto;opacity:0;filter:brightness(.86) drop-shadow(1px 2px 1px #211a2199);transition:left .48s ease,bottom .48s ease,opacity .22s ease}
+#village-place #gralle-scenery:is([data-phase=handover],[data-phase=handed]) #gralle-keg{left:22%;bottom:30%}
 #gralle-scenery[data-phase=handover] #gralle-keg{opacity:1;transition-delay:.15s}
 @media(prefers-reduced-motion:reduce){#village-place-picture,#gralle-scenery *{animation:none!important;transition:none!important}}
 #gralle-door{position:absolute;left:15%;top:49%;width:5.5%;height:19%;min-width:44px;background:transparent;border:0;padding:0}
@@ -334,6 +334,10 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 #patrick-manuel-home-bell{left:33%;top:48%;width:13%;height:20%}
 #michael-home-bell{left:52%;top:47%;width:12%;height:20%}
 #raymundo-home-bell{left:52%;top:54%;width:14%;height:30%}
+#tim-garden-flag{position:absolute;left:36%;top:56%;width:5.5%;height:auto;image-rendering:pixelated;pointer-events:none}
+#village-place #leo-window-pennant{position:absolute;left:59.5%;top:36.4%;width:2.7%;height:auto;pointer-events:none;filter:brightness(.88) drop-shadow(1px 1px 0 #46271988)}
+#village-place-picture #lupita-window-cassette{position:absolute;left:36%;top:68%;width:44px;min-height:44px;transform:translate(-50%,-50%);padding:0 10px;background:transparent;border:0}
+#village-place-picture #lupita-window-cassette:is(:focus-visible,:hover) img{outline:2px solid #ffdd9c}
 #raymundo-home-flag{position:absolute;left:62%;top:46%;width:5.8%;height:auto;image-rendering:pixelated;filter:drop-shadow(1px 2px 1px #211a2170);pointer-events:none}
 #kai-home-bell{left:38%;top:42%;width:12%;height:16%}
 #kai-grandmother-call{margin-inline-start:auto;background:#f3e1c7;overflow-wrap:anywhere}
@@ -342,6 +346,9 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 #village-place-picture button:is(:hover,:active,:focus-visible){outline:none;border-color:transparent;background:transparent;box-shadow:none}
 #village-place-picture button{-webkit-tap-highlight-color:transparent}
 #village-place .speech-bubble{margin-bottom:.75rem}
+#petra-belt-pickup{width:min(7rem,100%);min-height:44px;margin:0 auto .75rem;padding:6px;display:block}
+#petra-belt-pickup[hidden]{display:none}
+#petra-belt-pickup:focus-visible{outline:2px solid #ffdd9c}
 #sport-shout:not([hidden]) + #village-place-dialogue{display:none}
 #village-place[data-petra-quiet] #village-place-dialogue{visibility:hidden}
 #village-route button,#village-place button{min-height:44px}
@@ -365,11 +372,22 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 @keyframes across-sportplatz{from{left:8%}to{left:53%}}
 @media(prefers-reduced-motion:reduce){#sport-rider{animation:none;left:35%}}
 #inventory,#pub-photo,#group-photo,#story-choice,#quest-journal{width:min(calc(100vw - 24px),27rem);max-height:calc(100dvh - 24px);overflow:auto;background:#2c222c;color:#ffe4ae;border:1px solid #98715c;padding:1rem}
-#inventory::backdrop,#pub-photo::backdrop,#group-photo::backdrop,#story-choice::backdrop,#quest-journal::backdrop{background:#100c19eb}
+#inventory::backdrop,#pub-photo::backdrop,#group-photo::backdrop,#story-choice::backdrop,#quest-journal::backdrop,#quest-item-detail::backdrop{background:#100c19eb}
+#quest-item-detail{width:min(calc(100vw - 24px),38rem);max-height:calc(100dvh - 24px);overflow:auto;background:#2c222c;color:#ffe4ae;border:1px solid #98715c;padding:1rem}
+#quest-item-title{margin:0 0 .6rem}
+#quest-item-art{display:block;width:100%;height:clamp(8rem,58dvh,26rem);object-fit:contain;image-rendering:pixelated;margin:0 auto 1rem}
+#quest-item-detail button{min-height:44px}
+#village-item-preview[hidden]{display:none}
+#quest-item-description{text-align:center;margin:0 0 .75rem}
+#village-item-preview{display:grid;place-items:center;width:min(100%,20rem);margin:.5rem auto .75rem;padding:.65rem;gap:.45rem}
+#village-place #village-item-art{height:clamp(7rem,25dvh,12rem);object-fit:contain}
+#village-item-preview span{font-size:.85rem}
+#inventory li > button{display:flex;align-items:center;gap:.7rem;width:100%;text-align:left}
 #inventory h2,#pub-photo h2{margin:0 0 .6rem}
 #inventory ul{list-style:none;padding:0}
 #inventory li{display:flex;align-items:center;gap:.7rem;padding:.45rem 0;border-bottom:1px solid #65493e}
 .inventory-icon{display:grid;place-items:center;flex:0 0 2rem;height:2rem;font:1.25rem/1 system-ui,sans-serif;background:#3c2c36;border:1px solid #65493e;border-radius:4px}
+.inventory-icon img{width:100%;height:100%;padding:2px;box-sizing:border-box;object-fit:contain;image-rendering:pixelated}
 #inventory button,#inventory-open,#pub-photo button,#quest-journal button,#quest-journal-open{min-height:44px}
 #quest-ring{display:block;width:100%;margin:.5rem 0;background:#e5b572;color:#2a1c24;font-weight:bold;min-height:44px}
 #mobile-quests,#quest-journal-body{overflow-wrap:anywhere}
@@ -388,6 +406,11 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 #story-choice[data-keypad] #story-choice-actions button:last-child{grid-column:1/-1}
 #village-place-picture #sport-wimpel-crate{top:62%;left:64%;width:13%;height:10%;min-height:0;border:1px dashed #ffdd9c;background:#32201b22}
 #village-place-picture #sport-wimpel-crate:focus-visible,#village-place-picture #sport-wimpel-crate:hover{outline:2px solid #ffdd9c}
+#sport-wimpel-open{position:absolute;inset:23% 10% 12% 36%;place-items:center;padding:5%;border:clamp(7px,2vw,14px) solid #844e2d;border-top-color:#bd8151;border-bottom-color:#53301e;background:repeating-linear-gradient(5deg,#433335 0 15%,#4c3a3b 15% 29%,#372c2e 29% 42%);box-shadow:inset 0 1px 7px #160e0e,0 5px 12px #160d0a99}
+#sport-wimpel-open:not([hidden]){display:grid}
+#village-place-picture #sport-wimpel-pickup{width:min(65%,7rem);padding:3px;background:transparent;border:0}
+#village-place-picture #sport-wimpel-pickup:is(:focus-visible,:hover){outline:2px solid #ffdd9c;outline-offset:3px}
+#village-place-picture #sport-wimpel-pickup img{filter:drop-shadow(2px 3px 1px #211515aa)}
 
 #pub-photo-picture,#group-photo-picture{display:block;width:100%;height:auto;border:6px solid #dbc3a0;image-rendering:pixelated}
 #pub-photo-back{padding:1.5rem;background:#dbc3a0;color:#563a30;text-align:center;font-family:Georgia,serif;font-size:1.6rem}
@@ -869,6 +892,8 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <button type="button" id="pub-yard-up" aria-label="Nach oben zum Werner" hidden>↑</button>
 <button type="button" class="pub-yard-wc" id="pub-yard-men" aria-label="Linke WC-Tür" hidden></button>
 <button type="button" class="pub-yard-wc" id="pub-yard-women" aria-label="Rechte WC-Tür" hidden></button>
+<img id="leo-window-pennant" src="./wimpel-koeln.png" alt="Köln-Wimpel in Leos Fenster" hidden>
+<canvas id="tim-garden-flag" width="32" height="36" role="img" aria-label="Kleine Thailandflagge im Garten" hidden></canvas>
 <canvas id="leo-on-balcony" width="640" height="480" role="img" aria-label="Leo läuft auf den Balkon" hidden></canvas>
 <button type="button" id="tim-home-bell" aria-label="Bei Tim klingeln" hidden></button>
 <button type="button" id="patrick-manuel-home-bell" aria-label="Bei Patrick und Manuel klingeln" hidden></button>
@@ -876,6 +901,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <button type="button" id="fire-station-bell" aria-label="Am Feuerwehrhaus klingeln" hidden></button>
 <button type="button" id="michael-home-bell" aria-label="Bei Michael klingeln" hidden></button>
 <button type="button" id="raymundo-home-bell" aria-label="Bei Raymundo klingeln" hidden></button>
+<button type="button" id="lupita-window-cassette" aria-label="Lupitas Kassette von der Fensterbank nehmen" hidden><img src="./lupitas-kassette.png" alt=""></button>
 <canvas id="raymundo-home-flag" width="26" height="20" role="img" aria-label="Kleine Mexiko-Flagge an Raymundos Haus" hidden></canvas>
 <button type="button" id="kai-home-bell" aria-label="Bei Kai klingeln" hidden></button>
 <div id="neighbor-houses" hidden>
@@ -888,7 +914,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <div id="gralle-scenery" aria-hidden="true" hidden>
 <div id="gralle-doorway"><div id="gralle-door-leaf"></div></div>
 <img id="gralle-elke" alt="">
-<span id="gralle-keg"></span>
+<img id="gralle-keg" src="./elkes-bierfass.png" alt="">
 </div>
 <button type="button" id="gralle-door" aria-label="An Elkes Tür klopfen" tabindex="-1" hidden></button>
 <div id="sport-pitch-tools" hidden>
@@ -896,6 +922,9 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <button type="button" id="sport-goalpost" class="sport-hotspot" aria-label="Linken Torpfosten ansehen"></button>
 </div>
 <button type="button" id="sport-wimpel-crate" class="sport-hotspot" aria-label="Kiste mit Zahlenschloss ansehen" hidden></button>
+<div id="sport-wimpel-open" hidden>
+<button type="button" id="sport-wimpel-pickup" aria-label="Köln-Wimpel aus der Kiste nehmen"><img src="./wimpel-koeln.png" alt=""></button>
+</div>
 <button type="button" id="sport-asbach-bottle" class="sport-hotspot" aria-label="Asbach-Flasche aus dem Regal nehmen" title="Asbach-Flasche aus dem Regal nehmen" hidden></button>
 <button type="button" id="sport-key" class="sport-hotspot" aria-label="Garagenschlüssel aufheben" hidden><span aria-hidden="true"></span></button>
 <div id="sport-yard" hidden>
@@ -905,6 +934,8 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 </div></div>
 <div id="sport-shout" class="speech-bubble" role="status" hidden><strong></strong><span></span></div>
 <div id="village-place-dialogue" class="speech-bubble" role="status"><strong id="village-place-speaker"></strong><span id="village-place-line"></span></div>
+<button type="button" id="village-item-preview" aria-haspopup="dialog" hidden><img id="village-item-art" alt=""><span>Vergrößern</span></button>
+<button type="button" id="petra-belt-pickup" aria-label="Petras Keuschheitsgürtel mitnehmen" hidden><img src="./petras-keuschheitsguertel.png" alt=""></button>
 <div id="kai-grandmother-call" class="speech-bubble" role="status" hidden><strong>Kais Oma · aus dem Haus</strong><span>Kaaaaaaaaaiiiii!</span></div>
 <button type="button" id="village-place-action"></button>
 <button type="button" id="village-place-alternative" hidden></button>
@@ -914,6 +945,13 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <button type="button" id="village-place-continue">Weitergehen</button>
 <button type="button" id="village-place-close" autofocus>Zum Werner</button>
 </div>
+</dialog>
+<dialog id="quest-item-detail" aria-labelledby="quest-item-title">
+<h2 id="quest-item-title"></h2>
+<img id="quest-item-art" alt="">
+<p id="quest-item-description" hidden></p>
+<button type="button" id="quest-item-action" hidden></button>
+<form method="dialog"><button>Schließen</button></form>
 </dialog>
 <dialog id="inventory" aria-labelledby="inventory-title">
 <h2 id="inventory-title">Inventar</h2>
@@ -1436,7 +1474,7 @@ function steps(x,y,w,h){
  outline(x,y,w,h,'#a39076');
 }
 function fridge(x,y){box(x,y,15,19,'#b5b5a6');box(x+1,y+2,13,6,'#81908c');box(x+11,y+10,2,5,'#695f62');}
-const heightCm=Object.freeze({Elleg:150,Lissy:160,Werner:165,Tim:160,Idde:179,Patrick:180,Manu:180,Toady:190,Holger:165,Hogan:205,Raymundo:173,Michael:175,GastBraun:164,GastPflaume:169});
+const heightCm=Object.freeze({Elleg:150,Lissy:160,Werner:165,Tim:160,Idde:179,Patrick:180,Manu:180,Toady:190,Holger:165,Hogan:205,Raymundo:173,Michael:175,GastBraun:164,GastPflaume:169,Haschert:170});
 const seatedScale=.86;
 const visiblePeople=[];
 const sleepSeatStarts=new Map();
@@ -1785,6 +1823,7 @@ function tick(now){
  advanceKerbEncore(t);
  advanceKerbNote(t);
  if(!cupPanel.hidden&&!readyForDart())closeKerbCup();
+ advanceHaschert(t);
  if(state.room==='street')advanceFront(t);
  advancePubBanter(t);
  advancePepperJoke(t);
@@ -2077,6 +2116,7 @@ function clickPerson(name){
  inspectPromille(name);
  if(playerAsleep())return;
  if(talkToRestroomGuest(name)||talkToPlayingGuest(name))return;
+ if(name===haschertName){talkToHaschert();return;}
  if(name==='Kai'){openKai();return;}
  if(kerbReunionName()===name){openKerbReunion();return;}
  if(name===kerbStarName&&kerb.active){talkToKerbStar();return;}
@@ -2195,6 +2235,7 @@ canvas.addEventListener('click',event=>{
  }
  if(state.room==='ground'&&(clickGroupPhoto(x,y)||clickPubFind(x,y)||clickWernerChair(x,y)))return;
  if(state.room==='ground'&&clickKitchenCabinet(x,y))return;
+ if(state.room==='ground'&&(clickAsbachDispenser(x,y)||clickBackBarShelf(x,y)))return;
  if(state.room==='ground'&&clickTableCoin(x,y))return;
  if(hallwayVisible()&&clickVendingReturn(x,y))return;
  if(state.room==='ground'&&clickLamp(x,y))return;
@@ -2252,7 +2293,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./dart-3d.js?v=244"></script>
 <script src="./gestures.js?v=240"></script>
 <script src="./seating.js?v=216"></script>
-<script src="./trinken.js?v=240"></script>
+<script src="./trinken.js?v=273"></script>
 <script src="./seated-figures.js?v=261"></script>
 <script src="./tablett.js?v=181"></script>
 <script src="./laughter.js?v=258"></script>
@@ -2264,11 +2305,12 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./corner-table.js?v=258"></script>
 <script src="./stammtisch-95.js?v=203"></script>
 <script src="./kerb.js?v=267"></script>
-<script src="./kerb-puppe.js?v=218"></script>
+<script src="./kerb-puppe.js?v=272"></script>
 <script src="./title-menu.js?v=247"></script>
 <script src="./rimhorn-intro.js?v=257"></script>
 <script src="./save-transfer.js?v=172"></script>
-<script src="./front.js?v=260"></script>
+<script src="./front.js?v=268"></script>
+<script src="./haschert.js?v=269"></script>
 <script src="./kneipensprueche.js?v=184"></script>
 <script src="./statistik.js?v=218"></script>
 <script src="./promille.js?v=242"></script>
@@ -2277,24 +2319,24 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kneipenspiele.js?v=172"></script>
 <script src="./ecktisch-wetttrinken.js?v=237"></script>
 <script src="./zigarettenautomat.js?v=172"></script>
-<script src="./kneipen-ausstattung.js?v=237"></script>
+<script src="./kneipen-ausstattung.js?v=273"></script>
 <script src="./urinal-game.js?v=265"></script>
 <script src="./toiletten.js?v=242"></script>
-<script src="./bildaktionen.js?v=267"></script>
+<script src="./bildaktionen.js?v=272"></script>
 <script src="./nachtverlauf.js?v=237"></script>
 <script src="./abendlauf.js?v=250"></script>
-<script src="./hausgeschichten.js?v=252"></script>
-<script src="./dorf-questketten.js?v=249"></script>
-<script src="./weitere-hausquests.js?v=251"></script>
-<script src="./weitere-dorfauftraege.js?v=252"></script>
-<script src="./quest-telefon.js?v=258"></script>
-<script src="./dorfgeschichten.js?v=250"></script>
+<script src="./hausgeschichten.js?v=272"></script>
+<script src="./dorf-questketten.js?v=272"></script>
+<script src="./weitere-hausquests.js?v=272"></script>
+<script src="./weitere-dorfauftraege.js?v=272"></script>
+<script src="./quest-telefon.js?v=270"></script>
+<script src="./dorfgeschichten.js?v=272"></script>
 <script src="./kneipenabende.js?v=246"></script>
 <script src="./kneipen-szenen.js?v=258"></script>
 <script src="./abendgeschichten.js?v=258"></script>
 <script src="./kerb-dartturnier.js?v=172"></script>
 <script src="./thekendienst.js?v=258"></script>
-<script src="./werner-geschichten.js?v=260"></script>
+<script src="./werner-geschichten.js?v=268"></script>
 <script src="./spaet-in-der-kneipe.js?v=246"></script>
 <script src="./kleine-alltagsszenen.js?v=189"></script>
 <script src="./wuerfel-und-muenze.js?v=172"></script>
@@ -2318,30 +2360,30 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./flipper.js?v=245"></script>
 <script src="./waldlicht.js?v=237"></script>
 <script src="./retro-automat.js?v=220"></script>
-<script src="./kneipen-abend.js?v=260"></script>
+<script src="./kneipen-abend.js?v=272"></script>
 <script src="./freunde-bewegung.js?v=172"></script>
 <script src="./kneipenbetrieb.js?v=179"></script>
 <script src="./michael.js?v=184"></script>
 <script src="./kneipen-anekdoten.js?v=252"></script>
 <script src="./bestenliste.js?v=223"></script>
-<script src="./verstecke.js?v=250"></script>
+<script src="./verstecke.js?v=272"></script>
 <script src="./kondomautomat.js?v=266"></script>
-<script src="./abendbilanz.js?v=218"></script>
-<script src="./skilltree.js?v=217"></script>
+<script src="./abendbilanz.js?v=269"></script>
+<script src="./skilltree.js?v=269"></script>
 <script src="./kneipenskills.js?v=217"></script>
 <script src="./heimtraum.js?v=220"></script>
 <script src="./kneipen-geheimnisse.js?v=245"></script>
 <script src="./tuerklopfen.js?v=236"></script>
 <script src="./elleg-dekorieren.js?v=212"></script>
-<script src="./kneipen-fundstuecke.js?v=249"></script>
-<script src="./asbach-vorrat.js?v=258"></script>
-<script src="./sportheim.js?v=252"></script>
+<script src="./kneipen-fundstuecke.js?v=272"></script>
+<script src="./asbach-vorrat.js?v=272"></script>
+<script src="./sportheim.js?v=272"></script>
 <script src="./holger-heimweg.js?v=252"></script>
 <script src="./werner-hof.js?v=237"></script>
 <script src="./nachbarhaeuser.js?v=251"></script>
-<script src="./elternhaeuser.js?v=251"></script>
-<script src="./dorf-orte.js?v=258"></script>
-<script src="./evening.js?v=259"></script>
+<script src="./elternhaeuser.js?v=269"></script>
+<script src="./dorf-orte.js?v=272"></script>
+<script src="./evening.js?v=273"></script>
 <script src="./update-check.js?v=236"></script>
 </body>
 </html>

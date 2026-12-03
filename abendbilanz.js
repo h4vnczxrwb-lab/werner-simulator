@@ -44,8 +44,9 @@ function checkedEveningProgress(saved,day,alcohol){
    }
  }
  const skillPointFound=saved.skillPointFound===true;
+ const questRewards=checkedQuestRewards(saved.questRewards);
  const xp=saved.xpVersion===2?saved.xp:upgradeRankXp(saved.xp);
- return {xp,xpVersion:2,stats,skills:checkedSkillLevels(saved.skills,xp,skillPointFound),
+ return {xp,xpVersion:2,stats,skills:checkedSkillLevels(saved.skills,xp,skillPointFound,questRewards?.length),questRewards,
    skillResetUsed:saved.skillResetUsed===true,skillPointFound};
 }
 function upgradeRankXp(xp){

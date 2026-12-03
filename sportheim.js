@@ -8,6 +8,8 @@ const sportShout=document.querySelector('#sport-shout');
 const sportPicture=document.querySelector('#village-place-picture');
 const sportKey=document.querySelector('#sport-key');
 const sportWimpelCrate=document.querySelector('#sport-wimpel-crate');
+const sportWimpelOpen=document.querySelector('#sport-wimpel-open');
+const sportWimpelPickup=document.querySelector('#sport-wimpel-pickup');
 let sportShoutTimer=null;
 
 function dismissSportShout(){
@@ -21,6 +23,7 @@ function resetFootballPitch(){
  sportBottle.hidden=true;
  sportKey.hidden=true;
  sportWimpelCrate.hidden=true;
+ sportWimpelOpen.hidden=true;
  delete sportPicture.dataset.closeup;
  sportYard.hidden=true;
 }
@@ -63,9 +66,10 @@ function collectSportKey(){
  sportKey.hidden=true;
  storeLedger();
  setVillageScene(playerName(),'Ein Garagenschlüssel. Ich steck ihn ein.','Zurück zum Sportplatz',()=>visitFootballPitch(false));
+ showVillageItem('sportheim-garagenschluessel.png','Garagenschlüssel vom Sportheim');
 }
 function sportGarageQuestOpen(){
- return questAccess('asbach')||['suchen','hinweis'].includes(keepsakeStage('wimpel'));
+ return questAccess('asbach')||['suchen','hinweis','offen'].includes(keepsakeStage('wimpel'));
 }
 function openSportGarage(){
  dismissSportShout();
@@ -79,7 +83,8 @@ function openSportGarage(){
      'Linken Torpfosten ansehen',inspectSportGoalpost);
    return;
  }
- const crate=['suchen','hinweis'].includes(keepsakeStage('wimpel'));
+ const wimpelStage=keepsakeStage('wimpel');
+ const crate=['suchen','hinweis','offen'].includes(wimpelStage);
  if(phase!=='schluessel'&&!crate){
    setVillageScene(playerName(),'Die Flasche ist schon abgeholt.',phase==='flasche'?'Zurück zu Werner':'',phase==='flasche'?returnFromSportToWerner:null);
    return;
@@ -89,17 +94,37 @@ function openSportGarage(){
  villageArt.alt='Bierkisten, Bierfässer und rechts im Regal eine große Asbach-Flasche.';
  sportBottle.hidden=phase!=='schluessel'||!questAccess('asbach');
  sportWimpelCrate.hidden=!crate;
- const crateAction=crate?['Kiste unten im Regal ansehen',inspectWimpelCrate]:null;
- setVillageScene(playerName(),sportBottle.hidden?'Unten rechts im Regal steht eine Kiste mit Zahlenschloss.':
+ const crateAction=crate?[wimpelStage==='offen'?'In die offene Kiste schauen':'Kiste unten im Regal ansehen',inspectWimpelCrate]:null;
+ setVillageScene(playerName(),sportBottle.hidden?(wimpelStage==='offen'?
+   'Die Kiste unten rechts ist offen. Der Wimpel liegt noch drin.':'Unten rechts im Regal steht eine Kiste mit Zahlenschloss.'):
    'Bierkisten, Fässer und Schnapsflaschen. Rechts im Regal steht die Drei-Liter-Bombe Asbach.',
    sportBottle.hidden?'Zurück zum Sportplatz':'Drei-Liter-Flasche mitnehmen',
    sportBottle.hidden?()=>visitFootballPitch(false):collectSportAsbach,crateAction);
+ if(!sportBottle.hidden)showVillageItem('asbach-drei-liter.png','Drei-Liter-Flasche Asbach');
+}
+function showOpenWimpelCrate(){
+ if(currentVillagePlace!==villagePlaces.pitch||keepsakeStage('wimpel')!=='offen')return;
+ sportWimpelCrate.hidden=true;
+ sportBottle.hidden=true;
+ sportWimpelOpen.hidden=false;
+ setVillageScene(playerName(),'Auf den alten Trikots liegt Leos rot-weißer Köln-Wimpel.',
+   'Zurück zur Garage',openSportGarage);
+ sportWimpelPickup.focus();
+}
+function pickUpWimpel(){
+ if(sportWimpelOpen.hidden||pubClosedForNight()||!collectKeepsake('wimpel'))return;
+ resetFootballPitch();
+ setVillageScene(playerName(),'Den Köln-Wimpel bring ich dem Leo.',
+   'Zurück zum Sportplatz',()=>visitFootballPitch(false),
+   ledger.asbach.phase==='schluessel'&&questAccess('asbach')?['Weiter in die Garage',openSportGarage]:null);
+ showVillageItem(houseKeepsakes.wimpel.asset,houseKeepsakes.wimpel.item);
 }
 function collectSportAsbach(){
  if(!questAccess('asbach')||ledger.asbach.phase!=='schluessel')return;
  ledger.asbach.phase='flasche';
  storeLedger();
  visitFootballPitch(false);
+ showVillageItem('asbach-drei-liter.png','Drei-Liter-Flasche Asbach');
 }
 function returnFromSportToWerner(){
  villageDialog.close();
@@ -110,6 +135,7 @@ sportKey.addEventListener('click',collectSportKey);
 document.querySelector('#sport-garage').addEventListener('click',openSportGarage);
 sportBottle.addEventListener('click',collectSportAsbach);
 sportWimpelCrate.addEventListener('click',inspectWimpelCrate);
+sportWimpelPickup.addEventListener('click',pickUpWimpel);
 
 function paintSportMower(){
  const paint=sportMower.getContext('2d');

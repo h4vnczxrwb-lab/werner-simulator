@@ -46,6 +46,7 @@ function resetFront(){
  nextKerbSick=0;
  streetActors.length=0;
  streetArrivals.clear();
+ resetHaschert();
 }
 function returningFromPub(){return streetReturn;}
 function restoreStreetVisit(returning){streetReturn=returning;}
@@ -125,7 +126,7 @@ function streetOptions(){
  if(rumor)chitChat.unshift(rumor);
  if(ledger.cigarettes)chitChat.unshift(['Zigarette rauchen · '+ledger.cigarettes,startSmoke]);
  chitChat.push(...villageRouteActions());
- return [...marioOutsideActions(),...outsideSoilActions(),...chitChat];
+ return [...marioOutsideActions(),...outsideSoilActions(),...haschertStreetAction(),...chitChat];
 }
 function finishDayHome(){
  if(!pubClosedForNight()||eveningScenes.homeward||mustUseWc())return;
@@ -349,6 +350,7 @@ function drawFront(t){
  if(kerb.active){drawStreetKerb(t);drawKerbPuppet(t);}
  drawPubRain(t);
  drawVillageArrows();
+ drawHaschertStreet(t);
  for(const guest of streetActors){
    if(guest.name===onlineGuest()?.role||t<guest.begin||t>=guest.end)continue;
    const standing=guest.pause&&t>=guest.pauseAt&&t<guest.resumeAt;

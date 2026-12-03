@@ -115,8 +115,9 @@ function drawOutsideSoil(){
  box(x+6,y+.5,2,1,'#99744d');
  if(exposed){
    oval(x,y+1,5,1.8,'#382923');
-   oval(x,y,2.6,1.7,'#ad7630');
-   box(x-1,y-1,2,1,'#edc473');
+   oval(x,y,2.6,1.7,'#e1a322');
+   box(x-1,y-1,2,1,'#fff0a0');
+   box(x+1,y-2,1,1,'#fff8cd');
  }
 }
 function canSearchOutsideSoil(){
@@ -152,6 +153,7 @@ function searchOutsideSoil(){
  if(!words)return;
  speakStreet(playerName(),words);
  if(secretSearches.kastanie)actionsMenu.open=true;
+ if(secretSearches.kastanie===2)openQuestItemDetail('goldene-kastanie.png','Goldene Kastanie');
 }
 function clickOutsideSoil(x,y){
  const soil=outsideSoil;

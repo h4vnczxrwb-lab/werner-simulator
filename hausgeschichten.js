@@ -1,5 +1,7 @@
 'use strict';
 
+const lupitaWindowCassette=document.querySelector('#lupita-window-cassette');
+
 function readHouseQuests(source,day){
  const {kai,cassette,cards}=source??{};
  return {
@@ -38,6 +40,7 @@ function offerKaiHomeChoice(){
  const take=choice=>{
    setHouseQuest('kai',choice);
    setVillageScene('Andreas',own?'Hier, der gefaltete Spielbericht. Heb ihn gut auf.':'Hier, der gefaltete Spielbericht. Gib ihn Kai, wenn du ihn siehst.');
+   showVillageItem('kais-spielbericht.png','Kais gefalteter Spielbericht');
    finishVillageDoorVisit(3500);
  };
  const own=playerName()==='Kai';
@@ -68,20 +71,27 @@ function canOfferLupitaCassette(){
  return questAccess('kassette')&&!houseQuests().cassette;
 }
 function offerLupitaCassette(){
+ if(!canOfferLupitaCassette()||pubClosedForNight())return;
  const own=playerName()==='Raymundo';
- houseDoorChoice('Lupita',own?'Raymundo, deine Kassette liegt draußen auf der Fensterbank.':
-   'Warte! Auf der Fensterbank liegt eine Kassette für Raymundo. Wenn du ihn siehst, nimm sie ihm mit.',[
-   ['Kassette von der Fensterbank nehmen',()=>{
-     setHouseQuest('cassette',{stage:'dabei',day:ledger.day});
-     setVillageScene(playerName(),'Seite B ist mit einem kleinen „K“ markiert.');
-     finishVillageDoorVisit(3000);
-   }],
-   ['Kassette liegen lassen',()=>{
-     setVillageScene('Lupita','Sí, dann holt er sie nachher selbst.');
-     finishVillageDoorVisit(3000);
-   }],
- ]);
+ lupitaWindowCassette.hidden=false;
+ setVillageScene('Lupita',own?'Raymundo, deine Kassette liegt draußen auf der Fensterbank.':
+   'Warte! Auf der Fensterbank liegt eine Kassette für Raymundo. Wenn du ihn siehst, nimm sie ihm mit.',
+   'Kassette von der Fensterbank nehmen',takeLupitaCassette,['Kassette liegen lassen',leaveLupitaCassette]);
 }
+function takeLupitaCassette(){
+ if(lupitaWindowCassette.hidden||pubClosedForNight()||!canOfferLupitaCassette())return;
+ lupitaWindowCassette.hidden=true;
+ setHouseQuest('cassette',{stage:'dabei',day:ledger.day});
+ setVillageScene(playerName(),'Seite B ist mit einem kleinen „K“ markiert.');
+ showVillageItem('lupitas-kassette.png','Lupitas Kassette');
+ finishVillageDoorVisit(3000);
+}
+function leaveLupitaCassette(){
+ lupitaWindowCassette.hidden=true;
+ setVillageScene('Lupita','Sí, dann holt er sie nachher selbst.');
+ finishVillageDoorVisit(3000);
+}
+lupitaWindowCassette.addEventListener('click',takeLupitaCassette);
 function houseQuestGuestActions(name){
  if(name!=='Raymundo'||!pubEveningOpen()||!raymundoVisible()||personAsleep(name))return [];
  const tape=houseQuests().cassette;
@@ -162,6 +172,7 @@ function searchRonnyCards(){
      setHouseQuest('cards','gefunden');
      setVillageScene(playerName(),'Da steckt ein abgegriffenes Kartenspiel unterm Telefonbuch.',
        'Kartenspiel in den Briefkasten legen',returnRonnyCards);
+     showVillageItem('ronnys-kartenspiel.png','Ronnys Kartenspiel');
    }],
  ]);
 }
@@ -175,8 +186,8 @@ function returnRonnyCards(){
 function houseQuestItems(){
  const {cassette,cards}=houseQuests();
  const items=[];
- if(cassette?.stage==='dabei')items.push(['📼','Lupitas Kassette']);
- if(['gedeckt','erzählt'].includes(houseQuests().kai))items.push(['🧾','Kais gefalteter Spielbericht']);
- if(cards==='gefunden')items.push(['🂠','Ronnys Kartenspiel']);
+ if(cassette?.stage==='dabei')items.push(['📼','Lupitas Kassette','lupitas-kassette.png']);
+ if(['gedeckt','erzählt'].includes(houseQuests().kai))items.push(['🧾','Kais gefalteter Spielbericht','kais-spielbericht.png']);
+ if(cards==='gefunden')items.push(['🂠','Ronnys Kartenspiel','ronnys-kartenspiel.png']);
  return items.concat(villageQuestChainItems(),houseKeepsakeItems(),villageErrandItems());
 }

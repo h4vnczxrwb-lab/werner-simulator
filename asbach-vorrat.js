@@ -5,7 +5,6 @@ const asbachServing=40;
 const asbachMachineFill=200;
 const asbachOrderThreshold=240;
 const asbachRewardCash=800;
-const asbachRewardXp=12;
 let supplierCallUntil=0;
 
 function checkedAsbachStock(saved,day){
@@ -50,12 +49,11 @@ function asbachSportTip(){
 function asbachStockStatus(){
  const supply=ledger.asbach;
  const hint=supply.ordered?' Der Getränkehändler bringt morgen eine volle Flasche.':'';
- speak(host(),'Asbach im Spender · '+supply.ml+' von '+asbachCapacity+' ml.'+hint,counterActions);
- actionsMenu.open=true;
+ openQuestItemDetail(asbachDispenserPreview,'Asbach-Wandspender',supply.ml+' von '+asbachCapacity+' ml im Spender.'+hint);
 }
 function asbachCounterActions(){
  const {phase}=ledger.asbach;
- const options=[['Asbach-Vorrat ansehen',asbachStockStatus]];
+ const options=[['Asbach-Wandspender ansehen',asbachStockStatus]];
  if(phase==='flasche'&&!personAsleep('Werner'))options.unshift(['Werner die Drei-Liter-Flasche bringen',deliverSportAsbach]);
  else if(questAccess('asbach')&&phase!=='erledigt'&&!state.late)
    options.unshift(['Werner nach Asbach-Nachschub fragen',askSportAsbach]);
@@ -75,7 +73,7 @@ function deliverSportAsbach(){
  Object.assign(ledger.asbach,{ml:asbachCapacity,phase:'erledigt',ordered:0,told:false});
  changeCash(asbachRewardCash,state.node);
  ledger.wernerMood=Math.min(10,ledger.wernerMood+2);
- progressAchievement('Drei-Liter-Flasche vom Sportheim gebracht',asbachRewardXp,true);
+ storeLedger();
  speak('Werner','Jawohl, die Drei-Liter-Bombe! Ich tausch die Flasche am Spender. Acht Mark für den Weg.',state.late?tvActions:counterActions);
  actionsMenu.open=true;
 }

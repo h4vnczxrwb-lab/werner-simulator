@@ -8,6 +8,11 @@ const raymundoFlag=document.querySelector('#raymundo-home-flag');
 const kaiHomeBell=document.querySelector('#kai-home-bell');
 const kaiGrandmotherCall=document.querySelector('#kai-grandmother-call');
 const leoOnBalcony=document.querySelector('#leo-on-balcony');
+const leoWindowPennant=document.querySelector('#leo-window-pennant');
+const timGardenFlag=document.querySelector('#tim-garden-flag');
+const timFlagPaint=timGardenFlag.getContext('2d');
+const thaiFlagStripes=['#a72f3c','#f0eadc','#333556','#333556','#f0eadc','#a72f3c'];
+const timFlagQuestion=['Leo nach der Flagge fragen',askLeoAboutOn];
 const leoCanvas=leoOnBalcony.getContext('2d');
 const leoSprites=new Image();
 const familyHomeReducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -31,7 +36,7 @@ const homeReplies=[
 ];
 const lastHomeReply=new Map();
 let familyHomeTimeout=null,kaiCallTimeout=null;
-let leoAnimationFrame=null;
+let leoAnimationFrame=null,timFlagFrame=null;
 let timHomeVisit=0;
 
 function showOwnHomeReply(owner,action='',next=null){
@@ -49,6 +54,10 @@ function resetFamilyHomes(){
  kaiCallTimeout=null;
  kaiGrandmotherCall.hidden=true;
  cancelAnimationFrame(leoAnimationFrame);
+ cancelAnimationFrame(timFlagFrame);
+ timFlagFrame=null;
+ timGardenFlag.hidden=true;
+ leoWindowPennant.hidden=true;
  familyHomeTimeout=null;
  leoAnimationFrame=null;
  timHomeVisit++;
@@ -57,6 +66,7 @@ function resetFamilyHomes(){
  michaelHomeBell.hidden=true;
  raymundoHomeBell.hidden=true;
  raymundoFlag.hidden=true;
+ lupitaWindowCassette.hidden=true;
  kaiHomeBell.hidden=true;
  leoOnBalcony.hidden=true;
 }
@@ -69,14 +79,46 @@ function waitAtFamilyHome(delay,next){
 }
 function visitTimsHome(){
  if(!leoSprites.src)leoSprites.src='./leo-balkon-sprites.png';
+ refreshTimHomePennant();
+ timGardenFlag.hidden=false;
+ paintTimGardenFlag(performance.now());
  setVillageScene(playerName(),playerName()==='Tim'?'Daheim.':'Ob der Tim daheim ist?','Klingeln',ringAtTimsHome);
+}
+function refreshTimHomePennant(){
+ leoWindowPennant.hidden=currentVillagePlace!==villagePlaces.timHome||keepsakeStage('wimpel')!=='erledigt';
+}
+function paintTimGardenFlag(now){
+ if(timGardenFlag.hidden)return;
+ timFlagPaint.clearRect(0,0,timGardenFlag.width,timGardenFlag.height);
+ timFlagPaint.fillStyle='#594337';
+ timFlagPaint.fillRect(2,2,2,33);
+ timFlagPaint.fillStyle='#b89963';
+ timFlagPaint.fillRect(2,1,2,2);
+ const still=familyHomeReducedMotion.matches;
+ for(let x=0;x<26;x++){
+   const fold=still?0:Math.round(Math.sin(x*.26-now*.006)*x/14);
+   thaiFlagStripes.forEach((color,row)=>{
+     timFlagPaint.fillStyle=color;
+     timFlagPaint.fillRect(x+4,4+fold+row*2,1,2);
+   });
+ }
+ timFlagFrame=still?null:requestAnimationFrame(paintTimGardenFlag);
+}
+function askLeoAboutOn(){
+ const wimpel=keepsakeDoorAction('wimpel');
+ const primary=playerName()==='Tim'?['Leo sagen, dass du zum Werner gehst',answerLeoAsTim]:['Nach Tim fragen',askLeoForTim];
+ setVillageScene('Leo','Die kleine Flagge ist für mei Frau On. Sie kommt aus Thailand und hat sie sich für den Garten gewünscht.',
+   ...primary,wimpel);
 }
 function ringAtTimsHome(){
  playDoorbell();
  setVillageScene('','Ding Dong!');
  waitAtFamilyHome(1500,()=>{
    const wimpel=keepsakeDoorAction('wimpel');
-   if(showOwnHomeReply('Tim',...(wimpel??['Leo sagen, dass du zum Werner gehst',answerLeoAsTim])))return;
+   if(showOwnHomeReply('Tim',...(wimpel??['Leo sagen, dass du zum Werner gehst',answerLeoAsTim]))){
+     showVillageErrandActions([timFlagQuestion]);
+     return;
+   }
    walkLeoToBalcony();
  });
 }
@@ -107,7 +149,7 @@ function drawLeoOnBalcony(pose,[x,y],progress){
 }
 async function walkLeoToBalcony(){
  const visit=timHomeVisit;
- const greet=()=>setVillageScene('Leo','Was gidds???','Nach Tim fragen',askLeoForTim,keepsakeDoorAction('wimpel'));
+ const greet=()=>setVillageScene('Leo','Was gidds???','Nach Tim fragen',askLeoForTim,keepsakeDoorAction('wimpel'),timFlagQuestion);
  try{
    await leoSprites.decode();
  }catch{

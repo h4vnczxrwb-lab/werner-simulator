@@ -6,7 +6,7 @@ const questCalls={
  kassette:{caller:'Lupita',title:'Lupitas Kassette und der Frühschoppen',item:'Kassette und alter Kerb-Zettel',
    line:'Auf der Fensterbank liegt eine Kassette für Raymundo. Auf Seite B ist eine alte Durchsage. Hör mal rein, wenn du magst.'},
  glasnudeln:{caller:'Merle',title:'Merles Glasnudeln',item:'Glasnudel-Rezept',line:()=>houseKeepsakes.glasnudeln.request},
- brotdose:{caller:'Petra',title:'Petras gelbe Brotdose',item:'Gelbe Brotdose',line:()=>houseKeepsakes.brotdose.request},
+ brotdose:{caller:'Petra',title:houseKeepsakes.brotdose.item,item:'Keuschheitsgürtel mit Vorhängeschloss',line:()=>houseKeepsakes.brotdose.request},
  karten:{caller:'Ronny',title:'Ronnys Kartenspiel und das Herz-Ass',item:'Kartenspiel und Herz-Ass',
    line:'Ich find mei Kadde net. Gester hatt ich se beim Telefon in der Hand. Kommst du am Haus vorbei und schaust mal?'},
  controller:{caller:'Lotte',title:'Pedis zweiter Controller',item:'Super-Nintendo-Controller mit rotem Punkt',line:()=>houseKeepsakes.controller.request},
@@ -49,6 +49,35 @@ function questProgress(id){
    case 'feuerschluessel':return villageStories().fireKey==='gefunden'?'active':villageStories().fireKey?'done':'new';
    default:return 'new';
  }
+}
+// These three quests already awarded XP in older saves.
+const existingQuestXp={asbach:12,gralle:14,geldbeutel:8};
+function questRewardXp(id){
+ return existingQuestXp[id]??8;
+}
+function checkedQuestRewards(saved){
+ return Array.isArray(saved)?[...new Set(saved.filter(id=>typeof id==='string'&&(Object.hasOwn(questCalls,id)||id==='kerbpuppe')))]:undefined;
+}
+function syncQuestRewards(progress){
+ const legacy=!progress.questRewards;
+ const claimed=progress.questRewards??=[];
+ const completed=Object.keys(questCalls).filter(id=>questProgress(id)==='done'&&!claimed.includes(id));
+ const puppetWon=['safe','returned'].includes(ledger.stories.kerbPuppet?.outcome);
+ const newPuppet=puppetWon&&!claimed.includes('kerbpuppe');
+ if(!completed.length&&!newPuppet)return;
+ let xp=0;
+ for(const id of completed){
+   claimed.push(id);
+   if(legacy&&Object.hasOwn(existingQuestXp,id))continue;
+   const title='Auftrag gelöst · '+questCalls[id].title;
+   progress.stats.events[title]=(progress.stats.events[title]??0)+1;
+   xp+=questRewardXp(id);
+ }
+ // The Kerbpuppe already awards XP through its own outcome.
+ if(newPuppet)claimed.push('kerbpuppe');
+ addEveningXp(xp);
+ const points=completed.length+Number(newPuppet);
+ progressFloat('+'+points+(points===1?' Skillpunkt':' Skillpunkte'),'#ffe4ae');
 }
 function questAccess(id){
  return ownQuestPhone().active===id||questProgress(id)!=='new';
@@ -149,6 +178,7 @@ function questJournalHint(id){
  if(Object.hasOwn(houseKeepsakes,id)){
    const quest=houseKeepsakes[id],stage=h.keepsakes[id];
    if(stage==='dabei')return quest.bring+'.';
+   if(stage==='offen')return 'Klick auf den Köln-Wimpel in der offenen Kiste, um ihn mitzunehmen.';
    if(stage==='hinweis')return quest.clue;
  }
  if(id==='asbach'){
@@ -202,7 +232,9 @@ function renderQuestJournal(){
  if(active){
    const item=document.createElement('p');
    item.textContent='Gegenstand · '+questCalls[active].item;
-   blocks.push(item);
+   const reward=document.createElement('p');
+   reward.textContent='Belohnung · '+questRewardXp(active)+' XP · 1 Skillpunkt';
+   blocks.push(item,reward);
  }
  blocks.push(hint);
  if(hasGralleErrand){
@@ -210,7 +242,9 @@ function renderQuestJournal(){
    title.textContent=questCalls.gralle.title;
    item.textContent='Gegenstand · '+questCalls.gralle.item;
    gralleHint.textContent=questJournalHint('gralle');
-   blocks.push(title,item,gralleHint);
+   const reward=document.createElement('p');
+   reward.textContent='Belohnung · '+questRewardXp('gralle')+' XP · 1 Skillpunkt';
+   blocks.push(title,item,gralleHint,reward);
  }
  const found=houseQuestItems();
  if(ledger.asbach.phase==='schluessel')found.push(['🔑','Garagenschlüssel']);
@@ -248,6 +282,8 @@ function renderQuestJournal(){
  const done=document.createElement('p');
  done.className='hint';
  done.textContent=Object.keys(questCalls).filter(id=>questProgress(id)==='done').length+' von '+Object.keys(questCalls).length+' Aufträgen gelöst';
+ const earned=eveningProgress().questRewards?.length??0;
+ if(earned)done.textContent+=' · '+earned+(earned===1?' Skillpunkt aus Quests':' Skillpunkte aus Quests');
  blocks.push(done);
  const side=document.querySelector('#mobile-quest-log');
  side.replaceChildren(...blocks);

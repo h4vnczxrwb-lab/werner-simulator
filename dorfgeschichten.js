@@ -142,7 +142,10 @@ function findFireKey(){
    if(villageStories().fireKey!==null)return;
    villageStories().fireKey='gefunden';
    storeLedger();
-   villagePubScene(playerName(),'Da liegt ein alter Schlüssel. Auf dem Anhänger steht „Feuerwehrhaus“.',tvActions);
+   villagePubScene(playerName(),'Da liegt ein alter Schlüssel mit einem alten Feuerwehranhänger.',()=>[
+     ['Schlüssel ansehen',()=>openQuestItemDetail('feuerwehrschluessel.png','Alter Schlüssel mit Feuerwehranhänger')],...tvActions(),
+   ]);
+   openQuestItemDetail('feuerwehrschluessel.png','Alter Schlüssel mit Feuerwehranhänger');
  });
 }
 function resolveFireKey(outcome){

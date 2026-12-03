@@ -4,26 +4,52 @@ const glassRinseSpot=[158,95];
 const beerTapOutlet=[148,113];
 const asbachOutlet=[158,stereoTopY];
 
+const asbachDispenserArt=new Image();
+asbachDispenserArt.src='./asbach-wandspender.png';
+
+function paintAsbachDispenser(paint,x,y,width,height,level){
+ paint.drawImage(asbachDispenserArt,x,y,width,height);
+ if(level>=1)return;
+ paint.save();
+ paint.translate(x,y);
+ paint.scale(width,height);
+ paint.beginPath();
+ paint.rect(.145,.083,.60,.043);
+ paint.rect(.149,.177,.59,.026);
+ paint.moveTo(.144,.436);
+ paint.lineTo(.747,.436);
+ paint.lineTo(.710,.471);
+ paint.lineTo(.550,.533);
+ paint.lineTo(.483,.567);
+ paint.lineTo(.474,.606);
+ paint.lineTo(.307,.606);
+ paint.lineTo(.294,.561);
+ paint.lineTo(.190,.496);
+ paint.closePath();
+ paint.clip();
+ paint.fillStyle='#51605ac9';
+ paint.fillRect(0,.083,1,.524*(1-level));
+ paint.restore();
+}
 function drawAsbachDispenser(t){
+ if(!asbachDispenserArt.complete||!asbachDispenserArt.naturalWidth)return;
  const [x,y]=asbachOutlet;
- // Upside-down bottle with a wall clamp, the neck and its measured optic beneath it.
- box(x-8,y-28,16,24,'#553c36');
- box(x-6,y-29,12,16,'#3e3830');
- box(x-5,y-28,10,14,'#847365');
- const fill=Math.ceil(14*asbachBottleLevel(t));
- if(fill){
-   box(x-5,y-14-fill,10,fill,'#a26530');
-   box(x-5,y-14-fill,2,fill,'#d3924b');
-   box(x-5,y-14-fill,10,1,'#e1a55d');
- }
- box(x-3,y-14,6,3,fill?'#765033':'#716256');
- box(x-2,y-11,4,5,'#936437');
- box(x-3,y-24,6,4,'#dfca89');
- box(x-3,y-24,6,1,'#813f35');
- box(x-6,y-15,12,2,'#645a58');box(x-6,y-15,12,1,'#a69b86');
- box(x-4,y-7,8,5,'#676167');box(x-3,y-7,6,1,'#b8aba0');
- box(x-1,y-2,2,2,'#d7c5ad');
- label('3 L',x,y-22,'#674234',4);
+ paintAsbachDispenser(ctx,x-6,y-39,14,39,asbachBottleLevel(t));
+}
+function asbachDispenserPreview(){
+ if(!asbachDispenserArt.complete||!asbachDispenserArt.naturalWidth)return asbachDispenserArt.src;
+ const image=document.createElement('canvas');
+ image.width=asbachDispenserArt.naturalWidth;
+ image.height=asbachDispenserArt.naturalHeight;
+ paintAsbachDispenser(image.getContext('2d'),0,0,image.width,image.height,ledger.asbach.ml/asbachCapacity);
+ return image.toDataURL();
+}
+function clickAsbachDispenser(x,y){
+ if(hallwayVisible()||dartFocus()||playerAsleep())return false;
+ const [left,bottom]=asbachOutlet;
+ if(!hitRegion([left-8,bottom-41,18,44],x,y))return false;
+ asbachStockStatus();
+ return true;
 }
 function asbachStaffPosition(name){
  const height=spriteHeight(name);
@@ -63,8 +89,95 @@ function drawAsbachPour(name,t,progress){
  sprite(...position,name,t,false,null,1,pose);
 }
 
+const pilsGlassArt=new Image();
+pilsGlassArt.src='./pils-glas.png';
+const emptyPilsGlassArt=new Image();
+emptyPilsGlassArt.src='./pils-glas-leer.png';
+
+const asbachColaGlassArt=new Image();
+asbachColaGlassArt.src='./asbach-cola-glas.png';
+const emptyAsbachGlassArt=new Image();
+emptyAsbachGlassArt.src='./asbach-glas-leer.png';
+
+function drawFilledGlass(art,empty,x,y,width,height,level,mark){
+ const full=level>=.98;
+ const picture=full?art:empty;
+ if(!picture.complete||!picture.naturalWidth)return false;
+ ctx.drawImage(picture,x,y,width,height);
+ if(!full&&level>0&&art.complete&&art.naturalWidth){
+   const sourceWidth=art.naturalWidth,sourceHeight=art.naturalHeight;
+   const surface=mark.full+(1-level)*(mark.bottom-mark.full);
+   const cropTop=Math.round(surface*sourceHeight);
+   const cropHeight=sourceHeight-cropTop;
+   ctx.drawImage(art,0,cropTop,sourceWidth,cropHeight,
+     x,y+surface*height,width,(1-surface)*height);
+   if(mark.foam&&level>.20)box(x+1,y+surface*height,2,.75,mark.foam);
+ }
+ return true;
+}
+const pilsGlassFill={full:.27,bottom:.73,foam:'#eee0b7'};
+const asbachGlassFill={full:.36,bottom:.68};
+function drawPilsGlass(x,y,level){
+ return drawFilledGlass(pilsGlassArt,emptyPilsGlassArt,x,y-2,4,9,level,pilsGlassFill);
+}
+function drawAsbachColaGlass(x,y,level){
+ return drawFilledGlass(asbachColaGlassArt,emptyAsbachGlassArt,x-1,y-2,6,7,level,asbachGlassFill);
+}
+
+const fernetBottleArt=new Image();
+fernetBottleArt.src='./fernet-branca-flasche.png';
+const fernetGlassArt=new Image();
+fernetGlassArt.src='./fernet-branca-glas.png';
+const backBarShelfRegion=[110,64,22,66];
+
+function fernetBottleAction(){
+ return ['Fernet-Flasche betrachten',inspectFernetBottle];
+}
+function inspectFernetBottle(){
+ openQuestItemDetail('fernet-branca-flasche.png','Fernet-Branca',
+   'Das ist der Lieblingsschnaps von Elleg.',ellegFernetActions()[0]);
+}
+function clickBackBarShelf(x,y){
+ if(hallwayVisible()||dartFocus()||playerAsleep()||!hitRegion(backBarShelfRegion,x,y))return false;
+ inspectFernetBottle();
+ return true;
+}
+function ellegFernetRecipient(t){
+ if(!pubEveningOpen()||selfServiceOpen())return null;
+ return guestOrderDiners('stools',t).find(({name})=>name==='Elleg')??null;
+}
+function ellegFernetActions(){
+ if(!ellegFernetRecipient(performance.now()/1000))return [];
+ return [['Elleg einen Fernet-Branca ausgeben · '+mark(drinks.fernet.cost),buyEllegFernet]];
+}
+function buyEllegFernet(){
+ const t=performance.now()/1000;
+ const guest=ellegFernetRecipient(t);
+ if(!guest){
+   speak(host(),'Der Elleg sitzt grad net am Tresen.',locationActions);
+   return;
+ }
+ const cost=drinks.fernet.cost;
+ if(ledger.cash<cost){
+   speak(host(),'Für den Fernet brauchst du '+mark(cost)+'.',locationActions);
+   return;
+ }
+ if(guestServing||!startOrder('fernet','stools','cash',false,0,'asbach',null,false,null,{...guest,time:t,sponsored:true}))
+   speak(host(),'Wart kurz, bis am Tresen wieder Platz ist.',locationActions);
+}
+function drawFernetGlass(x,y,level){
+ if(level>=1&&fernetGlassArt.complete&&fernetGlassArt.naturalWidth){
+   ctx.drawImage(fernetGlassArt,x,y-2,4,8);
+   return;
+ }
+ box(x,y-2,4,3,'#b8b2a1');
+ box(x+1,y-1,2,2,level>0?'#693522':'#74635b');
+ box(x+1,y+1,2,1,'#c9b9a2');
+ box(x+2,y+2,1,3,'#c9c4b5');
+ box(x+1,y+5,3,1,'#cdc7b7');
+}
 function drawBackBarShelf(){
- const x=110,y=64;
+ const [x,y]=backBarShelfRegion;
  box(x,y,22,66,'#3e302f');
  box(x+1,y+1,20,63,'#7e5340');
  box(x+3,y+2,16,61,'#4f3731');
@@ -76,7 +189,9 @@ function drawBackBarShelf(){
    box(x+4,bottom-7,13,1,'#9c7862');
    for(let col=0;col<5;col++){
      const left=x+3+col*3;
-     if(row<2){
+     if(row===0&&col===0&&fernetBottleArt.complete&&fernetBottleArt.naturalWidth){
+       ctx.drawImage(fernetBottleArt,left,bottom-9,3,9);
+     }else if(row<2){
        box(left+1,bottom-9,1,3,'#cab98a');
        box(left,bottom-6,3,6,bottles[(row*2+col)%bottles.length]);
        box(left,bottom-4,2,2,'#d6c399');

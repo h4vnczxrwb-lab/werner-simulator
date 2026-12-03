@@ -95,7 +95,7 @@ function guestOrderWeight(key,minute,alcohol,count){
  const variety=1+count;
  if(key==='machine')return (minute>=21*60&&minute<25*60?1.8:0)/variety;
  if(item.drink){
-   const weight=key==='beer'?4:key==='asbach'||item.weizen?2:1;
+   const weight=key==='beer'?4:key==='fernet'?2.4:key==='asbach'||item.weizen?2:1;
    return weight*(item.alcohol&&alcohol>=160?.45:1)/variety;
  }
  return (kerbSpecial(key)?3:late?1.3:2.5)/variety;
@@ -120,6 +120,7 @@ function chooseGuestOrder(t,random=Math.random){
      key==='mariacron'&&!stockOut||
      (key==='beer'||key==='pepperbeer'||item.mass)&&host()==='Werner'&&keg?.phase==='empty')continue;
    const people=diners.filter(({name,at,seat})=>{
+     if(key==='fernet'&&name!=='Elleg')return false;
      if(name===kerbStarName&&(item.alcohol||key==='machine'))return false;
      if(key==='machine')return pots.get(at).length>=2&&pots.get(at).some(guest=>guest.name===name);
      return !item.drink||canReachServing(seat,name,glassFromSeat(seat),key);

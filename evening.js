@@ -1,12 +1,13 @@
 'use strict';
 const drinks = {
- beer:{name:'Bier', call:'Ein Bier!', cost:200, alcohol:32, drink:true,ml:300},
+ beer:{name:'Bier', call:'Ein Bier!', cost:200, alcohol:32, drink:true,ml:300,art:'pils-glas.png'},
  massbier:{name:'Maß Bier',call:'Eine Maß Bier!',cost:600,alcohol:105,drink:true,ml:1000,mass:true},
- colaweizen:{name:'Colaweizen',call:'Ein Colaweizen!',cost:300,alcohol:40,drink:true,ml:500,weizen:'#956239',foam:'#e4c1a1'},
- bananenweizen:{name:'Bananenweizen',call:'Ein Bananenweizen!',cost:300,alcohol:40,drink:true,ml:500,weizen:'#cda954',foam:'#f2e4a3'},
+ colaweizen:{name:'Colaweizen',call:'Ein Colaweizen!',cost:300,alcohol:40,drink:true,ml:500,weizen:'#55301f',foam:'#ead8b8',art:'colaweizen-glas.png'},
+ bananenweizen:{name:'Bananenweizen',call:'Ein Bananenweizen!',cost:300,alcohol:40,drink:true,ml:500,weizen:'#ceaa59',foam:'#f4e3ba',art:'bananenweizen-glas.png'},
  pepperbeer:{name:'Peperoni-Bier',call:'Ein Bier mit Peperonibrühe!',alcohol:32,drink:true,ml:300},
- asbach:{name:'Asbach-Cola', call:'Ein Asbach-Cola!', cost:200, alcohol:46, drink:true,ml:200},
+ asbach:{name:'Asbach-Cola', call:'Ein Asbach-Cola!', cost:200, alcohol:46, drink:true,ml:200,art:'asbach-cola-glas.png'},
  mariacron:{name:'Mariacron-Cola',call:'Einen Mariacron-Cola!',cost:200,alcohol:46,drink:true,ml:200},
+ fernet:{name:'Fernet-Branca',call:'Ein Fernet-Branca, bitte!',cost:150,alcohol:8,drink:true,ml:20},
  himbi:{name:'Himbi',call:'Einen Himbi!',cost:100,alcohol:18,drink:true,ml:20},
  pepper:{name:'Portion Peperoni',call:'Eine Portion Peperoni!',cost:100},
  odenwaldpizza:{name:'Odenwald-Pizza mit Hausmacher und Kochkäs à la Schuhbeddsche',call:'Einmal die Odenwald-Pizza mit Hausmacher und Kochkäs!',cost:750},
@@ -25,6 +26,11 @@ const drinks = {
  eggs:{name:'Eierpfanne für alle',call:'Lissy, einmal die Eierpfanne für alle!',cost:800},
  machine:{name:'Saufmaschine',cost:600}
 };
+const weizenArt=Object.fromEntries(['colaweizen','bananenweizen'].map(key=>{
+ const art=new Image();
+ art.src='./'+drinks[key].art;
+ return [key,art];
+}));
 const drinkMenuItems=['beer','colaweizen','bananenweizen','asbach','himbi','pepperwater','machine'];
 const foodMenuItems=['schnitzel','chicken','fries','odenwaldpizza','pepper','sausage','chips','eggs'];
 const schnitzelChoices=['jagerschnitzel','zigeunerschnitzel','rahmschnitzel','kochkaesschnitzel'];
@@ -50,7 +56,7 @@ const seats={
  table5:[windowTableX+9,102,windowTableX+11,88]
 };
 const roomNames={regulars:'Stammtisch',stools:'Tresen'};
-const emptyLedger=()=>({day:1,asbach:checkedAsbachStock(null,1),progress:{xp:0,xpVersion:2,stats:emptyEveningStats(1,playerArrivalAlcohol(playerName()))},cashFinds:{},social:{},condomPack:null,cash:playerName()==='Holger'?apprenticePay:startingCash,tab:0,tabSince:0,alcohol:playerArrivalAlcohol(playerName()),promilleVersion:1,rankingBeer:0,bladder:0,dirtyHands:false,wcWarned:false,wernerMood:0,wernerTalkDay:0,parentTalkDay:0,dartResults:{},servings:{},glassSeats:{},jars:{},jarFills:{},dirty:{},dirtyGlassSeats:{},cigarettes:0,holgerSpent:0,blowRounds:[],stories:checkedEveningStories(null,1),kerbCup:null,barDutyDay:0,selfTapPending:false,chickenRecipe:false,hoganSceneDay:0,hoganMemory:null,kerbMorningDay:0});
+const emptyLedger=()=>({day:1,asbach:checkedAsbachStock(null,1),progress:{xp:0,xpVersion:2,questRewards:[],stats:emptyEveningStats(1,playerArrivalAlcohol(playerName()))},cashFinds:{},social:{},condomPack:null,cash:playerName()==='Holger'?apprenticePay:startingCash,tab:0,tabSince:0,alcohol:playerArrivalAlcohol(playerName()),promilleVersion:1,rankingBeer:0,bladder:0,dirtyHands:false,wcWarned:false,wernerMood:0,wernerTalkDay:0,parentTalkDay:0,dartResults:{},servings:{},glassSeats:{},jars:{},jarFills:{},dirty:{},dirtyGlassSeats:{},cigarettes:0,holgerSpent:0,blowRounds:[],stories:checkedEveningStories(null,1),kerbCup:null,barDutyDay:0,selfTapPending:false,chickenRecipe:false,hoganSceneDay:0,hoganMemory:null,kerbMorningDay:0});
 function checkedLedger(saved){
  if(!saved||!['day','cash','tab','tabSince','alcohol'].every(key=>Number.isSafeInteger(saved[key])&&saved[key]>=0)||
    saved.day<1||saved.promilleVersion!==1&&saved.alcohol>100)return null;
@@ -101,7 +107,8 @@ let ledger=readLedger();
 const evening={order:null,sip:null,arrived:[],guestStart:performance.now()/1000,leaving:null,reminderDay:0,lateStart:null,clockStart:performance.now()/1000,clockBase:20*60+15,minutes:20*60+15,ellegLeaving:null,smoke:null,group:null,laughAt:null};
 function storeLedger(){
  if(activeRun){
-   eveningProgress();
+   const progress=eveningProgress();
+   if(gameStarted)syncQuestRewards(progress);
    noteHighScore('werner',ledger.wernerMood);
    noteHighScore('deckel',ledger.tab);
    noteHighScore('bier',ledger.rankingBeer);
@@ -463,7 +470,7 @@ function actionList(at,call){
 }
 function counterActions(){
  const actions=actionList('stools',false);
- actions.push(...glaserActions('stools'),...foundItemQuestions('Werner'),...pubFindAction('ellegkarte'),
+ actions.push(fernetBottleAction(),...ellegFernetActions(),...glaserActions('stools'),...foundItemQuestions('Werner'),...pubFindAction('ellegkarte'),
    ...pubFindTalkOptions('Werner'),...pubFindTalkOptions('Elleg'),...breakfastFollowupActions(host()),...keepsakePubActions('Lissy'),...gralleErrandActions(),...asbachCounterActions(),...youthFireStationHint(),...localCounterStoryActions(),...pubEveningCounterActions(),...pubRequestActions());
  if(canRedistributeSkills())actions.push(['Skillpunkte neu verteilen',offerSkillRedistribution]);
  if(firstVisitPending()&&!state.late)actions.unshift(['Bei Werner und Lissy vorstellen',firstVisitAtCounter]);
@@ -478,6 +485,8 @@ function counterActions(){
  if(cdSkip)actions.unshift(['Nach der springenden CD schauen',cdSkipMenu]);
  if(canTellWernerStory()){
    actions.push([storyForToday().option,()=>askForWernerStory(performance.now()/1000)]);
+   if(ledger.day!==5&&haschert?.phase==='inside'&&!ledger.stories.heardWernerStories.includes(5))
+     actions.push([wernerStories[5].option,()=>askForWernerStory(performance.now()/1000,5)]);
    if(ledger.day>4&&storyNight('mario')&&!canHearMario())actions.push([wernerStories[4].option,()=>askForWernerStory(performance.now()/1000,4)]);
  }
  if(!ledger.servings.stools&&(!evening.order&&(selfServiceOpen()||ledger.selfTapPending))){
@@ -531,10 +540,13 @@ function tableActions(at){
  return actions;
 }
 function showMenu(at,call,title,keys){
- const options=keys.map(key=>{
+ const options=keys.flatMap(key=>{
    const item=drinks[key];
    const size=item.weizen?' · 0,5 l':'';
-   return [item.name+size+' · '+mark(item.cost),()=>selectMenuItem(key,at,call)];
+   const order=[item.name+size+' · '+mark(item.cost),()=>selectMenuItem(key,at,call)];
+   if(!item.art)return [order];
+   const volume=(item.ml/1000).toLocaleString('de-DE')+' l';
+   return [order,[item.name+' ansehen',()=>openQuestItemDetail(item.art,item.name,volume+' · '+mark(item.cost))]];
  });
  options.push(['Zurück',()=>at==='stools'?bar():tableVisit(at)]);
  speak(playerName(),title,options);
@@ -725,7 +737,8 @@ function startOrder(key,at,payment,call,round=0,fill='asbach',roundBy=null,kitch
  }
  if(guest){
    const line=key==='machine'?'Werner, eine Saufmaschine mit '+drinks[fill].name+'!':item.call;
-   queuePubReaction(guest.name,line,t,0);
+   if(guest.sponsored)queuePubReaction(playerName(),'Ein '+item.name+' für den '+displayGuestName(guest.name)+', bitte.',t,0);
+   else queuePubReaction(guest.name,line,t,0);
    return true;
  }
  if(key==='eggs'){
@@ -748,9 +761,18 @@ function deliver(order,t=performance.now()/1000){
  const item=drinks[order.key];
  if(order.guest&&order.key!=='machine'&&order.key!=='eggs'){
    order.phase='return';
+   if(order.payment==='cash'){
+     const at=order.at;
+     const recipient=guestOrderDiners(at,t).find(guest=>guest.name===order.guest&&guest.seat===seating[at][order.glassSeat]);
+     if(!recipient||ledger.cash<order.cost){
+       speak(order.name,!recipient?'Der Elleg sitzt grad net am Tresen.':'Für den Fernet brauchst du '+mark(order.cost)+'.',locationActions);
+       return;
+     }
+     changeCash(-order.cost,at,order.name);
+   }
    if(order.name==='Werner'&&item.drink)playServingSound();
    receiveGuestOrder(order,t);
-   if(order.asbachMl||beerPortions)storeLedger();
+   if(order.payment==='cash'||order.asbachMl||beerPortions)storeLedger();
    refreshLocationMenu();
    return;
  }
@@ -1014,8 +1036,9 @@ function drawEllegDrink(t,x,y){
  const seat=seating.stools[1];
  const [glassX,glassY]=glassFromSeat(seat);
  const order=guestOrderPose('Elleg',t,seat,x,y);
- const gesture=order??(sip>=0&&sip<sipDuration?glassSip('beer',sip,[glassX-x,glassY-y],.85,.38):null);
- if(!order&&!glassIsHeld(sip))atTableDepth('stools',glassY,()=>drinkSprite('beer',glassX,glassY,sip<glassOnTable?.85:.38));
+ const served=guestServing?.name==='Elleg'||evening.order?.guest==='Elleg';
+ const gesture=order??(!served&&sip>=0&&sip<sipDuration?glassSip('beer',sip,[glassX-x,glassY-y],.85,.38):null);
+ if(!served&&!glassIsHeld(sip))atTableDepth('stools',glassY,()=>drinkSprite('beer',glassX,glassY,sip<glassOnTable?.85:.38));
  sprite(x,y,'Elleg',t,false,null,-1,gesture,seat);
 }
 function advanceEllegAside(t){
@@ -1268,6 +1291,7 @@ function drinkSprite(item,x,y,level=1,activeStraws=false,fillType='asbach'){
      box(x+col*3,y+row*2,2,2,'#f0dfb6');box(x+col*3+1,y+row*2,1,1,'#dda458');
    }
  }else if(item==='beer'||item==='pepperbeer'){
+   if(item==='beer'&&drawPilsGlass(x,y,level))return;
    box(x,y,4,4,'#b6b5a1');box(x+1,y+4,2,1,'#c5b99f');
    if(level>0)box(x+1,y+4-Math.round(3*level),2,Math.round(3*level),item==='beer'?'#ce892d':'#b99a46');
    if(level>.8)box(x,y,4,1,'#f4e2ac');
@@ -1280,10 +1304,15 @@ function drinkSprite(item,x,y,level=1,activeStraws=false,fillType='asbach'){
    if(fill>0)box(x+1,y+7-fill,6,1,'#eed5a3');
    box(x,y-4,8,1,'#e4d7b3');box(x+2,y,1,6,'#ddc092');box(x+5,y+2,1,4,'#af7843');
  }else if(drinks[item]?.weizen){
+   const art=weizenArt[item];
+   if(level>=1&&art?.complete&&art.naturalWidth){
+     ctx.drawImage(art,x,y-5,6,12);
+     return;
+   }
    const {weizen,foam}=drinks[item];
    const fill=Math.round(10*level);
    for(let row=0;row<12;row++){
-     const waist=row>=5&&row<10;
+     const waist=row>=4&&row<11;
      const left=x+(waist?1:0);
      const width=waist?4:6;
      const top=y-5+row;
@@ -1291,12 +1320,15 @@ function drinkSprite(item,x,y,level=1,activeStraws=false,fillType='asbach'){
      if(row>=11-fill&&row<11)box(left+1,top,width-2,1,row===11-fill?foam:weizen);
      if(row<10)box(left,top,1,1,'#e4d9ba');
    }
+ }else if(item==='fernet'){
+   drawFernetGlass(x,y,level);
  }else if(item==='himbi'){
    box(x+1,y+1,3,3,'#bfc9be');
    if(level>0)box(x+2,y+2,1,1,'#ebdbc7');
    box(x+1,y+1,3,1,'#e6e8d3');
    box(x+1,y+4,3,1,'#ddd1b7');
  }else if(item==='asbach'||item==='mariacron'||item==='pepperwater'){
+   if(item==='asbach'&&drawAsbachColaGlass(x,y,level))return;
    box(x,y,4,5,'#b4b6b9');box(x+1,y+4-Math.round(3*level),2,Math.round(3*level),item==='pepperwater'?'#8ea162':'#563331');
    box(x,y+1,1,2,'#e1d2b7');
  }else if(item==='chips'){
@@ -1590,6 +1622,7 @@ function drawEvening(t){
  drawRegularsTable();
  if(!dartFocus()){
    drawGuests(t);
+   drawHaschertInside(t);
    if(!doubleSceneHides('Hogan',t))drawHogan(t);
    drawDartDouble(t);
    drawGuestRestroomTrip(t);

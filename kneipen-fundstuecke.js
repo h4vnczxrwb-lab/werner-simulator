@@ -66,7 +66,10 @@ function inspectPubFind(id){
  collectPubFind(id);
  const words=id==='dartzettel'?'Ein alter Turnierzettel. Hogan hat das Finale verloren. Gegen Lissy!':
    'Ellegs Herz-Ass! Ich steck’s ein und geb’s ihm morgen zurück.';
- speak(playerName(),words,[['Inventar öffnen',openInventory],['Zurück',id==='dartzettel'?darts:bar]]);
+ const [asset,title]=id==='dartzettel'?[dartResultNote,'Hogans Turnierzettel']:['herz-ass.png','Ellegs Herz-Ass'];
+ speak(playerName(),words,[['Gegenstand ansehen',()=>openQuestItemDetail(asset,title)],
+   ['Inventar öffnen',openInventory],['Zurück',id==='dartzettel'?darts:bar]]);
+ openQuestItemDetail(asset,title);
  actionsMenu.open=true;
 }
 let pubPhotoRendered=false;
@@ -130,36 +133,91 @@ function returnEllegCard(){
  speak('Elleg','Mein Herz-Ass! Das hab ich gesucht!',counterActions);
  showSceneSpeech('Werner','Des war genau die Karte, mit der du verloren hast, Elleg!',5,{defer:true});
 }
+const questItemDetail=document.querySelector('#quest-item-detail');
+function questItemImage(asset){
+ return typeof asset==='function'?asset():'./'+asset;
+}
+function questNoteImage(heading,lines){
+ const image=document.createElement('canvas');
+ image.width=232;
+ image.height=58+lines.length*25;
+ const paint=image.getContext('2d');
+ paint.fillStyle='#edd5a8';
+ paint.fillRect(2,2,image.width-4,image.height-4);
+ paint.strokeStyle='#a2714b';
+ paint.strokeRect(6.5,6.5,image.width-13,image.height-13);
+ paint.fillStyle='#60382b';
+ paint.font='bold 17px Georgia';
+ paint.fillText(heading,18,30);
+ paint.fillStyle='#354a6b';
+ paint.font='italic 15px Georgia';
+ lines.forEach((text,index)=>paint.fillText(text,18,56+25*index));
+ return image.toDataURL();
+}
+function openQuestItemDetail(asset,name,description='',action=null){
+ if(questItemDetail.open)return;
+ const caption=document.querySelector('#quest-item-description');
+ caption.textContent=description;
+ caption.hidden=!description;
+ const button=document.querySelector('#quest-item-action');
+ button.hidden=!action;
+ button.textContent=action?.[0]??'';
+ button.onclick=action?()=>{
+   questItemDetail.close();
+   action[1]();
+ }:null;
+ document.querySelector('#quest-item-title').textContent=name;
+ document.querySelector('#quest-item-art').src=questItemImage(asset);
+ questItemDetail.showModal();
+}
+function dartResultNote(){
+ return questNoteImage('Dartturnier beim Werner',['Finale: Lissy gegen Hogan','Siegerin: Lissy','Hogan: 20 Punkte Rest']);
+}
 function openInventory(){
  if(!gameStarted||inventoryDialog.open)return;
  const list=document.querySelector('#inventory-items'),items=[];
- const add=(icon,name)=>items.push([icon,name]);
+ const add=(icon,name,asset=null)=>items.push([icon,name,asset]);
  const finds=pubFinds();
  const {found}=foundSecrets();
- for(const [id,icon,title] of [['gewuerz','🧂','Lissys Hähnchengewürz'],['kastanie','🌰','Goldene Kastanie'],
-   ['heftchen','📕','Werners Heftchen'],['kerbkassette','📼','Kerb-Kassette'],['letzterstrich','🟤','Alter Bierdeckel']]){
-   if(found.includes(id))add(icon,title);
+ for(const [id,icon,title,asset] of [
+   ['gewuerz','🧂','Lissys Hähnchengewürz','lissys-haehnchengewuerz.png'],
+   ['kastanie','🌰','Goldene Kastanie','goldene-kastanie.png'],
+   ['heftchen','📕','Werners Heftchen','werners-heftchen.png'],
+   ['kerbkassette','📼','Kerb-Kassette','kerb-kassette.png'],
+   ['letzterstrich','🟤','Alter Bierdeckel','alter-bierdeckel.png'],
+ ]){
+   if(found.includes(id))add(icon,title,asset);
  }
- if(ledger.progress?.skillPointFound)add('📜','Werners alter Zapfschein');
- if(finds.dartzettel)add('🧾','Hogans Turnierzettel');
- if(finds.kerbfoto)add('🖼️','Falsches Kerbfoto');
- if(finds.ellegkarte)add('🂱','Ellegs Herz-Ass');
- if(ledger.stories.fireStationWallet)add('👛','Geldbeutel');
- for(const [icon,title] of houseQuestItems())add(icon,title);
- if(hasFireKey())add('🔑','Alter Schlüssel mit Feuerwehranhänger');
- if(ledger.asbach.phase==='schluessel')add('🔑','Garagenschlüssel');
- if(ledger.asbach.phase==='flasche')add('🍾','Drei-Liter-Flasche Asbach');
- if(ledger.stories.gralleErrand==='fass')add('🛢️','Elkes Bierfass');
- if(ledger.cigarettes>0)add('🚬','Zigaretten');
- if(ledger.condomPack?.day===ledger.day)add('📦','Kondompackung');
+ if(ledger.progress?.skillPointFound)add('📜','Werners alter Zapfschein',()=>questNoteImage('Zapfschein',['Werner','Rückseite: Werners Zapftricks']));
+ if(finds.dartzettel)add('🧾','Hogans Turnierzettel',dartResultNote);
+ if(finds.kerbfoto)add('🖼️','Falsches Kerbfoto',()=>{renderPubPhoto();return photoCanvas.toDataURL();});
+ if(finds.ellegkarte)add('🂱','Ellegs Herz-Ass','herz-ass.png');
+ if(ledger.stories.fireStationWallet)add('👛','Geldbeutel','feuerwehr-geldbeutel.png');
+ items.push(...houseQuestItems());
+ if(hasFireKey())add('🔑','Alter Schlüssel mit Feuerwehranhänger','feuerwehrschluessel.png');
+ if(ledger.asbach.phase==='schluessel')add('🔑','Garagenschlüssel','sportheim-garagenschluessel.png');
+ if(ledger.asbach.phase==='flasche')add('🍾','Drei-Liter-Flasche Asbach','asbach-drei-liter.png');
+ if(ledger.stories.gralleErrand==='fass')add('🛢️','Elkes Bierfass','elkes-bierfass.png');
+ if(ledger.cigarettes>0)add('🚬','Zigaretten','zigarettenschachtel.png');
+ if(ledger.condomPack?.day===ledger.day)add('📦','Kondompackung','kondompackung.png');
  document.querySelector('#inventory-empty').hidden=items.length>0;
- list.replaceChildren(...items.map(([symbol,name])=>{
+ list.replaceChildren(...items.map(([symbol,name,asset])=>{
    const row=document.createElement('li'),icon=document.createElement('span'),title=document.createElement('strong');
    icon.className='inventory-icon';
    icon.setAttribute('aria-hidden','true');
-   icon.textContent=symbol;
+   if(asset){
+     const art=document.createElement('img');
+     art.src=questItemImage(asset);
+     art.alt='';
+     icon.append(art);
+   }else icon.textContent=symbol;
    title.textContent=name;
-   row.append(icon,title);
+   const inspect=document.createElement('button');
+   inspect.type='button';
+   inspect.setAttribute('aria-haspopup','dialog');
+   inspect.addEventListener('click',()=>openQuestItemDetail(asset,name));
+   inspect.append(icon,title);
+   row.append(inspect);
    return row;
  }));
  inventoryDialog.showModal();

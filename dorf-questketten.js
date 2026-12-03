@@ -30,6 +30,7 @@ function readBreakfastPoster(){
  storeLedger();
  dismissSportShout();
  setVillageScene(playerName(),'Im Schaukasten steckt ein alter Zettel. „Kerb-Frühschoppen, 10 Uhr, beim Werner.“ Auf der Kassette hieß es doch elf. Kais Oma könnte sich dran erinnern.');
+ showVillageItem('kerb-fruehschoppen-aushang.png','Kerb-Frühschoppen · 10 Uhr · Beim Werner');
 }
 function canAskOmaAboutBreakfast(){
  const quest=houseQuests().breakfast;
@@ -142,6 +143,7 @@ function askElkeAboutAce(){
  houseQuests().ace.card=true;
  storeLedger();
  setVillageScene('Elke','Unterm Kartentisch lag en Herz-Ass. Hinten ist so en blauer Punkt. Nimm’s mit, bevor’s wieder unters Sofa rutscht.');
+ showVillageItem('herz-ass.png','Herz-Ass aus der Gralle');
 }
 function ellegAvailableForQuest(){
  return pubEveningOpen()&&evening.arrived.includes('Elleg')&&evening.ellegLeaving===null&&
@@ -211,7 +213,7 @@ function finishAceRematch(delta){
 function villageQuestChainItems(){
  const {breakfast,ace}=houseQuests();
  const items=[];
- if(breakfast.poster&&!breakfast.told)items.push(['🧾','Notiz vom Sportplatz · Frühschoppen um zehn']);
- if(ace?.card&&(!ace.outcome||ace.outcome==='zu-ronny'))items.push(['🂱','Herz-Ass aus der Gralle · blauer Punkt']);
+ if(breakfast.poster&&!breakfast.told)items.push(['🧾','Alter Kerb-Aushang · Frühschoppen um zehn','kerb-fruehschoppen-aushang.png']);
+ if(ace?.card&&(!ace.outcome||ace.outcome==='zu-ronny'))items.push(['🂱','Herz-Ass aus der Gralle · blauer Punkt','herz-ass.png']);
  return items;
 }
