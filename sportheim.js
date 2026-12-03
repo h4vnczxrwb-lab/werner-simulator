@@ -48,6 +48,7 @@ function visitFootballPitch(announce=true){
    setVillageScene(playerName(),hinted?'Die Garage ist links. Der Schlüssel soll unten am linken Torpfosten liegen.':
      'Der Sportplatz vom FC Rimhorn.',poster?.[0],poster?.[1],bench);
  }
+ showVillageErrandActions(sportBellActions());
 }
 function inspectSportGoalpost(){
  resetFootballPitch();

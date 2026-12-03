@@ -497,7 +497,7 @@ function tableActions(at){
  actions.push(...glaserActions(at),...storySkillActions(at),...(at==='regulars'?[...marioTableActions(),...houseQuestTableActions(),...kaiReportTableActions(),...anonymousGiftActions(),...ellegClosingActions(),...finalCutletActions()]:[]));
  if(at==='regulars'){
    if(canTellBreakfastStory())actions.unshift(['Vom verschobenen Frühschoppen erzählen',tellBreakfastStory]);
-   actions.push(...aceClueActions(playerName()),...keepsakePubActions(playerName()));
+   actions.push(...aceClueActions(playerName()),...keepsakePubActions(playerName()),...villageErrandTalkActions(playerName()));
  }
  const escort=at==='regulars'&&holgerEscortAction();
  if(escort)actions.unshift(escort);

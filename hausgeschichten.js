@@ -9,6 +9,7 @@ function readHouseQuests(source,day){
      {stage:cassette.stage,day:cassette.day}:null,
    cards:['suchen','gefunden','zurück'].includes(cards)?cards:null,
    keepsakes:readHouseKeepsakes(source?.keepsakes),
+   errands:checkedVillageErrands(source?.errands),
    ...readVillageQuestChains(source,day),
  };
 }
@@ -177,5 +178,5 @@ function houseQuestItems(){
  if(cassette?.stage==='dabei')items.push(['📼','Lupitas Kassette']);
  if(['gedeckt','erzählt'].includes(houseQuests().kai))items.push(['🧾','Kais gefalteter Spielbericht']);
  if(cards==='gefunden')items.push(['🂠','Ronnys Kartenspiel']);
- return items.concat(villageQuestChainItems(),houseKeepsakeItems());
+ return items.concat(villageQuestChainItems(),houseKeepsakeItems(),villageErrandItems());
 }

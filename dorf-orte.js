@@ -14,6 +14,7 @@ const villageAction=document.querySelector('#village-place-action');
 const villageClose=document.querySelector('#village-place-close');
 const villageAlternative=document.querySelector('#village-place-alternative');
 const villageExtra=document.querySelector('#village-place-extra');
+const villageErrandButtons=document.querySelector('#village-errand-actions');
 let villageExtraAct=null;
 const gralleDoor=document.querySelector('#gralle-door');
 const gralleScenery=document.querySelector('#gralle-scenery');
@@ -237,7 +238,12 @@ function performVillageAction(action){
  setVillageScene(villageSpeaker.textContent,villageDialogue.textContent);
  walkAtVillagePlace(door.path.slice(1),atDoor);
 }
+function showVillageErrandActions(actions){
+ villageErrandButtons.replaceChildren();
+ for(const [label,action] of actions)addButton(villageErrandButtons,label,()=>performVillageAction(action));
+}
 function setVillageScene(speaker,words,action='',next=null,alternative=null,extra=null){
+ showVillageErrandActions([]);
  delete villageDialog.dataset.petraQuiet;
  villageSpeaker.textContent=speaker;
  villageDialogue.textContent=words;
@@ -272,7 +278,7 @@ villageDialog.addEventListener('close',()=>{
 });
 function visitFireStation(){
  const wallet=ledger.stories.fireStationWallet;
- const canRing=!wallet||hasFireKey()||keepsakeFireStationAction();
+ const canRing=!wallet||hasFireKey()||keepsakeFireStationAction()||fireBellActions().length>0;
  setVillageScene(playerName(),wallet?'Hier hab ich meinen Geldbeutel wiederbekommen.':'Im Feuerwehrhaus brennt noch Licht. Vielleicht ist jemand da.',
    canRing?'Am Feuerwehrhaus klingeln':'',canRing?ringAtFireStation:null);
 }
@@ -282,6 +288,7 @@ function ringAtFireStation(){
  const key=hasFireKey()?['Nach dem alten Schlüssel fragen',askFireStationAboutKey]:null;
  setVillageScene('Jugendwart',wallet?'Ei, guck mal bei den Jugendhelmen im Flur. Da lag nach der Übung was.':'Ei, was gibt’s?',
    wallet?'Am Helmregal nachsehen':key?.[0],wallet?collectFireStationWallet:key?.[1],wallet?key:null,keepsakeFireStationAction());
+ showVillageErrandActions(fireBellActions());
 }
 function collectFireStationWallet(){
  if(!questAccess('geldbeutel')||ledger.stories.fireStationWallet)return;
@@ -333,6 +340,7 @@ function knockAtGralle(){
      const keg=questAccess('gralle')?['Elke, Werner will ein Fass kaufen.',askElkeForKeg]:ace;
      setVillageScene('Elke','Ja …?',keg[0],keg[1],keg!==ace&&ace.length?ace:null);
    }
+   showVillageErrandActions(gralleVillageErrandActions());
  });
 }
 function askElkeForKeg(){

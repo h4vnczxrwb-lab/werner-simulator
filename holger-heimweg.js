@@ -46,6 +46,7 @@ function ringToFindHolger(){
    const noodles=keepsakeDoorAction('glasnudeln');
    if(!showOwnHomeReply('Holger',...(noodles??['Noch mal klingeln',ringToFindHolger])))
      setVillageScene('Sprechanlage','Ja?','Ist Holger da?',askMerleForHolger,noodles);
+   showVillageErrandActions(seppelRuleActions());
  });
 }
 function askMerleForHolger(){

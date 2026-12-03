@@ -20,6 +20,7 @@ const questCalls={
    line:'Nach der letzten Übung ist ein Geldbeutel liegen geblieben. Komm zum Feuerwehrhaus und schau bei den Jugendhelmen nach.'},
  feuerschluessel:{caller:'Jugendwart',title:'Der alte Geräteschrankschlüssel',item:'Schlüssel mit Feuerwehranhänger',
    line:'Der alte Schlüssel vom Geräteschrank fehlt. Werner hatte ihn zuletzt. Vielleicht ist er ihm hinten am Fernseher aus der Tasche gefallen.'},
+ ...villageErrands,
 };
 
 function checkedQuestPhone(source,day){
@@ -30,6 +31,7 @@ function checkedQuestPhone(source,day){
 }
 function ownQuestPhone(){return villageStories().questPhone;}
 function questProgress(id){
+ if(Object.hasOwn(villageErrands,id))return villageErrandProgress(id);
  const h=houseQuests();
  const s=ledger.stories;
  if(Object.hasOwn(houseKeepsakes,id)){
@@ -62,7 +64,8 @@ function nextPhoneQuest(){
 }
 function startPhoneQuest(id){
  ownQuestPhone().active=id;
- if(Object.hasOwn(houseKeepsakes,id))setKeepsakeStage(id,'suchen');
+ if(Object.hasOwn(villageErrands,id))moveVillageErrand(id,0,1);
+ else if(Object.hasOwn(houseKeepsakes,id))setKeepsakeStage(id,'suchen');
  else{
    if(id==='karten')houseQuests().cards='suchen';
    if(id==='asbach')ledger.asbach.hinted=true;
@@ -146,6 +149,7 @@ function answerQuestPhone(){
 questRingButton.addEventListener('click',walkToQuestPhone);
 
 function questJournalHint(id){
+ if(Object.hasOwn(villageErrands,id))return villageErrands[id].hints[villageErrandState(id).step-1]??questCallText(id);
  const h=houseQuests();
  if(Object.hasOwn(houseKeepsakes,id)){
    const quest=houseKeepsakes[id],stage=h.keepsakes[id];
