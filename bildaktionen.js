@@ -160,7 +160,10 @@ function updateFigurePromille(t){
 function personOptions(name){
  const options=[['Ansprechen',()=>clickPerson(name)]];
  if(state.room==='basement')return options;
- if(name===kerbStarName&&kerb.active)options.push(kerbStarShirtAction());
+ if(name===kerbStarName&&kerb.active){
+   if(pubEveningOpen()&&!dartFocus())options.push(kerbStarBenchAction());
+   options.push(kerbStarShirtAction());
+ }
  if(skillLevel('stammplatz')&&stammsitzGuests(performance.now()/1000).some(guest=>guest.name===name))
    options.push(['Um einen freien Platz bitten',()=>reserveStammplatz(name)]);
  if(name==='Lissy'&&skillLevel('snoop')&&state.room==='ground')options.push(['Lissy nach einem Geheimnis fragen',()=>travel('kitchen',askLissyForSkillHint)]);

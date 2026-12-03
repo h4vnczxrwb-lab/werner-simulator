@@ -413,17 +413,30 @@ function kerbStarShirtAction(){
    kerbStarShirtDialog.showModal();
  }];
 }
+const kerbStarBenchTalk=[
+ 'Sag mal, Grünewald: Stimmt des, dass du auf der Hofbank geeselt hast?',
+ 'Härd uff.. Du jetzt auch noch? So wild war des gar net.',
+ 'Der ganze Hof hat geguckt, und du bist ganz cool geblieben. Des erzählt heut noch jeder!',
+ 'Ei, ich hab nur gesagt: Macht euch fort! Ihr habt aus der Bank ’ne Kerblegende gemacht.',
+];
+function kerbStarBenchAction(){
+ return ['Auf die Hofbank ansprechen',()=>{
+   const talk=()=>{
+     if(kerbStarCanTalk())playKerbStarScene(kerbStarBenchTalk,playerName());
+     else if(pubEveningOpen())speak(playerName(),'Ich frag den Grünewald, wenn er wieder am Tisch sitzt.',locationActions);
+   };
+   if(kerbStarCanTalk())talk();
+   else if(pubEveningOpen())travel('table4',talk);
+ }];
+}
 function talkToKerbStar(){
  if(state.room==='street'){
    speakStreet(kerbStarName,'Gude! Heut bleib ich lieber weit weg von de Hofbank.');
    return;
  }
  if(!pubEveningOpen()||dartFocus())return;
- const options=[kerbStarShirtAction(),['Auf die Hofbank ansprechen',()=>{
-   if(kerbStarCanTalk())playKerbStarScene(kerbStarScene,kerbStarFriend()??playerName());
-   else speak(kerbStarName,'Härd uff.. Die Bank war vorher schon wacklisch.',locationActions);
- }]];
- talkAtTable(kerbStarName,'Gude, {name}! Wart’s ab. Gleich fängt wieder einer mit der Hofbank an.',options);
+ talkAtTable(kerbStarName,'Gude, {name}! Wart’s ab. Gleich fängt wieder einer mit der Hofbank an.',
+   [kerbStarShirtAction(),kerbStarBenchAction()]);
 }
 function advanceKerb(t){
  maybeStartEveningStereo(t);
