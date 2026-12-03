@@ -361,13 +361,14 @@ function advanceKerbDay(t){
  showPubRemark(...lines[meal],t,5);
  if(hadMeal||meal!=='morning')refreshLocationMenu();
 }
+const kerbStarFriends=['Idde','Manu','Patrick','Toady','Tim'];
 const kerbStarScene=[
- ['Markus aus Seckmauern','Grünewald! Da is er ja, unser legendärer Kerbstecher!'],
- [kerbStarName,'Härd uff.. Ich hab bloß kurz auf de Bank gehockt.'],
- ['Lissy','Kurz? Ich hab euch vom Fenster aus gehört. Die halbe Kerb stand im Hof!'],
- [kerbStarName,'Des war die Bank. Die war vorher schon wacklisch.'],
- ['Markus aus Seckmauern','Und heut? Soll ich dir die Bank im Hof freihalten?'],
- [kerbStarName,'Macht euch fort! Heut dürft ihr die Bank selber kaputthocke.'],
+ 'Grünewald! Da is er ja. Unser legendärer Kerbstecher!',
+ 'Härd uff.. So wild war des gar net.',
+ 'Der ganze Hof guckt, und du ziehst dein Ding einfach durch. Seitdem bist du auf de Kerb ’ne Legende!',
+ 'Ei, ich hab nur gesagt: Macht euch fort! Ihr macht da ’ne Staatsaffär draus.',
+ 'Eben. Alle gucken, und der Grünewald bleibt ganz cool. Des muss dir erst mal einer nachmache.',
+ 'Ach, macht euch fort … Hock dich her, bevor du noch Autogramme verteilst.',
 ];
 const kerbStarBanter=[
  ['Grünewald! Heut bleibt die Bank im Hof aber ganz!', 'Ei, die Bank war vorher schon wacklisch.'],
@@ -379,24 +380,28 @@ function kerbStarCanTalk(){
  const position=kerbGuestPosition(kerbGuests.at(-1),performance.now()/1000);
  return Boolean(position&&!position.walking&&sceneSpeechDistance({name:kerbStarName})<=100);
 }
-function playKerbStarScene(lines,index=0,onStart=null){
- if(!kerbStarCanTalk()||index>=lines.length)return;
- const t=performance.now()/1000;
- const [name,words]=lines[index];
- const speaker=name==='Markus aus Seckmauern'&&(hasGuestWcTrip(name)||personAsleep(name,t)||
-   sceneSpeechDistance({name})>125)?'Werner':name;
- showSceneSpeech(speaker,words,4.2,{
-   nearby:kerbStarCanTalk,
+function kerbStarFriendAvailable(name){
+ return name===playerName()||canJoinTable(name)&&sceneSpeechDistance({name})<=205;
+}
+function kerbStarFriend(){
+ return kerbStarFriends.find(name=>name!==playerName()&&kerbStarFriendAvailable(name));
+}
+function playKerbStarScene(lines,friend,index=0,onStart=null){
+ const nearby=()=>kerbStarCanTalk()&&kerbStarFriendAvailable(friend);
+ if(index>=lines.length||!nearby())return;
+ showSceneSpeech(index%2?kerbStarName:friend,lines[index],4.2,{
+   nearby,
    onStart,
-   onComplete:()=>playKerbStarScene(lines,index+1),
+   onComplete:()=>playKerbStarScene(lines,friend,index+1),
  });
 }
 function advanceKerbStar(t){
  if(t<kerb.starNext||kerb.chorus||evening.order||dialogueIsPending(t)||document.querySelector('dialog[open]'))return;
+ const friend=kerbStarFriend();
+ if(!friend)return;
  const turn=kerb.starTurn;
- const lines=turn===0?kerbStarScene:kerbStarBanter[(turn-1)%kerbStarBanter.length]
-   .map((words,index)=>[index?kerbStarName:'Markus aus Seckmauern',words]);
- playKerbStarScene(lines,0,()=>{
+ const lines=turn===0?kerbStarScene:kerbStarBanter[(turn-1)%kerbStarBanter.length];
+ playKerbStarScene(lines,friend,0,()=>{
    kerb.starTurn++;
    kerb.starNext=performance.now()/1000+46;
  });
@@ -415,7 +420,7 @@ function talkToKerbStar(){
  }
  if(!pubEveningOpen()||dartFocus())return;
  const options=[kerbStarShirtAction(),['Auf die Hofbank ansprechen',()=>{
-   if(kerbStarCanTalk())playKerbStarScene(kerbStarScene);
+   if(kerbStarCanTalk())playKerbStarScene(kerbStarScene,kerbStarFriend()??playerName());
    else speak(kerbStarName,'Härd uff.. Die Bank war vorher schon wacklisch.',locationActions);
  }]];
  talkAtTable(kerbStarName,'Gude, {name}! Wart’s ab. Gleich fängt wieder einer mit der Hofbank an.',options);
