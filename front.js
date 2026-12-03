@@ -132,14 +132,14 @@ function homeDayAction(){return [homeDayLabel,finishDayHome];}
 function streetOptions(){
  if(pubClosedForNight()){
    const knock=closedDoorLabel();
-   return [...haschertStreetAction(),...(canKnockAfterClosing()&&closedDoorStep?[[knock,knockAfterClosing]]:[]),homeDayAction()];
+   return [...haschertStreetAction(),['Urquell-Plakat ansehen',openUrquellPoster],...(canKnockAfterClosing()&&closedDoorStep?[[knock,knockAfterClosing]]:[]),homeDayAction()];
  }
  const chitChat=outdoorChatters(performance.now()/1000).map(guest=>['Mit '+(displayGuestName(guest.name))+' quatschen',()=>talkOutside(guest.name)]);
  if(kerbPuppetAvailable())chitChat.unshift(['Zur Kerbpuppe',openKerbPuppet]);
  const rumor=kerbRumorStreetAction();
  if(rumor)chitChat.unshift(rumor);
  if(ledger.cigarettes)chitChat.unshift(['Zigarette rauchen · '+ledger.cigarettes,startSmoke]);
- chitChat.push(...villageRouteActions());
+ chitChat.push(['Urquell-Plakat ansehen',openUrquellPoster],...villageRouteActions());
  return [...marioOutsideActions(),...outsideSoilActions(),...haschertStreetAction(),...chitChat];
 }
 function finishDayHome(){
@@ -420,6 +420,7 @@ function drawFront(t){
  drawKnockWindow(t);
  drawOutsideSoil();
  if(kerb.active){drawStreetKerb(t);drawKerbPuppet(t);}
+ drawUrquellBoard();
  drawPubRain(t);
  drawVillageArrows();
  drawHaschertStreet(t);

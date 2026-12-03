@@ -152,3 +152,76 @@ function drawUrquellSpot(p,t,reduced=false){
  else urquellProduct(p,t,reduced);
  p.restore();
 }
+
+const urquellBoardHit=[239,242,30,42];
+const urquellPosterDialog=document.querySelector('#urquell-poster');
+const urquellPosterCanvas=document.querySelector('#urquell-poster-view');
+let urquellPosterPaint;
+let urquellPosterArtReady;
+
+function drawUrquellPoster(){
+ const photoReady=urquellGoldbach.complete&&Boolean(urquellGoldbach.naturalWidth);
+ const glassReady=urquellGlass.complete&&Boolean(urquellGlass.naturalWidth);
+ const artReady=Number(photoReady)+Number(glassReady)*2;
+ if(artReady===urquellPosterArtReady)return;
+ urquellPosterArtReady=artReady;
+ const p=urquellPosterPaint??=urquellPosterCanvas.getContext('2d');
+ p.imageSmoothingEnabled=false;
+ const paper=p.createLinearGradient(0,0,0,460);
+ paper.addColorStop(0,'#2d402b');paper.addColorStop(.64,'#3f492c');paper.addColorStop(1,'#21372a');
+ p.fillStyle=paper;p.fillRect(0,0,320,460);
+ if(photoReady){
+   p.save();p.globalAlpha=.72;
+   p.drawImage(urquellPixelLandscape(),0,0,144,108,0,141,320,198);
+   p.restore();
+ }
+ const shadow=p.createLinearGradient(0,273,0,360);
+ shadow.addColorStop(0,'#18291b00');shadow.addColorStop(1,'#203626');
+ p.fillStyle=shadow;p.fillRect(0,273,320,87);
+ p.strokeStyle='#cfa765';p.lineWidth=2;p.strokeRect(9,9,302,442);
+ p.strokeStyle='#b18651';p.lineWidth=1;p.strokeRect(14,14,292,432);
+ const centered=(text,y,size,color='#ffebba',font='serif')=>{
+   p.font='bold '+size+'px '+font;p.textAlign='center';p.textBaseline='alphabetic';
+   p.fillStyle=color;p.fillText(text,160,y);
+ };
+ centered('RIMMENER',64,35);
+ centered('Urquell',123,64,'#ffd181');
+ p.fillStyle='#ddad67';p.fillRect(45,133,230,2);
+ p.fillStyle='#252718b3';
+ p.beginPath();p.ellipse(164,325,76,11,0,Math.PI*2);p.fill();
+ urquellBottleSprite??=makeUrquellBottle();
+ p.drawImage(urquellBottleSprite,0,24,92,303,106,144,55,181);
+ if(glassReady)p.drawImage(urquellGlass,158,203,49,121);
+ centered('Aus frischem Goldbachwasser gebraut.',357,14,'#f1dcb3','sans-serif');
+ p.fillStyle='#ba9457';p.fillRect(64,369,192,1);
+ centered('Kleiner Bach.',404,29);
+ centered('Großes Bier.',435,30,'#ffd181');
+}
+function drawUrquellBoard(){
+ drawUrquellPoster();
+ ctx.save();
+ ctx.translate(240,242);
+ oval(13,40,17,3,'#211b25ae');
+ ctx.fillStyle='#3d2824';ctx.beginPath();
+ ctx.moveTo(6,0);ctx.lineTo(22,0);ctx.lineTo(28,38);ctx.lineTo(22,40);ctx.lineTo(15,9);ctx.closePath();ctx.fill();
+ ctx.fillStyle='#805135';ctx.beginPath();
+ ctx.moveTo(3,0);ctx.lineTo(22,0);ctx.lineTo(23,36);ctx.lineTo(0,36);ctx.closePath();ctx.fill();
+ ctx.fillStyle='#493021';ctx.fillRect(0,33,3,7);ctx.fillRect(20,33,3,7);
+ ctx.fillStyle='#c18a57';ctx.fillRect(3,0,19,2);ctx.fillRect(1,2,2,32);
+ ctx.imageSmoothingEnabled=false;
+ ctx.drawImage(urquellPosterCanvas,3,3,18,30);
+ ctx.fillStyle='#c99658';ctx.fillRect(1,34,22,2);
+ ctx.restore();
+}
+function openUrquellPoster(){
+ if(state.room!=='street'||playerAsleep()||mustUseWc()||frontEntry.disabled||urquellPosterDialog.open)return;
+ dismissSceneActions();
+ drawUrquellPoster();
+ urquellPosterDialog.showModal();
+}
+function clickUrquellBoard(x,y){
+ if(!hitRegion(urquellBoardHit,x,y))return false;
+ openUrquellPoster();
+ return true;
+}
+window.addEventListener('werner:title',()=>{if(urquellPosterDialog.open)urquellPosterDialog.close();});

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="325">
+<meta name="werner-build" content="326">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -229,11 +229,12 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 .stage:has(#online-match:not([hidden]),#keg-game:not([hidden]),#kerb-dance:not([hidden]),#kerb-grill:not([hidden])) :is(#world,#scene-actions,#wc-record-slip,#scene-speech){display:none}
 #online-board,#keg-view{width:min(100%,480px);height:auto;display:block;margin-inline:auto;touch-action:none;image-rendering:pixelated}
 #online-match button,#keg-game button{min-height:44px}
-#werner-tv{width:min(calc(100vw - 20px),32rem);max-height:calc(100dvh - 20px);overflow:auto;padding:12px;background:#282127;color:#f0d7b1;border:2px solid #ad7a56;text-align:center}
-#werner-tv::backdrop{background:#121019e8}
-#werner-tv h2{margin:0 0 6px}
+#urquell-poster,#werner-tv{width:min(calc(100vw - 20px),32rem);max-height:calc(100dvh - 20px);overflow:auto;padding:12px;background:#282127;color:#f0d7b1;border:2px solid #ad7a56;text-align:center}
+#urquell-poster::backdrop,#werner-tv::backdrop{background:#121019e8}
+#urquell-poster h2,#werner-tv h2{margin:0 0 6px}
 #werner-tv-picture{display:block;width:min(100%,65dvh);height:auto;margin:auto;image-rendering:pixelated;background:radial-gradient(ellipse,#4b3935,#221c25)}
-#werner-tv button{min-height:44px;margin-top:8px}
+#urquell-poster-view{display:block;width:min(100%,49dvh);height:auto;margin:auto;image-rendering:pixelated}
+#urquell-poster button,#werner-tv button{min-height:44px;margin-top:8px}
 #hogan-duel{width:min(calc(100% - 24px),34rem);max-height:calc(100dvh - 24px);overflow:auto;padding:clamp(12px,4vw,24px);background:#241c28;color:#f3d8a9;border:2px solid #a87b52;box-shadow:0 12px 40px #0b0914}
 .game-audio{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.game-audio button{min-height:44px}#game-time-setting{display:inline-flex;align-items:center;gap:.45rem}#game-time-speed{min-height:44px}.game-audio span{font-size:.8rem;color:#d9b38d}
 #hogan-duel::backdrop{background:#15121bd9}
@@ -967,6 +968,11 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <button id="lamp-rhythm-play" type="button">Los trommeln</button>
 <form method="dialog"><button>Zurück zur Kneipe</button></form>
 </div>
+</dialog>
+<dialog id="urquell-poster" aria-labelledby="urquell-poster-heading">
+<h2 id="urquell-poster-heading">Werbeplakat</h2>
+<canvas id="urquell-poster-view" width="320" height="460" role="img" aria-label="Rimmener Urquell. Aus frischem Goldbachwasser gebraut. Kleiner Bach. Großes Bier."></canvas>
+<form method="dialog"><button autofocus>Schließen</button></form>
 </dialog>
 <dialog id="werner-tv" aria-labelledby="werner-tv-heading">
 <h2 id="werner-tv-heading">Werners Fernseher</h2>
@@ -2257,7 +2263,7 @@ function refresh(){
  homeDayButton.hidden=!pubClosedForNight();
  refreshAfterKerb();
  refreshKerbSick();
- canvas.setAttribute('aria-label',street?'Kneipenfront mit anklickbarer Eingangstür':'Pixelansicht der Kneipe mit anklickbaren Orten');
+ canvas.setAttribute('aria-label',street?'Kneipenfront mit anklickbarer Eingangstür und Urquell-Werbeaufsteller':'Pixelansicht der Kneipe mit anklickbaren Orten');
  const menuPlaces=state.room==='ground'?places.slice(0,places.findIndex(({id})=>id==='entry')+1):street?[]:lowerPlaces;
  for(const p of menuPlaces){
    const button=addButton(holder,p.title,()=>travel(p.id,p.act));
@@ -2354,7 +2360,7 @@ canvas.addEventListener('click',event=>{
  if(state.room==='street'){
    if(playerAsleep())return;
    if(mustUseWc()){hitFrontDoor(x,y);return;}
-   if(clickHaschertMofa(x,y))return;
+   if(clickHaschertMofa(x,y)||clickUrquellBoard(x,y))return;
    if(pubClosedForNight()){
      if(x>=54&&x<=131&&y>=178&&y<=280)enterPub();
      else{ speakStreet(playerName(),'Für heute reicht’s. Ich gehe heim.');actionsMenu.open=true; }
@@ -2478,7 +2484,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./title-menu.js?v=320"></script>
 <script src="./rimhorn-intro.js?v=257"></script>
 <script src="./save-transfer.js?v=320"></script>
-<script src="./front.js?v=282"></script>
+<script src="./front.js?v=326"></script>
 <script src="./haschert.js?v=316"></script>
 <script src="./kneipensprueche.js?v=184"></script>
 <script src="./statistik.js?v=218"></script>
@@ -2533,7 +2539,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./waldlicht.js?v=237"></script>
 <script src="./retro-automat.js?v=283"></script>
 <script src="./kneipen-abend.js?v=317"></script>
-<script src="./urquell-werbespot.js?v=325"></script>
+<script src="./urquell-werbespot.js?v=326"></script>
 <script src="./werner-fernseher.js?v=325"></script>
 <script src="./lampentakt.js?v=318"></script>
 <script src="./freunde-bewegung.js?v=172"></script>
