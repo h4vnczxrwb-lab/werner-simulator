@@ -8,6 +8,7 @@ function readHouseQuests(source,day){
      Number.isSafeInteger(cassette.day)&&cassette.day>=1&&cassette.day<=day?
      {stage:cassette.stage,day:cassette.day}:null,
    cards:['suchen','gefunden','zurück'].includes(cards)?cards:null,
+   ...readVillageQuestChains(source,day),
  };
 }
 function houseQuests(){return villageStories().houseQuests;}
@@ -94,7 +95,7 @@ function offerLupitaPlayback(){
    }],
  ]);
 }
-const lupitaTapeAnnouncement='„Achtung, Durchsage zur Kerb! Der Frühschoppen is beim Werner. Wer noch beim Fußball is, soll die Stollenschuhe vor der Tür lassen!“';
+const lupitaTapeAnnouncement='„Achtung, Durchsage zur Kerb! Der Frühschoppen is beim Werner, um elf. Wer noch beim Fußball is, soll die Stollenschuhe vor der Tür lassen!“';
 function playLupitaTape(){
  if(!storyAtStammtisch()||houseQuests().cassette?.stage!=='dabei')return;
  prepareRoomAudio();
@@ -119,9 +120,10 @@ function hearLupitaTapeInPrivate(){
 
 function ronnyCardsAtDoor(){
  const cards=houseQuests().cards;
- return cards==='suchen'||cards==='gefunden'||!cards&&storyNight('ronny');
+ return cards==='suchen'||cards==='gefunden'||!cards&&storyNight('ronny')||ronnyAceAtDoor();
 }
 function continueRonnyCardQuest(){
+ if(continueRonnyAceQuest())return true;
  const cards=houseQuests().cards;
  if(cards==='gefunden'){
    setVillageScene(ronnyIntercom,'Hast du mei Kadde gefunden?','Kartenspiel in den Briefkasten legen',returnRonnyCards);
@@ -164,8 +166,9 @@ function searchRonnyCards(){
 }
 function returnRonnyCards(){
  if(houseQuests().cards!=='gefunden')return;
+ houseQuests().cardsReturnedDay=ledger.day;
  setHouseQuest('cards','zurück');
- setVillageScene(ronnyIntercom,'Ei guck, da sinn se ja! Danke. Jetzt kann ich endlich mische.');
+ setVillageScene(ronnyIntercom,'Ei guck, da sinn se ja! Danke. Morgen zähl ich se noch mal in Ruhe durch.');
  finishVillageDoorVisit(3600);
 }
 function houseQuestItems(){
@@ -173,5 +176,5 @@ function houseQuestItems(){
  const items=[];
  if(cassette?.stage==='dabei')items.push(['📼','Lupitas Kassette']);
  if(cards==='gefunden')items.push(['🂠','Ronnys Kartenspiel']);
- return items;
+ return items.concat(villageQuestChainItems());
 }

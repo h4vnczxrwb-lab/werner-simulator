@@ -107,9 +107,11 @@ function pubFindTalkOptions(name){
    if(!readyAt('stools')&&!readyAt('chair')){travel(state.late?'chair':'stools',()=>showWernerPubPhoto());return;}
    showWernerPubPhoto();
  }]];
- if(name==='Elleg'&&canReturnEllegCard())return [['Elleg sein Herz-Ass zurückgeben',()=>{
-   travel('stools',returnEllegCard);
- }]];
+ if(name==='Elleg'){
+   const actions=ellegAceActions();
+   if(canReturnEllegCard())actions.push(['Elleg sein Herz-Ass zurückgeben',()=>travel('stools',returnEllegCard)]);
+   return actions;
+ }
  return [];
 }
 function showWernerPubPhoto(){

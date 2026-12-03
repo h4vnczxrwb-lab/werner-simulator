@@ -458,7 +458,7 @@ function actionList(at,call){
 function counterActions(){
  const actions=actionList('stools',false);
  actions.push(...glaserActions('stools'),...foundItemQuestions('Werner'),...pubFindAction('ellegkarte'),
-   ...pubFindTalkOptions('Werner'),...pubFindTalkOptions('Elleg'),...gralleErrandActions(),...asbachCounterActions(),...youthFireStationHint(),...localCounterStoryActions(),...pubEveningCounterActions(),...pubRequestActions());
+   ...pubFindTalkOptions('Werner'),...pubFindTalkOptions('Elleg'),...breakfastFollowupActions(host()),...gralleErrandActions(),...asbachCounterActions(),...youthFireStationHint(),...localCounterStoryActions(),...pubEveningCounterActions(),...pubRequestActions());
  if(canRedistributeSkills())actions.push(['Skillpunkte neu verteilen',offerSkillRedistribution]);
  if(firstVisitPending()&&!state.late)actions.unshift(['Bei Werner und Lissy vorstellen',firstVisitAtCounter]);
  if(eveningScenes.firstBeerOffer&&!ledger.servings.stools&&!evening.order)actions.unshift(
@@ -490,6 +490,10 @@ function counterActions(){
 function tableActions(at){
  const actions=actionList(at,true);
  actions.push(...glaserActions(at),...storySkillActions(at),...(at==='regulars'?[...marioTableActions(),...houseQuestTableActions(),...anonymousGiftActions(),...ellegClosingActions(),...finalCutletActions()]:[]));
+ if(at==='regulars'){
+   if(canTellBreakfastStory())actions.unshift(['Vom verschobenen Frühschoppen erzählen',tellBreakfastStory]);
+   actions.push(...aceClueActions(playerName()));
+ }
  const escort=at==='regulars'&&holgerEscortAction();
  if(escort)actions.unshift(escort);
  const rumor=kerbRumorTableAction(at);

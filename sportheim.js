@@ -36,13 +36,14 @@ function visitFootballPitch(announce=true){
    sportShoutTimer=setTimeout(dismissSportShout,5200);
  },1450);
  const {phase,hinted}=ledger.asbach;
+ const poster=canReadBreakfastPoster()?['Alten Kerb-Zettel im Schaukasten lesen',readBreakfastPoster]:null;
  if(phase==='flasche'){
-   setVillageScene(playerName(),'Die Drei-Liter-Flasche ist schon im Inventar.','Zurück zu Werner',returnFromSportToWerner);
+   setVillageScene(playerName(),'Die Drei-Liter-Flasche ist schon im Inventar.','Zurück zu Werner',returnFromSportToWerner,poster);
  }else if(phase==='erledigt'){
-   setVillageScene(playerName(),'Die Asbach-Flasche vom Sportheim hängt jetzt beim Werner.');
+   setVillageScene(playerName(),'Die Asbach-Flasche vom Sportheim hängt jetzt beim Werner.',poster?.[0],poster?.[1]);
  }else{
    setVillageScene(playerName(),hinted?'Die Garage ist links. Der Schlüssel soll unten am linken Torpfosten liegen.':
-     'Der Sportplatz vom FC Rimhorn.');
+     'Der Sportplatz vom FC Rimhorn.',poster?.[0],poster?.[1]);
  }
 }
 function inspectSportGoalpost(){

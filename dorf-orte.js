@@ -318,12 +318,13 @@ function knockAtGralle(){
  setVillageScene(playerName(),'Klopf, klopf.');
  waitAtGralle(650,()=>{
    const phase=ledger.stories.gralleErrand;
+   const ace=canAskElkeAboutAce()?['Elke nach dem Herz-Ass fragen',askElkeAboutAce]:[];
    if(phase==='fass'){
-     setVillageScene('Elke','Du hast das Fass schon. Bestell dem Werner einen Gruß!');
+     setVillageScene('Elke','Du hast das Fass schon. Bestell dem Werner einen Gruß!',...ace);
    }else if(phase==='erledigt'){
-     setVillageScene('Elke','Hat der Werner das Fass gut angeschlossen? Sag ihm, das Leergut kann er mir später bringen.');
+     setVillageScene('Elke','Hat der Werner das Fass gut angeschlossen? Sag ihm, das Leergut kann er mir später bringen.',...ace);
    }else{
-     setVillageScene('Elke','Ja …?','Elke, Werner will ein Fass kaufen.',askElkeForKeg);
+     setVillageScene('Elke','Ja …?','Elke, Werner will ein Fass kaufen.',askElkeForKeg,ace.length?ace:null);
    }
  });
 }

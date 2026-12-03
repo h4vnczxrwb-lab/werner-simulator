@@ -289,10 +289,10 @@ function cardGroup(at='regulars'){
  return group;
 }
 function cardName(card){return card.rank+' '+card.suit;}
-function startCards(mode,at=state.seat){
+function startCards(mode,at=state.seat,round=null){
  if(!readyAt(at)||state.seat!==at||activities.cards||cardBlow||flips||tableSideGame)return;
  if(cashAvailable()<cardStake){speak(playerName(),'Für ein Blatt brauche ich 10 Pfennig.',[['Zurück zum Tisch',()=>tableVisit(at)]]);return;}
- const names=cardGroup(at);
+ const names=round?.opponents??cardGroup(at);
  if(!names.length){speak(playerName(),'Am Tisch ist noch niemand zum Kartenspielen da.',[['Warten',()=>cards(at)],['Zurück zum Tisch',()=>tableVisit(at)]]);return;}
  if(mode==='Metzger'&&names.length<2){speak(playerName(),'Für Metzger müsst ihr mindestens zu dritt sein.',[['Zur Kartenauswahl',()=>cards(at)]]);return;}
  const shuffled=shuffleCards();
@@ -301,7 +301,7 @@ function startCards(mode,at=state.seat){
  const size=mode==='21'?2:mode==='Metzger'?4:0;
  changeCash(-cardStake,at);
  storeLedger();
- const game=activities.cards={at,mode,players:[playerName(),...names].map(name=>({name,hand:pack.splice(0,size)})),pack,last:'',passes:0,race:null};
+ const game=activities.cards={at,mode,players:[playerName(),...names].map(name=>({name,hand:pack.splice(0,size)})),pack,last:'',passes:0,race:null,onFinish:round?.onFinish};
  if(mode==='Metzger')checkMetzgerQuartet(game,performance.now()/1000);
  cardsMenu(game);
 }
@@ -324,6 +324,7 @@ function finishCardGame(game,delta,summary){
  activities.cards=null;
  speak(nameOf(game.at),game.mode+' · '+summary+'. '+(delta>0?'10 Pfennig gewonnen.':delta<0?'10 Pfennig verloren.':'Unentschieden. 10 Pfennig zurück.'),[
    ['Noch eine Runde Karten',()=>cards(game.at)],['Zurück zum Tisch',()=>tableVisit(game.at)]]);
+ game.onFinish?.(delta);
 }
 function hold21(game){
  const totals=game.players.map((player,i)=>{

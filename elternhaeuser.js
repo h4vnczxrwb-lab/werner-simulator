@@ -238,7 +238,8 @@ function ringAtKaisHome(){
  setVillageScene('','Ding Dong!');
  waitAtFamilyHome(1400,()=>{
    setVillageScene('Anke','Hallo! Der Kai, der ist gerade beim Fußball, glaube ich.',
-     'Wie geht’s euch denn?',askHowKaiParentsAre);
+     'Wie geht’s euch denn?',askHowKaiParentsAre,
+     canAskOmaAboutBreakfast()?['Kais Oma nach dem alten Kerb-Zettel fragen',askOmaAboutBreakfast]:null);
    kaiCallTimeout=setTimeout(()=>{
      if(!villageDialog.open)return;
      kaiGrandmotherCall.hidden=false;
