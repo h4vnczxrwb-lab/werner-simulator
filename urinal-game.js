@@ -22,6 +22,8 @@ function positionWcRecordSlip(){
  if(wcRecordSlip.hidden)return;
  wcRecordSlip.style.left=(x/canvas.width*100)+'%';
  wcRecordSlip.style.top=(y/canvas.height*100)+'%';
+ const paperScale=Math.min(1,.62*camera.scale*canvas.clientWidth/canvas.width);
+ wcRecordSlip.style.setProperty('--wc-paper-scale',paperScale);
 }
 function urinalRecordRows(stored=saveJson(urinalRecordKey,{})){
  return roles.map(name=>{

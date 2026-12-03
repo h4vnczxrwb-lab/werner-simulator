@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="264">
+<meta name="werner-build" content="265">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -112,7 +112,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 .record-paper i:nth-child(3){width:63%;justify-self:start;margin-left:12%}
 .urinal-record-slip:hover .record-paper,.urinal-record-slip:focus-visible .record-paper{background:#fff1cd}
 #wc-record-slip{transform:translate(-50%,-50%);padding:3px}
-#wc-record-slip .record-paper{width:29px;height:33px;padding:6px 3px 3px;gap:2px}
+#wc-record-slip .record-paper{width:29px;height:33px;padding:6px 3px 3px;gap:2px;transform:rotate(-8deg) scale(var(--wc-paper-scale,.62))}
 #wc-record-slip .record-paper b{font-size:5px}
 #urinal-record-slip{top:5%;right:7%}
 #urinal-remark{margin:0 0 6px}
@@ -1249,6 +1249,7 @@ const zoomInButton=document.querySelector('#zoom-in');
 const zoomOutButton=document.querySelector('#zoom-out');
 const zoomOverview=document.querySelector('#zoom-overview');
 let sceneZoom=null,lastDetailZoom=null,cameraPin=null,cameraRoom=null,displayedZoom=null,pinch=null,ignoreSceneClick=false;
+let zoomBeforeWc=null;
 
 function roomZoom(){
  return state.room==='street'?1:state.room==='basement'?1.35:inFoyer()?1.16:zoom;
@@ -1274,6 +1275,14 @@ function updateCamera(dt,first=false){
  const changed=cameraRoom!==state.room;
  if(changed){
    if(cameraRoom!==null){pinch=null;zoomTouches.clear();}
+   if(state.room==='basement'){
+     zoomBeforeWc={sceneZoom,lastDetailZoom,wide:state.wide};
+     sceneZoom=lastDetailZoom=null;
+     state.wide=false;
+   }else if(cameraRoom==='basement'&&zoomBeforeWc){
+     ({sceneZoom,lastDetailZoom,wide:state.wide}=zoomBeforeWc);
+     zoomBeforeWc=null;
+   }
    cameraRoom=state.room;
  }
  if(changed||!pinch&&(state.trail.length||state.freeTarget))cameraPin=null;
@@ -2269,7 +2278,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./ecktisch-wetttrinken.js?v=237"></script>
 <script src="./zigarettenautomat.js?v=172"></script>
 <script src="./kneipen-ausstattung.js?v=237"></script>
-<script src="./urinal-game.js?v=172"></script>
+<script src="./urinal-game.js?v=265"></script>
 <script src="./toiletten.js?v=242"></script>
 <script src="./bildaktionen.js?v=262"></script>
 <script src="./nachtverlauf.js?v=237"></script>
