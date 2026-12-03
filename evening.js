@@ -1634,7 +1634,7 @@ function drawTim(t){
  ctx.translate(Math.round(x+sway),Math.round(y));
  const throwArm=dartThrowPose(activities.dart?.flight,0,t,!state.shirtOn);
  const smoking=evening.smoke&&!moving?smokingPose(t,evening.smoke.begin,!state.shirtOn):null;
- const bites=state.seat==='regulars'&&eggFeast?.withPlayer?eggBiteGesture(playerName(),t,0,!state.shirtOn):null;
+ const bites=state.seat==='regulars'&&eggFeast?.player===playerName()?eggBiteGesture(playerName(),t,0,!state.shirtOn):null;
  const specialSmoke=Object.hasOwn(friendRig,playerName())&&evening.smoke&&!moving?friendSmokeMotion(t-evening.smoke.begin):null;
  const preparation=seat&&toadyStory.player?.at===state.seat?toadySeatGesture(t-toadyStory.player.begin):null;
  const talking=playerName()==='Raymundo'&&!moving?friendTalkMotion(t-raymundo.talkUntil+4.2):null;
