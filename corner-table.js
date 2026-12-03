@@ -1,6 +1,6 @@
 'use strict';
 
-const freshCorner=()=>({seated:false,round:0,nextOrder:0,delivery:null,pourAt:null,last:null,kegs:null,asideUntil:0,barVisit:null,nextVisit:0});
+const freshCorner=()=>({seated:false,round:0,nextOrder:0,delivery:null,pourAt:null,last:null,kegs:null,tastes:[],asideUntil:0,barVisit:null,nextVisit:0});
 const corner=freshCorner();
 const cornerOrderWait=[49,61,43,54];
 const cornerBarSpots=[[193,85],[204,112]];
@@ -63,7 +63,15 @@ function advanceCornerTable(t){
  if(!corner.seated)return;
  if(!corner.barVisit&&corner.kegs){
    for(const [i,key] of corner.kegs.entries()){
-     if(!key||cornerDrink(t,i).level>0)continue;
+     if(!key)continue;
+     const {level,sip}=cornerDrink(t,i);
+     const name=cornerGuests[i].name;
+     if(key==='mariacron'&&level===1&&sip>=0&&!personAsleep(name,t)&&
+       !guestOrderPose(name,t,seating.table5[cornerGlassSeats[i]],...cornerSeats[i])){
+       const taste=corner.tastes[i]??={begin:t-sip};
+       reactToMariacron(taste,name,t);
+     }
+     if(level>0)continue;
      queueDirtyDish('table5',key,cornerGlassSeats[i]);
      corner.kegs[i]=null;
      storeLedger();
@@ -106,6 +114,7 @@ function advanceCornerTable(t){
    if(amount||beerPortions)storeLedger();
    corner.round++;
    corner.kegs=[...order.items];
+   corner.tastes=[];
    corner.pourAt=t;
    if(order.host==='Werner')playServingSound();
    if(corner.round===2&&order.host==='Werner'){

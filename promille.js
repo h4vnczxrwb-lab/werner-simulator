@@ -18,6 +18,7 @@ function personAlcohol(name,t=performance.now()/1000){
  if(name==='Hogan')return hoganAlcohol();
  if(name==='Raymundo')return raymundoAlcohol();
  if(name==='Kai')return kaiAlcohol();
+ if(name==='Haschert')return haschertAlcohol();
  const fest=kerbGuests.find(guest=>guest.name===name);
  const arrival=guestRoutes.find(guest=>guest.name===name);
  const since=Math.max(0,t-(fest?kerb.begin+fest.delay:evening.guestStart+(arrival?arrivalDelay(arrival)+arrival.plan.duration:0)));

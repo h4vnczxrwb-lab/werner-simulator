@@ -48,11 +48,11 @@ function startCornerRace(name){
  if(!cornerGuestReachable()||cornerRace||evening.group||evening.sip)return;
  closeSmokeGame();
  const t=performance.now()/1000;
+ const fill=cornerRaceFill();
  focusCornerFlirt(name,t);
- cornerRace={name,round:0,player:0,opponent:0,start:t+.85,locked:null,feedback:'Wer nach sechs Runden mehr Punkte hat, gewinnt.'};
+ cornerRace={name,fill,round:0,player:0,opponent:0,start:t+.85,locked:null,feedback:'Wer nach sechs Runden mehr Punkte hat, gewinnt.'};
  document.querySelector('#race-player').textContent=displayGuestName(playerName());
  document.querySelector('#race-opponent').textContent=cornerNames[name];
- const fill=cornerRaceFill();
  if(fill==='asbach'){
    useAsbachStock(2*asbachServing);
    storeLedger();
@@ -81,6 +81,10 @@ function lockCornerSip(t,points){
  storeLedger();
  race.feedback=points>=100?'Genau richtig!':points>=80?'Guter Schluck.':gain?'Kleiner Schluck.':'Die Runde hast du verpasst.';
  if(gain)race.feedback+=' +'+formatPromille(gain);
+ if(race.fill==='mariacron'&&gain&&!race.tasted){
+   race.tasted=true;
+   race.feedback=mariacronReaction+' '+race.feedback;
+ }
 }
 function finishCornerRace(){
  const {name,player,opponent}=cornerRace;

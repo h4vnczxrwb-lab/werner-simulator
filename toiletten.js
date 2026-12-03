@@ -97,6 +97,7 @@ function restroomActions(room='wc1'){
    ['Ans Pissoir · Fußball-Zielspiel',useRoomUrinal],
    ['Toilette benutzen',()=>useWcFixture(wcFixtures.toiletMen)],
    ['Hände waschen',()=>useWcFixture(wcFixtures.sinkMen)],
+   ['In den Mülleimer schauen',lookInRestroomBin],
  ];
  if(playerName()==='Kai')action.push(['Im Slip im WC-Vorraum grölen',kaiPlayerStairGag]);
  return [...action,['In den Hof',()=>travel('landing',returnToPubYard)]];

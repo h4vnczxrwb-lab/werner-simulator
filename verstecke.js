@@ -94,11 +94,16 @@ function searchForCash(id,amount,at,lines){
  if(ledger.day<(ledger.cashFinds[id]??1))return lines[3];
  const step=++secretSearches[id];
  if(step<3)return lines[step-1];
+ claimSecretCash(id,amount,at);
+ return lines[2];
+}
+function claimSecretCash(id,amount,at){
+ if(ledger.day<(ledger.cashFinds[id]??1))return false;
  secretSearches[id]=0;
  ledger.cashFinds[id]=ledger.day+1+Math.floor(Math.random()*3);
  unlockSecret(id);
  paySecret(amount,at);
- return lines[2];
+ return true;
 }
 function sellSecret(id,amount,at){
  if(!hasSecretItem(id))return false;
@@ -162,18 +167,62 @@ function clickOutsideSoil(x,y){
  else walkOnFloor(...outsideSoilStand,'frontSteps',searchOutsideSoil);
  return true;
 }
+const restroomBinDialog=document.querySelector('#restroom-bin-dialog');
+const restroomBinArt=document.querySelector('#restroom-bin-art');
+const restroomBinNote=document.querySelector('#restroom-bin-note');
+const restroomBinStatus=document.querySelector('#restroom-bin-status');
+const restroomBinSearch=document.querySelector('#restroom-bin-search');
+const restroomBinFlip=document.querySelector('#restroom-bin-flip');
+const restroomBinTake=document.querySelector('#restroom-bin-take');
+let restroomBinReverse=false;
+function canSearchRestroomBin(){
+ return state.room==='basement'&&!mustUseWc()&&!playerWcAction&&!playerAsleep();
+}
+function restroomBinHasNote(){return ledger.day>=(ledger.cashFinds.schein??1);}
+function refreshRestroomBin(){
+ const depth=secretSearches.schein;
+ const found=restroomBinHasNote();
+ restroomBinArt.dataset.depth=String(depth);
+ restroomBinNote.hidden=!found;
+ if(found){
+   restroomBinNote.src=restroomBinReverse?'./zehn-mark-hinten.png':'./zehn-mark-vorne.png';
+   restroomBinNote.alt=(restroomBinReverse?'Rückseite':'Vorderseite')+' des Zehnmarkscheins';
+ }
+ restroomBinSearch.hidden=!found||depth>=2;
+ restroomBinFlip.hidden=restroomBinTake.hidden=!found||depth<2;
+ restroomBinStatus.textContent=!found?'Heute liegt hier nur Papier.':depth===0?'Da guckt eine Ecke aus dem Papier.':
+   depth===1?'Das sieht aus wie ein Zehner.':'Da ist er. Ein Zehnmarkschein!';
+}
+function openRestroomBin(){
+ if(!canSearchRestroomBin()||restroomBinDialog.open)return;
+ restroomBinReverse=false;
+ refreshRestroomBin();
+ restroomBinDialog.showModal();
+}
+restroomBinSearch.addEventListener('click',()=>{
+ if(!restroomBinDialog.open||!canSearchRestroomBin()||!restroomBinHasNote()||secretSearches.schein>=2)return;
+ secretSearches.schein++;
+ refreshRestroomBin();
+ if(secretSearches.schein===2)restroomBinFlip.focus();
+});
+restroomBinFlip.addEventListener('click',()=>{
+ if(!restroomBinDialog.open||secretSearches.schein<2||!restroomBinHasNote())return;
+ restroomBinReverse=!restroomBinReverse;
+ refreshRestroomBin();
+});
+restroomBinTake.addEventListener('click',()=>{
+ if(!restroomBinDialog.open||!canSearchRestroomBin()||secretSearches.schein<2||!claimSecretCash('schein',1000,'wc1'))return;
+ restroomBinDialog.close();
+ speak(playerName(),'Zehn Mark! Die steck ich ein.',restroomActions('wc1'));
+});
+function lookInRestroomBin(){
+ if(!canSearchRestroomBin())return;
+ if(Math.hypot(state.x-181,state.y-134)<4)openRestroomBin();
+ else walkOnFloor(181,134,'wc1',openRestroomBin);
+}
 function clickRestroomBin(x,y){
  if(!hitRegion(restroomBin,x,y))return false;
- if(mustUseWc()||playerWcAction)return true;
- const search=()=>{
-   const words=searchForCash('schein',1000,'wc1',[
-     'Hier ist nur Papier.','Da unten ist noch was unter dem Papier.',
-     'Tatsächlich, ein Zehnmarkschein! Den steck ich ein.','Heute liegt hier nichts mehr außer Papier.',
-   ]);
-   speak(playerName(),words,restroomActions('wc1'));
- };
- if(Math.hypot(state.x-181,state.y-134)<4)search();
- else walkOnFloor(181,134,'wc1',search);
+ lookInRestroomBin();
  return true;
 }
 function drawRestroomBin(){
@@ -187,12 +236,14 @@ function drawRestroomBin(){
 }
 function inspectCoinReturn(){
  if(!readyAt('foe'))return;
+ const previous=ledger.cashFinds.muenzfach;
  const words=searchForCash('muenzfach',500,'foe',[
    'Das Rückgabefach ist verklemmt.','Da bewegt sich was.',
    'Klack! Ein Fünfmarkstück.','Das Rückgabefach ist leer.',
  ]);
  speak(playerName(),words,vendingActions);
  if(vendingGame)vendingStatus.textContent=words;
+ if(previous!==ledger.cashFinds.muenzfach)openFiveMarkDetail();
 }
 function clickVendingReturn(x,y){
  if(!hitRegion(vendingReturn,x,y))return false;
@@ -225,13 +276,20 @@ function clickTableCoin(x,y){
  if(state.node!=='table3'||state.seat!=='table3'||state.trail.length||state.freeTarget||playerAsleep())return false;
  const seat=playerSeatAt('table3',performance.now()/1000);
  if(!seat||!hitRegion([seat.pos[0]-9,seat.pos[1]-7,19,21],x,y)||foundSecrets().found.includes('stuhlmuenze'))return false;
- if(++secretSearches.stuhlmuenze===1){
+ if(secretSearches.stuhlmuenze===0){
+   secretSearches.stuhlmuenze=1;
    speak(playerName(),'Moment mal, da liegt was unten am Stuhl.',locationActions);
- }else if(unlockSecret('stuhlmuenze')){
-   paySecret(500,'table3');
-   speak(playerName(),'Ein Fünfmarkstück! Das steck ich ein.',locationActions);
- }
+   openFiveMarkDetail(['Einstecken',takeTableCoin]);
+ }else takeTableCoin();
  return true;
+}
+function takeTableCoin(){
+ if(!readyAt('table3')||state.seat!=='table3'||!unlockSecret('stuhlmuenze'))return;
+ paySecret(500,'table3');
+ speak(playerName(),'Ein Fünfmarkstück! Das steck ich ein.',locationActions);
+}
+function openFiveMarkDetail(action=null){
+ openQuestItemDetail('fuenf-mark.png','Fünfmarkstück','',action);
 }
 
 function clickWernerChair(x,y){

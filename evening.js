@@ -1,12 +1,12 @@
 'use strict';
 const drinks = {
  beer:{name:'Bier', call:'Ein Bier!', cost:200, alcohol:32, drink:true,ml:300,art:'pils-glas.png'},
- massbier:{name:'Maß Bier',call:'Eine Maß Bier!',cost:600,alcohol:105,drink:true,ml:1000,mass:true},
+ massbier:{name:'Maß Bier',call:'Eine Maß Bier!',cost:600,alcohol:105,drink:true,ml:1000,mass:true,art:'mass-bier.png'},
  colaweizen:{name:'Colaweizen',call:'Ein Colaweizen!',cost:300,alcohol:40,drink:true,ml:500,weizen:'#55301f',foam:'#ead8b8',art:'colaweizen-glas.png'},
  bananenweizen:{name:'Bananenweizen',call:'Ein Bananenweizen!',cost:300,alcohol:40,drink:true,ml:500,weizen:'#ceaa59',foam:'#f4e3ba',art:'bananenweizen-glas.png'},
- pepperbeer:{name:'Peperoni-Bier',call:'Ein Bier mit Peperonibrühe!',alcohol:32,drink:true,ml:300},
+ pepperbeer:{name:'Peperoni-Bier',call:'Ein Bier mit Peperonibrühe!',alcohol:32,drink:true,ml:300,art:'peperoni-bier.png'},
  asbach:{name:'Asbach-Cola', call:'Ein Asbach-Cola!', cost:200, alcohol:46, drink:true,ml:200,art:'asbach-cola-glas.png'},
- mariacron:{name:'Mariacron-Cola',call:'Einen Mariacron-Cola!',cost:200,alcohol:46,drink:true,ml:200},
+ mariacron:{name:'Mariacron-Cola',call:'Einen Mariacron-Cola!',cost:200,alcohol:46,drink:true,ml:200,art:'mariacron-cola-glas.png'},
  fernet:{name:'Fernet-Branca',call:'Ein Fernet-Branca, bitte!',cost:150,alcohol:8,drink:true,ml:20},
  himbi:{name:'Himbi',call:'Einen Himbi!',cost:100,alcohol:18,drink:true,ml:20,art:'himbi-glas.png'},
  pepper:{name:'Portion Peperoni',call:'Eine Portion Peperoni!',cost:100,art:'portion-peperoni.png'},
@@ -22,8 +22,8 @@ const drinks = {
  rahmschnitzel:{name:'Rahmschnitzel mit Pommes',call:'Ein Rahmschnitzel mit Pommes!',cost:800,sauce:'#c6a77f',art:'rahmschnitzel-pommes.png'},
  kochkaesschnitzel:{name:'Kochkässchnitzel mit Pommes',call:'Ein Kochkässchnitzel mit Pommes!',cost:800,sauce:'#dab365',art:'kochkaesschnitzel-pommes.png'},
  chicken:{name:'Hähnchen mit Pommes',call:'Lissi, einmal Hähnchen mit Pommes!',cost:550,art:'haehnchen-pommes.png'},
- hering:{name:'Hering mit Pellkartoffeln',call:'Einmal Hering mit Pellkartoffeln!',cost:450},
- bratwurst:{name:'Bratwurst im Brötchen',call:'Eine Bratwurst im Brötchen!',cost:250},
+ hering:{name:'Hering mit Pellkartoffeln',call:'Einmal Hering mit Pellkartoffeln!',cost:450,art:'hering-mit-pellkartoffeln.png'},
+ bratwurst:{name:'Bratwurst im Brötchen',call:'Eine Bratwurst im Brötchen!',cost:250,art:'bratwurst-im-broetchen.png'},
  eggs:{name:'Eierpfanne für alle',call:'Lissy, einmal die Eierpfanne für alle!',cost:800,art:'eierpfanne.png'},
  machine:{name:'Saufmaschine',cost:600}
 };
@@ -461,6 +461,7 @@ function actionList(at,call){
    if(!eggFeast)actions.push(['Eierpfanne teilen',()=>beginEggFeast()]);
  }else if(item&&!sharedLastChicken(at)&&!(at==='regulars'&&sharedFinalCutlet()))actions.push([drinks[item].name+(drinks[item].drink?' trinken':' essen'),()=>consume(at)]);
  if(item==='beer'&&!evening.sip)actions.push(['Peperonibrühe ins Bier kippen',()=>mixPepperBeer(at)]);
+ if(item==='pepperbeer')actions.push(['Peperoni-Bier ansehen',()=>openQuestItemDetail(drinks.pepperbeer.art,drinks.pepperbeer.name)]);
  if(glassToDrop(at))actions.push(['Glas herunterwerfen',()=>dropGlass(at)]);
  if(!item&&!evening.order&&!mealInProgressAt(at)&&(!kerb.active||evening.minutes<closingTimeFor())&&!selfServiceOpen()&&!(at==='stools'&&ledger.selfTapPending)){
    actions.push(['Getränkekarte',()=>drinkMenu(at,call)],['Speisekarte',()=>foodMenu(at,call)]);
@@ -862,6 +863,7 @@ function deliver(order,t=performance.now()/1000){
 }
 function consume(at){
  const key=ledger.servings[at];
+ if(key==='pepperbeer'&&pepperPour?.at===at&&performance.now()/1000-pepperPour.begin<.85)return;
  if(weizenMixup(at)||sharedLastChicken(at)||at==='regulars'&&sharedFinalCutlet())return;
  if(!key||key==='machine'||key==='eggs'||!readyAt(at)||evening.sip||toadyNeedsInsulin(at))return;
  const item=drinks[key];
@@ -894,7 +896,8 @@ function consume(at){
  if(key==='pepper')pepperStemJoke(at,playerName(),evening.sip.begin);
  evening.sip.dishIndex=queueDirtyDish(at,key,glassSeat);
  storeLedger();
- speak(playerName(),item.drink?'Ich nehme einen Schluck.':key==='chicken'?'Mann, das Gewürz ist goldrichtig.':'Das schmeckt.',locationActions);
+ if(key==='mariacron')refreshLocationMenu();
+ else speak(playerName(),item.drink?'Ich nehme einen Schluck.':key==='chicken'?'Mann, das Gewürz ist goldrichtig.':'Das schmeckt.',locationActions);
 }
 function smokingAllowed(){
  return state.room==='street'||state.room==='ground'&&!['entry','foe','pinball','waldlicht','retro','foyer','outside','bend','turn','outer','stairs','side','yard','corner'].includes(state.node);
@@ -1179,6 +1182,7 @@ function advanceEvening(t){
  advanceBarDuty(t);
  advanceWernerStory(t);
  advancePromille(t);
+ advanceColdReturn(t);
  advanceClosingScene(t);
  advanceEllegClosingLine(t);
  advanceKitchenClosing(t);
@@ -1218,11 +1222,13 @@ function advanceEvening(t){
  resumeFinalCutlet(t);
  advanceReturnRound(t);
  advanceKerb(t);
+ if(evening.sip?.key==='mariacron')reactToMariacron(evening.sip,playerName(),t);
  if(evening.minutes>=24*60&&!evening.leaving)startIddeLeaving(t);
  if(evening.sip&&t-evening.sip.begin>=servingDuration(evening.sip.key)){
-   const {at}=evening.sip;
+   const {at,key}=evening.sip;
    evening.sip=null;
-   if(readyAt(at)&&ledger.alcohol<playerSleepThreshold()&&!evening.order&&actionMenuSource===locationActions)speak(playerName(),'Das war gut.',locationActions);
+   if(key==='mariacron')refreshLocationMenu();
+   else if(readyAt(at)&&ledger.alcohol<playerSleepThreshold()&&!evening.order&&actionMenuSource===locationActions)speak(playerName(),'Das war gut.',locationActions);
  }
  advanceRoundGlasses(t);
  advanceCleanup(t);
@@ -1302,12 +1308,13 @@ function drinkSprite(item,x,y,level=1,activeStraws=false,fillType='asbach'){
      box(x+col*3,y+row*2,2,2,'#f0dfb6');box(x+col*3+1,y+row*2,1,1,'#dda458');
    }
  }else if(item==='beer'||item==='pepperbeer'){
-   if(item==='beer'&&drawPilsGlass(x,y,level))return;
+   if(drawPilsGlass(x,y,level,Number(item==='pepperbeer')))return;
    box(x,y,4,4,'#b6b5a1');box(x+1,y+4,2,1,'#c5b99f');
    if(level>0)box(x+1,y+4-Math.round(3*level),2,Math.round(3*level),item==='beer'?'#ce892d':'#b99a46');
    if(level>.8)box(x,y,4,1,'#f4e2ac');
    box(x,y+1,1,2,'#e1cf9c');box(x+2,y+5,1,1,'#d3c9b4');box(x+1,y+6,3,1,'#c4b091');
  }else if(drinks[item]?.mass){
+   if(level>=1&&drawMassBeerGlass(x,y))return;
    box(x+7,y-1,4,7,'#bbb4a0');box(x+8,y,2,5,'#5c4c48');
    box(x,y-4,8,12,'#bdb6a4');box(x+1,y-3,6,10,'#66574b');
    const fill=Math.round(level*10);
@@ -1336,8 +1343,8 @@ function drinkSprite(item,x,y,level=1,activeStraws=false,fillType='asbach'){
  }else if(item==='himbi'||item==='pepperwater'){
    drawShotGlass(item,x,y,level);
  }else if(item==='asbach'||item==='mariacron'){
-   if(item==='asbach'&&drawAsbachColaGlass(x,y,level))return;
-   box(x,y,4,5,'#b4b6b9');box(x+1,y+4-Math.round(3*level),2,Math.round(3*level),'#563331');
+   if(drawAsbachColaGlass(x,y,level,item==='mariacron'))return;
+   box(x,y,4,5,'#b4b6b9');box(x+1,y+4-Math.round(3*level),2,Math.round(3*level),item==='mariacron'?'#6e5847':'#563331');
    box(x,y+1,1,2,'#e1d2b7');
  }else if(item==='chips'){
    box(x,y,13,9,'#a24e35');
@@ -1377,9 +1384,15 @@ function drinkSprite(item,x,y,level=1,activeStraws=false,fillType='asbach'){
      if(level>.5)box(x+5,y+3,1,1,'#934b31');
      box(x+4,y+3,Math.max(1,2*level),1,'#a24a38');
    }else if(level>0&&item==='hering'){
-     line([[x,y+3],[x+5*level,y+2],[x+7*level,y+3]],'#72838d',2);
-     if(level>.45)box(x+3,y+1,2,1,'#c9d3c9');
-   }else if(level>0&&(item==='bratwurst'||item==='sausage')){
+     oval(x+4,y+3,5.5,3.2,'#315850');
+     oval(x+2,y+2,3*level,1.8,'#e1dbbd');
+     if(level>.25)box(x+3,y+1,1,1,'#98708d');
+     for(let i=0;i<Math.ceil(level*3);i++)oval(x+5+i,y+2+i%2,1.1,1.05,'#deb862');
+   }else if(level>0&&item==='bratwurst'){
+     oval(x+3,y+3,3.8*level,1.7,'#c78842');
+     line([[x-1,y+3],[x+4*level,y+2],[x+7*level,y+3]],'#884e38',2);
+     line([[x,y+3],[x+2*level,y+2],[x+4*level,y+3],[x+6*level,y+2]],'#e4b850',.7);
+   }else if(level>0&&item==='sausage'){
      const length=8*level;
      line([[x,y+3],[x+length*.5,y+2],[x+length,y+3]],'#884e38',2);
      line([[x,y+3],[x+length*.5,y+2],[x+length,y+3]],'#be7950',1);
@@ -1605,8 +1618,11 @@ function drawServedItems(t){
      const [x,y]=servingGlassSpot(at,ledger.glassSeats[at]);
      const age=pepperPour?.at===at?t-pepperPour.begin:Infinity;
      atTableDepth(at,y,()=>{
-       drinkSprite(weizenMixup(at)?.other??(key==='pepperbeer'&&age<.48?'beer':key),x,y);
-       if(key==='pepperbeer'&&age<.85)drawPepperPour(x,y,age);
+       if(key==='pepperbeer'&&age<.85){
+         const green=smooth((age-.25)/.4);
+         if(!drawPilsGlass(x,y,1,green))drinkSprite(green<.5?'beer':key,x,y);
+         drawPepperPour(x,y,age);
+       }else drinkSprite(weizenMixup(at)?.other??key,x,y);
      });
      continue;
    }

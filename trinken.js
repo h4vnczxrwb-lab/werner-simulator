@@ -29,6 +29,12 @@ function glassIsHeld(age){
 function glassLevel({age,level,left}){
  return mix(level,left,smooth((age-glassAtMouth)/(glassLowerAt-glassAtMouth)));
 }
+const mariacronReaction='Ah … Mariacron. Naja. Besser als nix.';
+function reactToMariacron(serving,name,t){
+ if(serving.tasted||t-serving.begin<glassLowerAt)return;
+ serving.tasted=true;
+ showSceneAside(name,mariacronReaction);
+}
 function glassFromSeat(seat){
  const [x,y]=seat.pos;
  switch(seat.direction){
@@ -190,8 +196,9 @@ function mouthForSip(art,cell,[left,top,width],name,height,face,bare){
 
 function heldGlassRim(key,side){
  const {mass,weizen}=drinks[key];
- return [(side>0?-4:0)+(mass?4:weizen?3:2),mass?-4:weizen?-4.8:key==='beer'||key==='asbach'?-4.3:key==='fernet'?-4.4:isShortShotGlass(key)?-1.8:-2.8];
+ return [(side>0?-4:0)+(mass?4:weizen?3:2),mass?-4:weizen?-4.8:isTulipOrColaGlass(key)?-4.3:key==='fernet'?-4.4:isShortShotGlass(key)?-1.8:-2.8];
 }
+function isTulipOrColaGlass(key){return ['beer','pepperbeer','asbach','mariacron'].includes(key);}
 function isShortShotGlass(key){return key==='himbi'||key==='pepperwater';}
 function glassLipOffset(side,angle,werner,tall=false,frontKey=null){
  const [x,y]=frontKey?heldGlassRim(frontKey,side):
@@ -215,7 +222,7 @@ function sipArmPose({key,age,spot,held,transfer=false},height,view,lips=null,ges
    hogan?[height*.23,-height*.35]:[armSide*height*.16,-height*.43]);
  const mouth=lips??[side*height*(face==='rear'?.095:.06),-height*.82];
  const drinkingAngle=-side*.91;
- const lipOffset=glassLipOffset(side,drinkingAngle,werner,tall,front||key==='beer'||key==='asbach'||isShortShotGlass(key)?key:null);
+ const lipOffset=glassLipOffset(side,drinkingAngle,werner,tall,front||isTulipOrColaGlass(key)||isShortShotGlass(key)?key:null);
  const mouthGrip=[mouth[0]-lipOffset[0],mouth[1]-lipOffset[1]];
  const tilt=drinkingAngle*smooth((raised-.60)/.40);
  const shoulder=view.shoulder??(hogan?[height*.195,-height*.66]:werner?[height*.125,-height*.76]:
@@ -341,7 +348,9 @@ function drawSippingArm(artwork,height,drink,pose,gesture=null){
      const small=isShortShotGlass(drink.key);
      const [rimX,rimY]=heldGlassRim(drink.key,side);
      oval(rimX,rimY,mass?4:weizen?3:small?1.45:2,.69,beer||weizen?'#e6d7ac':'#d0c8bd');
-     oval(rimX,rimY,mass?3:weizen?2:small?.82:1.3,.34,weizen??(beer?'#a26c31':drink.key==='pepperwater'?'#aab168':small?'#e9d9c1':'#624b40'));
+     const color=drink.key==='pepperbeer'?'#92974c':drink.key==='mariacron'?'#75604c':beer?'#a26c31':
+       drink.key==='pepperwater'?'#aab168':small?'#e9d9c1':'#624b40';
+     oval(rimX,rimY,mass?3:weizen?2:small?.82:1.3,.34,weizen??color);
    }
    ctx.restore();
  }
@@ -355,6 +364,14 @@ function drawSippingArm(artwork,height,drink,pose,gesture=null){
    if(artwork.opaqueSkin)oval(hx,hy,height*.035,height*.032,artwork.skin?.[1]??'#db815e');
    drawArmSegment(artwork,palm,tips,wrist,fingers,height*.052,height*.047);
  }
+}
+function drawMariacronGrimace(drink,lips,face,lean){
+ if(drink?.key!=='mariacron'||drink.level!==1||drink.age<glassLowerAt+.17||face==='rear')return;
+ const [x,y]=transformReachPoint(lips,lean);
+ const front=face==='front';
+ line([[x-(front?2.3:2.1),y+.65],[x-.4,y-.65],[x+1.25,y+.45]],'#5b3330',1.05);
+ line([[x-1.65,y-3.1],[x-.25,y-3.8],[x+.85,y-3.15]],'#593934',.8);
+ if(front)line([[x+1.5,y-3.25],[x+2.55,y-3.8],[x+3.45,y-3.15]],'#593934',.8);
 }
 function drawGlassSip(art,cell,bounds,name,height,drink,view,bare,masked=false,boxers=false,gesture=null){
  const {seat,face}=view;
@@ -386,6 +403,7 @@ function drawGlassSip(art,cell,bounds,name,height,drink,view,bare,masked=false,b
        const rows=holgerInSlip&&drawHolgerSeatLower('front',height)?64:84;
        drawSippingBody(atlas,[col*tile,0,tile,rows],[x,y,w,h*rows/poseTileHeight],pose.side,true,poseTileHeight,pose.lean);
        drawSippingArm(artwork,height,drink,pose,gesture);
+       if(!masked)drawMariacronGrimace(drink,lips,face,pose.lean);
      }
      return;
    }
@@ -401,6 +419,7 @@ function drawGlassSip(art,cell,bounds,name,height,drink,view,bare,masked=false,b
      shoulder:[-height*.128,-height*.715],rest:[-height*.105,-height*.455]},mouth,gesture);
    drawSippingBody(sideIdleArt,source,fitted,-1,false,poseTileHeight,seatedPose.lean,false,false,false,true);
    drawSippingArm(artwork,height,drink,seatedPose,gesture);
+   if(!masked)drawMariacronGrimace(drink,mouth,face,seatedPose.lean);
    return;
  }
  const seated=seat&&drawSeatedLegs(name,height,boxers);
@@ -410,4 +429,5 @@ function drawGlassSip(art,cell,bounds,name,height,drink,view,bare,masked=false,b
    [left,top,width,height*rows/source[3]],pose.side,false,source[3],pose.lean,werner,hogan);
  if(masked)drawWernerMask(art,cell,bounds);
  drawSippingArm(artwork,height,drink,pose,gesture);
+ if(!masked)drawMariacronGrimace(drink,lips,face,pose.lean);
 }

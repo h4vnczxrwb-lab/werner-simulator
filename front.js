@@ -15,6 +15,19 @@ let streetSick=null;
 let nextStreetSick=0;
 let playerStreetSick=null;
 let nextKerbSick=0;
+let coldOutsideSince=null;
+let playerStreetCold=null;
+let coldThisVisit=false;
+const coldGuestLines={
+ Holger:'Du hast draußen so gezittert, ich hab’s bis hierher gehört!',
+ Toady:'Komm, hock dich her. Deine Zähne klappern ja immer noch.',
+ Idde:'Dei frische Luft war dieses Mal aber ganz schön frisch, he?',
+ Manu:'Beim nächsten Mal sagste Bescheid, dann halten wir dir die Tür auf.',
+ Patrick:'Ey, du hast da draußen gewackelt wie der Dartautomat!',
+ Tim:'Hock dich erst mal her. Du guckst, als hättste draußen überwintert.',
+ Raymundo:'Komm, hier am Tisch is wärmer. Lass dich net ärgern.',
+ Kai:'Ei, wir wollten dich schon mit der Jacke draußen abholen!',
+};
 const streetActors=[];
 const streetArrivals=new Map();
 const holgerPaydayLine='Heute hau ich mein gesamtes erstes Lehrlingsgehalt auf den Kopf!';
@@ -44,6 +57,7 @@ function resetFront(){
  nextStreetSick=0;
  playerStreetSick=null;
  nextKerbSick=0;
+ resetStreetCold();
  streetActors.length=0;
  streetArrivals.clear();
  resetHaschert();
@@ -118,7 +132,7 @@ function homeDayAction(){return [homeDayLabel,finishDayHome];}
 function streetOptions(){
  if(pubClosedForNight()){
    const knock=closedDoorLabel();
-   return [...(canKnockAfterClosing()&&closedDoorStep?[[knock,knockAfterClosing]]:[]),homeDayAction()];
+   return [...haschertStreetAction(),...(canKnockAfterClosing()&&closedDoorStep?[[knock,knockAfterClosing]]:[]),homeDayAction()];
  }
  const chitChat=outdoorChatters(performance.now()/1000).map(guest=>['Mit '+(displayGuestName(guest.name))+' quatschen',()=>talkOutside(guest.name)]);
  if(kerbPuppetAvailable())chitChat.unshift(['Zur Kerbpuppe',openKerbPuppet]);
@@ -180,7 +194,7 @@ function refreshKerbSick(t=performance.now()/1000){
  if(!kerbSickButton)return;
  const available=kerb.active&&state.room==='street'&&!pubClosedForNight()&&ledger.alcohol>=100;
  kerbSickButton.hidden=!available;
- kerbSickButton.disabled=playerStreetSick!==null||t<nextKerbSick||frontEntry.disabled||frontDoorAt!==null||
+ kerbSickButton.disabled=streetPlayerRecovering()||t<nextKerbSick||frontEntry.disabled||frontDoorAt!==null||
    Boolean(state.trail.length||state.freeTarget)||mustUseWc();
  kerbSickButton.textContent=playerStreetSick!==null?'Uff …':'Mich draußen übergeben';
 }
@@ -222,10 +236,67 @@ function reactToKerbSick(t){
  queuePubReaction(guest,'Jeder hat dich draußen kotzen hören, '+playerName()+'.',t,5.1);
  queuePubReaction('Lissy','Und jetzt tust du, als wär nix gewesen!',t,9.7);
 }
+function streetPlayerRecovering(){return playerStreetSick!==null||playerStreetCold!==null;}
+function resetStreetCold(){
+ coldOutsideSince=null;
+ playerStreetCold=null;
+ coldThisVisit=false;
+}
+function advanceStreetCold(t){
+ if(playerStreetCold!==null){
+   if(t-playerStreetCold<3.2)return;
+   playerStreetCold=null;
+   frontEntry.disabled=false;
+   ledger.alcohol=Math.max(0,ledger.alcohol-100);
+   ledger.stories.coldReturnDay=ledger.day;
+   storeLedger();
+   speakStreet(playerName(),'Brrr … meine Zähne klappern noch. Ich geh wieder rein.');
+   return;
+ }
+ if(coldThisVisit||ledger.alcohol<200||playerAsleep()||mustUseWc()||streetPlayerRecovering()||
+   frontEntry.disabled||frontDoorAt!==null||eveningScenes.homeward||pubClosedForNight()){
+   coldOutsideSince=null;
+   return;
+ }
+ coldOutsideSince??=t;
+ if(t-coldOutsideSince<12||state.trail.length||state.freeTarget||document.querySelector('dialog[open]'))return;
+ coldThisVisit=true;
+ playerStreetCold=t;
+ frontEntry.disabled=true;
+ evening.smoke=null;
+ speakStreet(playerName(),'Brrr … mir is saukalt. Ich spür mei Finger kaum noch.');
+}
+function advanceColdReturn(t){
+ if(ledger.stories.coldReturnDay!==ledger.day||!pubEveningOpen()||dartFocus()||
+   dialogueIsPending(t)||document.querySelector('dialog[open]'))return;
+ const guests=Object.entries(coldGuestLines).filter(([name])=>isHere(name,t)&&name!==onlineGuest()?.role).slice(0,2);
+ const lines=[
+   ['Werner','Hahaha! Guckt euch den an. Der klappert ja bis an de Tresen!'],
+   ['Lissy','Hast du gekotzt, du Sau? Ei, hock dich erst mal her. Und mach die Tür zu, es zieht!'],
+   ...guests,
+ ];
+ const play=(index)=>{
+   if(!pubEveningOpen()||index>=lines.length)return;
+   const [name,words]=lines[index];
+   if(index>=2&&!isHere(name,performance.now()/1000)){play(index+1);return;}
+   showSceneSpeech(name,words,4.5,{
+     nearby:()=>pubEveningOpen(),
+     onStart:index===0?()=>{
+       ledger.stories.coldReturnDay=0;
+       storeLedger();
+       prepareRoomAudio();
+       playRoomSound('./werner-lachen.wav',0,.82);
+     }:null,
+     onComplete:()=>play(index+1),
+   });
+ };
+ play(0);
+}
 function advanceFront(t){
  streetSince??=t;
  if(streetReturn||kerb.active||onlineSession||isAfterKerbMorning())advanceClock(t);
  advanceKerbSick(t);
+ advanceStreetCold(t);
  advanceWindowKnock(t);
  const entranceLabel=pubClosedForNight()&&!mustUseWc()?'Geschlossen':'Kneipe betreten';
  if(frontEntry.textContent!==entranceLabel)frontEntry.textContent=entranceLabel;
@@ -275,6 +346,7 @@ function advanceFront(t){
  streetVisitSeen.clear();
  streetChatNames='';
  streetSick=null;
+ resetStreetCold();
  state.room='ground';
  placeTim('foyer');
  evening.smoke=null;
@@ -368,6 +440,22 @@ function drawFront(t){
  }
  if(streetSick!==null&&t-streetSick<11)drawStreetSick(t);
  drawOnlineGuest(t);
+ if(playerStreetCold!==null){
+   const age=t-playerStreetCold;
+   const shiver=Math.sin(age*39);
+   ctx.save();
+   ctx.translate(state.x+shiver*.7,state.y);
+   ctx.rotate(shiver*.065);
+   const distance=state.y>=274?1:.82+(state.y-232)*.18/42;
+   ctx.scale(distance,distance);
+   const name=playerName();
+   sprite(0,0,name,t,false,null,state.facing);
+   ctx.restore();
+   const breath=(age*1.6)%1;
+   for(let i=0;i<3;i++)oval(state.x+state.facing*(8+breath*8+i*2),state.y-spriteHeight(name)*distance*.79-breath*6-i*(i%2),
+     1+breath*2,1.1,'#d7e8ef'+(breath<.6?'8c':'46'));
+   return;
+ }
  if(playerStreetSick!==null){
    const bend=smooth((t-playerStreetSick)/.4)*(1-smooth((t-playerStreetSick-1.6)/.6));
    ctx.save();

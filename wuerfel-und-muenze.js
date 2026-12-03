@@ -45,6 +45,7 @@ function drawCoinActions(){
  tableSideStatus.textContent=game.found?'„Das war meins!“ – Auf einmal melden sich alle.':
    'Such zwischen Stuhlbeinen und Schuhen. Tippe auf das Fünfmarkstück, wenn du es glitzern siehst.';
  if(game.found){
+   addButton(tableSideButtons,'Fünfmarkstück ansehen',()=>openFiveMarkDetail());
    addButton(tableSideButtons,'Werner das Geld zurückgeben',()=>finishCoinSearch(false));
    addButton(tableSideButtons,'Fragen, wem es gehört',()=>finishCoinSearch(true));
  }else if(game.hint)addButton(tableSideButtons,'Münze aufnehmen',()=>touchCoin(...game.aim));
@@ -60,7 +61,7 @@ function touchCoin(x,y){
  const coin=lostCoin;
  if(game?.kind!=='coin'||game.found||!coin)return;
  game.aim=[x,y];
- if(Math.hypot(x-coin.x,y-coin.y)<15){game.found=true;drawCoinActions();}
+ if(Math.hypot(x-coin.x,y-coin.y)<15){game.found=true;drawCoinActions();openFiveMarkDetail();}
 }
 function finishCoinSearch(ask){
  const game=tableSideGame;

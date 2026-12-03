@@ -93,11 +93,17 @@ const pilsGlassArt=new Image();
 pilsGlassArt.src='./pils-glas.png';
 const emptyPilsGlassArt=new Image();
 emptyPilsGlassArt.src='./pils-glas-leer.png';
+const pepperBeerArt=new Image();
+pepperBeerArt.src='./peperoni-bier.png';
+const massBeerArt=new Image();
+massBeerArt.src='./mass-bier.png';
 
 const asbachColaGlassArt=new Image();
 asbachColaGlassArt.src='./asbach-cola-glas.png';
 const emptyAsbachGlassArt=new Image();
 emptyAsbachGlassArt.src='./asbach-glas-leer.png';
+const mariacronColaArt=new Image();
+mariacronColaArt.src='./mariacron-cola-glas.png';
 
 function drawFilledGlass(art,empty,x,y,width,height,level,mark){
  const full=level>=.98;
@@ -117,11 +123,24 @@ function drawFilledGlass(art,empty,x,y,width,height,level,mark){
 }
 const pilsGlassFill={full:.27,bottom:.73,foam:'#eee0b7'};
 const asbachGlassFill={full:.36,bottom:.68};
-function drawPilsGlass(x,y,level){
- return drawFilledGlass(pilsGlassArt,emptyPilsGlassArt,x,y-2,4,9,level,pilsGlassFill);
+function drawPilsGlass(x,y,level,pepperMix=0){
+ if(pepperMix===1)return drawFilledGlass(pepperBeerArt,emptyPilsGlassArt,x,y-2,4,9,level,pilsGlassFill);
+ const drawn=drawFilledGlass(pilsGlassArt,emptyPilsGlassArt,x,y-2,4,9,level,pilsGlassFill);
+ if(drawn&&pepperMix>0){
+   ctx.save();
+   ctx.globalAlpha*=pepperMix;
+   drawFilledGlass(pepperBeerArt,emptyPilsGlassArt,x,y-2,4,9,level,pilsGlassFill);
+   ctx.restore();
+ }
+ return drawn;
 }
-function drawAsbachColaGlass(x,y,level){
- return drawFilledGlass(asbachColaGlassArt,emptyAsbachGlassArt,x-1,y-2,6,7,level,asbachGlassFill);
+function drawAsbachColaGlass(x,y,level,mariacron=false){
+ return drawFilledGlass(mariacron?mariacronColaArt:asbachColaGlassArt,emptyAsbachGlassArt,x-1,y-2,6,7,level,asbachGlassFill);
+}
+function drawMassBeerGlass(x,y){
+ if(!massBeerArt.complete||!massBeerArt.naturalWidth)return false;
+ ctx.drawImage(massBeerArt,x,y-4,11,12);
+ return true;
 }
 
 const fernetBottleArt=new Image();

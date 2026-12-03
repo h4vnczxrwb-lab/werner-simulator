@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="277">
+<meta name="werner-build" content="281">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -377,6 +377,17 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 #quest-item-title{margin:0 0 .6rem}
 #quest-item-art{display:block;width:100%;height:clamp(8rem,58dvh,26rem);object-fit:contain;image-rendering:pixelated;margin:0 auto 1rem}
 #quest-item-detail button{min-height:44px}
+#restroom-bin-dialog{width:min(calc(100vw - 24px),31rem);max-height:calc(100dvh - 24px);overflow:auto;background:#2c222c;color:#ffe4ae;border:1px solid #98715c;padding:1rem}
+#restroom-bin-dialog::backdrop{background:#100c19eb}
+#restroom-bin-dialog h2{margin:0 0 .6rem}
+#restroom-bin-dialog button{min-height:44px}
+#restroom-bin-art{position:relative;width:min(100%,55dvh);margin:auto;isolation:isolate}
+#restroom-bin-picture{display:block;width:100%;height:auto}
+#restroom-bin-note{position:absolute;width:58%;height:auto;left:22%;top:38%;transform:rotate(-12deg);filter:drop-shadow(2px 3px 4px #221315aa)}
+#restroom-bin-art[data-depth="0"] #restroom-bin-note{clip-path:polygon(0 0,29% 0,13% 48%,0 58%)}
+#restroom-bin-art[data-depth="1"] #restroom-bin-note{clip-path:polygon(0 0,72% 0,55% 61%,24% 85%,0 100%)}
+#restroom-bin-art[data-depth="2"] #restroom-bin-note{transform:rotate(-5deg)}
+.restroom-bin-actions{display:flex;flex-wrap:wrap;gap:.45rem}
 #village-item-preview[hidden]{display:none}
 #quest-item-description{text-align:center;margin:0 0 .75rem}
 #village-item-preview{display:grid;place-items:center;width:min(100%,20rem);margin:.5rem auto .75rem;padding:.65rem;gap:.45rem}
@@ -952,6 +963,20 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <p id="quest-item-description" hidden></p>
 <button type="button" id="quest-item-action" hidden></button>
 <form method="dialog"><button>Schließen</button></form>
+</dialog>
+<dialog id="restroom-bin-dialog" aria-labelledby="restroom-bin-heading">
+<h2 id="restroom-bin-heading">Mülleimer am Waschbecken</h2>
+<div id="restroom-bin-art">
+<img id="restroom-bin-picture" src="./wc-papierkorb.png" alt="Ein voller Mülleimer mit zerknülltem Papier">
+<img id="restroom-bin-note" alt="Vorderseite des Zehnmarkscheins" hidden>
+</div>
+<p id="restroom-bin-status" role="status"></p>
+<div class="restroom-bin-actions">
+<button id="restroom-bin-search" type="button">Im Papier wühlen</button>
+<button id="restroom-bin-flip" type="button" hidden>Schein umdrehen</button>
+<button id="restroom-bin-take" type="button" hidden>Zehnmarkschein einstecken</button>
+<form method="dialog"><button>Schließen</button></form>
+</div>
 </dialog>
 <dialog id="inventory" aria-labelledby="inventory-title">
 <h2 id="inventory-title">Inventar</h2>
@@ -1742,7 +1767,7 @@ function beginPlayerWalk(path,action,freeTarget=null){
  state.freePosition=false;
 }
 function travel(id,action,passageOnly=false){
- if(playerAsleep()||playerStreetSick!==null||mustUseWc()&&!wcTravelAllowed(id))return;
+ if(playerAsleep()||streetPlayerRecovering()||mustUseWc()&&!wcTravelAllowed(id))return;
  const from=id===state.node?[state.x,state.y]:playerWalkOrigin();
  const path=playerWalkPath(id,null,passageOnly,from);
  if(path===null)return;
@@ -1760,7 +1785,7 @@ function travel(id,action,passageOnly=false){
  markClickTarget(...nodes[id]);
 }
 function walkOnFloor(x,y,anchor,action){
- if(playerAsleep()||playerStreetSick!==null||
+ if(playerAsleep()||streetPlayerRecovering()||
    mustUseWc()&&!(state.room==='ground'&&inOuterPassage(x,y))&&!wcTravelAllowed(anchor))return;
  const point=[x,y];
  const from=playerWalkOrigin();
@@ -2293,7 +2318,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./dart-3d.js?v=244"></script>
 <script src="./gestures.js?v=277"></script>
 <script src="./seating.js?v=216"></script>
-<script src="./trinken.js?v=277"></script>
+<script src="./trinken.js?v=281"></script>
 <script src="./seated-figures.js?v=261"></script>
 <script src="./tablett.js?v=181"></script>
 <script src="./laughter.js?v=258"></script>
@@ -2302,26 +2327,26 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./abräumrunde.js?v=172"></script>
 <script src="./phone.js?v=258"></script>
 <script src="./pub-details.js?v=275"></script>
-<script src="./corner-table.js?v=258"></script>
+<script src="./corner-table.js?v=281"></script>
 <script src="./stammtisch-95.js?v=203"></script>
 <script src="./kerb.js?v=267"></script>
 <script src="./kerb-puppe.js?v=272"></script>
 <script src="./title-menu.js?v=247"></script>
 <script src="./rimhorn-intro.js?v=257"></script>
 <script src="./save-transfer.js?v=172"></script>
-<script src="./front.js?v=268"></script>
-<script src="./haschert.js?v=269"></script>
+<script src="./front.js?v=280"></script>
+<script src="./haschert.js?v=279"></script>
 <script src="./kneipensprueche.js?v=184"></script>
 <script src="./statistik.js?v=218"></script>
-<script src="./promille.js?v=242"></script>
+<script src="./promille.js?v=279"></script>
 <script src="./werner-outfit.js?v=172"></script>
 <script src="./saufmaschine.js?v=277"></script>
 <script src="./kneipenspiele.js?v=172"></script>
-<script src="./ecktisch-wetttrinken.js?v=277"></script>
+<script src="./ecktisch-wetttrinken.js?v=281"></script>
 <script src="./zigarettenautomat.js?v=172"></script>
-<script src="./kneipen-ausstattung.js?v=277"></script>
+<script src="./kneipen-ausstattung.js?v=281"></script>
 <script src="./urinal-game.js?v=265"></script>
-<script src="./toiletten.js?v=242"></script>
+<script src="./toiletten.js?v=279"></script>
 <script src="./bildaktionen.js?v=272"></script>
 <script src="./nachtverlauf.js?v=237"></script>
 <script src="./abendlauf.js?v=250"></script>
@@ -2333,13 +2358,13 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./dorfgeschichten.js?v=272"></script>
 <script src="./kneipenabende.js?v=246"></script>
 <script src="./kneipen-szenen.js?v=258"></script>
-<script src="./abendgeschichten.js?v=258"></script>
+<script src="./abendgeschichten.js?v=280"></script>
 <script src="./kerb-dartturnier.js?v=172"></script>
 <script src="./thekendienst.js?v=258"></script>
 <script src="./werner-geschichten.js?v=268"></script>
 <script src="./spaet-in-der-kneipe.js?v=246"></script>
 <script src="./kleine-alltagsszenen.js?v=189"></script>
-<script src="./wuerfel-und-muenze.js?v=172"></script>
+<script src="./wuerfel-und-muenze.js?v=279"></script>
 <script src="./regen-und-cds.js?v=184"></script>
 <script src="./stammtisch-andenken.js?v=243"></script>
 <script src="./fasswechsel.js?v=258"></script>
@@ -2360,13 +2385,13 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./flipper.js?v=245"></script>
 <script src="./waldlicht.js?v=237"></script>
 <script src="./retro-automat.js?v=220"></script>
-<script src="./kneipen-abend.js?v=275"></script>
+<script src="./kneipen-abend.js?v=281"></script>
 <script src="./freunde-bewegung.js?v=172"></script>
 <script src="./kneipenbetrieb.js?v=179"></script>
 <script src="./michael.js?v=184"></script>
 <script src="./kneipen-anekdoten.js?v=252"></script>
 <script src="./bestenliste.js?v=223"></script>
-<script src="./verstecke.js?v=272"></script>
+<script src="./verstecke.js?v=279"></script>
 <script src="./kondomautomat.js?v=266"></script>
 <script src="./abendbilanz.js?v=269"></script>
 <script src="./skilltree.js?v=269"></script>
@@ -2383,7 +2408,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./nachbarhaeuser.js?v=251"></script>
 <script src="./elternhaeuser.js?v=269"></script>
 <script src="./dorf-orte.js?v=272"></script>
-<script src="./evening.js?v=277"></script>
+<script src="./evening.js?v=281"></script>
 <script src="./update-check.js?v=236"></script>
 </body>
 </html>

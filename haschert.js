@@ -8,77 +8,186 @@ const haschertArt=Object.fromEntries(['standing','walking','riding','mofa'].map(
  return [pose,art];
 }));
 const haschertParking=[209,291];
+const haschertFriends=['Idde','Toady','Manu','Patrick','Tim','Holger','Kai','Raymundo','Michael'];
 const haschertLines=[
- 'Eisatz!',
- 'Äbbelwoi Männer!',
- 'Ei, wer hot denn hier schon en Schobbe?',
- 'Is beim Werner noch en Platz frei?',
- 'Ei, jetz hock dich halt her!',
+ 'Ei Gude, {friend}! Hock dich her, mir babbele e bissje.',
+ 'Äbbelwoi, Männer! Wer hot denn hier schon en Schobbe?',
+ 'Ei, {friend}, was macht die Kunst? Setz dich doch zu uns!',
+ 'Schön, dass de do bist! Erzähl emol, was gibt’s Neies?',
 ];
+const haschertGoodbye=[
+ 'So, ihr Leut, ich mach wieder heim nach Mömling-Grumbach. Do geh ich noch kurz in die Kneip.',
+ 'Ei, war schee mit euch! Ich muss zurück nach Mömling-Grumbach. Vielleicht is do die Kneip noch uff.',
+];
+const haschertMofaLine='Des is e gutes Mofa! Hab’s schön getunt. Des hat Power, des glaubste gar net!';
+const haschertRideOffer='Wer will heim? Isch … ich fahr euch! Mein Mofa steht noch drauße. Des hat Power!';
+const haschertRideReply='Haschert, du hältst dich grad am Tresen fest. Des Mofa bleibt stehe. Mir laafe.';
+const haschertRideReplyOutside='Haschert, du hältst dich grad am Mofa fest. Des bleibt stehe. Mir laafe.';
 let haschert=null;
 
 function resetHaschert(){
  haschert=null;
 }
+function haschertVisitMinute(day){
+ const week=(day-1)%7;
+ if(day===1)return firstEveningMinute;
+ if(week===3)return 20*60+45;
+ if(week===0)return 21*60+15;
+ return null;
+}
+function createHaschertVisit(t){
+ const route=[[466,308],[323,308],[250,305],haschertParking];
+ const foot=[[218,291],[151,286],[111,277],nodes.frontDoor];
+ return {
+   kerb:kerb.active,minute:haschertVisitMinute(ledger.day),phase:'away',line:0,
+   ride:walkPlan(route,72),walk:walkPlan(foot,48),
+   walkOut:walkPlan([...foot].reverse(),48),rideOut:walkPlan([...route].reverse(),72),
+   earliest:t+(ledger.day===1?6:0),arrival:null,leaveAt:null,banter:false,offerHeard:false,
+ };
+}
+function haschertAlcohol(){
+ if(!haschert?.kerb)return 0;
+ const minutesToOffer=closingTimeFor()-40-kerbStartTime;
+ return Math.min(280,Math.floor(235*Math.max(0,evening.minutes-kerbStartTime)/minutesToOffer));
+}
+function haschertTipsy(){
+ return haschertAlcohol()>=235;
+}
+function haschertInside(){
+ return ['inside','farewell'].includes(haschert?.phase);
+}
+function haschertOutside(){
+ return ['parked','walking','kerb-outside'].includes(haschert?.phase);
+}
 function haschertPhase(t){
- if(!haschert||pubClosedForNight()||t<haschert.arrival)return 'away';
- if(t<haschert.parked)return 'riding';
- if(t<haschert.walking)return 'parked';
- if(t<haschert.inside)return 'walking';
- return 'inside';
+ const visit=haschert;
+ if(visit.kerb)return pubClosedForNight()?'kerb-outside':'inside';
+ if(visit.arrival===null||pubClosedForNight())return 'away';
+ if(t<visit.parked)return 'riding';
+ if(t<visit.walking)return 'parked';
+ if(t<visit.inside)return 'walking';
+ if(visit.leaveAt===null)return 'inside';
+ const routeAge=t-visit.leaveAt-9;
+ if(routeAge<0)return 'farewell';
+ if(routeAge<visit.walkOut.duration)return 'outbound';
+ if(routeAge<visit.walkOut.duration+visit.rideOut.duration)return 'departing';
+ return 'gone';
+}
+function haschertFarewell(){
+ return haschertGoodbye[ledger.day%haschertGoodbye.length];
 }
 function advanceHaschert(t){
- if(!haschert){
-   const ride=walkPlan([[466,308],[323,308],[250,305],haschertParking],72);
-   const walk=walkPlan([[218,291],[151,286],[111,277],nodes.frontDoor],48);
-   const arrival=(onlineSession?.eveningStart??t)+6;
-   const parked=arrival+ride.duration;
-   const walking=parked+12;
-   haschert={ride,walk,arrival,parked,walking,inside:walking+walk.duration,phase:'away',line:0};
+ if(!haschert||haschert.kerb!==kerb.active)haschert=createHaschertVisit(t);
+ const visit=haschert;
+ if(!visit.kerb&&visit.minute!==null&&!isAfterKerbMorning()&&!pubClosedForNight()){
+   const minute=evening.minutes;
+   if(visit.arrival===null&&t>=visit.earliest&&minute>=visit.minute&&minute<visit.minute+35){
+     visit.arrival=t;
+     visit.parked=t+visit.ride.duration;
+     visit.walking=visit.parked+12;
+     visit.inside=visit.walking+visit.walk.duration;
+   }
+   if(visit.arrival!==null&&visit.leaveAt===null&&t>=visit.inside+16&&minute>=visit.minute+35)visit.leaveAt=t;
  }
  const phase=haschertPhase(t);
- if(phase===haschert.phase)return;
- haschert.phase=phase;
- if(state.room==='street'){
-   if(phase==='parked')showSceneAside(haschertName,'Eisatz!');
-   if(actionMenuSource===streetOptions)setActionMenu(streetOptions);
+ if(phase!==visit.phase){
+   visit.phase=phase;
+   if(state.room==='street'){
+     if(phase==='parked')showSceneAside(haschertName,'Eisatz!');
+     if(actionMenuSource===streetOptions)setActionMenu(streetOptions);
+   }
+   if(phase==='inside'&&pubEveningOpen())showSceneAside(haschertName,'Äbbelwoi Männer!');
+   if(phase==='farewell'&&pubEveningOpen())showSceneAside(haschertName,haschertFarewell());
  }
- if(phase==='inside'&&pubEveningOpen())showSceneAside(haschertName,'Äbbelwoi Männer!');
+ advanceHaschertBanter(t);
+}
+function haschertCanTalk(){
+ if(playerAsleep()||mustUseWc())return false;
+ if(state.room==='street')return haschertOutside();
+ return haschertInside()&&pubEveningOpen()&&!dartFocus();
 }
 function haschertStreetAction(){
- return haschert?.phase==='parked'?[['Mit Haschert quatschen',talkToHaschert]]:[];
+ return haschertOutside()?[['Mit Haschert quatschen',talkToHaschert]]:[];
 }
-function talkToHaschert(){
- const outside=state.room==='street';
- if(outside){
-   if(pubClosedForNight()||!['parked','walking'].includes(haschert?.phase))return;
- }else if(haschert?.phase!=='inside'||!pubEveningOpen()||dartFocus())return;
- const actions=outside?streetOptions:locationActions;
- const line=haschertLines[haschert.line++%haschertLines.length];
- speak(haschertName,line,[
-   ['Weiterquatschen',talkToHaschert],
-   ['Gespräch beenden',()=>setActionMenu(actions)],
- ]);
+function haschertFriendNearby(){
+ return haschertFriends.find(name=>name!==playerName()&&sceneSpeechDistance({name})<=145);
+}
+function advanceHaschertBanter(t){
+ if(!haschertCanTalk()||sceneSpeechDistance({name:haschertName})>105||
+   dialogueIsPending(t)||document.querySelector('dialog[open]'))return;
+ const friend=haschertFriendNearby();
+ if(haschertTipsy()){
+   if(!haschert.offerHeard)offerHaschertRide(false);
+   return;
+ }
+ if(!friend||haschert.banter||haschert.phase!=='inside')return;
+ haschert.banter=true;
+ showSceneSpeech(haschertName,'Ei '+displayGuestName(friend)+'! Gude, mein Lieber! Hock dich her.',4.5,{
+   nearby:()=>haschertCanTalk()&&sceneSpeechDistance({name:friend})<=145,
+   onComplete:()=>showSceneAside(friend,'Gude, Haschert! Bist widder mit dei’m Mofa do?'),
+ });
+}
+function haschertBackActions(){
+ return state.room==='street'?streetOptions:locationActions;
+}
+function haschertTalkOptions(){
+ const options=[['Weiterquatschen',talkToHaschert],['Nach dem Mofa fragen',askHaschertMofa]];
+ if(haschertTipsy())options.push(['Was meinst du mit Heimfahren?',()=>offerHaschertRide(true)]);
+ options.push(['Gespräch beenden',()=>setActionMenu(haschertBackActions())]);
+ return options;
+}
+function showHaschertTalk(words){
+ speak(haschertName,words,haschertTalkOptions);
  actionsMenu.open=true;
 }
-function drawHaschertRider(x,y,opacity=1){
+function talkToHaschert(){
+ if(!haschertCanTalk())return;
+ if(haschert.phase==='farewell'){showHaschertTalk(haschertFarewell());return;}
+ const name=haschertFriends.includes(playerName())?displayGuestName(playerName()):'Kumpel';
+ const words=haschertLines[haschert.line++%haschertLines.length].replace('{friend}',name);
+ showHaschertTalk(words);
+}
+function askHaschertMofa(){
+ if(haschertCanTalk())showHaschertTalk(haschertMofaLine);
+}
+function offerHaschertRide(clicked){
+ if(!haschertCanTalk()||!haschertTipsy())return;
+ const visit=haschert,friend=haschertFriendNearby(),outside=state.room==='street';
+ const nearby=()=>haschert===visit&&haschertCanTalk()&&sceneSpeechDistance({name:haschertName})<=130;
+ const speechOptions={onStart:()=>{visit.offerHeard=true;},onComplete:()=>{
+   const words=outside?haschertRideReplyOutside:haschertRideReply;
+   if(friend&&sceneSpeechDistance({name:friend})<=145)showSceneSpeech(friend,words,5,{nearby});
+   else if(clicked)showSceneAside(haschertName,'Wart … wie rum muss ich mich eigentlich draufsetze?');
+ }};
+ if(clicked){
+   speak(haschertName,haschertRideOffer,()=>[
+     ['Wir laufen heim',()=>speak(playerName(),outside?haschertRideReplyOutside:haschertRideReply,haschertBackActions())],
+     ['Nach dem Mofa fragen',askHaschertMofa],
+     ['Gespräch beenden',()=>setActionMenu(haschertBackActions())],
+   ],speechOptions);
+   actionsMenu.open=true;
+ }else{
+   showSceneSpeech(haschertName,haschertRideOffer,5,{...speechOptions,nearby});
+ }
+}
+function drawHaschertRider(x,y,opacity=1,face=-1){
  const art=haschertArt.riding;
  if(!art.complete||!art.naturalWidth)return;
  ctx.save();
  ctx.translate(x,y);
- ctx.scale(-1,1);
+ ctx.scale(face,1);
  ctx.globalAlpha*=opacity;
  ctx.imageSmoothingEnabled=false;
  ctx.drawImage(art,-14,-56,25,46);
  ctx.restore();
 }
-function drawHaschertMofa(x,y,t,moving){
+function drawHaschertMofa(x,y,t,moving,face=-1){
  const bike=haschertArt.mofa;
  if(!bike.complete||!bike.naturalWidth)return;
  oval(x,y,24,3,'#211b22a0');
  ctx.save();
  ctx.translate(x,y);
- ctx.scale(-1,1);
+ ctx.scale(face,1);
  ctx.imageSmoothingEnabled=false;
  const bob=moving?Math.round(Math.sin(t*23)*.55):0;
  ctx.drawImage(bike,-28,-35+bob,56,35);
@@ -91,33 +200,52 @@ function drawHaschertMofa(x,y,t,moving){
    ctx.stroke();
  }
  ctx.restore();
- if(moving)drawHaschertRider(x,y+bob);
+ if(moving)drawHaschertRider(x,y+bob,1,face);
 }
 function drawHaschertStreet(t){
- const phase=haschert?.phase;
- if(!phase||phase==='away')return;
- if(phase==='riding'){
-   drawHaschertMofa(...along(haschert.ride,(t-haschert.arrival)/haschert.ride.duration),t,true);
+ const visit=haschert;
+ const phase=visit?.phase;
+ if(!phase||phase==='away'||phase==='gone')return;
+ if(phase==='riding'||phase==='departing'){
+   const inbound=phase==='riding';
+   const plan=inbound?visit.ride:visit.rideOut;
+   const start=inbound?visit.arrival:visit.leaveAt+9+visit.walkOut.duration;
+   drawHaschertMofa(...along(plan,(t-start)/plan.duration),t,true,inbound?-1:1);
    return;
  }
  drawHaschertMofa(...haschertParking,t,false);
+ if(phase==='kerb-outside'){
+   drawHaschertStanding(228,291,t,-1);
+   return;
+ }
  if(phase==='parked'&&haschertArt.standing.complete&&haschertArt.standing.naturalWidth){
-   const dismount=smooth(Math.min(1,(t-haschert.parked)/.38));
+   const dismount=smooth((t-visit.parked)/.38);
    if(dismount<1)drawHaschertRider(...haschertParking,1-dismount);
    if(dismount>0){
      ctx.save();
      ctx.globalAlpha*=dismount;
-     drawCharacter(haschertArt.standing,209+9*dismount,283+8*dismount,haschertHeight,t,false,-1,null,false,haschertName);
+     drawHaschertStanding(209+9*dismount,283+8*dismount,t,-1);
      ctx.restore();
    }
  }
- if(phase==='walking'&&haschertArt.walking.complete&&haschertArt.walking.naturalWidth){
-   const pos=along(haschert.walk,(t-haschert.walking)/haschert.walk.duration);
-   drawCharacter(haschertArt.walking,...pos,haschertHeight,t,true,-1,null,false,haschertName);
+ const art=haschertArt.walking;
+ if((phase==='walking'||phase==='outbound')&&art.complete&&art.naturalWidth){
+   const inbound=phase==='walking';
+   const plan=inbound?visit.walk:visit.walkOut;
+   const start=inbound?visit.walking:visit.leaveAt+9;
+   drawCharacter(art,...along(plan,(t-start)/plan.duration),haschertHeight,t,true,inbound?-1:1,null,false,haschertName);
  }
 }
-function drawHaschertInside(t){
+function drawHaschertStanding(x,y,t,face){
  const art=haschertArt.standing;
- if(haschert?.phase==='inside'&&art.complete&&art.naturalWidth)
-   drawCharacter(art,232,140,haschertHeight,t,false,-1,null,false,haschertName);
+ if(!art.complete||!art.naturalWidth)return;
+ if(!haschertTipsy()){drawCharacter(art,x,y,haschertHeight,t,false,face,null,false,haschertName);return;}
+ ctx.save();
+ ctx.translate(x,y);
+ ctx.rotate(Math.sin(t*2.7)*.14);
+ drawCharacter(art,0,0,haschertHeight,t,false,face,null,false,haschertName);
+ ctx.restore();
+}
+function drawHaschertInside(t){
+ if(haschertInside())drawHaschertStanding(232,140,t,-1);
 }

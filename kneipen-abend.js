@@ -177,6 +177,8 @@ function advanceGuestOrders(t){
        guestServing.stemsChecked=true;
        pepperStemJoke(at,guestServing.name,t);
      }
+     if(key==='mariacron'&&guestOrderDiners(at,t).some(guest=>guest.name===guestServing.name&&guest.seat===seating[at][guestServing.glassSeat]))
+       reactToMariacron(guestServing,guestServing.name,t);
      if(t-begin>=servingDuration(key))finishGuestServing(t);
    }
  }
@@ -223,6 +225,7 @@ function offerMariacron(at,payment,call){
  speak(host(),'Asbach ist alle. Ich hab nur noch Mariacron. Willste den mit Cola?',[
    ...more.map(([label,action])=>[label,()=>travel(state.late?'chair':'stools',action)]),
    ['Mariacron-Cola nehmen',()=>startOrder('mariacron',at,payment,call)],
+   ['Mariacron-Cola ansehen',()=>openQuestItemDetail(drinks.mariacron.art,drinks.mariacron.name)],
    ['Was anderes bestellen',()=>drinkMenu(at,call)]
  ]);
  actionsMenu.open=true;
