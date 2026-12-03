@@ -38,6 +38,7 @@ function prepareRoomAudio(){
    }
    if(roomAudio.state!=='running')roomAudio.resume().catch(()=>{});
    loadRoomSound('./werner-servieren.wav');
+   loadRoomSound('./werner-wandtelefon.wav');
    loadRoomSound('./werner-lachen.wav');
    loadRoomSound('./lissy-kichern.wav');
  }catch{/* Recorded effects can still use the browser's audio player. */}
@@ -89,6 +90,10 @@ async function playRoomSoundDirect(file,delay,volume,rate,duration){
    if(duration)setTimeout(()=>media.pause(),duration*1000);
    return true;
  }catch{return false;}
+}
+function playWallPhoneRing(){
+ prepareRoomAudio();
+ playRoomSound('./werner-wandtelefon.wav',0,.62);
 }
 function playDoorbell(volume=1){
  prepareRoomAudio();

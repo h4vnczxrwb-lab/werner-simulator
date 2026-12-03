@@ -236,6 +236,7 @@ function finishSelfTap(strike){
  }
  ledger.selfTapPending=false;
  ledger.servings.stools='beer';
+ useBeerSupply(1);
  const seat=playerSeatAt('stools',performance.now()/1000);
  if(seat)ledger.glassSeats.stools=seating.stools.indexOf(seat);
  clearServingPreparation('stools');

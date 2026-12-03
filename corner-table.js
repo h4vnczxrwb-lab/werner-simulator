@@ -101,7 +101,9 @@ function advanceCornerTable(t){
    order.served=true;
    const amount=order.items.reduce((total,key)=>total+asbachAmount(key),0);
    useAsbachStock(amount);
-   if(amount)storeLedger();
+   const beerPortions=order.items.reduce((total,key)=>total+draftBeerPortions(key),0);
+   useBeerSupply(beerPortions);
+   if(amount||beerPortions)storeLedger();
    corner.round++;
    corner.kegs=[...order.items];
    corner.pourAt=t;

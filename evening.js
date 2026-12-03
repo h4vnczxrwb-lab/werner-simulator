@@ -248,6 +248,7 @@ function nextEvening(morning=false,openingLine=null){
  }
  finishEveningProgress();
  const day=ledger.day+1;
+ ledger.stories.beerSupply=checkedBeerSupply(ledger.stories.beerSupply,day,ledger.stories.gralleErrand);
  ledger={...ledger,day,asbach:checkedAsbachStock(ledger.asbach,day),social:checkedSocial(ledger.social,day),condomPack:null,cash:ledger.cash+eveningBudget(),alcohol:playerArrivalAlcohol(playerName()),bladder:0,rankingBeer:0,dirtyHands:false,wcWarned:false,servings:{},glassSeats:{},jars:{},jarFills:{},dirty:{},dirtyGlassSeats:{},holgerSpent:0,kerbCup:null,selfTapPending:false,hoganSceneDay:0,kerbMorningDay:morning?day:0};
  resetRoom();
  if(morning){jumpTo(afterKerbStart);refresh();}
@@ -271,7 +272,7 @@ function switchRole(role){
    jarFills:ledger.jarFills,dirty:ledger.dirty,dirtyGlassSeats:ledger.dirtyGlassSeats,holgerSpent:ledger.holgerSpent,
    kerbMorningDay:ledger.kerbMorningDay,selfTapPending:ledger.selfTapPending,blowRounds:ledger.blowRounds};
  const {houseQuests:sharedHouseQuests,questPhone,fireKey}=villageStories();
- const {gralleErrand,fireStationWallet}=ledger.stories;
+ const {gralleErrand,gralleBriefed,beerSupply,fireStationWallet}=ledger.stories;
  const previous=selectedRole;
  evening.sip=null;
  evening.smoke=null;
@@ -291,7 +292,7 @@ function switchRole(role){
  const next=readLedger();
  ledger={...next,...shared,cash:next.cash+Math.max(0,personalDay-next.day)*eveningBudget(next.progress),
    alcohol:Math.max(next.day===personalDay?next.alcohol:0,incomingAlcohol)};
- Object.assign(ledger.stories,{gralleErrand,fireStationWallet});
+ Object.assign(ledger.stories,{gralleErrand,gralleBriefed,beerSupply,fireStationWallet});
  Object.assign(villageStories(),{houseQuests:sharedHouseQuests,questPhone,fireKey});
  if(next.day!==personalDay){
    ledger.rankingBeer=0;
@@ -735,9 +736,13 @@ function startOrder(key,at,payment,call,round=0,fill='asbach',roundBy=null,kitch
 }
 function deliver(order,t=performance.now()/1000){
  useAsbachStock(order.asbachMl);
+ const beerPortions=order.whisperItems
+   ?order.whisperItems.reduce((sum,key)=>sum+draftBeerPortions(key),0)
+   :draftBeerPortions(order.key,order.fill)*(order.round||1);
+ useBeerSupply(beerPortions);
  if(order.whisper){
    deliverWhisper(order);
-   if(order.asbachMl)storeLedger();
+   if(order.asbachMl||beerPortions)storeLedger();
    return;
  }
  const item=drinks[order.key];
@@ -745,7 +750,7 @@ function deliver(order,t=performance.now()/1000){
    order.phase='return';
    if(order.name==='Werner'&&item.drink)playServingSound();
    receiveGuestOrder(order,t);
-   if(order.asbachMl)storeLedger();
+   if(order.asbachMl||beerPortions)storeLedger();
    refreshLocationMenu();
    return;
  }
@@ -1164,6 +1169,7 @@ function advanceEvening(t){
    }
  }
  advancePhoneCall(t);
+ advanceGralleErrand(t);
  advanceAsbachSupplier(t);
  advancePubDetails(t);
  advanceGuestOrders(t);

@@ -82,16 +82,21 @@ function deliverSportAsbach(){
 function asbachSupplierCalling(t=performance.now()/1000){return t<supplierCallUntil;}
 function resetAsbachSupplierCall(){supplierCallUntil=0;}
 function advanceAsbachSupplier(t){
- const supply=ledger.asbach;
+ const asbach=ledger.asbach,beer=ledger.stories.beerSupply;
+ const needsAsbach=asbach.ordered===ledger.day&&!asbach.told;
+ const needsBeer=beer.ordered===ledger.day&&!beer.told;
+ if(!needsAsbach&&!needsBeer)return;
  const atBar=state.room==='ground'&&!hallwayVisible()&&!state.late&&!playerAsleep()&&!dartFocus();
- if(!atBar||dialogueIsPending(t)||document.querySelector('dialog[open]'))return;
- if(supply.ordered!==ledger.day||supply.told||evening.order||cleanupJob||corner.delivery||wernerStory||tapGame||
+ if(!atBar||asbachSupplierCalling(t)||dialogueIsPending(t)||document.querySelector('dialog[open]'))return;
+ if(evening.order||cleanupJob||corner.delivery||wernerStory||tapGame||
    nightProgress.beerStart!==null||wernerCopyScene||sockScene||phoneActor('Lissy')||kerbNoteCalling||ringingQuest)return;
- supply.told=true;
+ if(needsAsbach)asbach.told=true;
+ if(needsBeer)beer.told=true;
  supplierCallUntil=t+5.5;
  storeLedger();
  const [x,y]=nodes.phone;
- showSceneSpeech('Werner','Hallo, Getränkehandel? Bring mer morgen ’ne volle Drei-Liter-Flasche Asbach mit. Danke!',5,{
+ const items=needsBeer?(needsAsbach?'ein Fass Bier und ’ne volle Drei-Liter-Flasche Asbach':'ein Fass Bier'):'’ne volle Drei-Liter-Flasche Asbach';
+ showSceneSpeech('Werner','Hallo, Getränkehandel? Bring mer morgen '+items+' mit. Danke!',5,{
    x:x+6,y:y-38,nearby:()=>state.room==='ground'&&asbachSupplierCalling(),
  });
 }

@@ -121,6 +121,8 @@ function checkedEveningStories(source,day){
    pubFinds:checkedPubFinds(source?.pubFinds,day),
    holgerEscortedDay:source?.holgerEscortedDay===day?day:0,
    fireStationWallet:source?.fireStationWallet===true,
+   beerSupply:checkedBeerSupply(source?.beerSupply,day,source?.gralleErrand),
+   gralleBriefed:source?.gralleBriefed===true||['fass','erledigt'].includes(source?.gralleErrand),
    gralleErrand:['aufgabe','fass','erledigt'].includes(source?.gralleErrand)?source.gralleErrand:null,
    introduced:source?.introduced===true,
    heardWernerStories:Array.isArray(source?.heardWernerStories)?

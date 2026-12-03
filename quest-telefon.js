@@ -14,8 +14,8 @@ const questCalls={
    line:'Beim Fußball lag ein Spielbericht für Kai. Er vergisst den sonst morgen wieder. Kannst du kurz bei uns klingeln und ihn mitnehmen?'},
  asbach:{caller:'Stanges Klaus',title:'Asbach-Nachschub für Werner',item:'Garagenschlüssel und Drei-Liter-Flasche Asbach',
    line:'Hinten im Regal in der Sportheim-Garage steht noch eine Drei-Liter-Flasche Asbach für Werner. Der Schlüssel liegt am linken Torpfosten.'},
- gralle:{caller:'Elke',title:'Ein Bierfass für Werner',item:'Elkes Bierfass',
-   line:'Hier ist die Elke aus de Gralle. Der Werner hat nach Bier gefragt. Ich stell ein Fass bereit. Klopf nachher bei mir an.'},
+ gralle:{direct:true,title:'Ein Bierfass für Werner',item:'Elkes Bierfass',
+   line:'Werner braucht Bier. Klopf bei Elke in der Gralle an und bitte sie um ein Fass.'},
  geldbeutel:{caller:'Jugendwart',title:'Geldbeutel vom Jugendfeuerwehrabend',item:'Geldbeutel',
    line:'Nach der letzten Übung ist ein Geldbeutel liegen geblieben. Komm zum Feuerwehrhaus und schau bei den Jugendhelmen nach.'},
  feuerschluessel:{caller:'Jugendwart',title:'Der alte Geräteschrankschlüssel',item:'Schlüssel mit Feuerwehranhänger',
@@ -25,7 +25,7 @@ const questCalls={
 
 function checkedQuestPhone(source,day){
  return {
-   active:Object.hasOwn(questCalls,source?.active)?source.active:null,
+   active:questCalls[source?.active]?.caller?source.active:null,
    ringDay:Number.isSafeInteger(source?.ringDay)&&source.ringDay>=1&&source.ringDay<=day?source.ringDay:0,
  };
 }
@@ -55,12 +55,12 @@ function questAccess(id){
 }
 function activePhoneQuest(){
  const active=ownQuestPhone().active;
- if(active&&questProgress(active)!=='done')return active;
- return Object.keys(questCalls).find(id=>questProgress(id)==='active')??null;
+ if(active&&!questCalls[active].direct&&questProgress(active)!=='done')return active;
+ return Object.keys(questCalls).find(id=>!questCalls[id].direct&&questProgress(id)==='active')??null;
 }
 function nextPhoneQuest(){
  if(activePhoneQuest())return null;
- return Object.keys(questCalls).find(id=>questProgress(id)==='new')??null;
+ return Object.keys(questCalls).find(id=>!questCalls[id].direct&&questProgress(id)==='new')??null;
 }
 function startPhoneQuest(id){
  ownQuestPhone().active=id;
@@ -69,7 +69,6 @@ function startPhoneQuest(id){
  else{
    if(id==='karten')houseQuests().cards='suchen';
    if(id==='asbach')ledger.asbach.hinted=true;
-   if(id==='gralle')ledger.stories.gralleErrand='aufgabe';
    storeLedger();
  }
 }
@@ -89,10 +88,6 @@ function clearQuestRing(){
  showPhoneLine('','');
  refreshQuestJournal();
 }
-function ringQuestPhone(){
- prepareRoomAudio();
- playRoomSound('./holger-klingel.wav',0,.35);
-}
 function advanceQuestPhone(t){
  if(ringingQuest){
    if(!pubEveningOpen()||t>=ringingQuest.until){
@@ -101,7 +96,7 @@ function advanceQuestPhone(t){
    }
    if(t>=ringingQuest.nextSound){
      ringingQuest.nextSound=t+7;
-     ringQuestPhone();
+     playWallPhoneRing();
    }
    return true;
  }
@@ -115,7 +110,7 @@ function advanceQuestPhone(t){
  ringingQuest={id,until:t+32,nextSound:t+7};
  storeLedger();
  questRingButton.hidden=false;
- ringQuestPhone();
+ playWallPhoneRing();
  showPhoneLine('Wandtelefon','Klingeling! Jemand möchte dich sprechen.');
  const [x,y]=nodes.phone;
  showSceneSpeech('Wandtelefon','Klingeling! Zum Telefon gehen.',5,{x,y:y-30});
@@ -182,7 +177,10 @@ function questJournalHint(id){
    return 'Klingel bei Patrick und Manuel. Ronny erinnert sich, wo er die Karten zuletzt in der Hand hatte.';
  }
  if(id==='kai'&&h.kai)return 'Gib Kai den Spielbericht beim Werner. Als Kai kannst du den Bericht am Stammtisch lesen.';
- if(id==='gralle'&&ledger.stories.gralleErrand==='fass')return 'Bring Werner das Bierfass. Spät am Abend sitzt er hinten am Fernseher.';
+ if(id==='gralle'){
+   if(ledger.stories.gralleErrand==='fass')return 'Bring Werner das Bierfass. Spät am Abend sitzt er hinten am Fernseher.';
+   if(!ledger.stories.gralleBriefed)return 'Frag Werner früh am Abend am Tresen nach seinem Biervorrat.';
+ }
  if(id==='feuerschluessel'&&villageStories().fireKey==='gefunden')return 'Bring den Schlüssel zum Feuerwehrhaus oder zeig ihn Werner.';
  return questCallText(id);
 }
@@ -194,7 +192,8 @@ function refreshQuestJournal(){
 function renderQuestJournal(){
  const active=activePhoneQuest();
  const heading=document.createElement('h3');
- heading.textContent=active?questCalls[active].title:'Kein aktiver Auftrag';
+ const hasGralleErrand=questProgress('gralle')==='active';
+ heading.textContent=active?questCalls[active].title:hasGralleErrand?'Telefonaufträge':'Kein aktiver Auftrag';
  const hint=document.createElement('p');
  hint.textContent=active?questJournalHint(active):!nextPhoneQuest()?'Alle Telefonaufträge sind gelöst.':
    ringingQuest?'Das Wandtelefon klingelt. Geh hin und heb ab.':
@@ -206,6 +205,13 @@ function renderQuestJournal(){
    blocks.push(item);
  }
  blocks.push(hint);
+ if(hasGralleErrand){
+   const title=document.createElement('h3'),item=document.createElement('p'),gralleHint=document.createElement('p');
+   title.textContent=questCalls.gralle.title;
+   item.textContent='Gegenstand · '+questCalls.gralle.item;
+   gralleHint.textContent=questJournalHint('gralle');
+   blocks.push(title,item,gralleHint);
+ }
  const found=houseQuestItems();
  if(ledger.asbach.phase==='schluessel')found.push(['🔑','Garagenschlüssel']);
  if(ledger.asbach.phase==='flasche')found.push(['🍾','Drei-Liter-Flasche Asbach']);

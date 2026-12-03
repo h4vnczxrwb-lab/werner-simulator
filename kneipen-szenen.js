@@ -7,7 +7,6 @@ const groupPhotoSpot=[319,16,24,16];
 const groupPhotoNames=()=>['Werner','Lissy','Elleg',...roles];
 const requestTrackCount=4;
 const requestSongSeconds=16;
-const petraRingSound='./holger-klingel.wav';
 
 function readPubScenes(data,day){
  const valid=value=>Number.isSafeInteger(value)&&value>=1&&value<=day;
@@ -97,6 +96,7 @@ function advancePetraCall(t){
  }
  if(petraRing===null){
    petraRing=t;
+   playWallPhoneRing();
    if(record){
      record.calledBack=true;
      storeLedger();
@@ -104,8 +104,6 @@ function advancePetraCall(t){
      walkIddeToPetra(t);
      return true;
    }
-   prepareRoomAudio();
-   playRoomSound(petraRingSound,0,.3);
    villagePubScene('Wandtelefon','Klingeling! Idde sitzt am Tisch und winkt ab.',[
      ['An Petras Anruf rangehen',()=>travel('phone',talkToPetra)],
      ['Idde selbst rangehen lassen',()=>travel('phone',()=>resolvePetraCall('holen'))],

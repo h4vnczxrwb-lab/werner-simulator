@@ -7,6 +7,25 @@ const kegStatus=document.querySelector('#keg-status');
 const kegNext=document.querySelector('#keg-next');
 let keg=null;
 
+const beerKegPortions=64,beerOrderThreshold=18;
+function checkedBeerSupply(saved,day,phase){
+ const ordered=phase==='erledigt'&&Number.isSafeInteger(saved?.ordered)&&saved.ordered>=1&&saved.ordered<=day?saved.ordered:0;
+ const portions=Number.isSafeInteger(saved?.portions)&&saved.portions>=0&&saved.portions<=beerKegPortions
+   ?saved.portions:phase==='erledigt'?beerKegPortions:8;
+ return ordered&&ordered<day?{portions:beerKegPortions,ordered:0,told:false}:
+   {portions,ordered,told:ordered===day&&saved?.told===true};
+}
+function draftBeerPortions(key,fill){
+ if(key==='massbier')return 3;
+ if(key==='machine'&&fill==='beer')return 3;
+ return key==='beer'||key==='pepperbeer'?1:0;
+}
+function useBeerSupply(portions){
+ if(!portions)return;
+ const {beerSupply,gralleErrand}=ledger.stories;
+ beerSupply.portions=Math.max(0,beerSupply.portions-portions);
+ if(gralleErrand==='erledigt'&&beerSupply.portions<=beerOrderThreshold&&!beerSupply.ordered)beerSupply.ordered=ledger.day;
+}
 function resetKeg(){keg=null;kegPanel.hidden=true;}
 function kegBlocksBeer(t,retry){
  if(!keg&&evening.minutes>=22*60&&ledger.stories.kegCheckDay!==ledger.day){

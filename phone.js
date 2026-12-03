@@ -46,6 +46,7 @@ function beginCall(t){
  const origin=state.late?serviceShop:[80,130];
  phoneCall.lissyHome={node:home,pos:origin};
  nextPhonePhase('ring',t,phonePath(home,'phone',origin));
+ playWallPhoneRing();
  showPhoneLine('Wandtelefon','Klingeling!');
 }
 function fetchToady(t){

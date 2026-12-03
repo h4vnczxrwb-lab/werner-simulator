@@ -331,26 +331,32 @@ function knockAtGralle(){
  setVillageScene(playerName(),'Klopf, klopf.');
  waitAtGralle(650,()=>{
    const phase=ledger.stories.gralleErrand;
-   const ace=canAskElkeAboutAce()?['Elke nach dem Herz-Ass fragen',askElkeAboutAce]:[];
-   if(phase==='fass'){
-     setVillageScene('Elke','Du hast das Fass schon. Bestell dem Werner einen Gruß!',...ace);
-   }else if(phase==='erledigt'){
-     setVillageScene('Elke','Hat der Werner das Fass gut angeschlossen? Sag ihm, das Leergut kann er mir später bringen.',...ace);
-   }else{
-     const keg=questAccess('gralle')?['Elke, Werner will ein Fass kaufen.',askElkeForKeg]:ace;
-     setVillageScene('Elke','Ja …?',keg[0],keg[1],keg!==ace&&ace.length?ace:null);
-   }
+   const ace=canAskElkeAboutAce()?['Elke nach dem Herz-Ass fragen',askElkeAboutAce]:null;
+   const purchase=canPickUpGralleKeg()?'Elke, Werner will ein Fass kaufen.':'Elke, ich will was kaufen.';
+   const greeting=phase==='fass'?'Du hast das Fass schon. Bestell dem Werner einen Gruß!':
+     phase==='erledigt'?'Hat der Werner das Fass gut angeschlossen? Sag ihm, das Leergut kann er mir später bringen.':'Ja …?';
+   setVillageScene('Elke',greeting,purchase,askElkeForKeg,ace);
    showVillageErrandActions(gralleVillageErrandActions());
  });
 }
+function canPickUpGralleKeg(){
+ return ledger.stories.gralleErrand==='aufgabe'&&ledger.stories.gralleBriefed;
+}
 function askElkeForKeg(){
- setVillageScene(playerName(),'Elke, Werner will ein Fass kaufen.');
+ const fass=canPickUpGralleKeg();
+ setVillageScene(playerName(),fass?'Elke, Werner will ein Fass kaufen.':'Elke, ich will was kaufen.');
  waitAtGralle(2450,()=>{
    gralleScenery.dataset.phase='house';
-   setVillageScene('Elke','Unser Haus ist nicht zu verkaufen!','Nein, nein, ein Fass Bier.',correctElke);
+   setVillageScene('Elke','Unser Haus ist nicht zu verkaufen!',
+     fass?'Nein, nein, ein Fass Bier.':'Schon gut.',fass?correctElke:endElkePurchase);
  });
 }
+function endElkePurchase(){
+ gralleScenery.dataset.phase='closed';
+ setVillageScene(playerName(),'Schon gut.','Noch mal klopfen',knockAtGralle);
+}
 function correctElke(){
+ if(!canPickUpGralleKeg()){endElkePurchase();return;}
  gralleScenery.dataset.phase='open';
  setVillageScene(playerName(),'Nein, nein, ein Fass Bier.');
  waitAtGralle(2450,()=>{
@@ -359,6 +365,7 @@ function correctElke(){
  });
 }
 function fetchGralleKeg(){
+ if(!canPickUpGralleKeg())return;
  gralleScenery.dataset.phase='fetch';
  setVillageScene('','Drinnen rumpelt’s kurz.');
  waitAtGralle(1650,()=>{
@@ -367,26 +374,40 @@ function fetchGralleKeg(){
  });
 }
 function collectGralleKeg(){
- if(!questAccess('gralle')||['fass','erledigt'].includes(ledger.stories.gralleErrand))return;
+ if(!canPickUpGralleKeg())return;
  ledger.stories.gralleErrand='fass';
  storeLedger();
  gralleScenery.dataset.phase='handed';
  setVillageScene(playerName(),'Das Bierfass ist im Inventar. Ich bring’s dem Werner.');
 }
+const gralleRequest='Mir geht’s Bier aus. Die Bagage in de Gralle kann ich eigentlich net leiden. Aber ich brauch das Fass. Geh hoch zur Elke und hol mir eins.';
+function canAskWernerForKeg(){
+ const {gralleErrand,beerSupply}=ledger.stories;
+ return pubEveningOpen()&&!state.late&&!personAsleep('Werner')&&
+   (gralleErrand==='aufgabe'||(!gralleErrand&&evening.minutes>=20*60+45&&beerSupply.portions<=beerOrderThreshold));
+}
+function startGralleErrand(){
+ if(!canAskWernerForKeg()||ledger.stories.gralleBriefed)return;
+ ledger.stories.gralleErrand='aufgabe';
+ ledger.stories.gralleBriefed=true;
+ storeLedger();
+ if(actionMenuSource===counterActions)setActionMenu(counterActions);
+}
+function advanceGralleErrand(t){
+ if(!canAskWernerForKeg()||ledger.stories.gralleBriefed||document.querySelector('dialog[open]')||
+   dialogueIsPending(t)||asbachSupplierCalling(t)||evening.order||cleanupJob||corner.delivery||currentTill(t)!==null||
+   ringingQuest||petraRing!==null||phoneActor('Lissy')||wernerStory||tapGame||
+   nightProgress.beerStart!==null||wernerCopyScene||sceneSpeechDistance({name:'Werner'})>100)return;
+ showSceneSpeech('Werner',gralleRequest,7,{nearby:canAskWernerForKeg,onStart:startGralleErrand});
+}
 function gralleErrandActions(){
- const phase=ledger.stories.gralleErrand;
- if(phase==='fass'&&!personAsleep('Werner'))return [['Werner Elkes Bierfass bringen',deliverGralleKeg]];
- if(state.late||phase==='erledigt'||phase==='fass'||personAsleep('Werner'))return [];
- if(phase==='aufgabe')return [['Werner nach dem Bierfass fragen',askGralleErrand]];
+ if(ledger.stories.gralleErrand==='fass'&&!personAsleep('Werner'))return [['Werner Elkes Bierfass bringen',deliverGralleKeg]];
+ if(canAskWernerForKeg())return [['Werner nach dem Biervorrat fragen',askGralleErrand]];
  return [];
 }
 function askGralleErrand(){
- if(!questAccess('gralle')||!readyAt('stools')||state.late||['fass','erledigt'].includes(ledger.stories.gralleErrand))return;
- if(ledger.stories.gralleErrand!=='aufgabe'){
-   ledger.stories.gralleErrand='aufgabe';
-   storeLedger();
- }
- speak('Werner','Das Bier geht mir aus. Geh mal bergauf zur Gralle und frag die Elke, ob sie mir mit einem Fass aushilft.',counterActions);
+ if(!readyAt('stools')||!canAskWernerForKeg())return;
+ speak('Werner',gralleRequest,counterActions,{onStart:startGralleErrand});
  actionsMenu.open=true;
 }
 function deliverGralleKeg(){
@@ -396,11 +417,12 @@ function deliverGralleKeg(){
  const wasEmpty=keg?.phase==='empty';
  if(wasEmpty)resetKeg();
  ledger.stories.gralleErrand='erledigt';
+ ledger.stories.beerSupply=checkedBeerSupply(null,ledger.day,'erledigt');
  ledger.stories.kegCheckDay=ledger.day;
  changeCash(gralleErrandCash,state.node);
  ledger.wernerMood=Math.min(10,ledger.wernerMood+2);
  progressAchievement('Elkes Bierfass zu Werner gebracht',gralleErrandXp,true);
  speak('Werner',wasEmpty?'Ei, die Elke rettet uns de Abend! Ich schließ das Fass gleich an. Hier, zehn Mark für dich.':
-   'Ei, danke! Stell’s hinter die Theke. Damit reicht das Bier für heut. Hier, zehn Mark für den Weg.',state.late?tvActions:counterActions);
+   'Ei, danke! Stell’s hinter die Theke. Das nächste Fass bestell ich wieder beim Händler. Hier, zehn Mark für den Weg.',state.late?tvActions:counterActions);
  actionsMenu.open=true;
 }
