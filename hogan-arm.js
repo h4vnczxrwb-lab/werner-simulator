@@ -11,7 +11,7 @@ const hoganArmDesk=174;
 const hoganArmStyles=[
  {elbow:[123,159],direction:1,shoulder:[-142,-79],bicep:25,forearm:15,wrist:6.5,
   skin:['#f5c69c','#d49b74','#925746'],sleeve:['#71828a','#3e525e']},
- {elbow:[317,149],direction:-1,shoulder:[-139,-86],bicep:46,forearm:27,wrist:13,
+ {elbow:[317,143],direction:-1,shoulder:[-139,-86],bicep:59,forearm:33,wrist:13,haired:true,
   skin:['#ecaf83','#b97955','#714335'],sleeve:['#657353','#364136']},
 ];
 
@@ -101,7 +101,7 @@ function drawHoganArmMatch(lean){
  c.restore();
 }
 
-function drawHoganDuelArm(c,{elbow,direction,shoulder,bicep,forearm,wrist,skin,sleeve},target){
+function drawHoganDuelArm(c,{elbow,direction,shoulder,bicep,forearm,wrist,skin,sleeve,haired},target){
  c.save();
  c.translate(...elbow);
  c.scale(direction,1);
@@ -128,6 +128,7 @@ function drawHoganDuelArm(c,{elbow,direction,shoulder,bicep,forearm,wrist,skin,s
  c.bezierCurveTo(-49,forearm*.96,sx+17,sy+bicep*.95,sx,sy+bicep*.6);
  c.closePath();
  c.fill();
+ c.stroke();
  c.save();
  c.clip();
  const edgeLight=c.createRadialGradient(wx,wy,2,wx,wy,44);
@@ -136,8 +137,8 @@ function drawHoganDuelArm(c,{elbow,direction,shoulder,bicep,forearm,wrist,skin,s
  edgeLight.addColorStop(1,skin[1]+'00');
  c.fillStyle=edgeLight;
  c.fillRect(wx-44,wy-44,88,88);
+ if(haired)drawHoganArmHair(c,point,bicep,forearm);
  c.restore();
- c.stroke();
 
  c.strokeStyle=skin[0]+'81';
  c.lineCap='round';
@@ -172,6 +173,32 @@ function drawHoganDuelArm(c,{elbow,direction,shoulder,bicep,forearm,wrist,skin,s
  c.fill();
  c.stroke();
  c.restore();
+}
+
+function drawHoganArmHair(c,point,bicep,forearm){
+ c.strokeStyle='#4b2b26a6';
+ c.lineWidth=.85;
+ c.lineCap='round';
+ c.beginPath();
+ for(let i=0;i<42;i++){
+   const across=((i*19)%43)/43;
+   const along=((i*11)%41)/41;
+   const x=-96+along*80;
+   const y=-bicep*.84+along*bicep*.93+across*bicep*.56;
+   const length=2+(i*7%5)*.49;
+   c.moveTo(x,y);
+   c.quadraticCurveTo(x+length*.18,y+length*.6,x+length,y+length*.84);
+ }
+ for(let i=0;i<73;i++){
+   const along=.10+(i*23%73)/73*.77;
+   const width=forearm*(1-along*.60);
+   const across=((i*19)%71)/70*2-1;
+   const offset=across*width*.91;
+   const length=.022+(i*7%9)*.004;
+   c.moveTo(...point(along,offset));
+   c.quadraticCurveTo(...point(along+length*.47,offset+1.6),...point(along+length,offset+2.25));
+ }
+ c.stroke();
 }
 
 function drawHoganGripFallback(c){

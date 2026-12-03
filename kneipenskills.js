@@ -9,7 +9,7 @@ function skillResetUsed(){
 }
 function canRedistributeSkills(){
  return readyAt('stools')&&host()==='Werner'&&!onlineSession&&!playerAsleep()&&!evening.sip&&
-   ledger.alcohol<sleepLevel&&!skillResetUsed()&&Object.values(eveningProgress().skills??{}).some(Boolean);
+   ledger.alcohol<playerSleepThreshold(null)&&!skillResetUsed()&&Object.values(eveningProgress().skills??{}).some(Boolean);
 }
 function offerSkillRedistribution(){
  if(!canRedistributeSkills())return;

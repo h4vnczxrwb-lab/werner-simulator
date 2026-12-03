@@ -77,6 +77,7 @@ function answerMarioRumor(){
  const rumor=hotMarioRumor();
  if(!rumor||state.room!=='ground'||pubClosedForNight()||!(readyAt('stools')||storyAtStammtisch()))return;
  rumor.replied=true;
+ addEveningXp(3,{story:true});
  storeLedger();
  villagePubScene('Lissy',marioVersions[rumor.version].reply);
  playRoomSound('./lissy-kichern.wav',.5,.65);
@@ -104,6 +105,7 @@ function hearIddeStory(returning){
    'Ich wollt dir noch erzählen, wie’s unten an der Kurve weiterging. Da rief schon einer vom Gartenzaun …',[
    ['Bis zum Ende zuhören',()=>{
      story.iddeStoryDay=0;
+     if(!story.iddeStoryDone)addEveningXp(3,{story:true});
      story.iddeStoryDone=true;
      if(canHearMario())story.iddeVersion=true;
      storeLedger();

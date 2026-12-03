@@ -1,43 +1,65 @@
 'use strict';
 
+const ellegDecorWidth=224;
+const ellegDecorHeight=218;
 const ellegDecorProps={
- cap:{name:'Kronkorken',count:3},
- coaster:{name:'Bierdeckel',count:2},
- crown:{name:'Strohhalmkrone',count:1},
+ cap:{name:'Kronkorken',title:'Rimmener Urquell',count:3,art:'elleg-kronkorken.png',width:19,height:17},
+ coaster:{name:'Bierdeckel',title:'Rimhorner Stube',count:2,art:'elleg-bierdeckel.png',width:30,height:30},
+ crown:{name:'Strohhalmkrone',title:'Strohhalmkrone',count:1,art:'elleg-strohhalmkrone.png',width:57,height:49},
 };
+const ellegDecorArt=Object.fromEntries(Object.entries(ellegDecorProps).map(([item,prop])=>{
+ const image=new Image();
+ image.src='./'+prop.art;
+ image.addEventListener('load',()=>{
+   if(ellegDecorDialog.open)renderEllegDecoration();
+ });
+ return [item,image];
+}));
 const ellegDecorSpots=[
- {label:'Haar',x:129,y:27}, {label:'Schläfe',x:151,y:73},
- {label:'Kragen',x:107,y:118}, {label:'Linke Schulter',x:51,y:137},
- {label:'Rechte Schulter',x:166,y:137}, {label:'Ärmel',x:181,y:178},
+ {label:'Haar',x:129,y:53,tilt:-.03},
+ {label:'Schläfe',x:151,y:99,tilt:.16},
+ {label:'Kragen',x:107,y:144,tilt:-.21},
+ {label:'Linke Schulter',x:51,y:163,tilt:-.17},
+ {label:'Rechte Schulter',x:166,y:163,tilt:.18},
+ {label:'Ärmel',x:181,y:204,tilt:.23},
 ];
 
+function drawEllegDecorProp(paint,item,x,y,width,height){
+ const image=ellegDecorArt[item];
+ if(!image.naturalWidth)return;
+ paint.drawImage(image,x,y,width,height);
+ if(item==='crown')return;
+ const [first,second]=ellegDecorProps[item].title.split(' ');
+ paint.textAlign='center';
+ paint.textBaseline='middle';
+ paint.fillStyle='#314637';
+ const cap=item==='cap';
+ const size=width*(cap?.116:.162);
+ paint.font='bold '+size+'px Georgia, serif';
+ paint.fillText(first,x+width/2,y+height*(cap?.41:.44),width*.72);
+ paint.fillText(second,x+width/2,y+height*(cap?.56:.62),width*.72);
+}
+
 function paintEllegDecoration(paint,art,items){
- const block=(x,y,w,h,color)=>{paint.fillStyle=color;paint.fillRect(x,y,w,h);};
- block(0,0,224,192,'#241e27');
+ const scale=paint.canvas.width/ellegDecorWidth;
+ paint.save();
+ paint.scale(scale,scale);
+ paint.fillStyle='#241e27';
+ paint.fillRect(0,0,ellegDecorWidth,ellegDecorHeight);
  paint.imageSmoothingEnabled=false;
- if(art.complete&&art.naturalWidth)paint.drawImage(art,0,0,58,50,5,21,214,184);
+ if(art.complete&&art.naturalWidth)paint.drawImage(art,0,0,58,50,5,47,214,184);
  for(let i=0;i<ellegDecorSpots.length;i++){
-   const {x,y}=ellegDecorSpots[i];
    const item=items[i];
-   if(item==='cap'){
-     block(x-7,y-5,14,10,'#c68b44');
-     block(x-5,y-7,10,14,'#dcac65');
-     block(x-4,y-4,8,8,'#f3d37e');
-     block(x-2,y-2,4,4,'#a85e3f');
-   }else if(item==='coaster'){
-     block(x-13,y-10,26,20,'#8d5745');
-     block(x-12,y-11,23,19,'#e1ba7e');
-     block(x-8,y-7,15,12,'#b46c52');
-     block(x-5,y-4,9,6,'#efca8b');
-   }else if(item==='crown'){
-     for(const [offset,height,color] of [[-19,12,'#d67571'],[-10,19,'#ddbe72'],[-1,24,'#8bbfb0'],[8,19,'#d67571'],[17,12,'#ddbe72']]){
-       block(x+offset,y-height,5,height+6,color);
-       block(x+offset+1,y-height,1,height+3,'#f8e6bf');
-     }
-     block(x-19,y+1,41,6,'#81a99b');
-     block(x-19,y+2,41,2,'#bfe0be');
-   }
+   if(!item)continue;
+   const {x,y,tilt}=ellegDecorSpots[i];
+   const {width,height}=ellegDecorProps[item];
+   paint.save();
+   paint.translate(x,y);
+   paint.rotate(tilt);
+   drawEllegDecorProp(paint,item,-width/2,item==='crown'?7-height:-height/2,width,height);
+   paint.restore();
  }
+ paint.restore();
 }
 
 const ellegDecorDialog=document.querySelector('#elleg-decor');
@@ -127,7 +149,13 @@ function renderEllegDecoration(){
  const used=Object.fromEntries(Object.keys(ellegDecorProps).map(key=>[key,ellegDecorItems.filter(item=>item===key).length]));
  for(const button of ellegDecorTray.querySelectorAll('button')){
    const item=button.dataset.prop,prop=ellegDecorProps[item];
-   button.textContent=prop.name+' · '+(prop.count-used[item]);
+   const icon=button.querySelector('canvas'),paint=icon.getContext('2d');
+   paint.clearRect(0,0,icon.width,icon.height);
+   paint.imageSmoothingEnabled=false;
+   const scale=Math.min(86/prop.width,66/prop.height);
+   const width=prop.width*scale,height=prop.height*scale;
+   drawEllegDecorProp(paint,item,(icon.width-width)/2,(icon.height-height)/2,width,height);
+   button.querySelector('span').textContent=prop.name+' · '+(prop.count-used[item]);
    button.disabled=ellegDecorRound.failed||used[item]>=prop.count;
    button.setAttribute('aria-pressed',String(item===selectedEllegDecor));
  }
@@ -180,13 +208,21 @@ for(const [item,prop] of Object.entries(ellegDecorProps)){
  });
  button.type='button';
  button.dataset.prop=item;
+ button.title=prop.title;
+ const icon=document.createElement('canvas');
+ icon.width=96;
+ icon.height=72;
+ icon.setAttribute('aria-hidden','true');
+ const label=document.createElement('span');
+ label.textContent=prop.name;
+ button.replaceChildren(icon,label);
 }
 for(const [i,{x,y}] of ellegDecorSpots.entries()){
  const button=addButton(ellegDecorSlots,'＋',()=>putEllegDecoration(i));
  button.type='button';
  button.dataset.spot=i;
- button.style.left=x/224*100+'%';
- button.style.top=y/192*100+'%';
+ button.style.left=x/ellegDecorWidth*100+'%';
+ button.style.top=y/ellegDecorHeight*100+'%';
 }
 ellegDecorFinish.addEventListener('click',()=>{
  if(!ellegDecorDialog.open||ellegDecorRound.failed||!canDecorateElleg()||!ellegDecorItems.some(Boolean))return;

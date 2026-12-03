@@ -7,9 +7,9 @@ const wernerStories={
    question:'Werner, wie war das damals noch mal mit’m Porno-Wilhelm, als er die Simone geeselt hat?',
    lines:[
     ['Werner','Wir standen am Fenster. Auf einmal hörst du unten so ein lautes Rumoren. Das war die Frau vom Porno-Wilhelm. Die hat ihn auf’m Damenklo erwischt, wie er grad die Simone eselt.'],
-    ['Lissy','Und dann hat sie geschrien: Du Sau! Du Sau! Du Sauuu!'],
-    ['Werner','Und der Wilhelm so: Lass dir doch erklären!'],
-    ['Lissy','Und dabei hat er sie die ganze Zeit weitergeeselt!'],
+    ['Werner','Und der Wilhelm guckt seine Frau an und sagt: „Lass dir doch erklären!“'],
+    ['Lissy','Ja, und während er noch mit seiner Frau redet, eselt er die Simone einfach weiter!'],
+    ['Lissy','Und seine Frau schreit die ganze Zeit weiter: „Du Sau! Du Sau! Du Sau!“'],
    ],
  },
  2:{
@@ -112,6 +112,7 @@ function tellWernerStoryLine(t){
  const heard=ledger.stories.heardWernerStories??=[];
  if(!heard.includes(story.key)){
    heard.push(story.key);
+   addEveningXp(3,{story:true});
    storeLedger();
  }
  story.next=t+(canMentionSimone(story)?14:5.25);

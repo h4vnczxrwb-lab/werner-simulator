@@ -17,6 +17,13 @@ seating.regulars=[
 seating.stools=[...[110,94,65,79].map(y=>makeSeat('stools',182,y,'west','stool')),
  makeSeat('stools',204,149,'north','stool')];
 const tvSeat=makeSeat('hall',328,34,'west','armchair');
+const tvArmchairArt=new Image();
+tvArmchairArt.src='./werner-fernsehsessel.png';
+const tvArmchairSize=[38,40];
+const tvArmchairNearArm=[
+ [.37,.72],[.39,.62],[.44,.55],[.54,.52],[.65,.50],[.76,.49],[.84,.49],
+ [.89,.51],[.92,.56],[.91,.73],[.86,.88],[.67,.96],[.44,1],[.37,.94],
+];
 
 function seatAt(at,x,y){
  return seating[at]?.find(seat=>seat.pos[0]===x&&seat.pos[1]===y);
@@ -122,15 +129,31 @@ function drawSeatFurniture({pos:[x,y],direction,kind}){
 }
 function drawTvArmchair(){
  const [x,y]=tvSeat.pos;
- oval(x+2,y+9,13,4,'#412c30');
- box(x+7,y-14,6,20,'#4d3039');
- box(x+5,y-16,7,17,'#8e5353');
- box(x+6,y-16,5,2,'#ad6961');
- box(x-8,y-3,19,8,'#593840');
- box(x-7,y-4,17,5,'#935354');
- box(x-8,y+5,3,5,'#3f2a2a');
- box(x+8,y+4,3,5,'#3f2a2a');
- box(x+7,y-7,5,3,'#b16c63');
+ oval(x+1,y+13,17,4,'#412c3090');
+ if(!tvArmchairArt.naturalWidth){
+   box(x+5,y-17,9,24,'#8e5353');
+   box(x-10,y-4,24,13,'#6b4439');
+   return;
+ }
+ paintTvArmchair();
+}
+function paintTvArmchair(foreground=false){
+ if(!tvArmchairArt.naturalWidth)return;
+ const [x,y]=tvSeat.pos,[width,height]=tvArmchairSize;
+ ctx.save();
+ ctx.translate(x-17,y-24);
+ ctx.imageSmoothingEnabled=false;
+ if(foreground){
+   ctx.beginPath();
+   for(const [index,[u,v]] of tvArmchairNearArm.entries()){
+     if(index===0)ctx.moveTo(u*width,v*height);
+     else ctx.lineTo(u*width,v*height);
+   }
+   ctx.closePath();
+   ctx.clip();
+ }
+ ctx.drawImage(tvArmchairArt,0,0,width,height);
+ ctx.restore();
 }
 
 function drawNearSeatForeground(seat,[x,y]=seat.pos){

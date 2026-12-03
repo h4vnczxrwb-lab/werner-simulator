@@ -12,7 +12,7 @@ function downloadSaveBackup(){
  const games=gameCheckpoints().map(checkpoint=>({
    checkpoint,
    ledgers:Object.fromEntries(roles.flatMap(role=>{
-     const value=checkedLedger(saveJson(gameLedgerKey(checkpoint.id,role),null));
+     const value=checkedLedger(saveJson(gameLedgerKey(checkpoint.id,role),null),role);
      return value?[[role,value]]:[];
    })),
  })).filter(game=>Object.keys(game.ledgers).length);
@@ -38,7 +38,7 @@ function validateSaveBackup(backup){
    const role=checkpoint?.role;
    if(!roles.includes(role))return null;
    const ledgers=Object.fromEntries(roles.flatMap(name=>{
-     const ledger=checkedLedger(game.ledgers?.[name]);
+     const ledger=checkedLedger(game.ledgers?.[name],name);
      return ledger?[[name,ledger]]:[];
    }));
    if(!Object.hasOwn(ledgers,role))return null;

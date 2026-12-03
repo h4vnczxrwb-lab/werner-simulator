@@ -70,7 +70,7 @@ function saveGameCheckpoint(){
 }
 function copyGameLedgers(from,to,current=null){
  for(const role of roles){
-   const value=current&&role===playerName()?current:checkedLedger(saveJson(gameLedgerKey(from,role),null));
+   const value=current&&role===playerName()?current:checkedLedger(saveJson(gameLedgerKey(from,role),null),role);
    if(value)saveWrite(gameLedgerKey(to,role),JSON.stringify(value));
  }
 }
@@ -94,7 +94,7 @@ function updateMenu(){
  loadButton.setAttribute('aria-expanded','false');
 }
 function restoreCheckpoint(game,localEvening=true){
- if(!game||!Number.isInteger(game.minutes)||game.minutes<0||game.minutes>lastClockTimeFor(game.kerb===true))return;
+ if(!game||!Number.isInteger(game.minutes)||game.minutes<0||game.minutes>lastClockTimeFor(game.kerb===true,'Toady'))return;
  const lower=['landing','lower','wcDoor1','wcDoor2','wc1','wc2'];
  const outside=['frontStreet','frontSteps','frontDoor','frontYard'];
  if(typeof game.node!=='string'||!Object.hasOwn(nodes,game.node))return;
@@ -171,6 +171,7 @@ function startGame(game,roomSession,kerbDay){
  const onlineAlias=roomSession?.players?.[roomSession.index]?.name;
  beginRankingProfile(onlineAlias??(Object.hasOwn(game??{},'leaderboardName')?game.leaderboardName:rankingNameField.value));
  rolePicker.value=selectedRole;
+ showRoleBonus();
  ledger=readLedger();
  gameStarted=true;
  titleScreen.hidden=true;

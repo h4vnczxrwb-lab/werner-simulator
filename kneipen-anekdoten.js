@@ -313,7 +313,7 @@ function personalConversation(name){
  speak(name,conversationScore(name)<=-2?'Na? Was gibt’s?':'Was gibt’s, '+displayGuestName(playerName())+'?',[
    ...choices.map(([label,reply],index)=>[label,()=>{
      if(ledger.social[name]?.day===ledger.day||personAsleep(name))return;
-     const change=index===0?1:-1;
+     const change=socialGain(index===0?1:-1);
      const score=Math.max(-10,Math.min(10,conversationScore(name)+change));
      if(name==='Werner')ledger.wernerMood=score;
      ledger.social[name]={...ledger.social[name],score,day:ledger.day};

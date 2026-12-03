@@ -9,9 +9,9 @@ const hoganDuels={
  },
  beer:{
    title:'Bier exen gegen Hogan',action:'Schluck',period:.84,
-   challenge:'Heb dei Glas. Des is leer, bevor du überhaupt anfängst, du Labbing.',
+   challenge:'Heb dei Maß. Die is leer, bevor du überhaupt anfängst, du Labbing.',
    targets:[.43,.57,.48,.62,.49,.59],perfect:.044,good:.095,
-   hint:'Trink das Glas vor Hogan leer. Tipp für jeden Schluck ins goldene Zeitfenster. Nur saubere Treffer leeren das Glas schnell genug.',
+   hint:'Trink den Maßkrug vor Hogan leer. Tipp für jeden Schluck ins goldene Zeitfenster. Nur saubere Treffer leeren den Krug schnell genug.',
  },
 };
 const hoganDuelPanel=document.querySelector('#hogan-duel');
@@ -26,12 +26,10 @@ const hoganDuelAnswer=document.querySelector('#hogan-duel-answer');
 const hoganDuelCrowd=document.querySelector('#hogan-duel-crowd');
 const hoganDuelTrack=document.querySelector('#hogan-duel-track');
 const hoganArmTable=document.querySelector('#hogan-arm-table');
+const hoganBeerCanvas=document.querySelector('#hogan-beer-duel');
 const hoganDuelZone=hoganDuelTrack.querySelector('i');
 const hoganDuelMarker=hoganDuelTrack.querySelector('b');
-const hoganDuelSides=['player','rival'].map(side=>({
- score:document.querySelector('#hogan-duel-'+side+'-score'),
- glass:document.querySelector('#hogan-duel-'+side+'-glass'),
-}));
+const hoganDuelScores=['player','rival'].map(side=>document.querySelector('#hogan-duel-'+side+'-score'));
 const hoganArmForce=550;
 let hoganDuel=null;
 let hoganDuelLaughUntil=0;
@@ -52,7 +50,11 @@ function openHoganDuel(kind){
  document.querySelector('#hogan-duel-hint').textContent=config.hint;
  document.querySelector('#hogan-duel-player').textContent=displayGuestName(playerName());
  document.querySelector('#hogan-duel-player-face').src='./'+playerName().toLowerCase()+'-portrait.png';
- for(const side of hoganDuelSides)side.glass.hidden=kind!=='beer';
+ hoganBeerCanvas.hidden=kind!=='beer';
+ if(kind==='beer'){
+   hoganDuel.render=createDrinkDuelScene(hoganBeerCanvas,playerName(),'Hogan','mass');
+   hoganDuel.ends=[Infinity,Infinity];
+ }
  hoganArmTable.hidden=kind!=='arm';
  hoganDuelStart.hidden=false;
  hoganDuelHit.hidden=true;
@@ -68,12 +70,11 @@ function openHoganDuel(kind){
  hoganDuelStart.focus();
 }
 function showHoganDuelScores(run){
- const beer=run.kind==='beer',volume=drinks.beer.ml;
+ const beer=run.kind==='beer',volume=drinks.massbier.ml;
  for(const [index,value] of [run.player,run.rival].entries()){
-   const {score,glass}=hoganDuelSides[index];
-   const words=beer?Math.ceil(volume-value)+' ml im Glas':value+' Kraftpunkte';
+   const score=hoganDuelScores[index];
+   const words=beer?Math.ceil(volume-value)+' ml im Krug':value+' Kraftpunkte';
    if(score.textContent!==words)score.textContent=words;
-   if(beer)glass.firstElementChild.style.height=(100-value/volume*100)+'%';
  }
 }
 function hoganDuelBeat(run,t){
@@ -84,7 +85,7 @@ function hoganDuelBeat(run,t){
  return {turn,position:reverse?1-phase:phase,target:run.config.targets[turn]};
 }
 function duelBeerSip(run,amount){
- const beer=drinks.beer,old=run.player;
+ const beer=drinks.massbier,old=run.player;
  run.player=Math.min(beer.ml,old+amount);
  const alcohol=volume=>Math.round(volume/beer.ml*beer.alcohol);
  progressConsumption('duel',run.player-old);
@@ -100,6 +101,13 @@ function finishHoganDuel(won,forfeit,t){
  if(run?.phase!=='playing')return;
  run.phase='done';
  run.won=won;
+ if(run.kind==='beer'){
+   const first=won?0:1;
+   run.ends[first]=t;
+   run.ends[1-first]=t+.22;
+   playRoomSound('./glas-abstellen.wav',.49,.85);
+   playRoomSound('./glas-abstellen.wav',.71,.70,.91);
+ }
  if(won)rankVictory(run.kind==='beer'?'exen':'arm',run.kind==='beer'?'hoganBeer':'hoganArm');
  hoganDuelHit.hidden=true;
  hoganDuelTrack.hidden=true;
@@ -131,12 +139,15 @@ function drawHoganDuelLaughter(t){
 }
 function advanceHoganDuel(t){
  const run=hoganDuel;
+ const volume=drinks.massbier.ml;
+ if(run?.render&&run.phase!=='ready')
+   run.render(t,run.start,[run.player/volume,run.rival/volume],run.ends);
  if(run?.phase==='done'&&run.kind==='arm'){animateHoganArms(run,t);return;}
  if(run?.phase!=='playing')return;
  const {config}=run,beer=run.kind==='beer';
  const total=config.period*config.targets.length;
  const elapsed=Math.max(0,t-run.start);
- run.rival=beer?Math.min(drinks.beer.ml,elapsed/total*drinks.beer.ml):
+ run.rival=beer?Math.min(volume,elapsed/total*volume):
    Math.min(hoganArmForce,Math.round(elapsed/total*hoganArmForce));
  if(elapsed>=total){
    finishHoganDuel(!beer&&run.player>hoganArmForce,false,t);
@@ -183,10 +194,11 @@ hoganDuelHit.addEventListener('click',()=>{
  const good=distance<=run.config.good;
  run.feedback=perfect?'Volltreffer!':good?'Knapp daneben.':'Zu weit daneben!';
  if(run.kind==='arm'){
-   run.player+=perfect?100:good?65:0;
+   run.player+=strengthPoints(perfect?100:good?65:0);
  }else if(good){
-   duelBeerSip(run,perfect?52:40);
-   if(run.player===drinks.beer.ml){finishHoganDuel(true,false,t);return;}
+   const volume=drinks.massbier.ml;
+   duelBeerSip(run,Math.ceil(volume*(perfect?52:40)/drinks.beer.ml));
+   if(run.player===volume){finishHoganDuel(true,false,t);return;}
  }
  advanceHoganDuel(t);
 });

@@ -134,7 +134,7 @@ function playCornerFlirt(name,stage,score,line){
  focusCornerFlirt(name,performance.now()/1000);
  const options=flirtChoices[stage].map(([words,points,reply])=>[words,()=>{
    if(!cornerGuestReachable())return;
-   const next=score+points;
+   const next=score+socialGain(points);
    if(stage<2&&next>-2){playCornerFlirt(name,stage+1,next,reply);return;}
    const answer=points===0?reply:next>=2?reply:'Wir bleiben heute lieber unter uns. Schönen Abend dir!';
    speak(cornerNames[name],answer,points>0&&next>=2?[cornerRaceAction(name),['Zurück',endCornerFlirt]]:locationActions);

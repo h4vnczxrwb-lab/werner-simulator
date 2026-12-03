@@ -385,7 +385,7 @@ function rematchFor(kind){
 }
 function tvActions(){
  const t=performance.now()/1000;
- const options=[...pubFindAction('kerbfoto'),...fireKeyChairActions(),...groupPhotoActions(),...keepsakeTvActions()];
+ const options=[['Fernseher ansehen',visitWernerTelevision],...pubFindAction('kerbfoto'),...fireKeyChairActions(),...groupPhotoActions(),...keepsakeTvActions()];
  if(wernerAtTv(t)){
    if(!eveningScenes.tvSeated)options.push(['Zu Werner setzen',()=>{
      eveningScenes.tvSeated=true;
@@ -401,15 +401,6 @@ function tvActions(){
  }
  options.push(['Zurück zum Stammtisch',()=>travel('regulars',regulars)]);
  return options;
-}
-function drawTvReception(t){
- box(264,20,13,8,'#777983');
- const frame=Math.floor(t*18);
- for(let y=0;y<8;y++)for(let x=0;x<13;x++){
-   const h=hash(frame*197+y*71+x*31);
-   if(h<.24)box(264+x,20+y,1,1,'#c6c7cf');
-   else if(h>.69)box(264+x,20+y,1,1,'#424554');
- }
 }
 function advanceTvScene(t){
  if(state.node!=='chair'||state.room!=='ground'||!eveningScenes.tvSeated||eveningScenes.tvSnoozed||!wernerSleepAtTv(t))return;

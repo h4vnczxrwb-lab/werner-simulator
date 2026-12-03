@@ -226,17 +226,3 @@ function offerMariacron(at,payment,call){
 function wernerTvLine(){
  return 'Psst, da läuft grad Beate Uhse. Setz dich, wenn du willst!';
 }
-
-function drawWernerLateTv(t){
- if(wernerSleepAtTv(t)){
-   drawTvReception(t);
-   return;
- }
- box(264,20,13,8,'#64364b');
- box(264,20,13,2,'#aa586a');
- box(264,25,13,3,'#493149');
- const wave=Math.floor(t*2)%12;
- box(265+wave,22,1,3,'#9b4865');
- box(265+(wave+5)%12,24,1,2,'#ac6576');
- label('BU',270,26,'#ffe0cb',5);
-}

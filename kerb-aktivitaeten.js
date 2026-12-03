@@ -60,7 +60,7 @@ function readKerbActivities(saved,day){
    for(const name of Object.keys(kerbFlirts)){
      const talk=saved.talks?.[name];
      if(talk&&Number.isInteger(talk.stage)&&talk.stage>=1&&talk.stage<=3&&Number.isInteger(talk.rapport)){
-       talks[name]={stage:talk.stage,rapport:Math.max(-2,Math.min(4,talk.rapport)),
+       talks[name]={stage:talk.stage,rapport:Math.max(-2,Math.min(6,talk.rapport)),
          againAt:Number.isInteger(talk.againAt)?talk.againAt:0,danced:talk.danced===true};
      }
    }
@@ -175,7 +175,7 @@ function answerKerbFlirt(name,stage,points){
  const record=kerbActivityState();
  const before=record.talks[name];
  if((before?.stage??0)!==stage-1||before&&evening.minutes<before.againAt)return;
- const rapport=(before?.rapport??0)+points;
+ const rapport=(before?.rapport??0)+socialGain(points);
  record.talks[name]={stage:points<0?3:stage,rapport,againAt:evening.minutes+18,danced:false};
  storeLedger();
  if(points<0){

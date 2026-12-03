@@ -46,7 +46,8 @@ function checkedEveningProgress(saved,day,alcohol){
  const skillPointFound=saved.skillPointFound===true;
  const questRewards=checkedQuestRewards(saved.questRewards);
  const xp=saved.xpVersion===2?saved.xp:upgradeRankXp(saved.xp);
- return {xp,xpVersion:2,stats,skills:checkedSkillLevels(saved.skills,xp,skillPointFound,questRewards?.length),questRewards,
+ const workXpTenths=Number.isInteger(saved.workXpTenths)&&saved.workXpTenths>=0&&saved.workXpTenths<10?saved.workXpTenths:0;
+ return {xp,xpVersion:2,stats,workXpTenths,skills:checkedSkillLevels(saved.skills,xp,skillPointFound,questRewards?.length),questRewards,
    skillResetUsed:saved.skillResetUsed===true,skillPointFound};
 }
 function upgradeRankXp(xp){
@@ -143,9 +144,16 @@ function drawProgressPopups(t){
  });
  ctx.restore();
 }
-function addEveningXp(amount){
+function addEveningXp(amount,{story=false}={}){
  if(amount<=0)return;
  const progress=eveningProgress();
+ if(story)amount+=roleBonus().storyXp??0;
+ if(roleBonus().workXp){
+   // Carry tenths forward so several small awards still earn the full ten percent.
+   const tenths=(progress.workXpTenths??0)+amount;
+   amount+=Math.floor(tenths/10);
+   progress.workXpTenths=tenths%10;
+ }
  progress.xp+=amount;
  progress.stats.xp+=amount;
  progressFloat('+'+amount+' XP','#b6e4a4');

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="289">
+<meta name="werner-build" content="315">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -97,7 +97,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 @media(max-width:820px){#front-entry{order:2}}
 #machine-view{display:block;width:100%;height:auto;image-rendering:pixelated} #machine-level{width:100%;accent-color:#d7a75d} #machine-game h2,#smoke-game h2{margin:4px 0 10px} #smoke-view{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair} #machine-pull[aria-disabled=true]{opacity:.55}
 #vending-view{display:block;width:min(100%,54vh);height:auto;margin-inline:auto;background:#2e2027;touch-action:none} #vending-progress{width:100%;accent-color:#d7a75d;margin-bottom:5px} #vending-game h2{margin:4px 0 10px} #vending-brand-field{display:block;margin-top:10px}
-.race-glasses{display:flex;justify-content:space-evenly;gap:16px;text-align:center} .race-glass{position:relative;margin:8px auto;width:42px;height:57px;border:3px solid #d0b5a0;border-top-width:2px;border-radius:3px 3px 9px 9px;overflow:hidden;background:#302732} .race-glass i{position:absolute;inset:auto 0 0;height:100%;background:#92553b;border-top:2px solid #d99d62;transition:height .25s}
+.race-glasses{display:flex;justify-content:space-evenly;gap:16px;text-align:center}
 .race-track{height:18px;position:relative;background:#342c3a;border:1px solid #806057;margin:8px 0}.race-track i,.race-track b{position:absolute;top:0;bottom:0}.race-track i{background:#a47745}.race-track b{width:4px;background:#fff0c8}.wc-door{display:grid;justify-items:center;align-content:center;gap:14px;min-height:170px;background:#201c27;border:8px solid #473340}.wc-door strong{background:#110f15;color:#f2d1a5;padding:8px 20px} #race-heading{margin:4px 0 10px}
 #urinal-game h2{margin:4px 0 10px}
 #urinal-alcove{position:relative;width:min(100%,58vh);margin-inline:auto}
@@ -138,6 +138,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 .stage:has(#table-side-game:not([hidden])) :is(#world,#scene-actions,#wc-record-slip,#scene-speech){display:none}
 #table-side-view{display:block;width:min(100%,520px);height:auto;margin-inline:auto;image-rendering:pixelated;touch-action:manipulation}
 #table-side-game button{min-height:44px;margin:6px 6px 0 0}
+#dice-count-field select{min-height:44px;margin-left:6px}
 #wrong-coaster{width:max-content;max-width:100%;margin:8px 0;padding:9px 15px;border:2px solid #b89166;border-radius:18px;background:#edd3a0;color:#5d392a;font-family:monospace}
 #wrong-coaster strong,#deck-slip strong{display:block;text-align:center}
 #deck-slip{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
@@ -184,7 +185,10 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 #elleg-decor-slots button{position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;min-height:0;padding:0;border:1px dashed #ffe2a5;border-radius:50%;background:#241e2780;color:#ffe2a5}
 #elleg-decor-slots button[data-filled]{background:transparent;border-color:transparent}
 #elleg-decor-slots button[data-filled]:is(:focus-visible,:hover){border-color:#ffe2a5}
-#elleg-decor-tray{display:flex;flex-wrap:wrap;gap:6px}
+#elleg-decor-tray{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#elleg-decor-tray button{display:grid;grid-template-rows:38px auto;align-content:center;justify-items:center;gap:3px;padding:5px 3px;font-size:.81rem}
+#elleg-decor-tray canvas{width:50px;height:38px;background:none;cursor:inherit;pointer-events:none}
+#elleg-decor-tray span{overflow-wrap:anywhere}
 #elleg-decor form{text-align:right}
 #elleg-decor :is(form,#elleg-decor-tray) button{min-height:44px}
 #elleg-decor-tray button[aria-pressed=true]{background:#e5b572;color:#291924;border-color:#f3d29a}
@@ -214,6 +218,11 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 .stage:has(#online-match:not([hidden]),#keg-game:not([hidden]),#kerb-dance:not([hidden]),#kerb-grill:not([hidden])) :is(#world,#scene-actions,#wc-record-slip,#scene-speech){display:none}
 #online-board,#keg-view{width:min(100%,480px);height:auto;display:block;margin-inline:auto;touch-action:none;image-rendering:pixelated}
 #online-match button,#keg-game button{min-height:44px}
+#werner-tv{width:min(calc(100vw - 20px),32rem);max-height:calc(100dvh - 20px);overflow:auto;padding:12px;background:#282127;color:#f0d7b1;border:2px solid #ad7a56;text-align:center}
+#werner-tv::backdrop{background:#121019e8}
+#werner-tv h2{margin:0 0 6px}
+#werner-tv-picture{display:block;width:min(100%,65dvh);height:auto;margin:auto;image-rendering:pixelated;background:radial-gradient(ellipse,#4b3935,#221c25)}
+#werner-tv button{min-height:44px;margin-top:8px}
 #hogan-duel{width:min(calc(100% - 24px),34rem);max-height:calc(100dvh - 24px);overflow:auto;padding:clamp(12px,4vw,24px);background:#241c28;color:#f3d8a9;border:2px solid #a87b52;box-shadow:0 12px 40px #0b0914}
 .game-audio{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.game-audio button{min-height:44px}#game-time-setting{display:inline-flex;align-items:center;gap:.45rem}#game-time-speed{min-height:44px}.game-audio span{font-size:.8rem;color:#d9b38d}
 #hogan-duel::backdrop{background:#15121bd9}
@@ -226,8 +235,8 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 #hogan-matchup{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
 #hogan-matchup > div{display:grid;justify-items:center;gap:4px;padding:8px 4px;background:#302433;border:1px solid #755048;text-align:center}
 #hogan-matchup img{width:44px;height:48px;object-fit:contain;image-rendering:pixelated}
-#hogan-matchup .race-glass{width:33px;height:45px;margin:3px 0}
-#hogan-matchup .race-glass i{transition:none}
+.drink-duel-canvas{display:block;width:min(100%,36rem);height:auto;margin:9px auto;background:#29202a;cursor:default}
+.drink-duel-canvas[hidden]{display:none}
 #hogan-arm-table{width:100%;height:auto;margin:0 auto 12px;border:1px solid #755048;background:#2e232d;cursor:default}
 #hogan-duel-status{min-height:2.9em}
 #hogan-duel-answer{margin-block:8px}
@@ -290,6 +299,10 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 .player-start label,#leaderboard label{display:grid;gap:4px;font-size:.86rem}
 .player-start input,.player-start select,#leaderboard select{width:100%;min-height:44px;background:#1f1822;color:#f8dfb5;border:1px solid #9a6b55;padding:.45rem;font:inherit}
 .player-start small{font-size:.72rem;color:#e3ba94}
+.role-preview{display:grid;grid-template-columns:clamp(54px,15vw,76px) minmax(0,1fr);align-items:start;gap:10px;padding:8px 10px;background:#1f1822;border:1px solid #846053}
+.role-preview img{width:100%;height:auto;image-rendering:pixelated}
+.role-preview p{margin:0 0 4px;color:#f8dfb5;font-size:.82rem;line-height:1.35}
+.role-preview small{color:#e3ba94;font-size:.72rem}
 #rank-hud{margin-left:auto;display:grid;gap:3px;min-width:min(100%,180px);color:#e9c79d;font-size:.75rem;text-align:right}
 #rank-hud-title{min-height:44px;text-align:right;font-size:.82rem}
 #rank-list{width:min(calc(100vw - 24px),470px);max-height:calc(100dvh - 24px);overflow:auto;
@@ -607,7 +620,11 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <div class="player-start">
 <label>Spielername <input id="player-alias" maxlength="24" autocomplete="nickname" aria-describedby="player-alias-hint"></label>
 <small id="player-alias-hint">Optional. Dein Name steht dann in der öffentlichen Bestenliste.</small>
-<label>Figur <select id="start-role"><option>Tim</option><option>Idde</option><option>Manu</option><option>Toady</option><option>Patrick</option><option>Holger</option><option>Kai</option><option value="Raymundo">Mundi</option><option>Michael</option></select></label>
+<label>Figur <select id="start-role" aria-describedby="start-role-bio start-role-bonus"><option>Tim</option><option>Idde</option><option>Manu</option><option>Toady</option><option>Patrick</option><option>Holger</option><option>Kai</option><option value="Raymundo">Mundi</option><option>Michael</option></select></label>
+<div class="role-preview">
+  <img id="start-role-portrait" alt="" width="76" height="80">
+  <div aria-live="polite"><p id="start-role-bio"></p><small id="start-role-bonus"></small></div>
+</div>
 </div>
 <button id="new-game" type="button" disabled>Neues Spiel</button>
 <button id="new-kerb" type="button" disabled>Rimmener Kerb starten</button>
@@ -619,7 +636,11 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <details id="online-title" class="online-title">
 <summary>Zusammen spielen</summary>
 <label id="online-name-field">Spielername <input id="online-name" type="text" maxlength="24" autocomplete="nickname" required></label>
-<label>Figur <select id="online-role"><option>Tim</option><option>Idde</option><option>Manu</option><option>Toady</option><option>Patrick</option><option>Holger</option></select></label>
+<label>Figur <select id="online-role" aria-describedby="online-role-bio online-role-bonus"><option>Tim</option><option>Idde</option><option>Manu</option><option>Toady</option><option>Patrick</option><option>Holger</option></select></label>
+<div class="role-preview">
+  <img id="online-role-portrait" alt="" width="76" height="80">
+  <div aria-live="polite"><p id="online-role-bio"></p><small id="online-role-bonus"></small></div>
+</div>
 <label id="online-kerb-option"><input id="online-kerb" type="checkbox"> Rimmener Kerb</label>
 <button type="button" id="online-enter">Kneipe öffnen</button>
 <button type="button" id="online-new-room" hidden>Neue Runde öffnen</button>
@@ -811,6 +832,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <section id="flirt-race" aria-labelledby="race-heading" hidden>
 <h2 id="race-heading">Asbach-Cola-Wetttrinken</h2>
 <div class="race-glasses"><div><strong id="race-player"></strong><div class="race-glass" aria-hidden="true"><i id="race-player-fill"></i></div><span id="race-player-score"></span></div><div><strong id="race-opponent"></strong><div class="race-glass" aria-hidden="true"><i id="race-opponent-fill"></i></div><span id="race-opponent-score"></span></div></div>
+<canvas id="corner-drink-duel" class="drink-duel-canvas" width="900" height="404" role="img" aria-label="Wetttrinken mit Asbach-Cola im Schwenker"></canvas>
 <p class="hint">Drück „Schluck“, sobald der Zeiger im goldenen Feld ist. Sechs Durchgänge.</p>
 <div class="race-track" aria-hidden="true"><i id="race-target"></i><b id="race-marker"></b></div>
 <p id="race-status" role="status"></p>
@@ -853,6 +875,9 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 </section>
 <section id="table-side-game" aria-labelledby="table-side-title" hidden>
 <h2 id="table-side-title"></h2>
+<label id="dice-count-field" hidden>Anzahl Würfel
+<select id="dice-count"><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select>
+</label>
 <p id="table-side-status" role="status"></p>
 <canvas id="table-side-view" width="400" height="220" aria-label="Ansicht des Tischspiels"></canvas>
 <div id="table-side-actions"></div>
@@ -894,6 +919,11 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <form method="dialog"><button>Zurück zur Kneipe</button></form>
 </div>
 </dialog>
+<dialog id="werner-tv" aria-labelledby="werner-tv-heading">
+<h2 id="werner-tv-heading">Werners Fernseher</h2>
+<canvas id="werner-tv-picture" width="440" height="440" role="img" aria-label="Röhrenfernseher auf einer Holzkommode. Das Nachtprogramm blendet Beate U. und FSK 18 ein."></canvas>
+<form method="dialog"><button autofocus>Zurück in die Kneipe</button></form>
+</dialog>
 <dialog id="hogan-duel" aria-labelledby="hogan-duel-heading">
 <h2 id="hogan-duel-heading"></h2>
 <div id="hogan-duel-intro" hidden>
@@ -903,9 +933,10 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <p id="hogan-duel-hint"></p>
 <div id="hogan-duel-match" hidden>
 <div id="hogan-matchup">
-<div><strong id="hogan-duel-player"></strong><img id="hogan-duel-player-face" alt=""><div class="race-glass" id="hogan-duel-player-glass" aria-hidden="true"><i></i></div><span id="hogan-duel-player-score"></span></div>
-<div><strong>Hogan</strong><img src="./hogan-portrait.png" alt=""><div class="race-glass" id="hogan-duel-rival-glass" aria-hidden="true"><i></i></div><span id="hogan-duel-rival-score"></span></div>
+<div><strong id="hogan-duel-player"></strong><img id="hogan-duel-player-face" alt=""><span id="hogan-duel-player-score"></span></div>
+<div><strong>Hogan</strong><img src="./hogan-portrait.png" alt=""><span id="hogan-duel-rival-score"></span></div>
 </div>
+<canvas id="hogan-beer-duel" class="drink-duel-canvas" width="900" height="404" role="img" aria-label="Bier auf Ex gegen Hogan" hidden></canvas>
 <canvas id="hogan-arm-table" width="660" height="324" role="img" aria-label="Links dein schmaler Arm und deine kleine Hand. Rechts Hogans massiger Arm mit seiner großen Hand."></canvas>
 <div class="race-track" id="hogan-duel-track" aria-hidden="true"><i></i><b></b></div>
 <p id="hogan-duel-status" role="status"></p>
@@ -925,7 +956,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <span id="elleg-decor-breath"></span>
 </div>
 <div id="elleg-decor-stage">
-<canvas id="elleg-decor-canvas" width="224" height="192" role="img" aria-label="Gesicht und Schultern des schlafenden Elleg"></canvas>
+<canvas id="elleg-decor-canvas" width="448" height="436" role="img" aria-label="Gesicht und Schultern des schlafenden Elleg"></canvas>
 <div id="elleg-decor-slots" role="group" aria-label="Stellen für die Dekoration"></div>
 </div>
 <div id="elleg-decor-tray" role="group" aria-label="Dekoration auswählen"></div>
@@ -1678,6 +1709,7 @@ function paintCharacter(art,x,y,height,t,walking,face,cell,masked,name,arm,seat,
    if(kerbOutfit==='leader')drawKerbHat(0,-height+1,height*.28);
  }
  ctx.restore();
+ if(seat===tvSeat)paintTvArmchair(true);
  if(vertical)drawNearSeatForeground(seat,[x,y]);
  if(asleep&&!staggering&&Math.sin(t*2)>.05)label('Zz',x+7,feet-height*.60,'#e6c898',8);
 }
@@ -1750,7 +1782,6 @@ function ground(t){
  box(windowTableX,304,windowWallX-windowTableX,23,'#58404a');
  drawHallwayExit();
  label('FESTSAAL',355,22,'#e8b884');
- box(261,18,20,13,'#342b31');box(264,20,13,8,'#41434e');box(261,33,20,3,'#5c4034');
  drawWernerLateTv(t);
  drawTvArmchair();
  fridge(53,108);box(69,114,10,9,'#898787');drawKitchenCabinet(t);
@@ -2149,6 +2180,7 @@ function hall(){
    else speak(playerName(),'Werner ist auf dem Weg zum Fernseher.',tvActions);
  });
  else speak(playerName(),'Hinten ist der kleine Festsaal. Der Fernseher steht schon bereit.',[
+   ['Fernseher ansehen',visitWernerTelevision],
    ...pubFindAction('kerbfoto'),...fireKeyChairActions().filter(([,action])=>action===findFireKey),...keepsakeTvActions().map(([label,action])=>[label,()=>travel('chair',action)]),
  ]);
 }
@@ -2316,6 +2348,7 @@ canvas.addEventListener('click',event=>{
    const serving=servingAtPoint(x,y);
    if(serving){clickServing(serving);return;}
  }
+ if(state.room==='ground'&&clickWernerTelevision(x,y))return;
  if(state.room==='ground'&&(clickGroupPhoto(x,y)||clickPubFind(x,y)||clickWernerChair(x,y)))return;
  if(state.room==='ground'&&clickKitchenCabinet(x,y))return;
  if(state.room==='ground'&&(clickAsbachDispenser(x,y)||clickBackBarShelf(x,y)))return;
@@ -2375,7 +2408,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kartenblasen.js?v=212"></script>
 <script src="./dart-3d.js?v=244"></script>
 <script src="./gestures.js?v=277"></script>
-<script src="./seating.js?v=216"></script>
+<script src="./seating.js?v=290"></script>
 <script src="./trinken.js?v=281"></script>
 <script src="./seated-figures.js?v=261"></script>
 <script src="./tablett.js?v=181"></script>
@@ -2387,53 +2420,54 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./pub-details.js?v=275"></script>
 <script src="./corner-table.js?v=281"></script>
 <script src="./stammtisch-95.js?v=203"></script>
-<script src="./kerb.js?v=267"></script>
+<script src="./kerb.js?v=312"></script>
 <script src="./kerb-puppe.js?v=282"></script>
-<script src="./title-menu.js?v=247"></script>
+<script src="./title-menu.js?v=312"></script>
 <script src="./rimhorn-intro.js?v=257"></script>
-<script src="./save-transfer.js?v=172"></script>
+<script src="./save-transfer.js?v=312"></script>
 <script src="./front.js?v=282"></script>
-<script src="./haschert.js?v=285"></script>
+<script src="./haschert.js?v=315"></script>
 <script src="./kneipensprueche.js?v=184"></script>
 <script src="./statistik.js?v=218"></script>
 <script src="./promille.js?v=279"></script>
 <script src="./werner-outfit.js?v=172"></script>
 <script src="./saufmaschine.js?v=277"></script>
-<script src="./kneipenspiele.js?v=172"></script>
-<script src="./ecktisch-wetttrinken.js?v=281"></script>
-<script src="./zigarettenautomat.js?v=172"></script>
+<script src="./kneipenspiele.js?v=312"></script>
+<script src="./trinkduell-nahaufnahme.js?v=314"></script>
+<script src="./ecktisch-wetttrinken.js?v=314"></script>
+<script src="./zigarettenautomat.js?v=294"></script>
 <script src="./kneipen-ausstattung.js?v=281"></script>
 <script src="./urinal-game.js?v=265"></script>
 <script src="./toiletten.js?v=279"></script>
-<script src="./bildaktionen.js?v=272"></script>
-<script src="./nachtverlauf.js?v=237"></script>
+<script src="./bildaktionen.js?v=312"></script>
+<script src="./nachtverlauf.js?v=312"></script>
 <script src="./abendlauf.js?v=250"></script>
 <script src="./hausgeschichten.js?v=272"></script>
 <script src="./dorf-questketten.js?v=272"></script>
 <script src="./weitere-hausquests.js?v=272"></script>
-<script src="./weitere-dorfauftraege.js?v=272"></script>
-<script src="./quest-telefon.js?v=270"></script>
-<script src="./dorfgeschichten.js?v=272"></script>
+<script src="./weitere-dorfauftraege.js?v=312"></script>
+<script src="./quest-telefon.js?v=312"></script>
+<script src="./dorfgeschichten.js?v=312"></script>
 <script src="./kneipenabende.js?v=246"></script>
 <script src="./kneipen-szenen.js?v=258"></script>
-<script src="./abendgeschichten.js?v=286"></script>
+<script src="./abendgeschichten.js?v=291"></script>
 <script src="./kerb-dartturnier.js?v=172"></script>
 <script src="./thekendienst.js?v=258"></script>
-<script src="./werner-geschichten.js?v=268"></script>
+<script src="./werner-geschichten.js?v=312"></script>
 <script src="./spaet-in-der-kneipe.js?v=246"></script>
 <script src="./kleine-alltagsszenen.js?v=285"></script>
-<script src="./wuerfel-und-muenze.js?v=279"></script>
+<script src="./wuerfel-und-muenze.js?v=294"></script>
 <script src="./regen-und-cds.js?v=184"></script>
 <script src="./stammtisch-andenken.js?v=243"></script>
 <script src="./fasswechsel.js?v=258"></script>
-<script src="./mehrspieler.js?v=247"></script>
-<script src="./kerb-aktivitaeten.js?v=282"></script>
+<script src="./mehrspieler.js?v=312"></script>
+<script src="./kerb-aktivitaeten.js?v=312"></script>
 <script src="./kerb-zugabe.js?v=172"></script>
 <script src="./kerb-notizen.js?v=250"></script>
 <script src="./bananenweizen.js?v=172"></script>
 <script src="./hogan.js?v=218"></script>
-<script src="./hogan-arm.js?v=289"></script>
-<script src="./hogan-duelle.js?v=289"></script>
+<script src="./hogan-arm.js?v=290"></script>
+<script src="./hogan-duelle.js?v=314"></script>
 <script src="./fruehschoppen.js?v=203"></script>
 <script src="./kerbgeruechte.js?v=172"></script>
 <script src="./dart-doppel.js?v=172"></script>
@@ -2444,22 +2478,23 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./flipper.js?v=245"></script>
 <script src="./waldlicht.js?v=237"></script>
 <script src="./retro-automat.js?v=283"></script>
-<script src="./kneipen-abend.js?v=286"></script>
+<script src="./kneipen-abend.js?v=291"></script>
+<script src="./werner-fernseher.js?v=291"></script>
 <script src="./lampentakt.js?v=288"></script>
 <script src="./freunde-bewegung.js?v=172"></script>
 <script src="./kneipenbetrieb.js?v=179"></script>
 <script src="./michael.js?v=184"></script>
-<script src="./kneipen-anekdoten.js?v=252"></script>
+<script src="./kneipen-anekdoten.js?v=312"></script>
 <script src="./bestenliste.js?v=223"></script>
 <script src="./verstecke.js?v=279"></script>
 <script src="./kondomautomat.js?v=266"></script>
-<script src="./abendbilanz.js?v=269"></script>
-<script src="./skilltree.js?v=269"></script>
-<script src="./kneipenskills.js?v=217"></script>
+<script src="./abendbilanz.js?v=312"></script>
+<script src="./skilltree.js?v=312"></script>
+<script src="./kneipenskills.js?v=312"></script>
 <script src="./heimtraum.js?v=288"></script>
 <script src="./kneipen-geheimnisse.js?v=245"></script>
 <script src="./tuerklopfen.js?v=236"></script>
-<script src="./elleg-dekorieren.js?v=212"></script>
+<script src="./elleg-dekorieren.js?v=295"></script>
 <script src="./kneipen-fundstuecke.js?v=282"></script>
 <script src="./asbach-vorrat.js?v=272"></script>
 <script src="./sportheim.js?v=272"></script>
@@ -2468,7 +2503,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./nachbarhaeuser.js?v=251"></script>
 <script src="./elternhaeuser.js?v=269"></script>
 <script src="./dorf-orte.js?v=272"></script>
-<script src="./evening.js?v=286"></script>
+<script src="./evening.js?v=312"></script>
 <script src="./update-check.js?v=236"></script>
 </body>
 </html>

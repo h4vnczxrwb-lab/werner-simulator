@@ -5,6 +5,7 @@ const raceStatus=document.querySelector('#race-status');
 const raceSip=document.querySelector('#race-sip');
 const raceTarget=document.querySelector('#race-target');
 const raceMarker=document.querySelector('#race-marker');
+const cornerDuelCanvas=document.querySelector('#corner-drink-duel');
 const wcCutaway=document.querySelector('#wc-cutaway');
 const raceTurns=[
  {target:.55,time:2.1,opponent:70},
@@ -50,7 +51,9 @@ function startCornerRace(name){
  const t=performance.now()/1000;
  const fill=cornerRaceFill();
  focusCornerFlirt(name,t);
- cornerRace={name,fill,round:0,player:0,opponent:0,start:t+.85,locked:null,feedback:'Wer nach sechs Runden mehr Punkte hat, gewinnt.'};
+ cornerRace={name,fill,round:0,player:0,opponent:0,start:t+.85,locked:null,feedback:'Wer nach sechs Runden mehr Punkte hat, gewinnt.',
+   visualStart:t+.85,consumed:[0,0],ends:[Infinity,Infinity],
+   render:createDrinkDuelScene(cornerDuelCanvas,playerName(),name,fill)};
  document.querySelector('#race-player').textContent=displayGuestName(playerName());
  document.querySelector('#race-opponent').textContent=cornerNames[name];
  if(fill==='asbach'){
@@ -58,6 +61,7 @@ function startCornerRace(name){
    storeLedger();
  }
  racePanel.hidden=false;
+ raceSip.disabled=false;
  raceSip.focus?.();
  speak(cornerNames[name],drinks[fill].name+' für uns beide. Sechs Schlucke. Ich bin schnell, nur dass du’s weißt.');
 }
@@ -75,7 +79,12 @@ function lockCornerSip(t,points){
  race.opponent+=raceTurns[race.round].opponent;
  race.locked=t;
  const gain=points>=80?8:points>0?3:0;
- if(gain){progressConsumption('duel',gain===8?35:15);recordPlayerDrink(gain);recordPlayerFluid(gain===8?35:15);}
+ if(gain){
+   const ml=gain===8?35:15;
+   race.consumed[0]+=ml;
+   progressConsumption('duel',ml);recordPlayerDrink(gain);recordPlayerFluid(ml);
+ }
+ race.consumed[1]+=35;
  recordGuestDrink(race.name,8);
  recordGuestFluid(race.name,35);
  storeLedger();
@@ -108,17 +117,29 @@ function paintCornerRace(t){
  const race=cornerRace;
  if(wcCutawayOpen&&state.room!=='basement')closeWcCutaway();
  if(!race)return;
+ race.render(t,race.visualStart,race.consumed.map(ml=>ml/(raceTurns.length*35)),race.ends);
  if(!cornerGuestReachable()){
    cornerRace=null;
    racePanel.hidden=true;
    return;
  }
+ if(race.finishAt!==undefined){if(t>=race.finishAt)finishCornerRace();return;}
  const turn=raceTurns[race.round];
  const pos=racePosition(race,t);
  if(pos>=1&&race.locked===null)lockCornerSip(t,0);
  if(race.locked!==null&&t-race.locked>=.72){
    race.round++;
-   if(race.round===raceTurns.length){finishCornerRace();return;}
+   if(race.round===raceTurns.length){
+     const first=race.player>race.opponent?0:1;
+     race.ends[first]=t;
+     race.ends[1-first]=t+.22;
+     race.finishAt=t+.93;
+     raceSip.disabled=true;
+     raceStatus.textContent='Die Gläser gehen runter.';
+     playRoomSound('./glas-abstellen.wav',.49,.62);
+     playRoomSound('./glas-abstellen.wav',.71,.54,.91);
+     return;
+   }
    race.start=t+.3;
    race.locked=null;
    return;
@@ -127,7 +148,6 @@ function paintCornerRace(t){
  raceTarget.style.width=raceHalfWindow*200+'%';
  raceMarker.style.left=pos*100+'%';
  for(const [id,value] of [['player',race.player],['opponent',race.opponent]]){
-   document.querySelector('#race-'+id+'-fill').style.height=Math.max(0,100-value/6.6)+'%';
    document.querySelector('#race-'+id+'-score').textContent=value;
  }
  const words='Runde '+(race.round+1)+' von '+raceTurns.length+' · '+race.feedback;
@@ -135,7 +155,7 @@ function paintCornerRace(t){
 }
 raceSip.addEventListener('click',()=>{
  const race=cornerRace,t=performance.now()/1000;
- if(race&&race.locked===null&&t>=race.start)lockCornerSip(t,raceSipScore(racePosition(race,t),raceTurns[race.round].target));
+ if(race&&race.finishAt===undefined&&race.locked===null&&t>=race.start)lockCornerSip(t,raceSipScore(racePosition(race,t),raceTurns[race.round].target));
 });
 document.querySelector('#race-back').addEventListener('click',()=>{
  cornerRace=null;

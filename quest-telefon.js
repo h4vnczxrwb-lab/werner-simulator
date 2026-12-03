@@ -3,7 +3,7 @@
 const questCalls={
  wimpel:{caller:'Leo',title:'Leos Köln-Wimpel',item:'Wimpel vom 1. FC Köln',line:()=>houseKeepsakes.wimpel.request},
  taubenring:{caller:'Gerd',title:'Gerds Taubenring',item:'Blauer Taubenring',line:()=>houseKeepsakes.taubenring.request},
- kassette:{caller:'Lupita',title:'Lupitas Kassette und der Frühschoppen',item:'Kassette und alter Kerb-Zettel',
+ kassette:{story:true,caller:'Lupita',title:'Lupitas Kassette und der Frühschoppen',item:'Kassette und alter Kerb-Zettel',
    line:'Auf der Fensterbank liegt eine Kassette für Raymundo. Auf Seite B ist eine alte Durchsage. Hör mal rein, wenn du magst.'},
  glasnudeln:{caller:'Merle',title:'Merles Glasnudeln',item:'Glasnudel-Rezept',line:()=>houseKeepsakes.glasnudeln.request},
  brotdose:{caller:'Petra',title:houseKeepsakes.brotdose.item,item:'Keuschheitsgürtel mit Vorhängeschloss',line:()=>houseKeepsakes.brotdose.request},
@@ -53,7 +53,7 @@ function questProgress(id){
 // These three quests already awarded XP in older saves.
 const existingQuestXp={asbach:12,gralle:14,geldbeutel:8};
 function questRewardXp(id){
- return existingQuestXp[id]??8;
+ return (existingQuestXp[id]??8)+(questCalls[id]?.story?(roleBonus().storyXp??0):0);
 }
 function checkedQuestRewards(saved){
  return Array.isArray(saved)?[...new Set(saved.filter(id=>typeof id==='string'&&(Object.hasOwn(questCalls,id)||id==='kerbpuppe')))]:undefined;
@@ -172,7 +172,29 @@ function answerQuestPhone(){
 }
 questRingButton.addEventListener('click',walkToQuestPhone);
 
+const twinQuestClues={
+ wimpel:()=>keepsakeStage('wimpel')==='suchen'?'Elleg sitzt am Tresen. Frag ihn vor 23 Uhr.':null,
+ taubenring:()=>keepsakeStage('taubenring')==='suchen'?'Such Toady beim Werner. Am Sportplatz lohnt sich ein Blick in die Ritze der Sitzbank.':null,
+ glasnudeln:()=>keepsakeStage('glasnudeln')==='suchen'?'Frag Lissy beim Werner nach dem Rezeptzettel an ihrer Kartei.':null,
+ brotdose:()=>keepsakeStage('brotdose')==='suchen'?'Am Feuerwehrhaus liegen die Jugendhelme. Dort hat Idde den Gürtel zuletzt gesehen.':null,
+ controller:()=>keepsakeStage('controller')==='suchen'?'Frag Michael beim Werner. Schau anschließend hinter dem Fernseher nach dem roten Punkt.':null,
+ kassette:()=>!houseQuests().cassette?'Die Kassette liegt bei Lupita auf der Fensterbank. Auf Seite B ist die Durchsage zum Frühschoppen.':null,
+ karten:()=>!houseQuests().ace&&houseQuests().cards==='suchen'?'Bei Ronnys Haustür liegt ein Telefonbuch auf dem Fensterbrett. Schau darunter.':null,
+ kai:()=>!houseQuests().kai?'Bei Andreas am Elternhaus klingeln. Er hat den gefalteten Bericht für Kai.':null,
+ asbach:()=>['schluessel','flasche'].includes(ledger.asbach.phase)?null:'Am Sportheim den linken Torpfosten untersuchen. Der Schlüssel gehört zur Garage, die Flasche steht im Regal.',
+ gralle:()=>ledger.stories.gralleErrand==='fass'?null:'An der Tür der Gralle bei Elke klopfen. Sag ihr, dass das Fass für Werner ist.',
+ geldbeutel:()=>'Beim Feuerwehrhaus zuerst die Jugendhelme untersuchen.',
+ feuerschluessel:()=>!hasFireKey()?'Schau direkt unter Werners Sessel am Fernseher nach.':null,
+ fotoetui:()=>villageErrandState('fotoetui').step===2?'Erkennungszeichen ist das rote Gummiband. Michael kann das Negativ beim Werner gegen die Lampe halten.':null,
+ handglocke:()=>villageErrandState('handglocke').step===2?'Die Bank war beim Abbau nur die Zwischenstation. Schau in die grüne Gerätekiste daneben.':null,
+ zollstock:()=>villageErrandState('zollstock').step===2?'Der Zollstock stützt ein kurzes Tischbein in der Gralle. Mit Filz wackelt der Tisch nach dem Herausziehen nicht.':null,
+};
 function questJournalHint(id){
+ const hint=baseQuestJournalHint(id);
+ const extra=roleBonus().questHints&&twinQuestClues[id]?.();
+ return extra?hint+' Zwillingshinweis · '+extra:hint;
+}
+function baseQuestJournalHint(id){
  if(Object.hasOwn(villageErrands,id))return villageErrands[id].hints[villageErrandState(id).step-1]??questCallText(id);
  const h=houseQuests();
  if(Object.hasOwn(houseKeepsakes,id)){

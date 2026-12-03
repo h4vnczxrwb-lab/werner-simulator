@@ -81,61 +81,179 @@ function progressVending(t){
  game.changed=t;
  updateVendingGame();
 }
+const vendingCabinet=[50,5,260,354];
+const vendingGlass=[84,63,160,159];
+const vendingRows={left:88,top:114,width:150,packY:154,packHeight:51};
+const vendingSlot=[245,100,54,76];
+const vendingReturnFront=[260,285,32,63];
+const vendingOutlet=[71,262,186,47];
+const vendingRecess=[76,269,175,30];
+const vendingArt=new Image();
+vendingArt.src='./zigarettenautomat-pixel.png';
+let vendingRoomFront=null;
+
+function drawVendingPack(c,x,y,width,height,brand){
+ c.save();
+ c.translate(x,y);
+ c.scale(width/28,height/48);
+ c.fillStyle='#322020';
+ c.fillRect(1,2,27,46);
+ c.fillStyle=brand.pack;
+ c.fillRect(0,0,26,46);
+ c.fillStyle='#ffffff4f';
+ c.fillRect(0,0,26,3);
+ c.fillStyle='#321e2d29';
+ c.fillRect(23,3,3,43);
+ c.fillStyle=brand.detail;
+ switch(brand.name){
+   case 'Marlboro':
+     c.beginPath();c.moveTo(0,3);c.lineTo(26,3);c.lineTo(26,16);c.lineTo(13,11);c.lineTo(0,16);c.closePath();c.fill();
+     break;
+   case 'Lucky Strike':
+     c.beginPath();c.ellipse(13,23,11,10,0,0,Math.PI*2);c.fill();
+     break;
+   case 'Camel':
+     c.beginPath();c.moveTo(6,30);c.quadraticCurveTo(10,23,13,28);c.quadraticCurveTo(15,27,17,31);
+     c.lineTo(20,25);c.lineTo(22,25);c.lineTo(19,35);c.lineTo(8,35);c.closePath();c.fill();
+     break;
+   default:
+     c.fillRect(2,7,22,6);
+     c.fillRect(2,34,22,2);
+ }
+ c.textAlign='center';
+ c.textBaseline='middle';
+ c.fillStyle=brand.name==='Lucky Strike'?'#ffebc1':'#372a24';
+ const firstY=brand.name==='Camel'?17:brand.name==='Lucky Strike'?20:24;
+ for(const [index,word] of brand.label.entries()){
+   c.font='bold '+(word.length>7?'5.8':'7')+'px Georgia';
+   c.fillText(word,13,firstY+index*8,24);
+ }
+ c.restore();
+}
+
+function drawVendingFront(c,game,t){
+ if(vendingArt.naturalWidth){
+   c.imageSmoothingEnabled=false;
+   c.drawImage(vendingArt,...vendingCabinet);
+ }else{
+   c.fillStyle='#dcc397';
+   c.fillRect(...vendingCabinet);
+   c.fillStyle='#282425';
+   c.fillRect(...vendingGlass);
+   c.fillRect(...vendingOutlet);
+   c.fillStyle='#998f7f';
+   c.fillRect(263,109,24,49);
+   c.fillRect(264,291,26,49);
+ }
+ const [gx,gy,gw,gh]=vendingGlass;
+ const {left,top,width,packY,packHeight}=vendingRows;
+ const pitch=width/vendingBrands.length;
+ c.save();
+ c.beginPath();c.roundRect(gx,gy,gw,gh,5);c.clip();
+ const glass=c.createLinearGradient(0,gy,0,gy+gh);
+ glass.addColorStop(0,'#38352c');
+ glass.addColorStop(1,'#231d20');
+ c.fillStyle=glass;
+ c.fillRect(gx,gy,gw,gh);
+ c.fillStyle='#d9b685';
+ c.font='italic bold 16px Georgia';
+ c.textAlign='center';
+ c.textBaseline='alphabetic';
+ c.fillText('Zigaretten',gx+gw/2,gy+29);
+ c.font='7px sans-serif';
+ c.fillText('4 DM',gx+gw/2,gy+41);
+ for(const [index,brand] of vendingBrands.entries()){
+   const x=left+index*pitch;
+   const channel=c.createLinearGradient(x,0,x+pitch,0);
+   channel.addColorStop(0,'#a2967f');
+   channel.addColorStop(.15,'#62594b');
+   channel.addColorStop(1,'#382f2a');
+   c.fillStyle=channel;
+   c.fillRect(x,top,pitch-1,102);
+   drawVendingPack(c,x+3,packY-14,pitch-6,packHeight,brand);
+   drawVendingPack(c,x+2,packY,pitch-4,packHeight,brand);
+   c.fillStyle=game?.brand===index?'#f7d894':'#817768';
+   c.fillRect(x+4,209,pitch-8,3);
+ }
+ c.fillStyle='#fff0c517';
+ c.beginPath();c.moveTo(gx+4,gy);c.lineTo(gx+43,gy);c.lineTo(gx+10,gy+gh);c.lineTo(gx,gy+gh);c.closePath();c.fill();
+ c.restore();
+
+ const [ox,oy,ow,oh]=vendingRecess;
+ const elapsed=game?t-game.changed:0;
+ const jam=game?.phase==='jam';
+ const take=game?.phase==='take';
+ const flap=take?8:jam?15:oh;
+ const bump=jam?Math.sin(elapsed*44)*Math.max(0,1-elapsed*5)*3:0;
+ c.save();
+ c.beginPath();c.rect(ox,oy,ow,oh);c.clip();
+ if(take){
+   const drop=smooth(elapsed/.28);
+   drawVendingPack(c,ox+ow/2-23,oy-28+31*drop,46,26,vendingBrands[game.brand]);
+ }
+ const metal=c.createLinearGradient(0,oy,0,oy+flap);
+ metal.addColorStop(0,'#e1c39f');
+ metal.addColorStop(.23,'#c4bcb0');
+ metal.addColorStop(.69,'#958b80');
+ metal.addColorStop(1,'#635a59');
+ c.fillStyle=metal;
+ c.fillRect(ox,oy+bump,ow,flap);
+ for(let i=1;i<5;i++){
+   c.fillStyle='#5e565573';c.fillRect(ox+i*ow/5,oy+2+bump,1,flap-3);
+ }
+ c.restore();
+
+ if(game?.phase==='coin'){
+   const [x,y]=game.hand??[247+game.moves*4,136];
+   const coin=c.createRadialGradient(x-3,y-3,1,x,y,10);
+   coin.addColorStop(0,'#fff0ad');
+   coin.addColorStop(1,'#987045');
+   c.fillStyle=coin;
+   c.strokeStyle='#6d4a3a';
+   c.lineWidth=1.5;
+   c.beginPath();c.ellipse(x,y,9,10,0,0,Math.PI*2);c.fill();c.stroke();
+   c.strokeStyle='#f9de8d88';
+   c.beginPath();c.ellipse(x,y,6,7,0,0,Math.PI*2);c.stroke();
+ }
+}
+
 function paintVendingGame(t){
  if(!vendingGame)return;
  if(!readyAt('foe')){closeVendingGame();return;}
- const c=vendingCtx,game=vendingGame;
- const bump=game.phase==='jam'?Math.sin((t-game.changed)*45)*Math.max(0,1-(t-game.changed)*4)*3:0;
- const rect=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),w,h);};
- rect(0,0,360,365,'#302329');
+ const c=vendingCtx;
+ c.fillStyle='#302329';
+ c.fillRect(0,0,360,365);
  for(let x=0;x<360;x+=45){
-   rect(x,0,39,365,x%2?'#74503d':'#81573f');
-   rect(x+4,0,3,365,'#936849');
-   rect(x+33,0,3,365,'#634237');
+   const board=c.createLinearGradient(x,0,x+40,0);
+   board.addColorStop(0,'#553c33');
+   board.addColorStop(.21,'#856044');
+   board.addColorStop(1,'#614234');
+   c.fillStyle=board;
+   c.fillRect(x,0,39,365);
+   c.fillStyle='#b784532b';
+   c.fillRect(x+13,0,1,365);
  }
- rect(77,19,218,331,'#35272c');
- rect(70,15,217,328,'#67533f');
- rect(68,14,215,324,'#d7bb85');
- rect(73,19,206,315,'#ead4a0');
- rect(73,19,204,4,'#f6e1ae');
- rect(84,37,181,2,'#aa865e');
- rect(88,55,140,174,'#55483e');
- rect(93,60,130,163,'#393936');
- c.fillStyle='#d8bf91';c.font='italic bold 18px Georgia';c.textAlign='center';c.fillText('Zigaretten',159,93);
- for(const [i,brand] of vendingBrands.entries()){
-   const x=96+i*25;
-   rect(x,104,22,111,'#62584a');
-   rect(x+1,156,20,49,brand.pack);
-   rect(x+1,157,20,7,brand.detail);
-   c.textAlign='center';c.fillStyle='#392c2a';
-   for(const [j,word] of brand.label.entries()){
-     c.font='bold '+(word.length>7?'4.6':'6')+'px Georgia';
-     c.fillText(word,x+11,175+j*9,19);
-   }
-   if(i===game.brand)rect(x+1,208,20,3,'#efd692');
- }
- rect(240,110,25,54,'#a08f80');
- rect(243,113,19,44,'#bbb4a3');
- rect(249,120,7,29,'#54434a');
- rect(250,122,3,25,'#27232d');
- rect(239,194,25,25,'#a09589');
- rect(244,199,15,16,'#c4beb0');rect(248,203,6,8,'#66605d');
- rect(83,243,159,49,'#53443c');
- const open=['jam','take'].includes(game.phase);
- rect(88,248+bump,149,open?16:38,'#bdb0a0');
- rect(88,248+bump,149,5,'#e4d9c4');
- rect(87,286,150,4,'#69615b');
- if(open){
-   rect(135,269+bump,35,14,vendingBrands[game.brand].pack);
-   rect(140,270+bump,22,3,vendingBrands[game.brand].detail);
- }
- rect(240,294,23,26,'#928e87');rect(246,300,10,13,'#584f50');
- if(game.phase==='coin'){
-   const [x,y]=game.hand??[226+game.moves*4,143];
-   c.fillStyle='#806344';c.beginPath();c.ellipse(x,y,10,11,0,0,Math.PI*2);c.fill();
-   c.fillStyle='#d8b867';c.beginPath();c.ellipse(x-1,y-1,8,9,0,0,Math.PI*2);c.fill();
- }
+ drawVendingFront(c,vendingGame,t);
 }
+
+function drawVending(){
+ if(!vendingArt.naturalWidth){
+   box(205,273,24,29,'#c9ac78');
+   box(208,278,15,12,'#514239');
+   return;
+ }
+ if(!vendingRoomFront){
+   vendingRoomFront=document.createElement('canvas');
+   vendingRoomFront.width=360;
+   vendingRoomFront.height=365;
+   drawVendingFront(vendingRoomFront.getContext('2d'),null,0);
+ }
+ ctx.save();
+ ctx.imageSmoothingEnabled=false;
+ ctx.drawImage(vendingRoomFront,...vendingCabinet,205,272,25,30);
+ ctx.restore();
+}
+
 function vendingPoint(event){
  const {left,top,width,height}=vendingView.getBoundingClientRect();
  return [(event.clientX-left)*vendingView.width/width,(event.clientY-top)*vendingView.height/height];
@@ -144,15 +262,16 @@ vendingView.addEventListener('pointerdown',event=>{
  const game=vendingGame;
  if(!game||!event.isPrimary)return;
  const [x,y]=vendingPoint(event);
- if(hitRegion([240,294,24,27],x,y)){inspectCoinReturn();return;}
- if(game.phase==='coin'&&x>=96&&x<221&&y>=151&&y<=210){
-   vendingBrand.selectedIndex=Math.floor((x-96)/25);
+ if(hitRegion(vendingReturnFront,x,y)){inspectCoinReturn();return;}
+ const {left,width,packY,packHeight}=vendingRows;
+ if(game.phase==='coin'&&hitRegion([left,packY,width,packHeight+8],x,y)){
+   vendingBrand.selectedIndex=Math.floor((x-left)/(width/vendingBrands.length));
    game.brand=vendingBrand.selectedIndex;
    return;
  }
- const outlet=x>=82&&x<=242&&y>=230&&y<=307;
+ const outlet=hitRegion(vendingOutlet,x,y);
  if(game.phase==='take'&&outlet){progressVending(performance.now()/1000);return;}
- if(!(game.phase==='coin'&&x>=223&&x<=282&&y>=98&&y<=173||game.phase==='jam'&&outlet))return;
+ if(!(game.phase==='coin'&&hitRegion(vendingSlot,x,y)||game.phase==='jam'&&outlet))return;
  game.stroke={x,y,direction:0};
  game.hand=[x,y];
  vendingView.setPointerCapture(event.pointerId);
@@ -162,7 +281,10 @@ vendingView.addEventListener('pointermove',event=>{
  if(!game?.stroke||!event.isPrimary)return;
  const [x,y]=vendingPoint(event);
  const delta=y-game.stroke.y;
- if(game.phase==='coin')game.hand=[Math.max(224,Math.min(281,x)),Math.max(100,Math.min(173,y))];
+ if(game.phase==='coin'){
+   const [sx,sy,sw,sh]=vendingSlot;
+   game.hand=[sx+limit((x-sx)/sw)*sw,sy+limit((y-sy)/sh)*sh];
+ }
  if(Math.abs(delta)<9)return;
  game.stroke.y=y;
  const direction=Math.sign(delta);

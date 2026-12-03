@@ -138,7 +138,8 @@ function updateOnlineClock(session,eveningState,sentAt,receivedAt){
 }
 function onlineFirstMinute(){return onlineSession.evening.kerb?kerbStartTime:firstEveningMinute;}
 function onlineEveningMinute(t){
- return Math.min(lastClockTimeFor(),onlineFirstMinute()+Math.floor(Math.max(0,t-onlineSession.eveningStart)/eveningMinuteSeconds));
+ const clockRole=onlineSession.players.some(player=>player?.role==='Toady')?'Toady':playerName();
+ return Math.min(lastClockTimeFor(kerb.active,clockRole),onlineFirstMinute()+Math.floor(Math.max(0,t-onlineSession.eveningStart)/eveningMinuteSeconds));
 }
 function startOnlineEvening(t){
  evening.guestStart=onlineSession.eveningStart;

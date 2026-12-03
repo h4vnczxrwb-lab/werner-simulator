@@ -7,12 +7,12 @@ const dartControlPerLevel=.08;
 const ellegCarePerLevel=.12;
 const cardBlowControlPerLevel=.10;
 const kneipenSkills={
- tolerance:{label:'Trinkfestigkeit',effect:level=>formatPromille(sleepLevel+level*tolerancePerLevel)+' bis zum Einschlafen'},
- budget:{label:'Tagesbudget',effect:level=>mark(startingCash+level*budgetPerLevel)+' am nächsten Abend'},
+ tolerance:{label:'Trinkfestigkeit',effect:level=>formatPromille(sleepLevel+(roleBonus().awakeBonus??0)+level*tolerancePerLevel)+' bis zum Einschlafen'},
+ budget:{label:'Tagesbudget',effect:level=>mark(startingCash+(roleBonus().cash??0)+level*budgetPerLevel)+' am nächsten Abend'},
  darts:{label:'Dartskill',effect:level=>level===0?'Normale Wurfstreuung':Math.round(100*level*dartControlPerLevel)+' % weniger Wurfstreuung und Schwanken'},
  steadyHand:{label:'Ruhige Hand',effect:level=>level===0?'Normale Aufwachgefahr bei Elleg':Math.round(100*level*ellegCarePerLevel)+' % weniger Aufwachgefahr pro Griff bei Elleg'},
  cardBlow:{label:'Feines Pusten',effect:level=>level===0?'Normale Bewegung des Kartenstapels':Math.round(100*level*cardBlowControlPerLevel)+' % weniger Bewegung des Stapels pro Puster'},
- smallTalk:{label:'Gute Worte',effect:level=>'+'+(1+level)+' Vertrauen beim ersten Gespräch mit Werner pro Abend'},
+ smallTalk:{label:'Gute Worte',effect:level=>'+'+(socialGain(1)+level)+' Vertrauen beim ersten Gespräch mit Werner pro Abend'},
  glasses:{label:'Gläserjongleur',effect:level=>['Zwei Gläser abräumen, am Tablett bedienen und Werner ablösen','Zwei leere Gläser zusammen abräumen','Eine ganze Runde mit dem Tablett bedienen','Werner bittet dich bei vollem Laden an die Theke'][level]},
  stammplatz:{label:'Stammplatz',effect:level=>['Platz freihalten, zusammenrücken und am Tisch begrüßt werden','Einen Freund um einen freien Platz bitten','Freunde am Tisch zusammenrücken lassen','Beim Reinkommen direkt an den Tisch gerufen werden'][level]},
  snoop:{label:'Schnüffler',effect:level=>['Hinweise und Nachfragen zu Geheimnissen','Lissy gibt einen vagen Hinweis','In der Nähe eines Verstecks fällt dir etwas auf','Zu gefundenen Gegenständen neue Fragen stellen'][level]},
@@ -40,11 +40,11 @@ function availableSkillPoints(progress){
  const spent=Object.values(progress.skills??{}).reduce((sum,level)=>sum+level,0);
  return Math.max(0,earnedSkillPoints(progress.xp,progress.skillPointFound,progress.questRewards?.length)-spent);
 }
-function playerSleepThreshold(progress=ledger.progress){
- return sleepLevel+(progress?.skills?.tolerance??0)*tolerancePerLevel;
+function playerSleepThreshold(progress=ledger.progress,role=playerName()){
+ return sleepLevel+(roleBonus(role).awakeBonus??0)+(progress?.skills?.tolerance??0)*tolerancePerLevel;
 }
 function eveningBudget(progress=ledger.progress){
- return startingCash+(progress?.skills?.budget??0)*budgetPerLevel;
+ return startingCash+(roleBonus().cash??0)+(progress?.skills?.budget??0)*budgetPerLevel;
 }
 function playerDartSpreadFactor(){
  return 1-(ledger.progress?.skills?.darts??0)*dartControlPerLevel;
@@ -56,7 +56,7 @@ function cardBlowControlFactor(){
  return 1-(ledger.progress?.skills?.cardBlow??0)*cardBlowControlPerLevel;
 }
 function wernerTalkBonus(){
- return ledger.progress?.skills?.smallTalk??0;
+ return (ledger.progress?.skills?.smallTalk??0)+(roleBonus().social??0);
 }
 
 function openSkillTree(){

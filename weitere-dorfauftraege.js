@@ -2,7 +2,7 @@
 
 const villageErrands={
  fotoetui:{
-   caller:'Elke',title:'Das Kerb-Negativ',item:'Fotonegativ in der Hülle mit rotem Gummiband',icon:'🎞️',asset:'kerb-fotonegativ.png',
+   story:true,caller:'Elke',title:'Das Kerb-Negativ',item:'Fotonegativ in der Hülle mit rotem Gummiband',icon:'🎞️',asset:'kerb-fotonegativ.png',
    line:'Ich hab beim Aufräumen ein Filmetui mit rotem Gummiband gefunden. Klopf bei mir an. Der Michael kennt sich doch mit sowas aus.',
    hints:['Klopf bei Elke an der Gralle.','Zeig Michael beim Werner das Filmetui.','Bring das beschriftete Filmetui zu Elke zurück.'],
  },

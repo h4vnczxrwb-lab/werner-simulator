@@ -1,5 +1,11 @@
 # Programmierverfassung für den Werner Simulator
 
+## Feste grafische Ausrichtung
+
+- Figuren, Requisiten und Minispiele im handgemalten Pixelstil eines Point-and-Click-Adventures der Neunziger gestalten. Warme, gedämpfte Kneipenfarben, klare Umrisse und große, lesbare Pixelgruppen verwenden.
+- Materialien wie Leder, Holz, Emaille und Glas durch gezielte Lichtkanten und wenige charakteristische Details kenntlich machen. Vorlagen bei Form, Proportionen und Ausstattung als Referenz nutzen. Beschriftungen und Gebrauchsspuren nur übernehmen, wenn sie zum konkreten Objekt gehören.
+- Armdrücken, Lampentrommeln und den Lederwürfelbecher als Maßstab für neue Minispiel-Nahaufnahmen verwenden. Hände, Klappen, Hebel und andere bewegliche Teile sauber an der Grafik ausrichten. Zahlen, Marken und bedienbare Elemente in der Nahaufnahme klar lesbar halten.
+
 ## Figuren und Bewegungen
 
 - Vor dem Einbau einer Figur ihre Ansichten im Spiel durchgestalten. Sitzposen von vorn, von hinten und von beiden Seiten prüfen. Kopf, Haare, Kleidung und Proportionen müssen dieselbe Figur erkennbar machen.

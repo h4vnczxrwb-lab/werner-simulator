@@ -45,9 +45,63 @@ const startingCash=2000;
 const apprenticePay=20000;
 const tvTime=23*60;
 const roles=['Tim','Idde','Manu','Toady','Patrick','Holger','Kai','Raymundo','Michael'];
+const twinDescription='Man kann die beiden vom Aussehen her nicht unterscheiden. Lediglich an ihren Getränkevorlieben erkennt man, wer wer ist.';
+const roleDescriptions={
+ Tim:'Egal wo Tim hinkommt, er ist immer der Kleinste. Als Einziger versucht er gerade verzweifelt, Abi zu machen. Ob aus ihm jemals was wird? Wer weiß das schon. Er liebt seine 125er und fährt damit überall hin.',
+ Idde:'Schafft bei der Pirelli und hat gefühlt immer Schicht.',
+ Manu:'Patricks Zwilling. '+twinDescription,
+ Toady:'Toady hat seit Kurzem Diabetes. Das schränkt ihn aber nicht ein. Zum Glück gibt’s Insulin. Er und sein Bruder Sascha sind die größten Menschen in ganz Rimhorn.',
+ Patrick:'Manus Zwilling. '+twinDescription,
+ Holger:'Stellt beruflich Kondome her und hat gerade sein erstes Lehrlingsgehalt bekommen. Hat einen Hang zum Nudismus.',
+ Kai:'Sportskanone mit Hang zum Nudismus.',
+ Raymundo:'Raymundo grinst immer breit, amüsiert sich über alles und hat schon mit jedem Menschen auf der Welt geredet. Gibt’s was, wo man mitmachen kann? Raymundo ist ganz sicher dabei.',
+ Michael:'Michael und sein Bruder Pedi haben alle Spielsachen, die es gibt, vom Super Nintendo bis zu sämtlichen Masters-Figuren. Die hatten immer alles. Und wer bei ihnen zu Hause vorbeikommt, wird bestens umsorgt.',
+};
+const twinBonus={hint:'Zwillingsbonus · Genauere Hinweise zu laufenden Quests',questHints:true};
+const roleBonuses={
+ Tim:{hint:'Opas Fünfer · 5 DM extra pro Tag',cash:500},
+ Idde:{hint:'Tüchtigkeitsbonus · 10 % mehr Erfahrung',workXp:true},
+ Manu:twinBonus,
+ Toady:{hint:'Zeitbonus · 30 Minuten länger beim Werner',closingMinutes:30},
+ Patrick:twinBonus,
+ Holger:{hint:'Trinkfestigkeit · Bei 3,50 ‰ noch wach',awakeBonus:51},
+ Kai:{hint:'Kraftbonus · 12 % mehr Kraftpunkte',strength:1.12},
+ Raymundo:{hint:'Geselligkeit · Leichter flirten, schneller Freundschaften schließen',social:1},
+ Michael:{hint:'Gutes Gedächtnis · 2 XP zusätzlich pro gewerteter Geschichte',storyXp:2},
+};
+function roleBonus(role=playerName()){return roleBonuses[role];}
+function socialGain(points){return points>0?points+(roleBonus().social??0):points;}
+function strengthPoints(points){return Math.round(points*(roleBonus().strength??1));}
+function roleCashGift(record){
+ const gift=roleBonus().cash;
+ if(gift&&record.timGiftDay!==record.day){
+   record.cash+=gift;
+   record.timGiftDay=record.day;
+ }
+ return record;
+}
+function showRoleBonus(){
+ document.querySelector('#role').title=roleBonus().hint;
+}
+for(const id of ['start-role','online-role']){
+ const select=document.getElementById(id);
+ const portrait=document.getElementById(id+'-portrait');
+ const bio=document.getElementById(id+'-bio');
+ const bonus=document.getElementById(id+'-bonus');
+ const updatePreview=()=>{
+   const role=select.value;
+   portrait.src='./'+role.toLowerCase()+'-portrait.png';
+   bio.textContent=roleDescriptions[role];
+   bonus.textContent=roleBonus(role).hint;
+ };
+ select.addEventListener('change',updatePreview);
+ updatePreview();
+}
+
 const socialNames=new Set([...roles,'Werner','Lissy','Elleg','Hogan','Michael',...Object.keys(cornerNames),...kerbGuests.map(guest=>guest.name)]);
 let selectedRole='Tim';
 function playerName(){return selectedRole;}
+showRoleBonus();
 function ledgerKey(){return gameLedgerKey(activeRun,selectedRole);}
 
 const serviceShop=[133,108];
@@ -64,12 +118,12 @@ const seats={
 };
 const roomNames={regulars:'Stammtisch',stools:'Tresen'};
 const emptyLedger=()=>({day:1,asbach:checkedAsbachStock(null,1),progress:{xp:0,xpVersion:2,questRewards:[],stats:emptyEveningStats(1,playerArrivalAlcohol(playerName()))},cashFinds:{},social:{},condomPack:null,cash:playerName()==='Holger'?apprenticePay:startingCash,tab:0,tabSince:0,alcohol:playerArrivalAlcohol(playerName()),promilleVersion:1,rankingBeer:0,bladder:0,dirtyHands:false,wcWarned:false,wernerMood:0,wernerTalkDay:0,parentTalkDay:0,dartResults:{},servings:{},glassSeats:{},jars:{},jarFills:{},dirty:{},dirtyGlassSeats:{},cigarettes:0,holgerSpent:0,blowRounds:[],stories:checkedEveningStories(null,1),kerbCup:null,barDutyDay:0,selfTapPending:false,chickenRecipe:false,hoganSceneDay:0,hoganMemory:null,kerbMorningDay:0});
-function checkedLedger(saved){
+function checkedLedger(saved,role=playerName()){
  if(!saved||!['day','cash','tab','tabSince','alcohol'].every(key=>Number.isSafeInteger(saved[key])&&saved[key]>=0)||
    saved.day<1||saved.promilleVersion!==1&&saved.alcohol>100)return null;
  const alcohol=saved.promilleVersion===1?saved.alcohol:saved.alcohol*3;
  const progress=checkedEveningProgress(saved.progress,saved.day,alcohol);
- if(alcohol>playerSleepThreshold(progress))return null;
+ if(alcohol>playerSleepThreshold(progress,role))return null;
  const servings=Object.fromEntries(Object.entries(saved.servings??{}).filter(([at,item])=>Object.hasOwn(seats,at)&&typeof item==='string'&&Object.hasOwn(drinks,item)));
  const jars=Object.fromEntries(Object.entries(saved.jars??{}).filter(([at,amount])=>servings[at]==='machine'&&Number.isInteger(amount)&&amount>0&&amount<=1000));
  for(const at of Object.keys(servings))if(servings[at]==='machine'&&!jars[at])delete servings[at];
@@ -105,10 +159,10 @@ function checkedLedger(saved){
  const kerbMorningDay=saved.kerbMorningDay===day?day:0;
  const bladder=Number.isSafeInteger(saved.bladder)&&saved.bladder>=0?Math.min(bladderLimit,saved.bladder):0;
  const dirtyHands=saved.dirtyHands===true,wcWarned=saved.wcWarned===true;
- return {day,cash,progress,asbach:checkedAsbachStock(saved.asbach,day),cashFinds:checkedCashFinds(saved.cashFinds,day),social:checkedSocial(saved.social,day),condomPack:checkedCondomPack(saved.condomPack,day),tab,tabSince,alcohol,promilleVersion:1,rankingBeer:Number.isSafeInteger(saved.rankingBeer)&&saved.rankingBeer>=0?saved.rankingBeer:0,bladder,dirtyHands,wcWarned,wernerMood,wernerTalkDay,parentTalkDay,dartResults,servings,glassSeats,jars,jarFills,dirty,dirtyGlassSeats,cigarettes,holgerSpent,blowRounds,stories,kerbCup,barDutyDay,selfTapPending,chickenRecipe,hoganSceneDay,hoganMemory,kerbMorningDay};
+ return {day,cash,timGiftDay:saved.timGiftDay===day?day:0,progress,asbach:checkedAsbachStock(saved.asbach,day),cashFinds:checkedCashFinds(saved.cashFinds,day),social:checkedSocial(saved.social,day),condomPack:checkedCondomPack(saved.condomPack,day),tab,tabSince,alcohol,promilleVersion:1,rankingBeer:Number.isSafeInteger(saved.rankingBeer)&&saved.rankingBeer>=0?saved.rankingBeer:0,bladder,dirtyHands,wcWarned,wernerMood,wernerTalkDay,parentTalkDay,dartResults,servings,glassSeats,jars,jarFills,dirty,dirtyGlassSeats,cigarettes,holgerSpent,blowRounds,stories,kerbCup,barDutyDay,selfTapPending,chickenRecipe,hoganSceneDay,hoganMemory,kerbMorningDay};
 }
 function readLedger(){
- return checkedLedger(saveJson(ledgerKey(),null))??emptyLedger();
+ return roleCashGift(checkedLedger(saveJson(ledgerKey(),null))??emptyLedger());
 }
 let ledger=readLedger();
 const evening={order:null,sip:null,arrived:[],guestStart:performance.now()/1000,leaving:null,reminderDay:0,lateStart:null,clockStart:performance.now()/1000,clockBase:20*60+15,minutes:20*60+15,ellegLeaving:null,smoke:null,group:null,laughAt:null};
@@ -263,7 +317,7 @@ function nextEvening(morning=false,openingLine=null){
  finishEveningProgress();
  const day=ledger.day+1;
  ledger.stories.beerSupply=checkedBeerSupply(ledger.stories.beerSupply,day,ledger.stories.gralleErrand);
- ledger={...ledger,day,asbach:checkedAsbachStock(ledger.asbach,day),social:checkedSocial(ledger.social,day),condomPack:null,cash:ledger.cash+eveningBudget(),alcohol:playerArrivalAlcohol(playerName()),bladder:0,rankingBeer:0,dirtyHands:false,wcWarned:false,servings:{},glassSeats:{},jars:{},jarFills:{},dirty:{},dirtyGlassSeats:{},holgerSpent:0,kerbCup:null,selfTapPending:false,hoganSceneDay:0,kerbMorningDay:morning?day:0};
+ ledger={...ledger,day,asbach:checkedAsbachStock(ledger.asbach,day),social:checkedSocial(ledger.social,day),condomPack:null,cash:ledger.cash+eveningBudget(),timGiftDay:roleBonus().cash?day:0,alcohol:playerArrivalAlcohol(playerName()),bladder:0,rankingBeer:0,dirtyHands:false,wcWarned:false,servings:{},glassSeats:{},jars:{},jarFills:{},dirty:{},dirtyGlassSeats:{},holgerSpent:0,kerbCup:null,selfTapPending:false,hoganSceneDay:0,kerbMorningDay:morning?day:0};
  resetRoom();
  if(morning){jumpTo(afterKerbStart);refresh();}
  storeLedger();
@@ -288,6 +342,7 @@ function switchRole(role){
  const {houseQuests:sharedHouseQuests,questPhone,fireKey}=villageStories();
  const {gralleErrand,gralleBriefed,beerSupply,fireStationWallet}=ledger.stories;
  const previous=selectedRole;
+ const wasClosed=pubClosedForNight();
  evening.sip=null;
  evening.smoke=null;
  evening.group=null;
@@ -304,8 +359,14 @@ function switchRole(role){
  resetLissyGreeting();
  if(activeRun==='legacy')saveWrite(oldRoleKey,role);
  const next=readLedger();
- ledger={...next,...shared,cash:next.cash+Math.max(0,personalDay-next.day)*eveningBudget(next.progress),
+ ledger={...next,...shared,timGiftDay:roleBonus().cash?personalDay:0,
+   cash:next.cash+Math.max(0,personalDay-next.day)*eveningBudget(next.progress),
    alcohol:Math.max(next.day===personalDay?next.alcohol:0,incomingAlcohol)};
+ if(wasClosed&&!pubClosedForNight()){
+   nightProgress.closed=false;
+   nightProgress.lastCall=evening.minutes>=lastCallFor();
+ }
+ showRoleBonus();
  Object.assign(ledger.stories,{gralleErrand,gralleBriefed,beerSupply,fireStationWallet});
  Object.assign(villageStories(),{houseQuests:sharedHouseQuests,questPhone,fireKey});
  if(next.day!==personalDay){
@@ -1022,15 +1083,20 @@ const guestRoutes=[
 function arrangeGuestTables(key=activeRunSeed??activeRun){
  const seed=[...String(key)].reduce((value,letter)=>Math.imul(value^letter.charCodeAt(0),16777619),ledger.day+17);
  const tables=['table2','table3','table4'];
- const table=tables[(seed>>>0)%tables.length];
- const reserved=kerbGuests.flatMap((guest,i)=>guest.at===table?[kerbTableChairs[i]]:[]);
- const second=seating[table].filter((_,i)=>!reserved.includes(i));
- const main=[1,4,7].map(i=>seating.regulars[i]);
+ const firstTable=(seed>>>0)%tables.length;
+ const windowSeats=tables.map((_,offset)=>{
+   const table=tables[(firstTable+offset)%tables.length];
+   const reserved=kerbGuests.flatMap((guest,i)=>guest.at===table?[kerbTableChairs[i]]:[]);
+   return seating[table].filter((_,i)=>!reserved.includes(i)).slice(0,3).map(seat=>({table,seat}));
+ }).find(seats=>seats.length===3);
+ const main=windowSeats?[1,4,7].map(i=>seating.regulars[i]):seating.regulars;
+ const places=[...(windowSeats??[]),...main.map(seat=>({table:'regulars',seat}))];
  const friends=guestRoutes.slice(1).map(guest=>({guest,order:hash(seed+guest.delay*391)}))
    .sort((a,b)=>a.order-b.order);
  friends.forEach(({guest},i)=>{
-   guest.start=i<3?table:'regulars';
-   guest.seat=(i<3?second[i]:main[i-3]).pos;
+   const {table,seat}=places[i];
+   guest.start=table;
+   guest.seat=seat.pos;
  });
  for(const guest of guestRoutes){
    const approach=[nodes.foyer,nodes.entry,...route('entry',guest.start).map(id=>nodes[id])];
@@ -1140,7 +1206,7 @@ function advanceClock(t){
  const previous=evening.minutes;
  const online=Boolean(onlineSession);
  const clock=online?Math.max(evening.minutes,onlineEveningMinute(t)):
-   Math.min(lastClockTimeFor(),evening.clockBase+Math.floor((t-evening.clockStart)/eveningClockMinuteSeconds()));
+   Math.max(previous,Math.min(lastClockTimeFor(),evening.clockBase+Math.floor((t-evening.clockStart)/eveningClockMinuteSeconds())));
  if(clock!==evening.minutes){
    evening.minutes=clock;
    document.querySelector('#time').textContent=formatHour(clock);
@@ -1281,13 +1347,6 @@ function ashtray(x,y){
  oval(x,y-1,4,2,'#a69a91');
  oval(x,y-1,2.8,1.3,'#5d4c52');
  box(x+1,y-2,3,1,'#daceb9');
-}
-function drawVending(){
- box(202,276,32,26,'#32262c');box(205,274,26,25,'#d9bf8b');
- box(207,277,16,13,'#494139');box(226,280,3,6,'#918a7e');
- for(let i=0;i<5;i++)box(208+i*3,285,2,4,['#dad3bc','#da923b','#d3c7ae','#b9703e','#983f43'][i]);
- box(207,292,17,4,'#ae9f82');box(207,296,17,1,'#57463c');
- box(226,288,5,8,'#918370');box(227,290,3,4,'#51433e');
 }
 function drinkSprite(item,x,y,level=1,activeStraws=false,fillType='asbach'){
  const meal=mealArt[item];

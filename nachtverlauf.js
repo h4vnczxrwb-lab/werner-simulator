@@ -1,9 +1,13 @@
 'use strict';
 
 const closingTime=27*60+15;
-function closingTimeFor(isKerb=kerb.active){return isKerb?30*60:closingTime;}
+function closingTimeFor(isKerb=kerb.active,role=playerName()){
+ return (isKerb?30*60:closingTime)+(roleBonus(role).closingMinutes??0);
+}
 function lastCallFor(){return closingTimeFor()-15;}
-function lastClockTimeFor(isKerb=kerb.active){return isKerb?closingTimeFor(true)+15:closingTime;}
+function lastClockTimeFor(isKerb=kerb.active,role=playerName()){
+ return closingTimeFor(isKerb,role)+(isKerb?15:0);
+}
 const wernerSleepTime=23*60+18;
 const wernerBeerSchedule=[1224,1244,1265,1286,1307,1328,1347,1374];
 const iddeLoiter=15*1.24;
@@ -111,14 +115,16 @@ const drunkHomeLines=['Es reicht. Ich kann kaum noch stehen.','Ich geh besser na
 const homeTalk={day:0,lissyAt:0,playerAt:0,lissyLines:0,playerLines:0};
 function advanceHomeTalk(t){
  const {minutes,order,group}=evening;
- const afterThree=minutes>=closingTime;
+ const overtime=roleBonus().closingMinutes??0;
+ const afterThree=minutes>=closingTime+overtime;
  const strong=ledger.alcohol>=shirtLevel;
  if(homeTalk.day!==ledger.day)Object.assign(homeTalk,{day:ledger.day,lissyAt:0,playerAt:0,lissyLines:0,playerLines:0});
  if(!['ground','street'].includes(state.room)||eveningScenes.homeward||state.trail.length||state.freeTarget||
    playerAsleep()||order&&order.phase!=='return'||group||dartFocus()||dialogueIsPending(t)||
    document.querySelector('dialog[open]'))return;
  const lissy=afterThree&&state.room==='ground'&&!hallwayVisible()&&!phoneActor('Lissy')&&t>=homeTalk.lissyAt;
- const player=(minutes>=24*60+30||strong&&minutes>=22*60)&&t>=homeTalk.playerAt;
+ const tiredFrom=overtime?closingTimeFor():24*60+30;
+ const player=(minutes>=tiredFrom||strong&&minutes>=22*60)&&t>=homeTalk.playerAt;
  if(lissy&&(!player||homeTalk.lissyAt<=homeTalk.playerAt)){
    const turn=homeTalk.lissyLines++;
    showPubRemark('Lissy',lissyHomeLines[turn%lissyHomeLines.length],t,5,true);
@@ -145,7 +151,7 @@ function advanceClosing(t){
  }
  if(evening.minutes>=lastCallFor()&&!nightProgress.lastCall&&state.room==='ground'){
    nightProgress.lastCall=true;
-   showPubRemark('Lissy',kerb.active?'Letzte Runde! Um sechs mach ich die Anlage aus.':'Letzte Runde! Um Viertel nach drei mach ich die Anlage aus.',t,8);
+   showPubRemark('Lissy','Letzte Runde! Um '+formatHour(closingTimeFor())+' mach ich die Anlage aus.',t,8);
    return;
  }
  advanceHomeTalk(t);
