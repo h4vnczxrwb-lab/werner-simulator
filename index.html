@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="288">
+<meta name="werner-build" content="289">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -906,7 +906,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <div><strong id="hogan-duel-player"></strong><img id="hogan-duel-player-face" alt=""><div class="race-glass" id="hogan-duel-player-glass" aria-hidden="true"><i></i></div><span id="hogan-duel-player-score"></span></div>
 <div><strong>Hogan</strong><img src="./hogan-portrait.png" alt=""><div class="race-glass" id="hogan-duel-rival-glass" aria-hidden="true"><i></i></div><span id="hogan-duel-rival-score"></span></div>
 </div>
-<canvas id="hogan-arm-table" width="440" height="174" role="img" aria-label="Dein dünner Arm links greift Hogans massigen Arm rechts."></canvas>
+<canvas id="hogan-arm-table" width="660" height="324" role="img" aria-label="Links dein schmaler Arm und deine kleine Hand. Rechts Hogans massiger Arm mit seiner großen Hand."></canvas>
 <div class="race-track" id="hogan-duel-track" aria-hidden="true"><i></i><b></b></div>
 <p id="hogan-duel-status" role="status"></p>
 <div id="hogan-duel-answer" class="speech-bubble" hidden><strong>Hogan</strong><span>Du Labbing!</span></div>
@@ -1336,6 +1336,9 @@ function onHallwayExit(x,y){
  return hitRegion(hallwayExit,x,y);
 }
 const wcYardExit={hit:[193,244,54,27]};
+function isWcYardExit(x,y){
+ return hitRegion(wcYardExit.hit,x,y)||hitRegion([0,273,440,57],x,y);
+}
 const lowerPlaces=[
  {id:'condoms',title:'Kondomautomat im WC-Vorraum',hit:condomCabinet,act:()=>inspectCondomMachine()},
  {id:'wc1',title:'Herren-WC',hit:[96,76,118,95],act:()=>{speak(playerName(),'Hier unten ist links das Herren-WC.',restroomActions());actionsMenu.open=true;}},
@@ -2293,7 +2296,7 @@ canvas.addEventListener('click',event=>{
    return;
  }
  if(state.room==='basement'){
-   if(hit(wcYardExit)){if(!mustUseWc())travel('landing',returnToPubYard);return;}
+   if(isWcYardExit(x,y)){if(!mustUseWc())travel('landing',returnToPubYard);return;}
    if(hitRegion(condomCabinet,x,y)){travel('condoms',inspectCondomMachine);return;}
    if(clickRestroomBin(x,y)||clickSimoneTile(x,y))return;
    const fixture=restroomFixtureAt(x,y);
@@ -2429,7 +2432,8 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kerb-notizen.js?v=250"></script>
 <script src="./bananenweizen.js?v=172"></script>
 <script src="./hogan.js?v=218"></script>
-<script src="./hogan-duelle.js?v=218"></script>
+<script src="./hogan-arm.js?v=289"></script>
+<script src="./hogan-duelle.js?v=289"></script>
 <script src="./fruehschoppen.js?v=203"></script>
 <script src="./kerbgeruechte.js?v=172"></script>
 <script src="./dart-doppel.js?v=172"></script>
