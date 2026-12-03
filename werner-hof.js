@@ -3,13 +3,17 @@
 const pubYardUp=document.querySelector('#pub-yard-up');
 const pubYardMen=document.querySelector('#pub-yard-men');
 const pubYardWomen=document.querySelector('#pub-yard-women');
+const pubYardBenchButton=document.querySelector('#pub-yard-bench');
 const pubYardScene=document.querySelector('#pub-yard-scene');
 const pubYardPaint=pubYardScene.getContext('2d');
 const pubYardMotion=matchMedia('(prefers-reduced-motion: reduce)');
+const pubYardBenchArt=new Image();
+pubYardBenchArt.src='./kerb-bierbank.png';
+const pubYardBench={x:153,y:190,w:69,h:25};
 const pubYardGuests=[
  [3,148,185,21,-1],[0,203,188,23,1],[7,119,197,25,1],[1,137,198,26,-1],
- [4,197,204,27,-1],[5,220,207,28,1],[2,104,219,31,-1],[6,127,226,32,1],
- [0,208,225,32,1],[3,230,232,34,-1],
+ [4,229,199,27,-1],[5,244,207,28,1],[2,104,219,31,-1],[6,127,226,32,1],
+ [0,250,224,32,1],[3,230,232,34,-1],
 ];
 const pubYardPlayerStart=[165,227];
 const pubYardStairArrival=[145,188];
@@ -24,7 +28,7 @@ let pubYardFrame=null,pubYardWalk=null,pubYardEnteredAt=0;
 let pubYardPosition=pubYardPlayerStart,pubYardAfterWc=null;
 
 function hidePubYardControls(){
- pubYardMen.hidden=pubYardWomen.hidden=pubYardUp.hidden=true;
+ pubYardMen.hidden=pubYardWomen.hidden=pubYardUp.hidden=pubYardBenchButton.hidden=true;
 }
 
 function resetPubYard(){
@@ -68,8 +72,21 @@ function walkAroundPubFront(){
 }
 function walkAcrossPubYard(key,words,arrive){
  if(pubYardWalk||pubYardScene.hidden||!villageDialog.open||state.room!=='street'||playerAsleep())return;
- pubYardWalk={start:performance.now(),plan:walkPlan([pubYardPosition,...pubYardPaths[key]],65),arrive};
+ const detour=kerb.active&&key!=='front'&&pubYardPosition[1]>=218?[[146,219],[147,194]]:[];
+ pubYardWalk={start:performance.now(),plan:walkPlan([pubYardPosition,...detour,...pubYardPaths[key]],65),arrive};
  setVillageScene(playerName(),words);
+}
+function inspectPubYardBench(){
+ if(!kerb.active||pubYardWalk||pubYardScene.hidden||!villageDialog.open)return;
+ openQuestItemDetail('kerb-bierbank.png','Bierbank im Hof','Grünewald war hier');
+}
+function drawPubYardBench(){
+ const {x,y,w,h}=pubYardBench;
+ pubYardPaint.fillStyle='#261e2380';
+ pubYardPaint.beginPath();
+ pubYardPaint.ellipse(x+w*.48,y+h*.94,w*.45,3.8,0,0,Math.PI*2);
+ pubYardPaint.fill();
+ if(pubYardBenchArt.complete&&pubYardBenchArt.naturalWidth)pubYardPaint.drawImage(pubYardBenchArt,x,y,w,h);
 }
 function drawPubYard(now){
  if(!villageDialog.open||pubYardScene.hidden)return;
@@ -80,6 +97,8 @@ function drawPubYard(now){
  const nextX=motion?along(motion.plan,Math.min(1,walk+.05))[0]:x;
  pubYardPaint.clearRect(0,0,pubYardScene.width,pubYardScene.height);
  pubYardPaint.imageSmoothingEnabled=false;
+ const benchHidden=!kerb.active||Boolean(motion);
+ if(pubYardBenchButton.hidden!==benchHidden)pubYardBenchButton.hidden=benchHidden;
  const people=kerb.active?pubYardGuests.map(([i,x,y,h,face],k)=>{
    const sway=pubYardMotion.matches?0:Math.sin(elapsed*.9+k);
    return {art:kerbGuestArt,cell:[(i%4)*24,Math.floor(i/4)*48,24,48],x:x+sway*(k%3===0?7:2),y,h,face};
@@ -88,7 +107,9 @@ function drawPubYard(now){
  people.push({art:player,cell:[0,0,player.naturalWidth,player.naturalHeight],x,
    y:y-(motion&&!pubYardMotion.matches?Math.abs(Math.sin(now*.023))*1.4:0),
    h:35+(y-227)*.34,face:nextX<x?-1:1});
- for(const {art,cell,x,y,h,face} of people.sort((a,b)=>a.y-b.y)){
+ if(kerb.active)people.push({bench:true,y:pubYardBench.y+pubYardBench.h});
+ for(const {art,cell,x,y,h,face,bench} of people.sort((a,b)=>a.y-b.y)){
+   if(bench){drawPubYardBench();continue;}
    if(!art.complete||!art.naturalWidth)continue;
    const width=cell[2]*h/cell[3];
    pubYardPaint.save();
@@ -161,3 +182,4 @@ function leavePubThroughBackDoor(){
 pubYardMen.addEventListener('click',walkToPubYardMen);
 pubYardWomen.addEventListener('click',walkToPubYardWomen);
 pubYardUp.addEventListener('click',walkToPubYardBackDoor);
+pubYardBenchButton.addEventListener('click',inspectPubYardBench);

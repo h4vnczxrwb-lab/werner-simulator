@@ -110,6 +110,9 @@ function renderKerbGuess(){
    (guess===null?'':' Dein Tipp: '+kerbMetres(guess)+'.');
 }
 treeOpen.addEventListener('click',openKerbGuess);
+document.querySelector('#kerb-tree-look').addEventListener('click',()=>{
+ if(kerb.active&&state.room==='street')openQuestItemDetail('kerbbaum.png','Kerbbaum');
+});
 document.querySelector('#kerb-guess-close').addEventListener('click',()=>{treePanel.hidden=true;});
 treeForm.addEventListener('submit',event=>{
  event.preventDefault();

@@ -476,25 +476,13 @@ function drawFront(t){
 }
 function drawStreetKerb(t){
  const x=356,y=284;
- const top=151-Math.round((kerbTreeHeight()-8)*5);
- box(x-2,top,5,y-top,'#775735');
- box(x-1,top+2,2,y-top-2,'#ad834e');
- for(let i=0;i<10;i++){
-   const d=i*4,w=2+i*1.65;
-   box(x-w,top-3+d,w*2,4,i%2?'#345a49':'#426950');
-   box(x-w,top-1+d,w*.8,1,'#759365');
- }
- const wreath=top+55;
- oval(x,wreath,17,5,'#305545');
- oval(x,wreath-2,15,4,'#567b52');
- line([[x-12,wreath+1],[x-21,wreath+24],[x-16,wreath+32]],'#c06965',2);
- line([[x+10,wreath+1],[x+20,wreath+18],[x+19,wreath+29]],'#e4bf74',2);
  line([[124,185],[192,201],[267,190],[x,165],[432,184]],'#6d5754');
  for(let i=0;i<19;i++){
    const dx=134+i*16;
    const dy=dx<x?194-((dx-207)/148)**2*23:166+(dx-x)*.25;
    box(dx,dy,3,3,['#f7bd66','#df805c','#9ec7bb'][i%3]);
  }
+ drawKerbTree(x,y);
  for(const [i,guest] of kerbGuests.entries()){
    if(hasGuestWcTrip(guest.name))continue;
    if(guest.name===kerbStarName){
@@ -504,6 +492,23 @@ function drawStreetKerb(t){
    const side=i<3;
    const pace=(t-kerb.begin+i*.86)%18;
    drawKerbPerson(guest,i,side?19+i*18+Math.sin(pace*.36)*9:258+(i-3)*31+Math.sin(pace*.35)*11,side?300-i%2*6:290+(i%3)*7,t,i%3===0);
+ }
+}
+const kerbTreeArt=new Image();
+kerbTreeArt.src='./kerbbaum.png';
+function kerbTreeTop(){return 151-Math.round((kerbTreeHeight()-8)*5);}
+function isKerbTreeHit(x,y){
+ return kerb.active&&hitRegion([319,kerbTreeTop(),74,284-kerbTreeTop()],x,y);
+}
+function drawKerbTree(x,y){
+ const top=kerbTreeTop(),height=y-top;
+ oval(x,y,13,3,'#211d26a0');
+ if(kerbTreeArt.complete&&kerbTreeArt.naturalWidth){
+   const width=Math.min(84,height*kerbTreeArt.naturalWidth/kerbTreeArt.naturalHeight);
+   ctx.drawImage(kerbTreeArt,x-width/2,top,width,height);
+ }else{
+   box(x-2,top,5,height,'#775735');
+   oval(x,top+55,17,5,'#305545');
  }
 }
 function drawStreetSick(t){

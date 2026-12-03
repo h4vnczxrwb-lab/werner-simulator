@@ -83,7 +83,7 @@ function renderPubPhoto(){
  c.fillStyle='#b9a489';c.fillRect(91,26,10,5);c.fillRect(97,31,5,26);c.fillRect(88,26,4,11);
  c.fillStyle='#875c3f';c.fillRect(0,56,144,12);
  c.fillStyle='#ae835a';c.fillRect(0,56,144,3);
- pubPhotoRendered=true;
+ pubPhotoRendered=kerbPuppetArt.complete&&kerbPuppetArt.naturalWidth>0;
 }
 function openPubPhoto(){
  if(photoDialog.open)return;

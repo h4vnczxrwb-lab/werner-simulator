@@ -2,6 +2,8 @@
 
 const kerbOutfitXp=300;
 const kerbPuppetSeat=[313,266];
+const kerbPuppetArt=new Image();
+kerbPuppetArt.src='./kerbpuppe.png';
 const kerbPuppetOpen=document.querySelector('#kerb-puppet-open');
 const kerbPuppetPanel=document.querySelector('#kerb-puppet-panel');
 const kerbPuppetStatus=document.querySelector('#kerb-puppet-status');
@@ -195,7 +197,7 @@ function renderKerbPuppet(record){
  };
  kerbPuppetStatus.textContent=messages[phase];
  if(['waiting','safe','returned'].includes(phase))
-   addButton(kerbPuppetActions,'Kerbpuppe groß ansehen',()=>openQuestItemDetail(kerbPuppetItemImage,'Kerbpuppe'));
+   addButton(kerbPuppetActions,'Kerbpuppe groß ansehen',()=>openQuestItemDetail('kerbpuppe.png','Kerbpuppe'));
  if(phase==='waiting'&&level>=2&&!record.lissyWatch)
    addButton(kerbPuppetActions,'Lissy vorab um Hilfe bitten',()=>actAtKerbPuppet('lissy'));
  if(phase==='waiting'&&role==='leader'){
@@ -208,6 +210,11 @@ function renderKerbPuppet(record){
  if(phase==='stolen')addButton(kerbPuppetActions,role?'Hinterm Kerbbaum nachsehen':'Werner Bescheid sagen',()=>actAtKerbPuppet('recover'));
 }
 function drawKerbPuppetFigure(c){
+ if(kerbPuppetArt.complete&&kerbPuppetArt.naturalWidth){
+   const h=49,w=Math.min(35,h*kerbPuppetArt.naturalWidth/kerbPuppetArt.naturalHeight);
+   c.drawImage(kerbPuppetArt,-w/2,-43,w,h);
+   return;
+ }
  const box=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h);};
  figurePath([[-8,-10],[-2,-10],[-2,-5],[-5,1],[-5,4],[-10,4],[-10,-4]],'#504961',c);
  figurePath([[2,-10],[8,-10],[11,-4],[10,4],[5,4],[5,0],[2,-5]],'#655873',c);
@@ -237,14 +244,6 @@ function drawKerbPuppetFigure(c){
  box(-6,-40,12,1,'#8d5749');
  box(-7,-24,14,3,'#e1ba76');
  box(4,-22,3,7,'#e1ba76');
-}
-function kerbPuppetItemImage(){
- const image=document.createElement('canvas');
- image.width=36;image.height=58;
- const paint=image.getContext('2d');
- paint.translate(18,47);
- drawKerbPuppetFigure(paint);
- return image.toDataURL();
 }
 function drawKerbPuppet(t){
  const record=kerbPuppetRecord();

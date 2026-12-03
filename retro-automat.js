@@ -1,6 +1,7 @@
 'use strict';
 
 const retroPanel=document.querySelector('#retro-automat');
+const retroPreview=document.querySelector('#retro-preview');
 const retroView=document.querySelector('#retro-view');
 const retroStart=document.querySelector('#retro-start');
 const retroStatus=document.querySelector('#retro-status');
@@ -25,6 +26,7 @@ async function openRetroCabinet(){
  if(!readyAt('retro')||retroPanel.open)return;
  const token={controller:new AbortController(),ready:false};
  retroSession=token;
+ retroPreview.hidden=false;
  retroStart.disabled=true;
  retroStatus.textContent='Spiel wird geladen …';
  const scores=readHouseScores().filter(row=>row.category==='wonderboy').sort((a,b)=>b.score-a.score).slice(0,5);
@@ -51,6 +53,7 @@ async function openRetroCabinet(){
    const frame=document.createElement('iframe');
    token.frame=frame;
    frame.title='Master-System-Spiel';
+   frame.hidden=true;
    frame.sandbox='allow-scripts';
    frame.src=retroResource('./retro-emulator.html?v=172');
    frame.addEventListener('load',()=>{
@@ -91,6 +94,8 @@ retroStart.addEventListener('click',()=>{
  retroSession.paid=true;
  retroStart.disabled=true;
  retroStatus.textContent='Starte am Titelbild mit Taste 1 oder X. Pfeile zum Steuern, X und Z für die Spielknöpfe.';
+ retroPreview.hidden=true;
+ retroSession.frame.hidden=false;
  retroSession.frame.contentWindow.postMessage({type:'retro-play'},'*');
  retroSession.frame.focus();
 });

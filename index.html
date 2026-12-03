@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="281">
+<meta name="werner-build" content="283">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -319,6 +319,8 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 #pub-yard-scene{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}
 #village-place .pub-yard-wc{position:absolute;top:64%;width:5%;height:12%;min-height:0;background:transparent;border:0;padding:0}
 #pub-yard-men{left:47%} #pub-yard-women{left:52%}
+#village-place #pub-yard-bench{position:absolute;left:47.8%;top:79.17%;width:21.6%;height:10.4%;min-height:0;border:0;background:transparent;padding:0;cursor:zoom-in}
+#village-place #pub-yard-bench:focus-visible{outline:2px solid #e5b572;outline-offset:2px}
 #village-place #pub-yard-up{position:absolute;left:40%;top:71%;transform:translate(-50%,-50%);width:44px;padding:0;background:#30252d;color:#ffe0a2;border:1px solid #ce9e63;font-size:1.55rem}
 #village-place #pub-yard-up:hover,#village-place #pub-yard-up:focus-visible{background:#e5b572;color:#291924;border-color:#f3d29a;outline:2px solid #f3d29a}
 #village-place-picture.holger-thump{animation:holger-thump .35s ease-out}
@@ -526,6 +528,10 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 #retro-automat::backdrop{background:#15121ddb}
 #retro-automat h2{margin:.25rem 0 .65rem}
 #retro-view iframe{display:block;width:100%;height:min(calc(min(75vw - 51px,22.5rem) + 128px),max(215px,72dvh));border:1px solid #bb9459}
+#retro-preview{position:relative;width:min(100%,16rem,33dvh);margin:0 auto}
+#retro-cabinet-photo{display:block;width:100%;height:auto}
+#retro-title-photo{position:absolute;left:27.87%;top:14.91%;width:44.81%;height:22.91%;object-fit:contain;background:#000;image-rendering:pixelated}
+#retro-view iframe[hidden]{display:none}
 #retro-automat button{min-height:44px}
 #mobile-controls{display:none}
 @media(max-width:820px){
@@ -650,7 +656,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 </section>
 <section id="kerb-guess-panel" aria-label="Kerbbaum schätzen" hidden>
 <form id="kerb-guess-form"><label>Dein Tipp in Metern <input type="text" inputmode="decimal" id="kerb-guess-input" maxlength="5" required></label><button type="submit">Tipp abgeben</button></form>
-<p id="kerb-guess-status" role="status"></p><button id="kerb-guess-close" type="button">Schließen</button>
+<p id="kerb-guess-status" role="status"></p><button id="kerb-tree-look" type="button">Kerbbaum groß ansehen</button> <button id="kerb-guess-close" type="button">Schließen</button>
 </section>
 <button id="kerb-sick" type="button" class="game-button" hidden>Mich draußen übergeben</button>
 <button type="button" id="bladder-wc" hidden>Blase voll · Jetzt aufs WC</button>
@@ -710,6 +716,10 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 </dialog>
 <dialog id="retro-automat" aria-labelledby="retro-title">
 <h2 id="retro-title">Wonder Boy in Monster Land</h2>
+<div id="retro-preview">
+<img id="retro-cabinet-photo" src="./retro-automat-front.png" width="183" height="275" alt="Vorderansicht des Spielautomaten">
+<img id="retro-title-photo" src="./retro-automat-startbild.png" width="516" height="387" alt="Wonder Boy in Monster Land · Insert Coin">
+</div>
 <div id="retro-view"></div>
 <p id="retro-status" role="status"></p>
 <details id="retro-house-records" class="pinball-records" hidden>
@@ -900,6 +910,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <div id="village-place-photo"><div id="village-place-picture">
 <img id="village-place-art" width="640" height="480" alt="">
 <canvas id="pub-yard-scene" width="320" height="240" aria-hidden="true" hidden></canvas>
+<button type="button" id="pub-yard-bench" aria-label="Bierbank im Hof ansehen" hidden></button>
 <button type="button" id="pub-yard-up" aria-label="Nach oben zum Werner" hidden>↑</button>
 <button type="button" class="pub-yard-wc" id="pub-yard-men" aria-label="Linke WC-Tür" hidden></button>
 <button type="button" class="pub-yard-wc" id="pub-yard-women" aria-label="Rechte WC-Tür" hidden></button>
@@ -2222,7 +2233,7 @@ canvas.addEventListener('click',event=>{
    if(clickVillageRoute(x,y)||clickOutsideSoil(x,y))return;
    if(isKerbPuppetHit(x,y))openKerbPuppet();
    else if(person)showPersonActions(person);
-   else if(kerb.active&&x>=332&&x<=380&&y>=75&&y<=278)openKerbGuess();
+   else if(isKerbTreeHit(x,y))openKerbGuess();
    else hitFrontDoor(x,y);
    return;
  }
@@ -2330,11 +2341,11 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./corner-table.js?v=281"></script>
 <script src="./stammtisch-95.js?v=203"></script>
 <script src="./kerb.js?v=267"></script>
-<script src="./kerb-puppe.js?v=272"></script>
+<script src="./kerb-puppe.js?v=282"></script>
 <script src="./title-menu.js?v=247"></script>
 <script src="./rimhorn-intro.js?v=257"></script>
 <script src="./save-transfer.js?v=172"></script>
-<script src="./front.js?v=280"></script>
+<script src="./front.js?v=282"></script>
 <script src="./haschert.js?v=279"></script>
 <script src="./kneipensprueche.js?v=184"></script>
 <script src="./statistik.js?v=218"></script>
@@ -2369,7 +2380,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./stammtisch-andenken.js?v=243"></script>
 <script src="./fasswechsel.js?v=258"></script>
 <script src="./mehrspieler.js?v=247"></script>
-<script src="./kerb-aktivitaeten.js?v=210"></script>
+<script src="./kerb-aktivitaeten.js?v=282"></script>
 <script src="./kerb-zugabe.js?v=172"></script>
 <script src="./kerb-notizen.js?v=250"></script>
 <script src="./bananenweizen.js?v=172"></script>
@@ -2384,7 +2395,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kai.js?v=237"></script>
 <script src="./flipper.js?v=245"></script>
 <script src="./waldlicht.js?v=237"></script>
-<script src="./retro-automat.js?v=220"></script>
+<script src="./retro-automat.js?v=283"></script>
 <script src="./kneipen-abend.js?v=281"></script>
 <script src="./freunde-bewegung.js?v=172"></script>
 <script src="./kneipenbetrieb.js?v=179"></script>
@@ -2400,11 +2411,11 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kneipen-geheimnisse.js?v=245"></script>
 <script src="./tuerklopfen.js?v=236"></script>
 <script src="./elleg-dekorieren.js?v=212"></script>
-<script src="./kneipen-fundstuecke.js?v=272"></script>
+<script src="./kneipen-fundstuecke.js?v=282"></script>
 <script src="./asbach-vorrat.js?v=272"></script>
 <script src="./sportheim.js?v=272"></script>
 <script src="./holger-heimweg.js?v=252"></script>
-<script src="./werner-hof.js?v=237"></script>
+<script src="./werner-hof.js?v=282"></script>
 <script src="./nachbarhaeuser.js?v=251"></script>
 <script src="./elternhaeuser.js?v=269"></script>
 <script src="./dorf-orte.js?v=272"></script>
