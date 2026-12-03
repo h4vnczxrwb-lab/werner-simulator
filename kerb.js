@@ -388,13 +388,20 @@ function advanceKerbStar(t){
    onComplete:()=>showSceneSpeech(star.name,reply,4.5,{nearby:available}),
  });
 }
+const kerbStarShirtDialog=document.querySelector('#kerb-star-shirt');
+function kerbStarShirtAction(){
+ return ['Rückendruck ansehen',()=>{
+   if(!kerb.active||kerbStarShirtDialog.open)return;
+   kerbStarShirtDialog.showModal();
+ }];
+}
 function talkToKerbStar(){
  if(state.room==='street'){
    speakStreet(kerbStarName,'Gude! Heut bleib ich lieber weit weg von de Hofbank.');
    return;
  }
  if(!pubEveningOpen()||dartFocus())return;
- const options=[['Auf die Hofbank ansprechen',()=>{
+ const options=[kerbStarShirtAction(),['Auf die Hofbank ansprechen',()=>{
    speak(kerbStarName,'Die Bank war schon vorher wacklisch. Aber dass ihr des jedes Jahr wieder wisst!',locationActions);
  }]];
  talkAtTable(kerbStarName,'Gude, {name}! Wart’s ab. Gleich fängt wieder einer mit der Hofbank an.',options);

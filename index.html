@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="261">
+<meta name="werner-build" content="262">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -198,6 +198,12 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 #kerb-shirt-detail canvas{display:block;width:100%;height:auto;background:#426b65;border-radius:4px}
 #kerb-shirt-detail form{margin-top:12px;text-align:right}
 #kerb-shirt-detail button{min-height:44px}
+#kerb-star-shirt{box-sizing:border-box;width:min(calc(100vw - 24px),36rem);max-height:calc(100dvh - 24px);padding:16px;overflow:auto;background:#30232a;color:#ffe2a5;border:1px solid #846053;border-radius:8px}
+#kerb-star-shirt::backdrop{background:#21191bf0}
+#kerb-star-shirt h2{margin:0 0 12px}
+#kerb-star-shirt img{display:block;width:100%;height:auto;max-height:calc(100dvh - 10rem);object-fit:contain}
+#kerb-star-shirt form{margin-top:12px;text-align:right}
+#kerb-star-shirt button{min-height:44px}
 #kerb-guess-panel input{width:7ch;margin:0 6px;padding:8px}
 #kerb-grill-screen{display:block;width:min(100%,480px);height:auto;margin:auto;image-rendering:pixelated} #kerb-grill button{min-height:44px}
 #kerb-dance h2{margin:0 0 7px} #kerb-dance-screen{width:min(100%,480px);height:auto;display:block;margin:auto;image-rendering:pixelated}
@@ -843,6 +849,11 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <dialog id="kerb-shirt-detail" aria-labelledby="kerb-shirt-title">
 <h2 id="kerb-shirt-title">Kerbshirt</h2>
 <canvas id="kerb-shirt-print" width="536" height="230" role="img" aria-label="Aufdruck Rimmener Kerb 1995 auf dem grünen Kerbshirt"></canvas>
+<form method="dialog"><button type="submit" autofocus>Schließen</button></form>
+</dialog>
+<dialog id="kerb-star-shirt" aria-labelledby="kerb-star-shirt-title">
+<h2 id="kerb-star-shirt-title">Grünewalds Fuchs-Shirt</h2>
+<img src="./gruenewald-fuchs-aufdruck.png?v=262" width="65" height="94" alt="Bunter Fuchs-Aufdruck mit Schriftzug auf Grünewalds weißem T-Shirt.">
 <form method="dialog"><button type="submit" autofocus>Schließen</button></form>
 </dialog>
 <dialog id="village-route" aria-labelledby="village-route-title">
@@ -2243,7 +2254,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./pub-details.js?v=242"></script>
 <script src="./corner-table.js?v=258"></script>
 <script src="./stammtisch-95.js?v=203"></script>
-<script src="./kerb.js?v=261"></script>
+<script src="./kerb.js?v=262"></script>
 <script src="./kerb-puppe.js?v=218"></script>
 <script src="./title-menu.js?v=247"></script>
 <script src="./rimhorn-intro.js?v=257"></script>
@@ -2260,7 +2271,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kneipen-ausstattung.js?v=237"></script>
 <script src="./urinal-game.js?v=172"></script>
 <script src="./toiletten.js?v=242"></script>
-<script src="./bildaktionen.js?v=261"></script>
+<script src="./bildaktionen.js?v=262"></script>
 <script src="./nachtverlauf.js?v=237"></script>
 <script src="./abendlauf.js?v=250"></script>
 <script src="./hausgeschichten.js?v=252"></script>
