@@ -45,7 +45,6 @@ function createHaschertVisit(t){
    ride:walkPlan(route,72),walk:walkPlan(foot,48),
    walkOut:walkPlan([...foot].reverse(),48),rideOut:walkPlan([...route].reverse(),72),
    earliest:t+(ledger.day===1?6:0),arrival:null,leaveAt:null,banter:false,offerHeard:false,
-   arrivalSoundPlayed:false,arrivalSoundPending:false,arrivalSoundRetryAt:0,
  };
 }
 function haschertAlcohol(){
@@ -87,16 +86,6 @@ function haschertPhase(t){
 function haschertFarewell(){
  return haschertGoodbye[ledger.day%haschertGoodbye.length];
 }
-function playHaschertArrival(visit,t){
- if(visit.arrivalSoundPlayed||visit.arrivalSoundPending||t<visit.arrivalSoundRetryAt)return;
- if(state.room!=='street'||document.querySelector('dialog[open]'))return;
- visit.arrivalSoundPending=true;
- visit.arrivalSoundRetryAt=t+.35;
- playRoomSound('./haschert-mofa-anrollen.wav',0,1.05).then(played=>{
-   visit.arrivalSoundPlayed=played;
-   visit.arrivalSoundPending=false;
- });
-}
 function advanceHaschert(t){
  if(!haschert||haschert.kerb!==kerb.active)haschert=createHaschertVisit(t);
  const visit=haschert;
@@ -111,9 +100,9 @@ function advanceHaschert(t){
    if(visit.arrival!==null&&visit.leaveAt===null&&t>=visit.inside+16&&minute>=visit.minute+35)visit.leaveAt=t;
  }
  const phase=haschertPhase(t);
- if(phase==='riding')playHaschertArrival(visit,t);
  if(phase!==visit.phase){
    visit.phase=phase;
+   if(phase==='riding')playRoomSound('./haschert-mofa-anrollen.wav',0,1.05);
    if(state.room==='street'){
      if(phase==='parked')showSceneAside(haschertName,'Eisatz!');
      if(actionMenuSource===streetOptions)setActionMenu(streetOptions);
