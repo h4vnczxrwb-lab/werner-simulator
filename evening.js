@@ -8,22 +8,23 @@ const drinks = {
  asbach:{name:'Asbach-Cola', call:'Ein Asbach-Cola!', cost:200, alcohol:46, drink:true,ml:200,art:'asbach-cola-glas.png'},
  mariacron:{name:'Mariacron-Cola',call:'Einen Mariacron-Cola!',cost:200,alcohol:46,drink:true,ml:200},
  fernet:{name:'Fernet-Branca',call:'Ein Fernet-Branca, bitte!',cost:150,alcohol:8,drink:true,ml:20},
- himbi:{name:'Himbi',call:'Einen Himbi!',cost:100,alcohol:18,drink:true,ml:20},
- pepper:{name:'Portion Peperoni',call:'Eine Portion Peperoni!',cost:100},
- odenwaldpizza:{name:'Odenwald-Pizza mit Hausmacher und Kochkäs à la Schuhbeddsche',call:'Einmal die Odenwald-Pizza mit Hausmacher und Kochkäs!',cost:750},
- sausage:{name:'Luftgetrocknete Wurst',call:'Eine luftgetrocknete Wurst!',cost:100},
- chips:{name:'Tüte Chips',call:'Eine Tüte Chips!',cost:100},
- pepperwater:{name:'Peperoni-Wasser', call:'Ein Peperoni-Wasser!', cost:0, drink:true,ml:150},
- fries:{name:'Portion Pommes',call:'Eine Portion Pommes!',cost:150},
- schnitzel:{name:'Schnitzel mit Pommes', call:'Ein Schnitzel mit Pommes!', cost:800},
- jagerschnitzel:{name:'Jägerschnitzel mit Pommes',call:'Ein Jägerschnitzel mit Pommes!',cost:800,sauce:'#8b6444'},
- zigeunerschnitzel:{name:'Zigeunerschnitzel mit Pommes',call:'Ein Zigeunerschnitzel mit Pommes!',cost:800,sauce:'#a8513c'},
- rahmschnitzel:{name:'Rahmschnitzel mit Pommes',call:'Ein Rahmschnitzel mit Pommes!',cost:800,sauce:'#c6a77f'},
- kochkaesschnitzel:{name:'Kochkässchnitzel mit Pommes',call:'Ein Kochkässchnitzel mit Pommes!',cost:800,sauce:'#dab365'},
- chicken:{name:'Hähnchen mit Pommes',call:'Lissi, einmal Hähnchen mit Pommes!',cost:550},
+ himbi:{name:'Himbi',call:'Einen Himbi!',cost:100,alcohol:18,drink:true,ml:20,art:'himbi-glas.png'},
+ pepper:{name:'Portion Peperoni',call:'Eine Portion Peperoni!',cost:100,art:'portion-peperoni.png'},
+ odenwaldpizza:{name:'Odenwald-Pizza mit Hausmacher und Kochkäs à la Schuhbeddsche',call:'Einmal die Odenwald-Pizza mit Hausmacher und Kochkäs!',cost:750,art:'odenwald-pizza-kochkaese.png'},
+ sausage:{name:'Luftgetrocknete Wurst',call:'Eine luftgetrocknete Wurst!',cost:100,art:'knacker.png'},
+ chips:{name:'Tüte Chips',call:'Eine Tüte Chips!',cost:100,art:'chio-paprikachips.png'},
+ brezel:{name:'Huober-Brezeln',call:'Einmal Brezeln!',cost:100,art:'huober-brezeln.png'},
+ pepperwater:{name:'Peperoni-Wasser', call:'Ein Peperoni-Wasser!', cost:0, drink:true,ml:20,art:'peperoniwasser-glas.png'},
+ fries:{name:'Portion Pommes',call:'Eine Portion Pommes!',cost:150,art:'portion-pommes.png'},
+ schnitzel:{name:'Schnitzel mit Pommes', call:'Ein Schnitzel mit Pommes!', cost:800,art:'schnitzel-pommes.png'},
+ jagerschnitzel:{name:'Jägerschnitzel mit Pommes',call:'Ein Jägerschnitzel mit Pommes!',cost:800,sauce:'#8b6444',art:'jaegerschnitzel-pommes.png'},
+ zigeunerschnitzel:{name:'Zigeunerschnitzel mit Pommes',call:'Ein Zigeunerschnitzel mit Pommes!',cost:800,sauce:'#a8513c',art:'zigeunerschnitzel-pommes.png'},
+ rahmschnitzel:{name:'Rahmschnitzel mit Pommes',call:'Ein Rahmschnitzel mit Pommes!',cost:800,sauce:'#c6a77f',art:'rahmschnitzel-pommes.png'},
+ kochkaesschnitzel:{name:'Kochkässchnitzel mit Pommes',call:'Ein Kochkässchnitzel mit Pommes!',cost:800,sauce:'#dab365',art:'kochkaesschnitzel-pommes.png'},
+ chicken:{name:'Hähnchen mit Pommes',call:'Lissi, einmal Hähnchen mit Pommes!',cost:550,art:'haehnchen-pommes.png'},
  hering:{name:'Hering mit Pellkartoffeln',call:'Einmal Hering mit Pellkartoffeln!',cost:450},
  bratwurst:{name:'Bratwurst im Brötchen',call:'Eine Bratwurst im Brötchen!',cost:250},
- eggs:{name:'Eierpfanne für alle',call:'Lissy, einmal die Eierpfanne für alle!',cost:800},
+ eggs:{name:'Eierpfanne für alle',call:'Lissy, einmal die Eierpfanne für alle!',cost:800,art:'eierpfanne.png'},
  machine:{name:'Saufmaschine',cost:600}
 };
 const weizenArt=Object.fromEntries(['colaweizen','bananenweizen'].map(key=>{
@@ -31,8 +32,14 @@ const weizenArt=Object.fromEntries(['colaweizen','bananenweizen'].map(key=>{
  art.src='./'+drinks[key].art;
  return [key,art];
 }));
+const mealArt=Object.fromEntries(Object.entries(drinks).flatMap(([key,item])=>{
+ if(item.drink||!item.art)return [];
+ const image=new Image();
+ image.src='./'+item.art;
+ return [[key,image]];
+}));
 const drinkMenuItems=['beer','colaweizen','bananenweizen','asbach','himbi','pepperwater','machine'];
-const foodMenuItems=['schnitzel','chicken','fries','odenwaldpizza','pepper','sausage','chips','eggs'];
+const foodMenuItems=['schnitzel','chicken','fries','odenwaldpizza','pepper','sausage','chips','brezel','eggs'];
 const schnitzelChoices=['jagerschnitzel','zigeunerschnitzel','rahmschnitzel','kochkaesschnitzel'];
 const startingCash=2000;
 const apprenticePay=20000;
@@ -470,7 +477,7 @@ function actionList(at,call){
 }
 function counterActions(){
  const actions=actionList('stools',false);
- actions.push(fernetBottleAction(),...ellegFernetActions(),...glaserActions('stools'),...foundItemQuestions('Werner'),...pubFindAction('ellegkarte'),
+ actions.push(fernetBottleAction(),himbiBottleAction(),...ellegFernetActions(),...glaserActions('stools'),...foundItemQuestions('Werner'),...pubFindAction('ellegkarte'),
    ...pubFindTalkOptions('Werner'),...pubFindTalkOptions('Elleg'),...breakfastFollowupActions(host()),...keepsakePubActions('Lissy'),...gralleErrandActions(),...asbachCounterActions(),...youthFireStationHint(),...localCounterStoryActions(),...pubEveningCounterActions(),...pubRequestActions());
  if(canRedistributeSkills())actions.push(['Skillpunkte neu verteilen',offerSkillRedistribution]);
  if(firstVisitPending()&&!state.late)actions.unshift(['Bei Werner und Lissy vorstellen',firstVisitAtCounter]);
@@ -539,15 +546,19 @@ function tableActions(at){
  }
  return actions;
 }
+function menuItemActions(key,order){
+ const item=drinks[key];
+ const size=item.weizen?' · 0,5 l':'';
+ const price=mark(item.cost);
+ const options=[[item.name+size+' · '+price,order]];
+ if(item.art){
+   const details=item.ml?(item.ml/1000).toLocaleString('de-DE')+' l · '+price:price;
+   options.push([item.name+' ansehen',()=>openQuestItemDetail(item.art,item.name,details)]);
+ }
+ return options;
+}
 function showMenu(at,call,title,keys){
- const options=keys.flatMap(key=>{
-   const item=drinks[key];
-   const size=item.weizen?' · 0,5 l':'';
-   const order=[item.name+size+' · '+mark(item.cost),()=>selectMenuItem(key,at,call)];
-   if(!item.art)return [order];
-   const volume=(item.ml/1000).toLocaleString('de-DE')+' l';
-   return [order,[item.name+' ansehen',()=>openQuestItemDetail(item.art,item.name,volume+' · '+mark(item.cost))]];
- });
+ const options=keys.flatMap(key=>menuItemActions(key,()=>selectMenuItem(key,at,call)));
  options.push(['Zurück',()=>at==='stools'?bar():tableVisit(at)]);
  speak(playerName(),title,options);
  actionsMenu.open=true;
@@ -564,19 +575,19 @@ function foodMenu(at,call){
 }
 function selectMenuItem(key,at,call){
  if(key==='schnitzel'){
-   const options=['schnitzel',...schnitzelChoices].map(choice=>[
-     drinks[choice].name+' · '+mark(drinks[choice].cost),()=>choosePayment(choice,at,call)
-   ]);
+   const options=['schnitzel',...schnitzelChoices].flatMap(choice=>
+     menuItemActions(choice,()=>choosePayment(choice,at,call)));
    options.push(['Zurück',()=>foodMenu(at,call)]);
    speak(playerName(),'Welches Schnitzel?',options);
    return;
  }
  if(key==='machine'){
-   speak(playerName(),'Was kommt in die Saufmaschine?',[
-     ['Mit Asbach-Cola',()=>choosePayment(key,at,call,'asbach')],
-     ['Mit Bier',()=>choosePayment(key,at,call,'beer')],
-     ['Zurück',()=>drinkMenu(at,call)],
+   const options=['asbach','beer'].flatMap(fill=>[
+     ['Mit '+drinks[fill].name,()=>choosePayment(key,at,call,fill)],
+     ['Saufmaschine mit '+drinks[fill].name+' ansehen',()=>inspectMachine(fill)],
    ]);
+   options.push(['Zurück',()=>drinkMenu(at,call)]);
+   speak(playerName(),'Was kommt in die Saufmaschine?',options);
    return;
  }
  choosePayment(key,at,call);
@@ -1269,18 +1280,18 @@ function drawVending(){
  box(226,288,5,8,'#918370');box(227,290,3,4,'#51433e');
 }
 function drinkSprite(item,x,y,level=1,activeStraws=false,fillType='asbach'){
+ const meal=mealArt[item];
+ if(level>=1&&meal?.complete&&meal.naturalWidth){
+   if(item==='eggs')ctx.drawImage(meal,x-3,y-2,25,12);
+   else ctx.drawImage(meal,x-3,y-2,14,10);
+   return;
+ }
  if(item==='machine'){
    oval(x+4,y+8,6,2,'#443847');
-   box(x+7,y+1,4,6,'#918a84');box(x+8,y+2,2,4,'#52404a');
-   box(x,y,8,9,'#9ba09b');
-   const fill=Math.round(7*level);
-   box(x+1,y+8-fill,6,fill,fillType==='beer'?'#cb8a36':'#754a34');
-   if(fill&&fillType==='beer')box(x+1,y+8-fill,6,1,'#ebd39e');
-   box(x+1,y+1,1,7,'#e6d1ae');box(x+6,y+2,1,6,'#c5a48d');
-   box(x-1,y-2,10,2,'#b8ad9b');box(x,y-2,8,1,'#e7d9c3');
+   drawMachineMug(ctx,x-1,y-2,12,12,level,fillType);
    for(let i=0;i<5;i++){
      if(activeStraws&&strawHoles.indexOf(i)>=0&&strawHoles.indexOf(i)<activeStraws)continue;
-     line([[x+i*2,y-2],[x-5+i*4,y-[10,13,15,13,10][i]],[x-7+i*5,y-[17,20,23,22,18][i]]],strawColors[i]);
+     line([machineStrawAnchor(x-1,y-2,12,i),[x-5+i*4,y-[10,13,15,13,10][i]],[x-7+i*5,y-[17,20,23,22,18][i]]],strawColors[i]);
    }
  }else if(item==='eggs'){
    oval(x+7,y+4,10,6,'#3c2d35');
@@ -1322,14 +1333,11 @@ function drinkSprite(item,x,y,level=1,activeStraws=false,fillType='asbach'){
    }
  }else if(item==='fernet'){
    drawFernetGlass(x,y,level);
- }else if(item==='himbi'){
-   box(x+1,y+1,3,3,'#bfc9be');
-   if(level>0)box(x+2,y+2,1,1,'#ebdbc7');
-   box(x+1,y+1,3,1,'#e6e8d3');
-   box(x+1,y+4,3,1,'#ddd1b7');
- }else if(item==='asbach'||item==='mariacron'||item==='pepperwater'){
+ }else if(item==='himbi'||item==='pepperwater'){
+   drawShotGlass(item,x,y,level);
+ }else if(item==='asbach'||item==='mariacron'){
    if(item==='asbach'&&drawAsbachColaGlass(x,y,level))return;
-   box(x,y,4,5,'#b4b6b9');box(x+1,y+4-Math.round(3*level),2,Math.round(3*level),item==='pepperwater'?'#8ea162':'#563331');
+   box(x,y,4,5,'#b4b6b9');box(x+1,y+4-Math.round(3*level),2,Math.round(3*level),'#563331');
    box(x,y+1,1,2,'#e1d2b7');
  }else if(item==='chips'){
    box(x,y,13,9,'#a24e35');
@@ -1338,6 +1346,10 @@ function drinkSprite(item,x,y,level=1,activeStraws=false,fillType='asbach'){
    box(x+3,y+6,7,2,'#efbd59');
    box(x,y+8,13,1,'#ca783b');
    for(const [dx,dy] of chipPieces.slice(0,Math.round(level*chipPieces.length)))drawChip(x+dx,y+dy);
+ }else if(item==='brezel'){
+   oval(x+4,y+3,6.6,4.2,'#c7af9b');
+   oval(x+4,y+3,5.5,3.2,'#e1cbb1');
+   drawBrezel(x,y,level);
  }else{
    oval(x+4,y+3,6.6,4.2,'#c7af9b');
    oval(x+4,y+3,5.5,3.2,'#e1cbb1');
@@ -1361,6 +1373,8 @@ function drinkSprite(item,x,y,level=1,activeStraws=false,fillType='asbach'){
      oval(x+4,y+3,5*level,3,'#ba743d');oval(x+4,y+2,4*level,2,'#e9b65a');
      if(level>.5)box(x+1,y+2,2,1,'#963e31');
      if(level>.75)box(x+6,y+2,2,1,'#963e31');
+     if(level>.25)box(x+3,y+3,1,1,'#934b31');
+     if(level>.5)box(x+5,y+3,1,1,'#934b31');
      box(x+4,y+3,Math.max(1,2*level),1,'#a24a38');
    }else if(level>0&&item==='hering'){
      line([[x,y+3],[x+5*level,y+2],[x+7*level,y+3]],'#72838d',2);

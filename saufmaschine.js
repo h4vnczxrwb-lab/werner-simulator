@@ -50,6 +50,57 @@ function stopMachineGame(){
 function machineTiming(t,group){
  return Math.max(0,t-group.next)%pullCycle/pullCycle;
 }
+function inspectMachine(fill){
+ openQuestItemDetail(fill==='beer'?'saufmaschine-bier.png':'saufmaschine-asbach.png',
+   'Saufmaschine mit '+drinks[fill].name,'Ein Maßkrug mit fünf Strohhalmen · '+mark(drinks.machine.cost));
+}
+function machineStrawAnchor(x,y,width,index){
+ return [x+width*(1+2*index)/12,y];
+}
+function drawMachineMug(c,x,y,width,height,level,fill){
+ c.save();
+ c.translate(x,y);
+ c.scale(width/100,height/100);
+
+ // Draw the raised glass handle behind the bowl, with the background visible through it.
+ c.beginPath();
+ c.moveTo(71,23);
+ c.bezierCurveTo(102,16,101,63,74,78);
+ c.strokeStyle='#756f6b';c.lineWidth=13;c.stroke();
+ c.strokeStyle='#c2bcb0';c.lineWidth=8;c.stroke();
+ c.strokeStyle='#f0e2c8';c.lineWidth=2;c.stroke();
+
+ c.beginPath();
+ c.moveTo(4,4);c.quadraticCurveTo(0,42,5,85);c.quadraticCurveTo(6,98,19,99);
+ c.lineTo(66,99);c.quadraticCurveTo(80,98,81,86);c.quadraticCurveTo(84,48,80,4);
+ c.closePath();
+ c.fillStyle='#b9b6aa80';c.fill();
+ c.strokeStyle='#8c8a83';c.lineWidth=4;c.stroke();
+
+ const beer=fill==='beer',surface=91-78*limit(level);
+ if(level>0){
+   c.fillStyle=beer?'#bf7827':'#61351f';
+   c.fillRect(8,surface,67,91-surface);
+   c.fillStyle=beer?'#e7aa43':'#8c532e';
+   c.fillRect(10,surface,19,91-surface);
+   c.fillStyle=beer?'#f0d7a2':'#bd8150';
+   c.fillRect(8,surface,67,Math.min(beer?5:1.6,91-surface));
+ }
+ for(const [row,columns] of [[25,[17,41,65]],[48,[27,56]],[71,[17,41,65]]]){
+   for(const column of columns){
+     c.beginPath();c.ellipse(column,row,8,7,0,Math.PI*.1,Math.PI*.95);
+     c.strokeStyle='#fff5db66';c.lineWidth=2.5;c.stroke();
+     c.beginPath();c.ellipse(column,row,8,7,0,Math.PI*1.1,Math.PI*1.95);
+     c.strokeStyle='#49413d66';c.stroke();
+   }
+ }
+ c.fillStyle='#f4e4cbaf';c.fillRect(6,10,3,69);c.fillRect(74,13,3,64);
+ c.fillStyle='#b7b1a2';c.fillRect(8,91,69,6);
+ c.fillStyle='#e2d4bd';c.fillRect(12,91,61,2);
+ c.beginPath();c.ellipse(42,4,43,5,0,0,2*Math.PI);c.fillStyle='#8f8b86';c.fill();
+ c.beginPath();c.ellipse(42,2,43,4,0,0,2*Math.PI);c.fillStyle='#e3dbca';c.fill();
+ c.restore();
+}
 function attemptMachinePull(t){
  const group=machineGame?.group;
  if(!group||evening.group!==group||group.final||t<group.next||
@@ -91,24 +142,14 @@ function paintMachineGame(t){
    c.font='bold 13px monospace';c.textAlign='center';c.fillStyle='#f0d3a8';c.fillText(name,x+52,18);
    return [x+mx*104/76,y+my*110/80];
  });
- c.fillStyle='#4a343b';c.fillRect(233,169,94,89);
- c.fillStyle='#a19c8e';c.fillRect(238,174,84,80);
- c.fillStyle='#493e43';c.fillRect(246,179,68,67);
- const fluid=Math.round(rest*.064);
- const beer=group.fill==='beer';
- c.fillStyle=beer?'#cc882e':'#76452d';c.fillRect(246,246-fluid,68,fluid);
- if(beer&&fluid){c.fillStyle='#f1d798';c.fillRect(246,246-fluid,68,Math.min(6,fluid));}
- c.strokeStyle='#b9afa0';c.lineWidth=6;c.strokeRect(322,187,16,43);
- c.fillStyle='#d9ccb3';c.fillRect(237,175,4,64);
- c.fillStyle='#cbc2af';c.fillRect(230,160,100,14);
- c.fillStyle='#eee0c2';c.fillRect(232,160,97,4);
- const colors=['#edd8ae','#9dc3ba','#e6a7a4','#e8c775','#bcc1e3'];
+ const mugX=224,mugY=153,mugWidth=128;
+ drawMachineMug(c,mugX,mugY,mugWidth,105,rest/1000,group.fill);
  for(let i=0;i<5;i++){
-   const start=246+i*17;
+   const [start,top]=machineStrawAnchor(mugX,mugY,mugWidth,i);
    const [x,y]=mouths[i]??[start+(i-2)*14,119];
    const bendY=Math.min(139,y+25);
-   c.strokeStyle='#392931';c.lineWidth=6;c.beginPath();c.moveTo(start,163);c.lineTo(start,bendY);c.lineTo(x,y);c.stroke();
-   c.strokeStyle=colors[i];c.lineWidth=3;c.stroke();
+   c.strokeStyle='#392931';c.lineWidth=6;c.beginPath();c.moveTo(start,top);c.lineTo(start,bendY);c.lineTo(x,y);c.stroke();
+   c.strokeStyle=strawColors[i];c.lineWidth=3;c.stroke();
  }
  c.fillStyle='#18141c';c.fillRect(80,273,400,16);
  c.fillStyle='#6e9259';c.fillRect(80+pullWindow[0]*400,276,(pullWindow[1]-pullWindow[0])*400,10);

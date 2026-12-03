@@ -174,12 +174,12 @@ function recordHolgerRound(order){
  const t=performance.now()/1000;
  servedHolgerRound.push(...order.roundDrinks.map((glass,i)=>{
    const pending=servedHolgerRound.filter(previous=>previous.name&&previous.name===glass.name);
-   const begin=Math.max(t+2+i*.9,...pending.map(previous=>previous.begin+sipDuration+.35));
+   const begin=Math.max(t+2+i*.9,...pending.map(previous=>previous.begin+servingDuration('beer')+.35));
    return {...glass,at:order.at,begin};
  }));
 }
 function advanceRoundGlasses(t){
- const finished=servedHolgerRound.filter(glass=>glass.name&&t>=glass.begin+glassOnTable);
+ const finished=servedHolgerRound.filter(glass=>glass.name&&t>=glass.begin+servingDuration('beer'));
  for(const glass of finished){
    queueDirtyDish(glass.at,'beer',glass.seat);
    if(glass.name==='Michael'){
@@ -193,14 +193,17 @@ function advanceRoundGlasses(t){
  }
 }
 function roundGuestSip(name,at,t,x,y){
- const glass=servedHolgerRound.find(g=>g.name===name&&g.at===at&&t>=g.begin&&t<g.begin+glassOnTable);
- return glass?glassSip('beer',t-glass.begin,[glass.spot[0]-x,glass.spot[1]-y],1,0):null;
+ const glass=servedHolgerRound.find(g=>g.name===name&&g.at===at&&t>=g.begin&&t<g.begin+servingDuration('beer'));
+ if(!glass)return null;
+ const frame=servingDrinkFrame('beer',t-glass.begin);
+ return glassSip('beer',frame.age,[glass.spot[0]-x,glass.spot[1]-y],frame.level,frame.left);
 }
 function drawHolgerRound(t){
  if(dartFocus())return;
  for(const glass of servedHolgerRound){
    const [x,y]=glass.spot;
-   if(!glass.name||!glassIsHeld(t-glass.begin))atTableDepth(glass.at??'regulars',y,()=>drinkSprite('beer',x,y));
+   const frame=servingDrinkFrame('beer',t-glass.begin);
+   if(!glass.name||!glassIsHeld(frame.age))atTableDepth(glass.at??'regulars',y,()=>drinkSprite('beer',x,y,glass.name?glassLevel(frame):1));
  }
 }
 function hitsRoundGuestGlass(x,y){

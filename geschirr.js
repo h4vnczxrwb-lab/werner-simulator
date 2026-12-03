@@ -53,7 +53,7 @@ function drawDishesOnTables(t){
  for(const [at,keys] of Object.entries(ledger.dirty)){
    const busy=evening.sip?.at===at?evening.sip:null;
    const age=busy?t-busy.begin:Infinity;
-   const heldDish=busy&&age<(drinks[busy.key].drink?glassOnTable:servingDuration(busy.key))?busy.dishIndex:-1;
+   const heldDish=busy&&age<servingDuration(busy.key)?busy.dishIndex:-1;
    const hideMachine=evening.group?.at===at&&evening.group.final;
    const collected=collectedGlassCount(at,t);
    for(let i=collected;i<keys.length;i++){

@@ -66,7 +66,7 @@ function drawBareSeatTorso(art,torso){
 
 const sipDuration=2.5;
 const machineSipDuration=1.66;
-const strawColors=['#d99373','#e6ca93','#9fb29d','#c592ae','#bdd8d1'];
+const strawColors=['#ea5550','#f4c855','#86c270','#67b6e4','#bf8bd1'];
 const strawHoles=[3,0,1,4];
 const machineStraws=[];
 const spriteMouths={Tim:[15,11],Manu:[16,13],Idde:[17,12],Toady:[13,12],Patrick:[18,13],Holger:[20,18]};
@@ -261,8 +261,14 @@ const foodBites={
  pepper:6,chips:6,chicken:6,schnitzel:6,jagerschnitzel:6,zigeunerschnitzel:6,rahmschnitzel:6,kochkaesschnitzel:6,
  fries:6,eggs:6,odenwaldpizza:4,sausage:4,bratwurst:4,hering:4,
 };
+const drinkSips={beer:4,pepperbeer:4,asbach:3,mariacron:3,colaweizen:5,bananenweizen:6};
 function servingDuration(key){
- return drinks[key].drink?sipDuration:(foodBites[key]??4)*foodBiteInterval;
+ return drinks[key].drink?(drinkSips[key]??1)*sipDuration:(foodBites[key]??4)*foodBiteInterval;
+}
+function servingDrinkFrame(key,age){
+ const count=drinkSips[key]??1;
+ const index=Math.min(count-1,Math.floor(Math.max(0,age)/sipDuration));
+ return {age:age-index*sipDuration,level:(count-index)/count,left:(count-index-1)/count};
 }
 function foodRemaining(key,age){
  const count=foodBites[key]??4;
@@ -278,7 +284,22 @@ function drawChip(x,y){
  line([[x,y],[x+1,y-1],[x+3,y]],'#d79a4d',1.8);
  box(x+1,y-1,2,1,'#f3d37e');
 }
+function drawBrezel(x,y,level){
+ if(level<=0)return;
+ const outline=[[x+2,y+5],[x+.5,y+4],[x,y+2],[x+2,y+.5],[x+6,y+.5],[x+8,y+2],[x+7.5,y+4],
+   [x+6,y+5],[x+4,y+4],[x+2,y+2]];
+ ctx.save();
+ ctx.beginPath();
+ ctx.rect(x-1,y-1,10*level,8);
+ ctx.clip();
+ line(outline,'#9b4e24',1.75);
+ line([[x+2,y+5],[x+4,y+4],[x+6,y+2]],'#a45627',1.65);
+ line([[x+.5,y+2],[x+2,y+.6],[x+6,y+.6],[x+7.5,y+2]],'#d49352',.8);
+ for(const [dx,dy] of [[1,1],[3,0],[5,0],[7,1],[2,4],[6,4]])box(x+dx,y+dy,.5,.5,'#f4e3ba');
+ ctx.restore();
+}
 function foodPickupSpot(key,x,y,bite){
+ if(key==='brezel')return [x+7-2*bite,y+2];
  const pieces=key==='pepper'?pepperPieces:key==='chips'?chipPieces:null;
  if(!pieces)return [x+4,y+2];
  const [dx,dy]=pieces[pieces.length-1-bite];
@@ -289,11 +310,14 @@ function foodBitePose(key,age,at,x,y,seatIndex){
  const bite=Math.floor(age/foodBiteInterval);
  const phase=age-bite*foodBiteInterval;
  const grabbed=phase>=foodPickupAt&&phase<.67;
- const fingerFood=['pepper','chips','sausage'].includes(key);
+ const fingerFood=['pepper','chips','sausage','brezel'].includes(key);
  const prop=fingerFood?(grabbed?(hx,hy)=>{
    if(key==='pepper')drawPepper(hx,hy-2,-1);
    else if(key==='chips')drawChip(hx,hy-2);
-   else line([[hx,hy-1],[hx+3,hy-2]],'#a16743',2);
+   else if(key==='brezel'){
+     line([[hx,hy-1],[hx+1,hy-2],[hx+3,hy-1]],'#b87139',1.6);
+     box(hx+1,hy-2,.6,.6,'#f4e3ba');
+   }else line([[hx,hy-1],[hx+3,hy-2]],'#a16743',2);
  }:null):(hx,hy)=>drawHeldFork(hx,hy,grabbed);
  const [plateX,plateY]=foodServingSpot(at,key,seatIndex);
  const [fx,fy]=foodPickupSpot(key,plateX,plateY,bite);
@@ -305,15 +329,17 @@ function foodBitePose(key,age,at,x,y,seatIndex){
 function sipPose(sip,t,x,y){
  const age=t-sip.begin;
  if(!drinks[sip.key].drink)return foodBitePose(sip.key,age,sip.at,x,y,sip.glassSeat);
- if(age<0||age>=sipDuration)return null;
+ if(age<0||age>=servingDuration(sip.key))return null;
+ const frame=servingDrinkFrame(sip.key,age);
  const [glassX,glassY]=servingGlassSpot(sip.at,sip.glassSeat);
- return glassSip(sip.key,age,[glassX-Math.round(x),glassY-Math.round(y)]);
+ return glassSip(sip.key,frame.age,[glassX-Math.round(x),glassY-Math.round(y)],frame.level,frame.left);
 }
 function drawFinishedServing(sip,t){
  const age=t-sip.begin;
  if(drinks[sip.key].drink){
    const [x,y]=servingGlassSpot(sip.at,sip.glassSeat);
-   if(age<glassGripAt)atTableDepth(sip.at,y,()=>drinkSprite(sip.key,x,y));
+   const frame=servingDrinkFrame(sip.key,age);
+   if(!glassIsHeld(frame.age))atTableDepth(sip.at,y,()=>drinkSprite(sip.key,x,y,glassLevel(frame)));
  }else{
    const [x,y]=foodServingSpot(sip.at,sip.key,sip.glassSeat);
    atTableDepth(sip.at,y,()=>drinkSprite(sip.key,x,y,foodRemaining(sip.key,age)));
@@ -342,7 +368,7 @@ function drawMachineSip(x,y,name,t,at,pulse,index){
  const width=Math.round(art.naturalWidth*scale);
  const mouth=[x+face*(-Math.round(width/2)+mx*width/art.naturalWidth),y-height+my*scale];
  const hole=strawHoles[index];
- const feed=[jarX+hole*2,jarY-2];
+ const feed=machineStrawAnchor(jarX-1,jarY-2,12,hole);
  const pull=Math.sin((t-pulse.begin)*20)*.7;
  const elbow=[mix(feed[0],mouth[0],.62)-face*(4+pull),mouth[1]+4];
  machineStraws.push({points:[feed,elbow,mouth],color:strawColors[hole]});

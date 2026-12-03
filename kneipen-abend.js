@@ -199,18 +199,19 @@ function guestOrderPose(name,t,seat,x,y){
  const age=t-begin;
  if(!seat||seat.at!==at||age<0||age>=servingDuration(key)||seating[at][glassSeat]!==seat)return null;
  if(!drinks[key].drink)return foodBitePose(key,age,at,x,y,glassSeat);
+ const frame=servingDrinkFrame(key,age);
  const [gx,gy]=servingGlassSpot(at,glassSeat);
- return glassSip(key,age,[gx-x,gy-y],1,0);
+ return glassSip(key,frame.age,[gx-x,gy-y],frame.level,frame.left);
 }
 
 function drawGuestOrderServing(t){
  if(!guestServing||guestServing.key==='machine')return;
  const {key,at,name,glassSeat,begin}=guestServing;
  if(drinks[key].drink){
-   const age=t-begin;
+   const frame=servingDrinkFrame(key,t-begin);
    const present=guestOrderDiners(at,t).some(guest=>guest.name===name&&guest.seat===seating[at][glassSeat]);
    const [x,y]=servingGlassSpot(at,glassSeat);
-   if(!present||!glassIsHeld(age))atTableDepth(at,y,()=>drinkSprite(key,x,y,!present||age<glassOnTable?1:0));
+   if(!present||!glassIsHeld(frame.age))atTableDepth(at,y,()=>drinkSprite(key,x,y,glassLevel(frame)));
  }else{
    const [x,y]=foodServingSpot(at,key,glassSeat);
    atTableDepth(at,y,()=>drinkSprite(key,x,y,foodRemaining(key,t-begin)));

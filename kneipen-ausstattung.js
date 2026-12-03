@@ -128,7 +128,27 @@ const fernetBottleArt=new Image();
 fernetBottleArt.src='./fernet-branca-flasche.png';
 const fernetGlassArt=new Image();
 fernetGlassArt.src='./fernet-branca-glas.png';
+const himbiBottleArt=new Image();
+himbiBottleArt.src='./himbi-flasche.png';
+const himbiGlassArt=new Image();
+himbiGlassArt.src='./himbi-glas.png';
+const emptyHimbiGlassArt=new Image();
+emptyHimbiGlassArt.src='./himbi-glas-leer.png';
+const pepperwaterGlassArt=new Image();
+pepperwaterGlassArt.src='./peperoniwasser-glas.png';
+const chipsDisplayArt=new Image();
+chipsDisplayArt.src='./chio-paprikachips.png';
+const brezelDisplayArt=new Image();
+brezelDisplayArt.src='./huober-brezeln.png';
 const backBarShelfRegion=[110,64,22,66];
+const backBarBottles=[
+ {hit:[113,65,6,9],art:fernetBottleArt,inspect:inspectFernetBottle,color:'#355041'},
+ {hit:[121,65,6,9],art:himbiBottleArt,inspect:inspectHimbiBottle,color:'#a2abb1'},
+];
+const backBarSnacks=[
+ {hit:[113,75,8,8],art:chipsDisplayArt,key:'chips',title:'Chio-Paprikachips',color:'#b92c2c'},
+ {hit:[121,75,8,8],art:brezelDisplayArt,key:'brezel',title:'Huober-Brezeln',color:'#466a8f'},
+];
 
 function fernetBottleAction(){
  return ['Fernet-Flasche betrachten',inspectFernetBottle];
@@ -137,9 +157,23 @@ function inspectFernetBottle(){
  openQuestItemDetail('fernet-branca-flasche.png','Fernet-Branca',
    'Das ist der Lieblingsschnaps von Elleg.',ellegFernetActions()[0]);
 }
+function himbiBottleAction(){
+ return ['Himbi-Flasche betrachten',inspectHimbiBottle];
+}
+function inspectHimbiBottle(){
+ openQuestItemDetail('himbi-flasche.png','Wald-Himbeergeist','Gisela und Walters Lieblingsschnaps');
+}
 function clickBackBarShelf(x,y){
- if(hallwayVisible()||dartFocus()||playerAsleep()||!hitRegion(backBarShelfRegion,x,y))return false;
- inspectFernetBottle();
+ if(hallwayVisible()||dartFocus()||playerAsleep())return false;
+ const bottle=backBarBottles.find(({hit})=>hitRegion(hit,x,y));
+ if(bottle){bottle.inspect();return true;}
+ const snack=backBarSnacks.find(({hit})=>hitRegion(hit,x,y));
+ if(!snack)return false;
+ const {key,title}=snack;
+ const item=drinks[key],price=mark(item.cost);
+ const order=pubEveningOpen()&&!selfServiceOpen()
+   ?['Bestellen · '+price,()=>travel('stools',()=>choosePayment(key,'stools',false))]:null;
+ openQuestItemDetail(item.art,title,price,order);
  return true;
 }
 function ellegFernetRecipient(t){
@@ -176,33 +210,34 @@ function drawFernetGlass(x,y,level){
  box(x+2,y+2,1,3,'#c9c4b5');
  box(x+1,y+5,3,1,'#cdc7b7');
 }
+const shotGlassFill={full:.47,bottom:.8};
+function drawShotGlass(key,x,y,level){
+ const pepper=key==='pepperwater';
+ if(drawFilledGlass(pepper?pepperwaterGlassArt:himbiGlassArt,emptyHimbiGlassArt,x,y+1,4,5,level,shotGlassFill))return;
+ box(x,y+1,4,1,'#e6e8d3');
+ box(x+1,y+2,2,3,'#8c9797');
+ if(level>0)box(x+1,y+3,2,2,pepper?'#aab168':'#d7e1df');
+ box(x+1,y+3,2,1,'#b34c43');
+ box(x,y+5,4,1,'#ddd1b7');
+}
 function drawBackBarShelf(){
  const [x,y]=backBarShelfRegion;
  box(x,y,22,66,'#3e302f');
  box(x+1,y+1,20,63,'#7e5340');
  box(x+3,y+2,16,61,'#4f3731');
  box(x+19,y+2,1,60,'#bd8960');
- const bottles=['#9d4943','#b88248','#5d7766','#a65445','#7d6075'];
  for(let row=0;row<6;row++){
    const bottom=y+10+row*9;
    box(x+3,bottom-7,15,7,'#71595a');
    box(x+4,bottom-7,13,1,'#9c7862');
-   for(let col=0;col<5;col++){
+   for(let col=0;row>=2&&col<5;col++){
      const left=x+3+col*3;
-     if(row===0&&col===0&&fernetBottleArt.complete&&fernetBottleArt.naturalWidth){
-       ctx.drawImage(fernetBottleArt,left,bottom-9,3,9);
-     }else if(row<2){
-       box(left+1,bottom-9,1,3,'#cab98a');
-       box(left,bottom-6,3,6,bottles[(row*2+col)%bottles.length]);
-       box(left,bottom-4,2,2,'#d6c399');
-     }else{
-       if(row===5&&col>=2+cleanShelfGlasses)continue;
-       const stem=row===4;
-       box(left,bottom-6,2,stem?3:5,'#d1c3ac');
-       box(left+1,bottom-5,1,stem?2:4,'#847667');
-       if(stem)box(left+1,bottom-3,1,2,'#dbd0b9');
-       box(left,bottom-1,2,1,'#dfceae');
-     }
+     if(row===5&&col>=2+cleanShelfGlasses)continue;
+     const stem=row===4;
+     box(left,bottom-6,2,stem?3:5,'#d1c3ac');
+     box(left+1,bottom-5,1,stem?2:4,'#847667');
+     if(stem)box(left+1,bottom-3,1,2,'#dbd0b9');
+     box(left,bottom-1,2,1,'#dfceae');
    }
    box(x+2,bottom,18,2,'#ab7752');
    box(x+2,bottom+1,18,1,'#774c3a');
@@ -211,6 +246,27 @@ function drawBackBarShelf(){
  box(x+3,y+58,15,1,'#936044');
  box(x+10,y+60,3,1,'#c7a179');
  box(x+1,y,20,2,'#bb8560');
+ for(const {hit:[left,top,width,height],art,color} of backBarBottles){
+   if(art.complete&&art.naturalWidth){
+     const bottleWidth=height*art.naturalWidth/art.naturalHeight;
+     ctx.drawImage(art,left+(width-bottleWidth)/2,top,bottleWidth,height);
+   }else{
+     box(left+2,top,2,3,color);
+     box(left+1,top+3,4,6,color);
+     box(left+1,top+5,4,2,'#d6c399');
+   }
+ }
+ for(const {hit:[left,top,width,height],art,color} of backBarSnacks){
+   if(art.complete&&art.naturalWidth){
+     const scale=Math.min(width/art.naturalWidth,height/art.naturalHeight);
+     const w=art.naturalWidth*scale,h=art.naturalHeight*scale;
+     ctx.drawImage(art,left+(width-w)/2,top+height-h,w,h);
+   }else{
+     box(left+1,top+1,width-2,height-1,'#bd3331');
+     box(left+2,top+2,width-4,1,'#edc389');
+     box(left,top+height-2,width,2,color);
+   }
+ }
 }
 
 function drawBarFixtures(){

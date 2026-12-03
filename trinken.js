@@ -190,8 +190,9 @@ function mouthForSip(art,cell,[left,top,width],name,height,face,bare){
 
 function heldGlassRim(key,side){
  const {mass,weizen}=drinks[key];
- return [(side>0?-4:0)+(mass?4:weizen?3:2),mass?-4:weizen?-4.8:key==='beer'||key==='asbach'?-4.3:key==='fernet'?-4.4:key==='himbi'?-1.8:-2.8];
+ return [(side>0?-4:0)+(mass?4:weizen?3:2),mass?-4:weizen?-4.8:key==='beer'||key==='asbach'?-4.3:key==='fernet'?-4.4:isShortShotGlass(key)?-1.8:-2.8];
 }
+function isShortShotGlass(key){return key==='himbi'||key==='pepperwater';}
 function glassLipOffset(side,angle,werner,tall=false,frontKey=null){
  const [x,y]=frontKey?heldGlassRim(frontKey,side):
    [tall?(side>0?-4:6):-side*(werner?4:3.2),tall?-4.8:-2.8];
@@ -214,7 +215,7 @@ function sipArmPose({key,age,spot,held,transfer=false},height,view,lips=null,ges
    hogan?[height*.23,-height*.35]:[armSide*height*.16,-height*.43]);
  const mouth=lips??[side*height*(face==='rear'?.095:.06),-height*.82];
  const drinkingAngle=-side*.91;
- const lipOffset=glassLipOffset(side,drinkingAngle,werner,tall,front||key==='beer'||key==='asbach'?key:null);
+ const lipOffset=glassLipOffset(side,drinkingAngle,werner,tall,front||key==='beer'||key==='asbach'||isShortShotGlass(key)?key:null);
  const mouthGrip=[mouth[0]-lipOffset[0],mouth[1]-lipOffset[1]];
  const tilt=drinkingAngle*smooth((raised-.60)/.40);
  const shoulder=view.shoulder??(hogan?[height*.195,-height*.66]:werner?[height*.125,-height*.76]:
@@ -337,10 +338,10 @@ function drawSippingArm(artwork,height,drink,pose,gesture=null){
    drinkSprite(drink.key,glassX,large?0:-3,glassLevel(drink));
    if(Math.abs(tilt)>.25){
      const beer=mass||['beer','pepperbeer'].includes(drink.key);
-     const small=drink.key==='himbi';
+     const small=isShortShotGlass(drink.key);
      const [rimX,rimY]=heldGlassRim(drink.key,side);
      oval(rimX,rimY,mass?4:weizen?3:small?1.45:2,.69,beer||weizen?'#e6d7ac':'#d0c8bd');
-     oval(rimX,rimY,mass?3:weizen?2:small?.82:1.3,.34,weizen??(beer?'#a26c31':small?'#e9d9c1':'#624b40'));
+     oval(rimX,rimY,mass?3:weizen?2:small?.82:1.3,.34,weizen??(beer?'#a26c31':drink.key==='pepperwater'?'#aab168':small?'#e9d9c1':'#624b40'));
    }
    ctx.restore();
  }
