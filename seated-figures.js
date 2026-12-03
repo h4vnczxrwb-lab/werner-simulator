@@ -13,6 +13,8 @@ const seatedSpriteCuts={
 };
 const rearHeadRows=[26,26,27,25,26,27,29,27,26];
 const seatedSpriteCache=new WeakMap();
+const gruenewaldBackArt=new Image();
+gruenewaldBackArt.src='./gruenewald-rueckendruck.png?v=261';
 
 // Pixel joints in the original 40 × 108 Holger sprite, including the briefs variant.
 const holgerSeatJoints={
@@ -328,6 +330,10 @@ function paintSeatedUpperBody(model,[x,y,w,h],name,rear){
  const sy=h/model.torsoEnd;
  const torso=rear?rearStandingTorso(model,name):model.torso;
  ctx.drawImage(torso,0,cut,model.width,model.torsoEnd-cut,x,y+cut*sy,w,h-cut*sy);
+ if(rear&&name===kerbStarName&&gruenewaldBackArt.complete&&gruenewaldBackArt.naturalWidth){
+   const printWidth=w*11/model.width;
+   ctx.drawImage(gruenewaldBackArt,x+w/2-printWidth/2,y+(model.shoulder+1)*sy,printWidth,(model.hip-model.shoulder-2)*sy);
+ }
  if(rearHead){
    const rows=rearHeadRows[column],headW=w*Math.min(.83,34/(verticalSeatTileWidth*.73));
    ctx.drawImage(verticalSeatArt,column*verticalSeatTileWidth+15,108,34,rows,

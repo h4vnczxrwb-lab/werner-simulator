@@ -60,7 +60,7 @@ const kerbPoseArt=new Image();
 kerbPoseArt.src='./kerb-posen.png';
 const kerbStarName='Grünewald';
 const kerbStarArt=new Image();
-kerbStarArt.src='./gruenewald-sprite.png?v=260';
+kerbStarArt.src='./gruenewald-sprite.png?v=261';
 const kerbTableChairs=[2,3,null,1,null,3,null,2,1];
 const kerbHands=[
  [[-3,-65],[0,-88]],[[-3,-65],[-1,-86]],[[0,-65],[5,-88]],[[-1,-64],[2,-87]],

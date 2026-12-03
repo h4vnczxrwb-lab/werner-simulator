@@ -126,7 +126,7 @@ function refreshFigureLocationActions(source,options){
  return true;
 }
 function figurePortrait(name){
- if(name===kerbStarName)return './gruenewald-portrait.png?v=260';
+ if(name===kerbStarName)return './gruenewald-portrait.png?v=261';
  const corner=Object.hasOwn(cornerNames,name);
  if(!corner&&name in characterArt){
    if(name==='Michael')return './michael-portrait.png?v=165';
