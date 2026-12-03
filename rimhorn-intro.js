@@ -2,26 +2,42 @@
 
 const rimhornIntro=document.querySelector('#rimhorn-intro');
 const introTitle=document.querySelector('#rimhorn-intro-title');
+const introCaption=document.querySelector('#rimhorn-intro-caption');
 const introShots=[...rimhornIntro.querySelectorAll('.intro-shot')];
-const introChapterTitles=['Rimhorn · 1995','','Beim Werner'];
-const introChapterMs=[3100,2600,3000];
+const introMusic=new Audio();
+introMusic.preload='none';
+introMusic.src='./rimhorn-vorspann.mp3';
+const introChapters=[
+ {shot:0,title:'Rimhorn · 1995',duration:3100},
+ {shot:0,title:'Frisch konfirmiert.',caption:'Jetzt durften wir endlich auch mal ein Bier trinken.',duration:5100},
+ {shot:1,title:'Dein erster Abend beim Werner steht dir bevor.',duration:4600},
+];
 let introTimer=null;
 
-function showRimhornChapter(chapter){
- introShots.forEach((shot,index)=>shot.classList.toggle('active',index===chapter));
- introTitle.textContent=introChapterTitles[chapter];
- introTimer=setTimeout(chapter===introShots.length-1?finishRimhornIntro:()=>showRimhornChapter(chapter+1),introChapterMs[chapter]);
+function showRimhornChapter(index){
+ const {shot,title,caption,duration}=introChapters[index];
+ introShots.forEach((image,i)=>image.classList.toggle('active',i===shot));
+ introTitle.textContent=title;
+ introCaption.textContent=caption??'';
+ introCaption.hidden=!caption;
+ introTimer=setTimeout(index===introChapters.length-1?finishRimhornIntro:()=>showRimhornChapter(index+1),duration);
 }
 function openRimhornIntro(){
  if(rimhornIntro.open)return;
  for(const shot of introShots)if(!shot.getAttribute('src'))shot.src=shot.dataset.src;
  rimhornIntro.showModal();
+ stopTitleMusic();
+ if(musicWanted&&!externalGameMusic){
+   introMusic.currentTime=0;
+   introMusic.play().catch(()=>{});
+ }
  showRimhornChapter(0);
 }
 function finishRimhornIntro(){
  if(!rimhornIntro.open)return;
  clearTimeout(introTimer);
  introTimer=null;
+ introMusic.pause();
  rimhornIntro.close();
  enterGame(null);
 }
