@@ -7,6 +7,7 @@ const sportMower=document.querySelector('#sport-mower');
 const sportShout=document.querySelector('#sport-shout');
 const sportPicture=document.querySelector('#village-place-picture');
 const sportKey=document.querySelector('#sport-key');
+const sportWimpelCrate=document.querySelector('#sport-wimpel-crate');
 let sportShoutTimer=null;
 
 function dismissSportShout(){
@@ -19,6 +20,7 @@ function resetFootballPitch(){
  pitchControls.hidden=true;
  sportBottle.hidden=true;
  sportKey.hidden=true;
+ sportWimpelCrate.hidden=true;
  delete sportPicture.dataset.closeup;
  sportYard.hidden=true;
 }
@@ -37,13 +39,14 @@ function visitFootballPitch(announce=true){
  },1450);
  const {phase,hinted}=ledger.asbach;
  const poster=canReadBreakfastPoster()?['Alten Kerb-Zettel im Schaukasten lesen',readBreakfastPoster]:null;
+ const bench=keepsakeSportBenchAction();
  if(phase==='flasche'){
-   setVillageScene(playerName(),'Die Drei-Liter-Flasche ist schon im Inventar.','Zurück zu Werner',returnFromSportToWerner,poster);
+   setVillageScene(playerName(),'Die Drei-Liter-Flasche ist schon im Inventar.','Zurück zu Werner',returnFromSportToWerner,poster,bench);
  }else if(phase==='erledigt'){
-   setVillageScene(playerName(),'Die Asbach-Flasche vom Sportheim hängt jetzt beim Werner.',poster?.[0],poster?.[1]);
+   setVillageScene(playerName(),'Die Asbach-Flasche vom Sportheim hängt jetzt beim Werner.',poster?.[0],poster?.[1],bench);
  }else{
    setVillageScene(playerName(),hinted?'Die Garage ist links. Der Schlüssel soll unten am linken Torpfosten liegen.':
-     'Der Sportplatz vom FC Rimhorn.',poster?.[0],poster?.[1]);
+     'Der Sportplatz vom FC Rimhorn.',poster?.[0],poster?.[1],bench);
  }
 }
 function inspectSportGoalpost(){
@@ -64,19 +67,25 @@ function openSportGarage(){
  dismissSportShout();
  const {phase}=ledger.asbach;
  if(!phase){
-   setVillageScene(playerName(),'Die Garage links ist abgeschlossen. Wo ist der Schlüssel?');
+   setVillageScene(playerName(),'Die Garage links ist abgeschlossen. Vielleicht liegt der Schlüssel am Torpfosten.',
+     'Linken Torpfosten ansehen',inspectSportGoalpost);
    return;
  }
- if(phase!=='schluessel'){
+ const crate=['suchen','hinweis'].includes(keepsakeStage('wimpel'));
+ if(phase!=='schluessel'&&!crate){
    setVillageScene(playerName(),'Die Flasche ist schon abgeholt.',phase==='flasche'?'Zurück zu Werner':'',phase==='flasche'?returnFromSportToWerner:null);
    return;
  }
  resetFootballPitch();
  villageArt.src='./sportheim-garage.webp';
  villageArt.alt='Bierkisten, Bierfässer und rechts im Regal eine große Asbach-Flasche.';
- sportBottle.hidden=false;
- setVillageScene(playerName(),'Bierkisten, Fässer und Schnapsflaschen. Rechts im Regal steht die Drei-Liter-Bombe Asbach.',
-   'Drei-Liter-Flasche mitnehmen',collectSportAsbach);
+ sportBottle.hidden=phase!=='schluessel';
+ sportWimpelCrate.hidden=!crate;
+ const crateAction=crate?['Kiste unten im Regal ansehen',inspectWimpelCrate]:null;
+ setVillageScene(playerName(),sportBottle.hidden?'Unten rechts im Regal steht eine Kiste mit Zahlenschloss.':
+   'Bierkisten, Fässer und Schnapsflaschen. Rechts im Regal steht die Drei-Liter-Bombe Asbach.',
+   sportBottle.hidden?'Zurück zum Sportplatz':'Drei-Liter-Flasche mitnehmen',
+   sportBottle.hidden?()=>visitFootballPitch(false):collectSportAsbach,crateAction);
 }
 function collectSportAsbach(){
  if(ledger.asbach.phase!=='schluessel')return;
@@ -92,6 +101,7 @@ document.querySelector('#sport-goalpost').addEventListener('click',inspectSportG
 sportKey.addEventListener('click',collectSportKey);
 document.querySelector('#sport-garage').addEventListener('click',openSportGarage);
 sportBottle.addEventListener('click',collectSportAsbach);
+sportWimpelCrate.addEventListener('click',inspectWimpelCrate);
 
 function paintSportMower(){
  const paint=sportMower.getContext('2d');

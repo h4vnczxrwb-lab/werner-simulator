@@ -43,8 +43,9 @@ function ringAtHolgersHome(){
 function ringToFindHolger(){
  ringAtHolgersHome();
  waitAtHolgersHome(1600,()=>{
-   if(!showOwnHomeReply('Holger','Noch mal klingeln',ringToFindHolger))
-     setVillageScene('Sprechanlage','Ja?','Ist Holger da?',askMerleForHolger);
+   const noodles=keepsakeDoorAction('glasnudeln');
+   if(!showOwnHomeReply('Holger',...(noodles??['Noch mal klingeln',ringToFindHolger])))
+     setVillageScene('Sprechanlage','Ja?','Ist Holger da?',askMerleForHolger,noodles);
  });
 }
 function askMerleForHolger(){

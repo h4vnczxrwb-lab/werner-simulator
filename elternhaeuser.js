@@ -74,7 +74,8 @@ function ringAtTimsHome(){
  playDoorbell();
  setVillageScene('','Ding Dong!');
  waitAtFamilyHome(1500,()=>{
-   if(showOwnHomeReply('Tim','Leo sagen, dass du zum Werner gehst',answerLeoAsTim))return;
+   const wimpel=keepsakeDoorAction('wimpel');
+   if(showOwnHomeReply('Tim',...(wimpel??['Leo sagen, dass du zum Werner gehst',answerLeoAsTim])))return;
    walkLeoToBalcony();
  });
 }
@@ -105,7 +106,7 @@ function drawLeoOnBalcony(pose,[x,y],progress){
 }
 async function walkLeoToBalcony(){
  const visit=timHomeVisit;
- const greet=()=>setVillageScene('Leo','Was gidds???','Nach Tim fragen',askLeoForTim);
+ const greet=()=>setVillageScene('Leo','Was gidds???','Nach Tim fragen',askLeoForTim,keepsakeDoorAction('wimpel'));
  try{
    await leoSprites.decode();
  }catch{
@@ -174,8 +175,9 @@ function ringAtMichaelsHome(){
  waitAtFamilyHome(1400,()=>{
    setVillageScene('Lotte','Pedi, es had geklingelt!');
    waitAtFamilyHome(2000,()=>{
-     setVillageScene('Pedi','Ich kann grad nid ich Spiel Super Nintendo!');
-     finishVillageDoorVisit(4400);
+     const controller=keepsakeDoorAction('controller');
+     setVillageScene('Pedi','Ich kann grad nid ich Spiel Super Nintendo!',controller?.[0],controller?.[1]);
+     if(!controller)finishVillageDoorVisit(4400);
    });
  });
 }

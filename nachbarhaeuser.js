@@ -85,7 +85,11 @@ function walkToIddesDoor(){
  setNeighborDoors(false);
  walkAtNeighborHouses(iddeDoorPath,()=>{
    focusVillageDoor(70.8,58);
-   if(playerName()==='Idde'){
+   if(keepsakeAtDoor('brotdose')){
+     playDoorbell();
+     setVillageScene('','Ding Dong!');
+     waitAtNeighborHouses(1500,()=>meetKeepsakeHost('brotdose'));
+   }else if(playerName()==='Idde'){
      playDoorbell();
      setVillageScene('','Ding Dong!');
      waitAtNeighborHouses(1500,()=>{
@@ -112,8 +116,10 @@ function ringAtToadysDoor(){
    playDoorbell(.78);
    setVillageScene('','Ding Dong!');
    waitAtNeighborHouses(1500,()=>{
-     if(showOwnHomeReply('Toady'))waitAtNeighborHouses(3400,()=>returnFromNeighborDoor(toadyDoorPath));
-     else setVillageScene('Gerd · Sprechanlage','Ja??','Nach Sascha fragen',askGerdForSascha);
+     const ring=keepsakeDoorAction('taubenring');
+     if(showOwnHomeReply('Toady',...(ring??[]))){
+       if(!ring)waitAtNeighborHouses(3400,()=>returnFromNeighborDoor(toadyDoorPath));
+     }else setVillageScene('Gerd · Sprechanlage','Ja??','Nach Sascha fragen',askGerdForSascha,ring);
    });
  });
 }

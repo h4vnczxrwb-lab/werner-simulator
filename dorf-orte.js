@@ -13,6 +13,8 @@ const villageDialogue=document.querySelector('#village-place-line');
 const villageAction=document.querySelector('#village-place-action');
 const villageClose=document.querySelector('#village-place-close');
 const villageAlternative=document.querySelector('#village-place-alternative');
+const villageExtra=document.querySelector('#village-place-extra');
+let villageExtraAct=null;
 const gralleDoor=document.querySelector('#gralle-door');
 const gralleScenery=document.querySelector('#gralle-scenery');
 const gralleDoorLeaf=document.querySelector('#gralle-door-leaf');
@@ -235,7 +237,7 @@ function performVillageAction(action){
  setVillageScene(villageSpeaker.textContent,villageDialogue.textContent);
  walkAtVillagePlace(door.path.slice(1),atDoor);
 }
-function setVillageScene(speaker,words,action='',next=null,alternative=null){
+function setVillageScene(speaker,words,action='',next=null,alternative=null,extra=null){
  delete villageDialog.dataset.petraQuiet;
  villageSpeaker.textContent=speaker;
  villageDialogue.textContent=words;
@@ -247,6 +249,9 @@ function setVillageScene(speaker,words,action='',next=null,alternative=null){
  villageAlternative.textContent=alternative?.[0]??'';
  villageAlternative.hidden=!alternative;
  villageOtherAct=alternative?.[1]??null;
+ villageExtra.textContent=extra?.[0]??'';
+ villageExtra.hidden=!extra;
+ villageExtraAct=extra?.[1]??null;
  holgerHomeDoor.hidden=next!==ringToFindHolger&&next!==ringWithHolger;
  timHomeBell.hidden=next!==ringAtTimsHome;
  patrickManuelHomeBell.hidden=next!==ringAtPatrickManuelHome;
@@ -257,6 +262,7 @@ function setVillageScene(speaker,words,action='',next=null,alternative=null){
 }
 villageAction.addEventListener('click',()=>performVillageAction(villageAct));
 villageAlternative.addEventListener('click',()=>performVillageAction(villageOtherAct));
+villageExtra.addEventListener('click',()=>performVillageAction(villageExtraAct));
 villageContinue.addEventListener('click',()=>openVillageRoute());
 villageClose.addEventListener('click',goToWernerFromVillage);
 gralleDoor.addEventListener('click',()=>villageAction.click());
@@ -266,7 +272,7 @@ villageDialog.addEventListener('close',()=>{
 });
 function visitFireStation(){
  const wallet=ledger.stories.fireStationWallet;
- const canRing=!wallet||hasFireKey();
+ const canRing=!wallet||hasFireKey()||keepsakeFireStationAction();
  setVillageScene(playerName(),wallet?'Hier hab ich meinen Geldbeutel wiederbekommen.':'Im Feuerwehrhaus brennt noch Licht. Vielleicht ist jemand da.',
    canRing?'Am Feuerwehrhaus klingeln':'',canRing?ringAtFireStation:null);
 }
@@ -275,7 +281,7 @@ function ringAtFireStation(){
  const wallet=ledger.stories.fireStationWallet;
  const key=hasFireKey()?['Nach dem alten Schlüssel fragen',askFireStationAboutKey]:null;
  setVillageScene('Jugendwart',wallet?'Ei, was gibt’s?':'Ei, guck mal bei den Jugendhelmen im Flur. Da lag nach der Übung was.',
-   wallet?key?.[0]??'':'Am Helmregal nachsehen',wallet?key?.[1]??null:collectFireStationWallet,wallet?null:key);
+   wallet?key?.[0]??'':'Am Helmregal nachsehen',wallet?key?.[1]??null:collectFireStationWallet,wallet?null:key,keepsakeFireStationAction());
 }
 function collectFireStationWallet(){
  if(ledger.stories.fireStationWallet)return;

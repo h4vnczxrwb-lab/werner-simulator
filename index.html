@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="248">
+<meta name="werner-build" content="249">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -366,6 +366,13 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 #story-choice-line{margin:0 0 1rem;line-height:1.45}
 #story-choice-actions{display:grid;gap:.45rem}
 #story-choice-actions button{text-align:left;min-height:44px;white-space:normal}
+#story-choice[data-keypad] #story-choice-actions{grid-template-columns:repeat(3,minmax(0,1fr))}
+#story-choice[data-keypad] #story-choice-actions button{text-align:center}
+#story-choice[data-keypad] #story-choice-actions button:nth-last-child(2){grid-column:2}
+#story-choice[data-keypad] #story-choice-actions button:last-child{grid-column:1/-1}
+#village-place-picture #sport-wimpel-crate{top:62%;left:64%;width:13%;height:10%;min-height:0;border:1px dashed #ffdd9c;background:#32201b22}
+#village-place-picture #sport-wimpel-crate:focus-visible,#village-place-picture #sport-wimpel-crate:hover{outline:2px solid #ffdd9c}
+
 #pub-photo-picture,#group-photo-picture{display:block;width:100%;height:auto;border:6px solid #dbc3a0;image-rendering:pixelated}
 #pub-photo-back{padding:1.5rem;background:#dbc3a0;color:#563a30;text-align:center;font-family:Georgia,serif;font-size:1.6rem}
 #rank-list::backdrop{background:#100c19eb}
@@ -865,6 +872,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <button type="button" id="sport-garage" class="sport-hotspot" aria-label="Garage links öffnen"></button>
 <button type="button" id="sport-goalpost" class="sport-hotspot" aria-label="Linken Torpfosten ansehen"></button>
 </div>
+<button type="button" id="sport-wimpel-crate" class="sport-hotspot" aria-label="Kiste mit Zahlenschloss ansehen" hidden></button>
 <button type="button" id="sport-asbach-bottle" class="sport-hotspot" aria-label="Asbach-Flasche aus dem Regal nehmen" title="Asbach-Flasche aus dem Regal nehmen" hidden></button>
 <button type="button" id="sport-key" class="sport-hotspot" aria-label="Garagenschlüssel aufheben" hidden><span aria-hidden="true"></span></button>
 <div id="sport-yard" hidden>
@@ -877,6 +885,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 <div id="kai-grandmother-call" class="speech-bubble" role="status" hidden><strong>Kais Oma · aus dem Haus</strong><span>Kaaaaaaaaaiiiii!</span></div>
 <button type="button" id="village-place-action"></button>
 <button type="button" id="village-place-alternative" hidden></button>
+<button type="button" id="village-place-extra" hidden></button>
 <div class="village-place-links">
 <button type="button" id="village-place-continue">Weitergehen</button>
 <button type="button" id="village-place-close" autofocus>Zum Werner</button>
@@ -1964,6 +1973,7 @@ function showMask(){
 }
 function kitchen(){
  speak('Lissy',state.late?'Ich bin vorn am Tresen. Der Werner ist schon hinten.':'Hier macht Lissy die Schnitzel. Zwischendurch bringt sie auch was zu den Tischen.',[
+ ...keepsakePubActions('Lissy'),
  ['Küchenschrank ansehen',inspectKitchenCabinet],
  ['Am Tresen bestellen',()=>travel('stools',bar)],
  ['Werners Durchgang ansehen',()=>travel('server',()=>speak(playerName(),'Gleich neben der Küche geht Werner durch die L-Theke zu Zapfhahn und Spüle.'))]
@@ -1976,7 +1986,9 @@ function hall(){
    else if(wernerAtTv(t))speak('Werner',wernerTvLine(),tvActions);
    else speak(playerName(),'Werner ist auf dem Weg zum Fernseher.',tvActions);
  });
- else speak(playerName(),'Hinten ist der kleine Festsaal. Der Fernseher steht schon bereit.',pubFindAction('kerbfoto'));
+ else speak(playerName(),'Hinten ist der kleine Festsaal. Der Fernseher steht schon bereit.',[
+   ...pubFindAction('kerbfoto'),...keepsakeTvActions().map(([label,action])=>[label,()=>travel('chair',action)]),
+ ]);
 }
 function restroom(after=null){
  if(state.room!=='ground'||playerAsleep())return;
@@ -2227,13 +2239,14 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./toiletten.js?v=242"></script>
 <script src="./bildaktionen.js?v=248"></script>
 <script src="./nachtverlauf.js?v=237"></script>
-<script src="./abendlauf.js?v=247"></script>
-<script src="./hausgeschichten.js?v=248"></script>
-<script src="./dorf-questketten.js?v=248"></script>
+<script src="./abendlauf.js?v=249"></script>
+<script src="./hausgeschichten.js?v=249"></script>
+<script src="./dorf-questketten.js?v=249"></script>
+<script src="./weitere-hausquests.js?v=249"></script>
 <script src="./dorfgeschichten.js?v=247"></script>
 <script src="./kneipenabende.js?v=246"></script>
 <script src="./kneipen-szenen.js?v=246"></script>
-<script src="./abendgeschichten.js?v=246"></script>
+<script src="./abendgeschichten.js?v=249"></script>
 <script src="./kerb-dartturnier.js?v=172"></script>
 <script src="./thekendienst.js?v=247"></script>
 <script src="./werner-geschichten.js?v=243"></script>
@@ -2264,7 +2277,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./freunde-bewegung.js?v=172"></script>
 <script src="./kneipenbetrieb.js?v=179"></script>
 <script src="./michael.js?v=184"></script>
-<script src="./kneipen-anekdoten.js?v=248"></script>
+<script src="./kneipen-anekdoten.js?v=249"></script>
 <script src="./bestenliste.js?v=223"></script>
 <script src="./verstecke.js?v=246"></script>
 <script src="./kondomautomat.js?v=179"></script>
@@ -2275,15 +2288,15 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kneipen-geheimnisse.js?v=245"></script>
 <script src="./tuerklopfen.js?v=236"></script>
 <script src="./elleg-dekorieren.js?v=212"></script>
-<script src="./kneipen-fundstuecke.js?v=248"></script>
+<script src="./kneipen-fundstuecke.js?v=249"></script>
 <script src="./asbach-vorrat.js?v=223"></script>
-<script src="./sportheim.js?v=248"></script>
-<script src="./holger-heimweg.js?v=236"></script>
+<script src="./sportheim.js?v=249"></script>
+<script src="./holger-heimweg.js?v=249"></script>
 <script src="./werner-hof.js?v=237"></script>
-<script src="./nachbarhaeuser.js?v=237"></script>
-<script src="./elternhaeuser.js?v=248"></script>
-<script src="./dorf-orte.js?v=248"></script>
-<script src="./evening.js?v=248"></script>
+<script src="./nachbarhaeuser.js?v=249"></script>
+<script src="./elternhaeuser.js?v=249"></script>
+<script src="./dorf-orte.js?v=249"></script>
+<script src="./evening.js?v=249"></script>
 <script src="./update-check.js?v=236"></script>
 </body>
 </html>

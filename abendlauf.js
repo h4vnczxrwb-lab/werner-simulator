@@ -2,7 +2,8 @@
 
 const soloEveningMinuteSeconds=1.65;
 const eveningStoryRotation=[
- 'deckel','petra','foto','mario','kai-haus','schnitzel','lupita','strom','ronny','musik','kassette',
+ 'deckel','petra','foto','mario','kai-haus','leo-wimpel','schnitzel','gerd-tauben','lupita','merle-nudeln',
+ 'strom','petra-dose','ronny','michael-pad','musik','kassette',
  'dartwette','bier','feierabend','schlüssel','holger','idde',
 ];
 function storyNight(id,day=ledger.day){
@@ -52,6 +53,7 @@ function openStoryChoice(name,line,choices,parent=null){
  if([...document.querySelectorAll('dialog[open]')].some(dialog=>dialog!==storyChoiceDialog&&dialog!==parent))return false;
  storyChoiceSpeaker.textContent=parent?name:displayGuestName(name);
  storyChoiceLine.textContent=parent?line:sceneNameWords(name,line);
+ storyChoiceDialog.removeAttribute('data-keypad');
  storyChoiceActions.replaceChildren();
  for(const [text,fn] of choices)addButton(storyChoiceActions,text,()=>{
    if(!storyChoiceDialog.open)return;
@@ -80,6 +82,11 @@ function eveningStoryHint(){
    'kai-haus':!village.houseQuests.kai&&playerName()!=='Kai'?'Ich könnte mal bei Kai daheim klingeln.':'',
    lupita:!village.houseQuests.cassette?'Ich könnte mal bei Lupita vorbeischauen.':'',
    ronny:!village.houseQuests.cards?'Ich könnt bei Patrick und Manuel klingeln.':'',
+   'leo-wimpel':!keepsakeStage('wimpel')?'Ich könnt mal bei Leo klingeln.':'',
+   'gerd-tauben':!keepsakeStage('taubenring')?'Der Gerd wollte was wegen seinen Tauben.':'',
+   'merle-nudeln':!keepsakeStage('glasnudeln')?'Bei Merle könnt ich nach den Glasnudeln fragen.':'',
+   'petra-dose':!keepsakeStage('brotdose')?'Ich hör mal, was die Petra ruft.':'',
+   'michael-pad':!keepsakeStage('controller')?'Ich könnte mal bei Lotte und Pedi klingeln.':'',
    foto:!scenes.photo?'Heut wär ein Gruppenfoto am Stammtisch was.':'',
    mario:!village.mario?'Heute frag ich Werner nach der Schubkarre.':'',
    schnitzel:!scenes.cutlet?'Später frag ich Lissy, ob noch ein Kochkässchnitzel da ist.':'',

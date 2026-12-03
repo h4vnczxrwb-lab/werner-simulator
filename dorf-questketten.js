@@ -143,38 +143,38 @@ function askElkeAboutAce(){
  storeLedger();
  setVillageScene('Elke','Unterm Kartentisch lag en Herz-Ass. Hinten ist so en blauer Punkt. Nimm’s mit, bevor’s wieder unters Sofa rutscht.');
 }
-function ellegAceAvailable(){
+function ellegAvailableForQuest(){
  return pubEveningOpen()&&evening.arrived.includes('Elleg')&&evening.ellegLeaving===null&&
    !personAsleep('Elleg')&&!hasGuestWcTrip('Elleg')&&playerName()!=='Elleg';
 }
 function ellegAceActions(){
  const ace=houseQuests().ace;
- if(!ace||!ellegAceAvailable())return [];
+ if(!ace||!ellegAvailableForQuest())return [];
  const options=[];
- if(ace.manu&&!ace.elleg)options.push(['Elleg fragen, woran er sein Herz-Ass erkennt',()=>atEllegForAce(askEllegAboutAce)]);
- if(ace.card&&ace.elleg&&!ace.outcome)options.push(['Mit Elleg klären, wem das Herz-Ass gehört',()=>atEllegForAce(chooseAceOwner)]);
+ if(ace.manu&&!ace.elleg)options.push(['Elleg fragen, woran er sein Herz-Ass erkennt',()=>atEllegForQuest(askEllegAboutAce)]);
+ if(ace.card&&ace.elleg&&!ace.outcome)options.push(['Mit Elleg klären, wem das Herz-Ass gehört',()=>atEllegForQuest(chooseAceOwner)]);
  if(ace.outcome==='revanche'&&ace.replyDay<ledger.day){
    const playing=activities.cards?.onFinish===finishAceRematch;
    options.push([playing?'Ellegs Revanche weiterspielen':'Ellegs Kartenrevanche spielen',
-     ()=>atEllegForAce(playing?()=>cardsMenu(activities.cards):offerAceRematch)]);
+     ()=>atEllegForQuest(playing?()=>cardsMenu(activities.cards):offerAceRematch)]);
  }
  return options;
 }
-function atEllegForAce(action){
- if(!ellegAceAvailable())return;
+function atEllegForQuest(action){
+ if(!ellegAvailableForQuest())return;
  if(readyAt('stools'))action();
- else travel('stools',()=>{if(ellegAceAvailable())action();});
+ else travel('stools',()=>{if(ellegAvailableForQuest())action();});
 }
 function askEllegAboutAce(){
  const ace=houseQuests().ace;
- if(!ellegAceAvailable()||!ace?.manu||ace.elleg)return;
+ if(!ellegAvailableForQuest()||!ace?.manu||ace.elleg)return;
  ace.elleg=true;
  storeLedger();
  villagePubScene('Elleg','Mein Herz-Ass hatte ’ne Ecke umgeknickt. Der Ronny hat seine Karten mit blauen Punkten markiert. Des kannst du hinten sehen.');
 }
 function chooseAceOwner(){
  const ace=houseQuests().ace;
- if(!ellegAceAvailable()||!ace?.card||!ace.elleg||ace.outcome)return;
+ if(!ellegAvailableForQuest()||!ace?.card||!ace.elleg||ace.outcome)return;
  villagePubScene('Elleg','Keine geknickte Ecke. Hinten ein blauer Punkt. Wem gibst du’s?',[
    ['Das Herz-Ass für Ronny mitnehmen',()=>{
      ace.outcome='zu-ronny';
@@ -190,10 +190,10 @@ function chooseAceOwner(){
 }
 function offerAceRematch(){
  const ace=houseQuests().ace;
- if(!ellegAceAvailable()||ace?.outcome!=='revanche'||ace.replyDay>=ledger.day)return;
+ if(!ellegAvailableForQuest()||ace?.outcome!=='revanche'||ace.replyDay>=ledger.day)return;
  villagePubScene('Elleg','Der Ronny hat sein Ass wieder. Jetzt wird abgehoben. Spielst du die Revanche gegen mich?',[
    ['„Heb ab“ spielen · 10 Pfennig',()=>{
-     if(!ellegAceAvailable()||!readyAt('stools'))return;
+     if(!ellegAvailableForQuest()||!readyAt('stools'))return;
      state.seat='stools';
      startCards('Heb ab','stools',{opponents:['Elleg'],onFinish:finishAceRematch});
    }],

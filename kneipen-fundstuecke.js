@@ -108,7 +108,7 @@ function pubFindTalkOptions(name){
    showWernerPubPhoto();
  }]];
  if(name==='Elleg'){
-   const actions=ellegAceActions();
+   const actions=[...ellegAceActions(),...keepsakePubActions('Elleg')];
    if(canReturnEllegCard())actions.push(['Elleg sein Herz-Ass zurückgeben',()=>travel('stools',returnEllegCard)]);
    return actions;
  }

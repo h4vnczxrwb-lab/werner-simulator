@@ -8,6 +8,7 @@ function readHouseQuests(source,day){
      Number.isSafeInteger(cassette.day)&&cassette.day>=1&&cassette.day<=day?
      {stage:cassette.stage,day:cassette.day}:null,
    cards:['suchen','gefunden','zurück'].includes(cards)?cards:null,
+   keepsakes:readHouseKeepsakes(source?.keepsakes),
    ...readVillageQuestChains(source,day),
  };
 }
@@ -16,10 +17,13 @@ function setHouseQuest(quest,value){
  houseQuests()[quest]=value;
  storeLedger();
 }
-function houseDoorChoice(speaker,line,options){
+function houseDoorChoice(speaker,line,options,keypad=false){
  if(pubClosedForNight()){openVillageRoute();return;}
  const choose=()=>{
-   if(openStoryChoice(speaker,line,options,villageDialog))setVillageScene(speaker,line);
+   if(openStoryChoice(speaker,line,options,villageDialog)){
+     storyChoiceDialog.toggleAttribute('data-keypad',keypad);
+     setVillageScene(speaker,line);
+   }
    else setVillageScene(speaker,line,'Antworten',choose);
  };
  choose();
@@ -176,5 +180,5 @@ function houseQuestItems(){
  const items=[];
  if(cassette?.stage==='dabei')items.push(['📼','Lupitas Kassette']);
  if(cards==='gefunden')items.push(['🂠','Ronnys Kartenspiel']);
- return items.concat(villageQuestChainItems());
+ return items.concat(villageQuestChainItems(),houseKeepsakeItems());
 }

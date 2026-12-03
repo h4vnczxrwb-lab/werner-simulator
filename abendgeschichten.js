@@ -380,7 +380,7 @@ function rematchFor(kind){
 }
 function tvActions(){
  const t=performance.now()/1000;
- const options=[...pubFindAction('kerbfoto'),...fireKeyChairActions(),...groupPhotoActions()];
+ const options=[...pubFindAction('kerbfoto'),...fireKeyChairActions(),...groupPhotoActions(),...keepsakeTvActions()];
  if(wernerAtTv(t)){
    if(!eveningScenes.tvSeated)options.push(['Zu Werner setzen',()=>{
      eveningScenes.tvSeated=true;
