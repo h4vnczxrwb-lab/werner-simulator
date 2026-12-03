@@ -64,14 +64,14 @@ const kerbHands=[
  [[-3,-66],[4,-90]],[[-1,-66],[4,-89]],[[2,-66],[2,-89]],[[-3,-66],[2,-92]],
 ];
 const kerbGuests=[
- {name:'Markus aus Seckmauern',kerbCrew:true,wc:'wc1',drinkEvery:142,alcohol:24,drink:20,spot:[298+windowTableShift,133],delay:.6,at:'table4',height:40},
- {name:'Sandra aus Breitenbrunn',wc:'wc2',drinkEvery:169,alcohol:38,drink:19,spot:[353+windowTableShift,223],delay:1.9,at:'table2',height:43},
- {name:'Stefan aus Lützelbach',wc:'wc1',drinkEvery:119,alcohol:45,drink:21,spot:[198,123],delay:3.4,at:'stools',height:40},
- {name:'Nicole aus Haingrund',kerbCrew:true,wc:'wc2',drinkEvery:154,alcohol:85,drink:16,spot:[358+windowTableShift,175],delay:5.0,at:'table3',height:45},
- {name:'Andreas aus Höchst',wc:'wc1',drinkEvery:131,alcohol:115,drink:24,spot:[292,65],delay:6.4,at:'rear',height:41},
- {name:'Tanja aus Mümling-Grumbach',wc:'wc2',drinkEvery:159,alcohol:20,drink:17,spot:[357+windowTableShift,265],delay:7.8,at:'table1',height:44},
- {name:'Thomas aus Breitenbrunn',wc:'wc1',drinkEvery:147,alcohol:60,drink:19,spot:[286+windowTableShift,182],delay:9.1,at:'table3',height:41},
- {name:'Claudia aus Seckmauern',wc:'wc2',drinkEvery:177,alcohol:32,drink:19,spot:[297+windowTableShift,242],delay:10.7,at:'table1',height:44},
+ {name:'Markus aus Seckmauern',occupation:'Schreinerlehrling',kerbCrew:true,wc:'wc1',drinkEvery:142,alcohol:24,drink:20,spot:[298+windowTableShift,133],delay:.6,at:'table4',height:40},
+ {name:'Sandra aus Breitenbrunn',occupation:'Bäckergesellin',wc:'wc2',drinkEvery:169,alcohol:38,drink:19,spot:[353+windowTableShift,223],delay:1.9,at:'table2',height:43},
+ {name:'Stefan aus Lützelbach',occupation:'Elektrikergeselle',wc:'wc1',drinkEvery:119,alcohol:45,drink:21,spot:[198,123],delay:3.4,at:'stools',height:40},
+ {name:'Nicole aus Haingrund',occupation:'Lehrling im Friseursalon',kerbCrew:true,wc:'wc2',drinkEvery:154,alcohol:85,drink:16,spot:[358+windowTableShift,175],delay:5.0,at:'table3',height:45},
+ {name:'Andreas aus Höchst',occupation:'Metzgergeselle',wc:'wc1',drinkEvery:131,alcohol:115,drink:24,spot:[292,65],delay:6.4,at:'rear',height:41},
+ {name:'Tanja aus Mümling-Grumbach',occupation:'Ausbildung zur Bürokauffrau',wc:'wc2',drinkEvery:159,alcohol:20,drink:17,spot:[357+windowTableShift,265],delay:7.8,at:'table1',height:44},
+ {name:'Thomas aus Breitenbrunn',occupation:'Kfz-Mechanikerlehrling',wc:'wc1',drinkEvery:147,alcohol:60,drink:19,spot:[286+windowTableShift,182],delay:9.1,at:'table3',height:41},
+ {name:'Claudia aus Seckmauern',occupation:'Schneidergesellin',wc:'wc2',drinkEvery:177,alcohol:32,drink:19,spot:[297+windowTableShift,242],delay:10.7,at:'table1',height:44},
 ];
 
 function kerbDrinkInterval(guest){return guest.drinkEvery;}

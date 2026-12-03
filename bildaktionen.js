@@ -4,6 +4,16 @@ const sceneActions=document.querySelector('#scene-actions');
 let clickCue=null,inspectedFigure=null,figureAction=null;
 const croppedPortraits=new Map();
 
+const flintenweibProfile='Flintenweib. Niemand wusste, woher sie kommt und was sie eigentlich macht. Aber sie war dauernd da.';
+const npcProfiles=Object.freeze({
+ Hogan:'Baggerfahrer. Für uns damals der größte und stärkste Mensch der Welt.',
+ Elleg:'Ehrenvorsitzender des 1. FC Rimhorn und absolute Ikone.',
+ Werner:'Wirt der besten Kneipe, die es je gab.',
+ Lissy:'Wirtin der besten Kneipe, die es je gab.',
+ GastBraun:flintenweibProfile,
+ GastPflaume:flintenweibProfile,
+});
+
 function markClickTarget(x,y){
  clickCue={x,y,room:state.room,until:performance.now()/1000+1.25};
 }
@@ -60,7 +70,7 @@ function renderFigureActions(selection,options,overview=false){
    delete actionsMenu.dataset.mirrored;
    renderFigureActions(selection,personOptions(selection.name));
  }));
- selection.list.replaceChildren(...buttons);
+ selection.list.replaceChildren(...(selection.profile?[selection.profile]:[]),...buttons);
 }
 function showFigureActions(name,x){
  if(inspectedFigure?.name===name)return;
@@ -87,7 +97,13 @@ function showFigureActions(name,x){
  const list=document.createElement('div');
  list.className='figure-menu-actions';
  sceneActions.replaceChildren(header,list);
- inspectedFigure={name,level,list,relation,source:null,room:state.room};
+ const description=npcProfiles[name]??kerbGuests.find(guest=>guest.name===name)?.occupation;
+ const profile=description?document.createElement('p'):null;
+ if(profile){
+   profile.className='figure-menu-profile';
+   profile.textContent=description;
+ }
+ inspectedFigure={name,level,list,relation,profile,source:null,room:state.room};
  sceneActions.style.removeProperty('left');
  sceneActions.style.removeProperty('top');
  sceneActions.dataset.figure='true';
