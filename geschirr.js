@@ -33,8 +33,9 @@ function dishOffset(at,index,dishIndex){
    const [gx,gy]=drinks[key].drink?servingGlassSpot(at,glassSeat):foodServingSpot(at,key,glassSeat);
    const slots=ledger.dirtyGlassSeats[at];
    const earlier=slots.slice(0,dishIndex).filter(seat=>seat===glassSeat).length;
-   const fullGlass=ledger.glassSeats[at]===glassSeat;
-   return [gx+(earlier+Number(fullGlass))*5,gy+3];
+   const activeSeat=ledger.glassSeats[at]===glassSeat||
+     guestServing?.at===at&&guestServing.glassSeat===glassSeat;
+   return [gx+(earlier+Number(activeSeat))*5,gy+3];
  }
  const [x,y]=serviceItemSpot(at,key);
  if(key==='machine')return [x,y+3];
@@ -43,11 +44,10 @@ function dishOffset(at,index,dishIndex){
  return [x-index%3*5,y+5];
 }
 function drawUsedDish(key,x,y){
- if(dishIsGlass(key)||key==='eggs'||key==='chips')drinkSprite(key,x,y-3,0);
- else{
-   oval(x+4,y,6,4,'#bba693');
-   oval(x+4,y,4,2,'#8f7e76');
- }
+ if(dishIsGlass(key)||key==='eggs'||key==='chips'){drinkSprite(key,x,y-3,0);return;}
+ if(drawMealArt(key,x,y-3,0))return;
+ oval(x+4,y,6,4,'#bba693');
+ oval(x+4,y,4,2,'#8f7e76');
 }
 function drawDishesOnTables(t){
  for(const [at,keys] of Object.entries(ledger.dirty)){

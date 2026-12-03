@@ -217,7 +217,7 @@ function offerMariacron(at,payment,call){
  speak(host(),'Asbach ist alle. Ich hab nur noch Mariacron. Willste den mit Cola?',[
    ...more.map(([label,action])=>[label,()=>travel(state.late?'chair':'stools',action)]),
    ['Mariacron-Cola nehmen',()=>startOrder('mariacron',at,payment,call)],
-   ['Mariacron-Cola ansehen',()=>openQuestItemDetail(drinks.mariacron.art,drinks.mariacron.name)],
+   ['Mariacron-Cola ansehen',()=>openQuestItemDetail(drinks.mariacron.art,drinks.mariacron.name),{keepOpen:true}],
    ['Was anderes bestellen',()=>drinkMenu(at,call)]
  ]);
  actionsMenu.open=true;

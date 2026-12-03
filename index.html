@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="316">
+<meta name="werner-build" content="317">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -2143,7 +2143,8 @@ function setActionMenu(source){
    actionMenuSource?actionMenuSource():source;
  const holder=document.querySelector('#actions');
  holder.replaceChildren();
- for(const [text,fn] of options)addButton(holder,text,()=>{
+ for(const [text,fn,{keepOpen=false}={}] of options)addButton(holder,text,()=>{
+   if(keepOpen){fn();return;}
    const previous=holder.firstElementChild;
    dismissActionMenu();
    fn();
@@ -2407,14 +2408,14 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./activities.js?v=248"></script>
 <script src="./kartenblasen.js?v=212"></script>
 <script src="./dart-3d.js?v=244"></script>
-<script src="./gestures.js?v=277"></script>
+<script src="./gestures.js?v=317"></script>
 <script src="./seating.js?v=290"></script>
 <script src="./trinken.js?v=281"></script>
 <script src="./seated-figures.js?v=261"></script>
 <script src="./tablett.js?v=181"></script>
 <script src="./laughter.js?v=285"></script>
 <script src="./table-scenes.js?v=259"></script>
-<script src="./geschirr.js?v=275"></script>
+<script src="./geschirr.js?v=317"></script>
 <script src="./abräumrunde.js?v=172"></script>
 <script src="./phone.js?v=258"></script>
 <script src="./pub-details.js?v=275"></script>
@@ -2478,7 +2479,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./flipper.js?v=245"></script>
 <script src="./waldlicht.js?v=237"></script>
 <script src="./retro-automat.js?v=283"></script>
-<script src="./kneipen-abend.js?v=291"></script>
+<script src="./kneipen-abend.js?v=317"></script>
 <script src="./werner-fernseher.js?v=291"></script>
 <script src="./lampentakt.js?v=288"></script>
 <script src="./freunde-bewegung.js?v=172"></script>
@@ -2503,7 +2504,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./nachbarhaeuser.js?v=251"></script>
 <script src="./elternhaeuser.js?v=269"></script>
 <script src="./dorf-orte.js?v=272"></script>
-<script src="./evening.js?v=312"></script>
+<script src="./evening.js?v=317"></script>
 <script src="./update-check.js?v=236"></script>
 </body>
 </html>

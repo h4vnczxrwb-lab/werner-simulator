@@ -255,6 +255,7 @@ function smokingPose(t,begin,shirtless){
 }
 const foodBiteInterval=1.36;
 const foodPickupAt=.27;
+const foodSwallowAt=.67;
 const pepperPieces=[[0,1,1],[4,1,-1],[1,3,1],[5,3,1],[-1,4,0],[3,5,-1]];
 const chipPieces=[[1,2],[5,2],[9,2],[1,5],[5,5],[9,5]];
 const foodBites={
@@ -272,7 +273,7 @@ function servingDrinkFrame(key,age){
 }
 function foodRemaining(key,age){
  const count=foodBites[key]??4;
- return limit(1-Math.floor((age+foodBiteInterval-foodPickupAt)/foodBiteInterval)/count);
+ return limit(1-Math.floor((age+foodBiteInterval-foodSwallowAt)/foodBiteInterval)/count);
 }
 function drawPepper(x,y,bend){
  line([[x,y],[x+1,y+bend],[x+3,y+bend]],'#344622',2);
@@ -309,7 +310,7 @@ function foodBitePose(key,age,at,x,y,seatIndex){
  if(age<0||age>=servingDuration(key))return null;
  const bite=Math.floor(age/foodBiteInterval);
  const phase=age-bite*foodBiteInterval;
- const grabbed=phase>=foodPickupAt&&phase<.67;
+ const grabbed=phase>=foodPickupAt&&phase<foodSwallowAt;
  const fingerFood=['pepper','chips','sausage','brezel'].includes(key);
  const prop=fingerFood?(grabbed?(hx,hy)=>{
    if(key==='pepper')drawPepper(hx,hy-2,-1);

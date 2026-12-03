@@ -38,6 +38,16 @@ const mealArt=Object.fromEntries(Object.entries(drinks).flatMap(([key,item])=>{
  image.src='./'+item.art;
  return [[key,image]];
 }));
+const ceramicMealPlate=['#cbb297','#eee0cf',.5,.51,.48,.46];
+const mealPlates={
+ schnitzel:ceramicMealPlate,jagerschnitzel:ceramicMealPlate,zigeunerschnitzel:ceramicMealPlate,
+ rahmschnitzel:ceramicMealPlate,kochkaesschnitzel:ceramicMealPlate,chicken:ceramicMealPlate,
+ fries:ceramicMealPlate,odenwaldpizza:ceramicMealPlate,pepper:ceramicMealPlate,
+ hering:['#2e644d','#6d9675',.5,.51,.48,.47],
+ bratwurst:['#ccb798','#eee0be',.5,.60,.48,.37],
+ eggs:['#443935','#746255',.37,.54,.35,.41],
+ sausage:['#865230','#a57247',.5,.60,.47,.35],
+};
 const drinkMenuItems=['beer','colaweizen','bananenweizen','asbach','himbi','pepperwater','machine'];
 const foodMenuItems=['schnitzel','chicken','fries','odenwaldpizza','pepper','sausage','chips','brezel','eggs'];
 const schnitzelChoices=['jagerschnitzel','zigeunerschnitzel','rahmschnitzel','kochkaesschnitzel'];
@@ -619,7 +629,7 @@ function menuItemActions(key,order){
  const options=[[item.name+size+' · '+price,order]];
  if(item.art){
    const details=item.ml?(item.ml/1000).toLocaleString('de-DE')+' l · '+price:price;
-   options.push([item.name+' ansehen',()=>openQuestItemDetail(item.art,item.name,details)]);
+   options.push([item.name+' ansehen',()=>openQuestItemDetail(item.art,item.name,details),{keepOpen:true}]);
  }
  return options;
 }
@@ -650,7 +660,7 @@ function selectMenuItem(key,at,call){
  if(key==='machine'){
    const options=['asbach','beer'].flatMap(fill=>[
      ['Mit '+drinks[fill].name,()=>choosePayment(key,at,call,fill)],
-     ['Saufmaschine mit '+drinks[fill].name+' ansehen',()=>inspectMachine(fill)],
+     ['Saufmaschine mit '+drinks[fill].name+' ansehen',()=>inspectMachine(fill),{keepOpen:true}],
    ]);
    options.push(['Zurück',()=>drinkMenu(at,call)]);
    speak(playerName(),'Was kommt in die Saufmaschine?',options);
@@ -1348,13 +1358,36 @@ function ashtray(x,y){
  oval(x,y-1,2.8,1.3,'#5d4c52');
  box(x+1,y-2,3,1,'#daceb9');
 }
-function drinkSprite(item,x,y,level=1,activeStraws=false,fillType='asbach'){
- const meal=mealArt[item];
- if(level>=1&&meal?.complete&&meal.naturalWidth){
-   if(item==='eggs')ctx.drawImage(meal,x-3,y-2,25,12);
-   else ctx.drawImage(meal,x-3,y-2,14,10);
-   return;
+function drawMealArt(item,x,y,level){
+ const art=mealArt[item];
+ if(!art?.complete||!art.naturalWidth)return false;
+ const plate=mealPlates[item];
+ if(!plate&&level<=0)return false;
+ const width=item==='eggs'?25:14,height=item==='eggs'?12:10;
+ const left=x-3,top=y-2;
+ if(level>=1||!plate){
+   ctx.drawImage(art,left,top,width,height);
+   return true;
  }
+ const [base,rim,cx,cy,rx,ry]=plate;
+ // Reveal the empty dish from the side the diner has already eaten.
+ const cut=width*(1-level);
+ ctx.save();
+ ctx.beginPath();ctx.rect(left,top,cut,height);ctx.clip();
+ oval(left+width*cx,top+height*cy,width*rx,height*ry,rim);
+ oval(left+width*cx,top+height*(cy-.025),width*rx*.84,height*ry*.81,base);
+ if(item==='eggs')line([[left+width*.69,top+height*.56],[left+width*.97,top+height*.39]],rim,1.3);
+ ctx.restore();
+ if(level>0){
+   ctx.save();
+   ctx.beginPath();ctx.rect(left+cut,top,width-cut,height);ctx.clip();
+   ctx.drawImage(art,left,top,width,height);
+   ctx.restore();
+ }
+ return true;
+}
+function drinkSprite(item,x,y,level=1,activeStraws=false,fillType='asbach'){
+ if(drawMealArt(item,x,y,level))return;
  if(item==='machine'){
    oval(x+4,y+8,6,2,'#443847');
    drawMachineMug(ctx,x-1,y-2,12,12,level,fillType);
@@ -1695,7 +1728,6 @@ function drawServedItems(t){
    const level=key==='machine'?ledger.jars[at]/1000:key==='eggs'?eggsLeft(t)/eggPanSize:sharedChickenRemaining(at,t);
    atTableDepth(at,y,()=>drinkSprite(key,x,y,level,key==='machine'?straws:false,ledger.jarFills[at]));
  }
- drawGuestOrderServing(t);
  drawOtherWeizen(t);
  drawWhisperGlasses();
  drawForgottenItem();
@@ -1705,6 +1737,7 @@ function drawServedItems(t){
    atTableDepth(at,y,()=>drinkSprite('machine',x,y,0,machineSipProgress(t,pulse)>=1?Number(!automatic)+pulse.guests.length:false,fill));
  }
  drawDishesOnTables(t);
+ drawGuestOrderServing(t);
  if(brokenGlass)drawBrokenGlass(t,brokenGlass);
  if(evening.sip)drawFinishedServing(evening.sip,t);
  drawHolgerRound(t);
