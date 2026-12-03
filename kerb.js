@@ -361,31 +361,44 @@ function advanceKerbDay(t){
  showPubRemark(...lines[meal],t,5);
  if(hadMeal||meal!=='morning')refreshLocationMenu();
 }
+const kerbStarScene=[
+ ['Markus aus Seckmauern','Grünewald! Da is er ja, unser legendärer Kerbstecher!'],
+ [kerbStarName,'Härd uff.. Ich hab bloß kurz auf de Bank gehockt.'],
+ ['Lissy','Kurz? Ich hab euch vom Fenster aus gehört. Die halbe Kerb stand im Hof!'],
+ [kerbStarName,'Des war die Bank. Die war vorher schon wacklisch.'],
+ ['Markus aus Seckmauern','Und heut? Soll ich dir die Bank im Hof freihalten?'],
+ [kerbStarName,'Macht euch fort! Heut dürft ihr die Bank selber kaputthocke.'],
+];
 const kerbStarBanter=[
- ['Grünewald! Da is er ja, unser legendärer Kerbstecher!', 'Ei, macht euch fort! Ich bin doch grad erst reingekomme.'],
  ['Grünewald! Heut bleibt die Bank im Hof aber ganz!', 'Ei, die Bank war vorher schon wacklisch.'],
  ['Grünewald! Die Hofbank is heut schon für dich reserviert!', 'Ich hock mich heut lieber hierher. Da hält der Stuhl.'],
  ['Grünewald! Hat die Hofbank die letzte Kerb überlebt?', 'Die Bank schon. Aber die Geschichte werdet ihr nie leid, he?'],
 ];
+function kerbStarCanTalk(){
+ if(!kerb.active||!pubEveningOpen()||dartFocus()||hasGuestWcTrip(kerbStarName))return false;
+ const position=kerbGuestPosition(kerbGuests.at(-1),performance.now()/1000);
+ return Boolean(position&&!position.walking&&sceneSpeechDistance({name:kerbStarName})<=100);
+}
+function playKerbStarScene(lines,index=0,onStart=null){
+ if(!kerbStarCanTalk()||index>=lines.length)return;
+ const t=performance.now()/1000;
+ const [name,words]=lines[index];
+ const speaker=name==='Markus aus Seckmauern'&&(hasGuestWcTrip(name)||personAsleep(name,t)||
+   sceneSpeechDistance({name})>125)?'Werner':name;
+ showSceneSpeech(speaker,words,4.2,{
+   nearby:kerbStarCanTalk,
+   onStart,
+   onComplete:()=>playKerbStarScene(lines,index+1),
+ });
+}
 function advanceKerbStar(t){
  if(t<kerb.starNext||kerb.chorus||evening.order||dialogueIsPending(t)||document.querySelector('dialog[open]'))return;
- const guest=kerbGuests[0],star=kerbGuests.at(-1);
- const available=()=>{
-   if(!kerb.active||!pubEveningOpen()||dartFocus()||hasGuestWcTrip(star.name))return false;
-   const position=kerbGuestPosition(star,performance.now()/1000);
-   return position&&!position.walking&&sceneSpeechDistance({name:star.name})<=100;
- };
- if(!available())return;
- const speaker=sceneSpeechDistance({name:guest.name})<=125&&!personAsleep(guest.name,t)&&!hasGuestWcTrip(guest.name)
-   ?guest.name:'Lissy';
- const [call,reply]=kerbStarBanter[kerb.starTurn%kerbStarBanter.length];
- showSceneSpeech(speaker,call,4.5,{
-   nearby:available,
-   onStart:()=>{
-     kerb.starTurn++;
-     kerb.starNext=performance.now()/1000+46;
-   },
-   onComplete:()=>showSceneSpeech(star.name,reply,4.5,{nearby:available}),
+ const turn=kerb.starTurn;
+ const lines=turn===0?kerbStarScene:kerbStarBanter[(turn-1)%kerbStarBanter.length]
+   .map((words,index)=>[index?kerbStarName:'Markus aus Seckmauern',words]);
+ playKerbStarScene(lines,0,()=>{
+   kerb.starTurn++;
+   kerb.starNext=performance.now()/1000+46;
  });
 }
 const kerbStarShirtDialog=document.querySelector('#kerb-star-shirt');
@@ -402,7 +415,8 @@ function talkToKerbStar(){
  }
  if(!pubEveningOpen()||dartFocus())return;
  const options=[kerbStarShirtAction(),['Auf die Hofbank ansprechen',()=>{
-   speak(kerbStarName,'Die Bank war schon vorher wacklisch. Aber dass ihr des jedes Jahr wieder wisst!',locationActions);
+   if(kerbStarCanTalk())playKerbStarScene(kerbStarScene);
+   else speak(kerbStarName,'Härd uff.. Die Bank war vorher schon wacklisch.',locationActions);
  }]];
  talkAtTable(kerbStarName,'Gude, {name}! Wart’s ab. Gleich fängt wieder einer mit der Hofbank an.',options);
 }
