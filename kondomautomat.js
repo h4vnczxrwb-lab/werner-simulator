@@ -1,6 +1,8 @@
 'use strict';
 
 const condomPrice=200;
+const condomMachineArt=new Image();
+condomMachineArt.src='./kondomautomat-pixel.png?v=266';
 
 function checkedCondomPack(saved,day){
  return saved?.day===day?{day,holger:saved.holger===true,corner:saved.corner===true}:null;
@@ -31,13 +33,12 @@ function buyCondomPack(){
 function drawCondomMachine(){
  const [x,y,w,h]=condomCabinet;
  box(x+1,y+2,w,h,'#332832');
- box(x,y,w,h,'#88515c');
- box(x+1,y+1,w-2,2,'#c27a85');
- box(x+2,y+5,w-4,9,'#e1c4b8');
- label('KONDOME',x+w/2,y+11,'#543444',4);
- box(x+w-7,y+16,4,5,'#cdb8a6');
- box(x+w-6,y+17,2,2,'#62524e');
- box(x+4,y+h-6,w-8,3,'#392b32');
+ if(condomMachineArt.complete&&condomMachineArt.naturalWidth){
+   ctx.save();
+   ctx.imageSmoothingEnabled=false;
+   ctx.drawImage(condomMachineArt,x,y,w,h);
+   ctx.restore();
+ }else box(x,y,w,h,'#d1c9b8');
 }
 function advanceCondomReactions(t){
  const pack=ledger.condomPack;
