@@ -43,7 +43,7 @@ const lampCrowdBreaks=[.5,5.25,10.15];
 let lampMenuAvailable=false,lampRhythm=null;
 
 function canPlayLamps(){
- return pubEveningOpen()&&ledger.alcohol>=150&&!dartFocus();
+ return pubEveningOpen()&&ledger.alcohol>=100&&!dartFocus();
 }
 function hasLampSpoon(){return ledger.stories.lampSpoonDay===ledger.day;}
 function lampSpoonAction(){

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="317">
+<meta name="werner-build" content="318">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -1763,7 +1763,7 @@ function drawHallwayExit(){
  box(windowWallX-1,y-9,3,7,'#523c3e');
  box(windowWallX-1,y+2,1.5,2,'#e1ba7a');
  box(windowWallX-5,y+13,10,2,'#c38e68');
- label('RAUS →',windowWallX-24,y-6,'#f3ca8e',8);
+ label('RAUS →',windowWallX-24,y-6,'#f3ca8e',6);
 }
 function ground(t){
  box(0,0,440,330,'#252839');
@@ -1776,23 +1776,23 @@ function ground(t){
  wall(106,277,129,5);wall(266,277,125,5);
  wall(48,98,64,4);wall(47,100,4,52);wall(48,149,62,4);
  door(109,140,true);door(109,186,true);drawDraftDoor(t);door(275,50);
- steps(12,141,20,23);label('WC ↓',26,131,'#bec5d1');
+ steps(12,141,20,23);label('WC ↓',26,131,'#bec5d1',6);
  box(16,304,369,23,'#3f3038');
  box(17,304,367,1,'#886452');
  box(windowTableX,304,windowWallX-windowTableX,23,'#58404a');
  drawHallwayExit();
- label('FESTSAAL',355,22,'#e8b884');
  drawWernerLateTv(t);
  drawTvArmchair();
+ label('FESTSAAL',365,21,'#e8b884',6);
  fridge(53,108);box(69,114,10,9,'#898787');drawKitchenCabinet(t);
- label('KÜCHE',78,135,'#dfb988');
+ label('KÜCHE',78,135,'#dfb988',6);
  drawBackBarShelf();
  box(149,56,21,89,'#472c29');box(149,58,19,82,'#9a5a3e');
  box(150,58,3,80,'#d3955b');box(146,126,71,16,'#4c302e');box(150,127,65,12,'#b0784c');
  box(150,127,64,2,'#d59760');
  drawBarFixtures();
  drawWernerBeerAtRest(t);
- label('TRESEN',207,73,'#f7c47c');
+ label('TRESEN',207,73,'#f7c47c',6);
  drawWallPhone(t);
  drawStereo(t);
  drawAsbachDispenser(t);
@@ -1807,9 +1807,9 @@ function ground(t){
  drawDartCabinet(t);
  drawPubFindSpots();
  drawGroupPhotoOnWall();
- label('DART',149,160,'#e9cc97');
+ label('DART',149,160,'#e9cc97',6);
  oval(171,221,17,44,'#4a312b');
- label('STAMMTISCH',169,269,'#f3ca8e');
+ label('STAMMTISCH',169,269,'#f3ca8e',6);
  for(const y of tableRows){
    drawEastWallInset(y,'#4e3431','#4e586b','#798398');
    box(windowWallX-2,y-1,5,2,'#352f3c');
@@ -2432,15 +2432,15 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./statistik.js?v=218"></script>
 <script src="./promille.js?v=279"></script>
 <script src="./werner-outfit.js?v=172"></script>
-<script src="./saufmaschine.js?v=277"></script>
+<script src="./saufmaschine.js?v=318"></script>
 <script src="./kneipenspiele.js?v=312"></script>
 <script src="./trinkduell-nahaufnahme.js?v=314"></script>
 <script src="./ecktisch-wetttrinken.js?v=314"></script>
 <script src="./zigarettenautomat.js?v=294"></script>
-<script src="./kneipen-ausstattung.js?v=281"></script>
+<script src="./kneipen-ausstattung.js?v=318"></script>
 <script src="./urinal-game.js?v=265"></script>
 <script src="./toiletten.js?v=279"></script>
-<script src="./bildaktionen.js?v=312"></script>
+<script src="./bildaktionen.js?v=318"></script>
 <script src="./nachtverlauf.js?v=312"></script>
 <script src="./abendlauf.js?v=250"></script>
 <script src="./hausgeschichten.js?v=272"></script>
@@ -2481,7 +2481,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./retro-automat.js?v=283"></script>
 <script src="./kneipen-abend.js?v=317"></script>
 <script src="./werner-fernseher.js?v=291"></script>
-<script src="./lampentakt.js?v=288"></script>
+<script src="./lampentakt.js?v=318"></script>
 <script src="./freunde-bewegung.js?v=172"></script>
 <script src="./kneipenbetrieb.js?v=179"></script>
 <script src="./michael.js?v=184"></script>
@@ -2504,7 +2504,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./nachbarhaeuser.js?v=251"></script>
 <script src="./elternhaeuser.js?v=269"></script>
 <script src="./dorf-orte.js?v=272"></script>
-<script src="./evening.js?v=317"></script>
+<script src="./evening.js?v=318"></script>
 <script src="./update-check.js?v=236"></script>
 </body>
 </html>

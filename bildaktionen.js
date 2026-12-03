@@ -184,17 +184,7 @@ function personOptions(name){
  }else if(state.room==='ground'&&['Werner','Lissy'].includes(name)){
    const at='stools';
    if(name==='Werner')options.push(['Werner an der Theke ablösen',askBarDuty]);
-   if(!selfServiceOpen()&&!ledger.servings[at]&&!ledger.selfTapPending){
-     options.push(['Getränkekarte',()=>travel(at,()=>{
-       state.seat=at;
-       if(selfServiceOpen()){bar();return;}
-       drinkMenu(at,false);
-     })]);
-   }
-   options.push(['Speisekarte',()=>travel(at,()=>{
-     state.seat=at;
-     foodMenu(at,false);
-   })]);
+   if(canOrderInPub())options.unshift(...orderingActions(at));
  }
  return options;
 }
@@ -203,7 +193,8 @@ function showPersonActions(person){
 }
 function showSeatActions(seat){
  const [x,y]=seat.pos;
- const choice=locationActions().filter(([text])=>/Theke ablösen|Getränkekarte|Speisekarte/.test(text)).slice(0,3);
+ const choice=canOrderInPub()?orderingActions(seat.at):[];
+ if(seat.at==='stools'&&canOrderInPub())choice.push(['Werner an der Theke ablösen',askBarDuty]);
  showSceneActions(nameOf(seat.at),x*camera.scale-Math.round(camera.x*camera.scale),y*camera.scale-Math.round(camera.y*camera.scale),choice);
 }
 document.addEventListener?.('keydown',event=>{if(event.key==='Escape')dismissSceneActions();});

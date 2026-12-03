@@ -7,12 +7,16 @@ const machineLevel=document.querySelector('#machine-level');
 const machineStatus=document.querySelector('#machine-status');
 const machinePullButton=document.querySelector('#machine-pull');
 const machineCtx=machineView.getContext('2d');
-const machinePortraits=Object.fromEntries(['Tim','Toady','Idde','Manu','Patrick','Holger'].map(name=>{
+// Mouth positions in the portraits’ common 76 × 80 coordinate space.
+const machineMouths={
+ Tim:[25,36],Toady:[45,39],Idde:[38,47],Manu:[38,37],Patrick:[38,47],
+ Holger:[40,45],Kai:[54,53],Raymundo:[48,47],Michael:[35,53],
+};
+const machinePortraits=Object.fromEntries(Object.keys(machineMouths).map(name=>{
  const art=new Image();
  art.src='./'+name.toLowerCase()+'-portrait.png';
  return [name,art];
 }));
-const machineMouths={Tim:[26,35],Toady:[43,38],Idde:[33,38],Manu:[38,38],Patrick:[41,37],Holger:[40,44]};
 const pullCycle=1.7;
 const pullWindow=[.46,.71];
 let machineGame=null;
@@ -101,6 +105,9 @@ function drawMachineMug(c,x,y,width,height,level,fill){
  c.beginPath();c.ellipse(42,2,43,4,0,0,2*Math.PI);c.fillStyle='#e3dbca';c.fill();
  c.restore();
 }
+function machineGuests(at){
+ return clubAt(at).filter(member=>member.name!==playerName()).slice(0,3).map(member=>member.name);
+}
 function attemptMachinePull(t){
  const group=machineGame?.group;
  if(!group||evening.group!==group||group.final||t<group.next||
@@ -109,7 +116,7 @@ function attemptMachinePull(t){
  const hit=phase>=pullWindow[0]&&phase<=pullWindow[1];
  group.streak=hit?group.streak+1:0;
  if(hit)noteHighScore('maschine',group.streak);
- group.pulse={begin:t,guests:clubAt(group.at).map(member=>member.name),sipped:false,ml:hit?70:25};
+ group.pulse={begin:t,guests:machineGuests(group.at),sipped:false,ml:hit?70:25};
  group.next=t+machineSipDuration;
  machineGame.feedback=hit?'Im Takt! Serie: '+group.streak:'Knapp daneben. Nur ein kleiner Schluck.';
  return hit;
@@ -124,30 +131,37 @@ function paintMachineGame(t){
  const c=machineCtx;
  const rest=ledger.jars[group.at]??0;
  const busy=group.pulse&&t-group.pulse.begin<machineSipDuration;
- const names=[playerName(),...(busy?group.pulse.guests:clubAt(group.at).map(member=>member.name))];
+ const names=[playerName(),...(busy||group.final?group.pulse.guests:machineGuests(group.at))];
  c.imageSmoothingEnabled=false;
- c.fillStyle='#2a2130';c.fillRect(0,0,560,300);
- for(let y=20;y<200;y+=34){
-   c.fillStyle=y%3?'#3d2a32':'#452f36';c.fillRect(0,y,560,29);
+ c.fillStyle='#2d222b';c.fillRect(0,0,560,300);
+ for(let x=0;x<560;x+=80){
+   c.fillStyle='#403039';c.fillRect(x+2,0,76,192);
+   c.fillStyle='#4b363b';c.fillRect(x+2,0,2,192);
  }
- c.fillStyle='#815640';c.fillRect(0,192,560,78);
- c.fillStyle='#af7751';c.fillRect(0,192,560,5);
- c.fillStyle='#402a2c';c.fillRect(0,259,560,10);
  const mouths=names.map((name,index)=>{
-   const x=280+(index-(names.length-1)/2)*126-52;
-   const y=21+(busy?Math.round(Math.sin(Math.PI*limit((t-group.pulse.begin)/machineSipDuration))*8):0);
+   const width=144,height=152;
+   const center=280+(index-(names.length-1)/2)*128;
+   const x=center-width/2;
+   const y=42+(busy?Math.round(Math.sin(Math.PI*limit((t-group.pulse.begin)/machineSipDuration))*7):0);
    const art=machinePortraits[name];
-   if(art?.complete&&art.naturalWidth)c.drawImage(art,x,y,104,110);
-   const [mx,my]=machineMouths[name];
-   c.font='bold 13px monospace';c.textAlign='center';c.fillStyle='#f0d3a8';c.fillText(name,x+52,18);
-   return [x+mx*104/76,y+my*110/80];
+   if(art?.complete&&art.naturalWidth)c.drawImage(art,x,y,width,height);
+   const [mx,my]=machineMouths[name]??[38,44];
+   c.font='bold 13px monospace';c.textAlign='center';c.fillStyle='#f0d3a8';c.fillText(name,center,26);
+   return [x+mx*width/76,y+my*height/80];
  });
- const mugX=224,mugY=153,mugWidth=128;
- drawMachineMug(c,mugX,mugY,mugWidth,105,rest/1000,group.fill);
+ c.fillStyle='#815640';c.fillRect(0,186,560,84);
+ c.fillStyle='#af7751';c.fillRect(0,186,560,4);
+ c.fillStyle='#956548';c.fillRect(0,214,560,2);c.fillRect(0,242,560,2);
+ c.fillStyle='#402a2c';c.fillRect(0,259,560,10);
+ const mugX=224,mugY=159,mugWidth=128;
+ c.fillStyle='#593d35';c.beginPath();c.ellipse(281,252,65,11,0,0,2*Math.PI);c.fill();
+ drawMachineMug(c,mugX,mugY,mugWidth,93,rest/1000,group.fill);
+ const occupiedHoles=strawHoles.slice(0,names.length).sort((left,right)=>left-right);
+ c.lineCap='round';c.lineJoin='round';
  for(let i=0;i<5;i++){
    const [start,top]=machineStrawAnchor(mugX,mugY,mugWidth,i);
-   const [x,y]=mouths[i]??[start+(i-2)*14,119];
-   const bendY=Math.min(139,y+25);
+   const [x,y]=mouths[occupiedHoles.indexOf(i)]??[start+3*(i-2),132];
+   const bendY=Math.min(top-6,y+25);
    c.strokeStyle='#392931';c.lineWidth=6;c.beginPath();c.moveTo(start,top);c.lineTo(start,bendY);c.lineTo(x,y);c.stroke();
    c.strokeStyle=strawColors[i];c.lineWidth=3;c.stroke();
  }

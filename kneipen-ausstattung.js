@@ -415,7 +415,7 @@ function basement(){
  door(155,147);door(286,147);
  door(220,268);
  drawCondomMachine();
- label('HERREN',155,163,'#dac6a7');label('DAMEN',286,163,'#dac6a7');
- label('WC · UNTERGESCHOSS',220,192,'#c5b7ab');
- label('ZUM HOF ↓',220,286);
+ label('HERREN',155,163,'#dac6a7',6);label('DAMEN',286,163,'#dac6a7',6);
+ label('WC · UNTERGESCHOSS',220,192,'#c5b7ab',6);
+ label('ZUM HOF ↓',220,286,'#efc587',6);
 }

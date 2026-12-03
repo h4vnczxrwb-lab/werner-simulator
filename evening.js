@@ -450,10 +450,38 @@ function callIntoPub(target=null){
    showSceneSpeech(name,line,4.2,{defer:true});
  }
 }
+function canOrderInPub(){
+ return pubEveningOpen()&&!dartFocus();
+}
+function orderingActions(at){
+ const call=at!=='stools';
+ const open=menu=>()=>{
+   if(!canOrderInPub())return;
+   const show=()=>{
+     if(!canOrderInPub()||!readyAt(at))return;
+     state.seat=at;
+     menu(at,call);
+   };
+   if(readyAt(at))show();
+   else travel(at,show);
+ };
+ return [['Getränkekarte',open(drinkMenu)],['Speisekarte',open(foodMenu)]];
+}
 function locationActions(){
  if(hallwayVisible())return foyerActions();
  const at=state.seat;
- const actions=Object.hasOwn(seats,at)&&readyAt(at)?(at==='stools'?counterActions():tableActions(at)):[];
+ const seated=Object.hasOwn(seats,at)&&readyAt(at);
+ const fixed=canOrderInPub()?orderingActions(seated?at:'stools'):[];
+ const actions=seated?(at==='stools'?counterActions():tableActions(at)):[];
+ if(seated){
+   if(at==='stools')fixed.push(['Werner an der Theke ablösen',askBarDuty],['Mit Werner unterhalten',talkToWerner]);
+   else fixed.push(['Karten spielen',()=>cards(at)],['Am Tisch zuhören',()=>listenAtTable(at)],
+     ['Bierdeckel schnippen',()=>openCoasterFlip(at)]);
+ }
+ if(state.room==='ground'&&!playerAsleep())fixed.push(['Orte und Spiele',()=>{
+   placesMenu.open=true;
+   placesMenu.scrollIntoView?.({block:'nearest'});
+ }]);
  if(playerName()==='Raymundo'&&state.room==='ground'&&!state.trail.length&&!state.freeTarget&&!dartFocus()&&!playerAsleep()){
    actions.unshift(['Jemandem ’ne Kassette ins Ohr drücken',mundiPlayerTalk]);
  }
@@ -477,11 +505,7 @@ function locationActions(){
    state.room==='ground'&&!state.late&&!playerAsleep()&&!mustUseWc())
    actions.unshift(['Werner bei vollem Laden ablösen',askBarDuty]);
  if(canPlayLamps())actions.push(lampAction());
- if(state.room==='ground'&&!playerAsleep())actions.push(['Orte und Spiele',()=>{
-   placesMenu.open=true;
-   placesMenu.scrollIntoView?.({block:'nearest'});
- }]);
- return actions;
+ return [...fixed,...actions];
 }
 function bar(){
  state.seat='stools';
@@ -537,12 +561,10 @@ function actionList(at,call){
  if(item==='beer'&&!evening.sip)actions.push(['Peperonibrühe ins Bier kippen',()=>mixPepperBeer(at)]);
  if(item==='pepperbeer')actions.push(['Peperoni-Bier ansehen',()=>openQuestItemDetail(drinks.pepperbeer.art,drinks.pepperbeer.name)]);
  if(glassToDrop(at))actions.push(['Glas herunterwerfen',()=>dropGlass(at)]);
- if(!item&&!evening.order&&!mealInProgressAt(at)&&(!kerb.active||evening.minutes<closingTimeFor())&&!selfServiceOpen()&&!(at==='stools'&&ledger.selfTapPending)){
-   actions.push(['Getränkekarte',()=>drinkMenu(at,call)],['Speisekarte',()=>foodMenu(at,call)]);
-   if(call&&cashAvailable()>=drinks.beer.cost*2){
-     const count=holgerRoundSize(at);
-     if(count>1&&ledger.cash>=drinks.beer.cost*count)actions.push(['Eine Runde Bier ausgeben · '+mark(drinks.beer.cost*count),()=>startHolgerRound(at,true)]);
-   }
+ if(call&&!item&&!evening.order&&!mealInProgressAt(at)&&(!kerb.active||evening.minutes<closingTimeFor())&&
+   !selfServiceOpen()&&cashAvailable()>=drinks.beer.cost*2){
+   const count=holgerRoundSize(at);
+   if(count>1&&ledger.cash>=drinks.beer.cost*count)actions.push(['Eine Runde Bier ausgeben · '+mark(drinks.beer.cost*count),()=>startHolgerRound(at,true)]);
  }
  if(selfServiceOpen()&&!evening.order&&!ledger.servings.regulars&&!kitchenIsClosed()){
    actions.push(['Eierpfanne für alle · '+mark(drinks.eggs.cost),()=>choosePayment('eggs',at,call)]);
@@ -575,8 +597,6 @@ function counterActions(){
  if(!ledger.servings.stools&&(!evening.order&&(selfServiceOpen()||ledger.selfTapPending))){
    actions.unshift([ledger.selfTapPending?'Über den Strich entscheiden':'Selbst ein Bier zapfen',openSelfTap]);
  }
- actions.unshift(['Werner an der Theke ablösen',askBarDuty]);
- actions.push(['Mit Werner unterhalten',talkToWerner]);
  const pay=tabButton();
  if(pay)actions.push(pay);
  if(host()==='Werner')actions.push(['Schweinsmaske zeigen',showMask],['Werner, mach die Anlage an',()=>{speak('Werner','Jawohl, ich mache alles. Die Anlage läuft.',locationActions);turnOnGameMusic();}],['Barbie Girl wünschen',()=>songRequest.click()],...wernerVolumeActions());
@@ -612,8 +632,7 @@ function tableActions(at){
    for(const [person,name] of Object.entries(cornerNames))actions.push(['Mit '+name+' flirten',()=>startCornerFlirt(person)]);
  }
  if(onlineSession)actions.unshift(['Kartenblasen zu zweit',()=>startOnlineGame('cards')]);
- actions.push(['Karten spielen',()=>cards(at)],['Am Tisch zuhören',()=>listenAtTable(at)]);
- actions.push(['Bierdeckel schnippen',()=>openCoasterFlip(at)],...tomorrowOptions(at));
+ actions.push(...tomorrowOptions(at));
  if(ledger.servings[at]!=='machine')actions.push(['Jungs an den Tisch rufen',()=>inviteFriends(at,'talk')]);
  const pay=tabButton();
  if(pay)actions.push(pay);
@@ -640,6 +659,16 @@ function showMenu(at,call,title,keys){
  actionsMenu.open=true;
 }
 function drinkMenu(at,call){
+ if(selfServiceOpen()||at==='stools'&&ledger.selfTapPending){
+   const options=[[ledger.selfTapPending?'Über den Strich entscheiden':'Selbst ein Bier zapfen',()=>travel('stools',()=>{
+     state.seat='stools';
+     if(ledger.servings.stools||evening.order)showOrderWait('stools','stools',openSelfTap,()=>drinkMenu('stools',false));
+     else openSelfTap();
+   })],['Zurück',()=>at==='stools'?bar():tableVisit(at)]];
+   speak(playerName(),'Getränkekarte · Selbst zapfen',options);
+   actionsMenu.open=true;
+   return;
+ }
  showMenu(at,call,'Getränkekarte',kerb.active?[drinkMenuItems[0],'massbier',...drinkMenuItems.slice(1)]:drinkMenuItems);
 }
 function foodMenu(at,call){
@@ -686,7 +715,8 @@ function choosePayment(key,at,call,fill='asbach'){
    else foodMenu(at,call);
  };
  const pay=payment=>{
-   if(!readyAt(at)||evening.order||ledger.servings[target]||payment==='cash'&&ledger.cash<item.cost){
+   if(item.drink&&selfServiceOpen()){drinkMenu(at,call);return;}
+   if(!readyAt(at)||orderInProgressAt(target)||payment==='cash'&&ledger.cash<item.cost){
      showOrderWait(at,target,()=>choosePayment(key,at,call,fill),back);
      return;
    }
@@ -702,6 +732,7 @@ function choosePayment(key,at,call,fill='asbach'){
    showOrderWait(at,target,()=>choosePayment(key,at,call,fill),back);
    return;
  }
+ if(orderInProgressAt(target)){showOrderWait(at,target,()=>choosePayment(key,at,call,fill),back);return;}
  if(item.cost===0){pay('cash');return;}
  const actions=[];
  if(ledger.cash>=item.cost)actions.push(['Bar zahlen · '+mark(item.cost),()=>pay('cash')]);
@@ -714,9 +745,14 @@ function choosePayment(key,at,call,fill='asbach'){
  speak(playerName(),words,actions);
  actionsMenu.open=true;
 }
+function orderInProgressAt(at){
+ return evening.order||ledger.servings[at]||mealInProgressAt(at)||at==='stools'&&ledger.selfTapPending;
+}
 function showOrderWait(at,target,retry,back){
  const text=!readyAt(at)?'Geh erst wieder an deinen Platz.':ledger.servings[target]?
-   'Hier steht noch eine Bestellung für '+nameOf(target)+'.':evening.order?
+   'Hier steht noch eine Bestellung für '+nameOf(target)+'.':target==='stools'&&ledger.selfTapPending?
+   'Für das gezapfte Bier fehlt noch der Strich.':mealInProgressAt(target)?
+   'Hier wird gerade noch gegessen.':evening.order?
    'Es wird gerade eine andere Bestellung fertig. Versuch’s gleich noch mal.':'Das Bargeld reicht gerade nicht.';
  speak(playerName(),text,[['Noch mal versuchen',retry],['Zurück',back]]);
  actionsMenu.open=true;
