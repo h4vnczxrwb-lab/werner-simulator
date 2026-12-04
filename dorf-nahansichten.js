@@ -9,10 +9,14 @@ function openDorfDetail(scene,title,description){
  detailView.classList.remove('moving','swept','driving');
  detailNode('title').textContent=title;
  detailNode('line').textContent=description;
- detailNode('image').src='./'+(scene==='klaus'?'sportplatz-rimhorn.webp':'blick-'+scene+'.webp');
+ const terrace=scene==='puppenstuhl'||scene==='strohspur';
+ detailNode('terrace').hidden=!terrace;
+ detailNode('image').hidden=terrace;
+ if(!terrace)detailNode('image').src='./'+(scene==='klaus'?'sportplatz-rimhorn.webp':'blick-'+scene+'.webp');
  for(const id of ['prop','motion','hand','spot','action','dials'])detailNode(id).hidden=true;
  detailNode('spot').onclick=detailNode('action').onclick=null;
  if(!detailView.open)detailView.showModal();
+ if(terrace)paintPuppetCloseup(scene);
 }
 function detailProp(file,left,top,width){
  const prop=detailNode('prop');

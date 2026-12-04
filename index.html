@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="376">
+<meta name="werner-build" content="378">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -493,6 +493,8 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 #dorf-detail::backdrop{background:#100c19df}
 #dorf-detail h2{margin:0 0 .45rem;font-size:1.15rem}
 #detail-stage{position:relative;overflow:hidden}
+#detail-image[hidden]{display:none}
+#detail-terrace:not([hidden]){display:block;width:100%;height:auto}
 #detail-image{width:100%;display:block;max-height:64dvh;object-fit:fill}
 #detail-motion,#detail-hand,#detail-prop,#detail-spot{position:absolute}
 #detail-motion{inset:0;width:100%;height:100%;opacity:0}
@@ -1322,7 +1324,7 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 </div>
 </dialog>
 <dialog id="dorf-detail" aria-labelledby="detail-title">
-<h2 id="detail-title"></h2><div id="detail-stage"><img id="detail-image" alt=""><img id="detail-motion" alt="" hidden><img id="detail-prop" alt="" hidden><img id="detail-hand" src="./blick-hand.webp" alt="" hidden><span id="detail-inscription" aria-hidden="true">Bezahlt mit<br>einem Lied.</span><span id="detail-call" aria-hidden="true">Aaaaah! Ihr Kerle!</span><button type="button" id="detail-spot" hidden></button></div>
+<h2 id="detail-title"></h2><div id="detail-stage"><canvas id="detail-terrace" width="864" height="576" aria-label="Oberer Treppenabsatz zwischen Eingangstür und Kneipenfenster" hidden></canvas><img id="detail-image" alt=""><img id="detail-motion" alt="" hidden><img id="detail-prop" alt="" hidden><img id="detail-hand" src="./blick-hand.webp" alt="" hidden><span id="detail-inscription" aria-hidden="true">Bezahlt mit<br>einem Lied.</span><span id="detail-call" aria-hidden="true">Aaaaah! Ihr Kerle!</span><button type="button" id="detail-spot" hidden></button></div>
 <div id="detail-dials" role="group" aria-label="Die drei Zahlenräder" hidden><button type="button">0</button><button type="button">0</button><button type="button">0</button></div>
 <p id="detail-line" role="status"></p><button id="detail-action" type="button" hidden></button> <button id="detail-close" type="button">Zurück</button></dialog>
 <dialog id="quest-item-detail" aria-labelledby="quest-item-title">
@@ -2888,7 +2890,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./corner-table.js?v=281"></script>
 <script src="./stammtisch-95.js?v=203"></script>
 <script src="./kerb.js?v=375"></script>
-<script src="./kerb-puppe.js?v=282"></script>
+<script src="./kerb-puppe.js?v=378"></script>
 <script src="./title-menu.js?v=349"></script>
 <script src="./rimhorn-intro.js?v=353"></script>
 <script src="./save-transfer.js?v=320"></script>
@@ -2930,7 +2932,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./stammtisch-andenken.js?v=359"></script>
 <script src="./fasswechsel.js?v=341"></script>
 <script src="./mehrspieler.js?v=322"></script>
-<script src="./kerb-aktivitaeten.js?v=333"></script>
+<script src="./kerb-aktivitaeten.js?v=377"></script>
 <script src="./kerb-zugabe.js?v=346"></script>
 <script src="./kerb-notizen.js?v=250"></script>
 <script src="./bananenweizen.js?v=172"></script>
@@ -2968,7 +2970,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./elleg-dekorieren.js?v=295"></script>
 <script src="./kneipen-fundstuecke.js?v=369"></script>
 <script src="./asbach-vorrat.js?v=272"></script>
-<script src="./dorf-nahansichten.js?v=376"></script>
+<script src="./dorf-nahansichten.js?v=378"></script>
 <script src="./sportheim.js?v=375"></script>
 <script src="./holger-heimweg.js?v=252"></script>
 <script src="./werner-hof.js?v=375"></script>

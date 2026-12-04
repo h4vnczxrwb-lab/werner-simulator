@@ -209,7 +209,25 @@ function renderKerbGuess(){
 }
 treeOpen.addEventListener('click',openKerbGuess);
 function lookAtKerbTree(){
- if(kerb.active&&state.room==='street')openQuestItemDetail(kerbTreeCloseup,'Kerbbaum',treeJobStatus.textContent);
+ if(!kerb.active||state.room!=='street')return;
+ const fixed=kerbActivityState().treeStage==='fixed';
+ openQuestItemDetail(kerbTreeCloseup,'Kerbbaum',treeJobStatus.textContent,
+   fixed?['Zum geschmückten Kranz hochschauen',lookAtKerbWreath]:['Befestigung am Boden ansehen',lookAtKerbWedge]);
+}
+function lookAtKerbWedge(){
+ if(kerbActivityState().treeStage==='fixed'){lookAtKerbWreath();return;}
+ openDorfDetail('baumkeil','Unten am Kerbbaum','Zwischen Stamm und Halterung ist ein Spalt. Auf dem Pflaster liegt ein Holzkeil.');
+ detailAction('Den losen Keil untersuchen',[45,52,54,46],()=>{
+   detailNode('line').textContent=treeJobStatus.textContent;
+   detailAction('Am Stamm hinaufschauen',[24,0,50,73],lookAtKerbWreath);
+ });
+}
+function lookAtKerbWreath(){
+ openDorfDetail('baumkranz','Der Kranz über der Kerb','Der Tannenkranz hängt an Seilen unter der grünen Spitze. Lange Stoffbänder reichen über die unteren Zweige hinaus.');
+ detailAction('Zur Höhenschätzung', [16,8,72,78],()=>{
+   detailView.close();
+   openKerbGuess();
+ });
 }
 document.querySelector('#kerb-tree-look').addEventListener('click',lookAtKerbTree);
 treeStraighten.addEventListener('click',straightenKerbTree);

@@ -1,7 +1,13 @@
 'use strict';
 
 const kerbOutfitXp=300;
-const kerbPuppetSeat=[313,266];
+// World coordinates on the upper landing, between the glazed door and the pub window.
+const kerbPuppetSeat=[121,234];
+const terraceChairArt=['besetzt','leer'].map(state=>{
+ const image=new Image();
+ image.src='./kerbstuhl-'+state+'.webp';
+ return image;
+});
 const kerbPuppetArt=new Image();
 kerbPuppetArt.src='./kerbpuppe.png';
 const kerbPuppetOpen=document.querySelector('#kerb-puppet-open');
@@ -101,7 +107,7 @@ function kerbPuppetPhase(record){
 }
 function isKerbPuppetHit(x,y){
  const [px,py]=kerbPuppetSeat;
- return kerbPuppetAvailable()&&Math.abs(x-px)<=19&&y>=py-47&&y<=py+19;
+ return kerbPuppetAvailable()&&Math.abs(x-px)<=9&&y>=py-28&&y<=py+1;
 }
 function openKerbPuppet(){
  if(!kerbPuppetAvailable())return;
@@ -189,15 +195,16 @@ function renderKerbPuppet(record){
    waiting:record.splitWatch?'Am Baum und an der Tür steht je ein Posten.':
      record.lissyWatch?'Lissy behält die Puppe im Auge.':record.backup?'Deine Wache passt auf die Kerbpuppe auf.':
      early?'Der Fremde hat die Puppe im Blick. Du kannst jetzt schon Bescheid sagen.':
-       'Die Kerbpuppe sitzt neben dem Kerbbaum. Ein Fremder guckt immer wieder rüber.',
+       'Die Kerbpuppe sitzt oben auf dem Absatz neben dem Kneipenfenster. Ein Fremder guckt immer wieder rüber.',
    approaching:'Der Fremde schleicht direkt auf die Puppe zu!',
    safe:'Die Kerbpuppe sitzt sicher auf ihrem Stuhl.',
    stolen:'Auf dem Stuhl sitzt niemand mehr. Hinter dem Kerbbaum raschelt es.',
    returned:'Die Kerbpuppe sitzt wieder auf ihrem Stuhl.',
  };
  kerbPuppetStatus.textContent=messages[phase];
- if(['waiting','safe','returned'].includes(phase))
-   addButton(kerbPuppetActions,'Kerbpuppe groß ansehen',()=>openQuestItemDetail('kerbpuppe.png','Kerbpuppe'));
+ if(detailView.open&&['puppenstuhl','strohspur'].includes(detailView.dataset.scene))
+   lookAtPuppetChair();
+ addButton(kerbPuppetActions,phase==='stolen'?'Den leeren Stuhl untersuchen':'Kerbpuppe groß ansehen',lookAtPuppetChair);
  if(phase==='waiting'&&level>=2&&!record.lissyWatch)
    addButton(kerbPuppetActions,'Lissy vorab um Hilfe bitten',()=>actAtKerbPuppet('lissy'));
  if(phase==='waiting'&&role==='leader'){
@@ -208,6 +215,33 @@ function renderKerbPuppet(record){
  }
  if(phase==='approaching')addButton(kerbPuppetActions,role?'Den Fremden abfangen':'Lissy warnen',()=>actAtKerbPuppet('intercept'));
  if(phase==='stolen')addButton(kerbPuppetActions,role?'Hinterm Kerbbaum nachsehen':'Werner Bescheid sagen',()=>actAtKerbPuppet('recover'));
+}
+function lookAtPuppetChair(){
+ if(!kerbPuppetAvailable())return;
+ const phase=kerbPuppetPhase(kerbPuppetRecord());
+ if(phase==='stolen'){
+   openDorfDetail('strohspur','Der leere Stuhl','Auf dem Stuhl neben der Eingangstür liegen Strohhalme. Ein paar sind auf den Absatz gefallen.');
+   detailAction('Der Strohspur folgen',[40,50,59,48],()=>{
+     detailNode('line').textContent='Ein paar Halme führen die Treppe hinunter. Vom Kerbbaum her hörst du ein Rascheln.';
+     detailAction(playerKerbRole()?'Hinter dem Baum nachsehen':'Werner Bescheid sagen',[44,9,55,80],()=>{
+       detailView.close();
+       actAtKerbPuppet('recover');
+     });
+   });
+   return;
+ }
+ openDorfDetail('puppenstuhl','Die Kerbpuppe vor der Kneipe',phase==='returned'?'Da sitzt sie wieder, die rote Mütze schief auf dem Kopf.':'Die Kerbpuppe lümmelt oben neben der Eingangstür. Im Rücken hat sie das warme Licht vom Kneipenfenster.');
+ if(phase==='approaching'){
+   detailNode('line').textContent='Am Rand deines Blickfelds bewegt sich jemand auf den Stuhl zu.';
+   detailAction(playerKerbRole()?'Den Fremden abfangen':'Lissy warnen',[12,8,77,83],()=>{
+     detailView.close();actAtKerbPuppet('intercept');
+   });
+ }else{
+   detailAction('Die Puppe genauer ansehen',[15,4,70,89],()=>{
+     detailView.close();
+     openQuestItemDetail('kerbpuppe.png','Die Rimmener Kerbpuppe','Genähter Mund, Handschuhe und eine Brille am Kragen. Irgendwer hat sie sogar mit Turnschuhen ausgestattet.');
+   });
+ }
 }
 function drawKerbPuppetFigure(c){
  if(kerbPuppetArt.complete&&kerbPuppetArt.naturalWidth){
@@ -249,22 +283,40 @@ function drawKerbPuppet(t){
  const record=kerbPuppetRecord();
  const phase=kerbPuppetPhase(record);
  const [x,y]=kerbPuppetSeat;
- ctx.save();
- ctx.translate(x,y);
- oval(0,8,16,4,'#35292b88');
- box(-11,-29,3,36,'#553b32');
- box(9,-29,3,36,'#68483a');
- box(-10,-25,19,4,'#8e6245');
- box(-12,-6,25,4,'#ad7e56');
- box(-12,-2,25,2,'#5e3d33');
- if(phase!=='stolen')drawKerbPuppetFigure(ctx);
- ctx.restore();
- label('KERBPUPPE',x,y+16,'#ffe2a5',7);
-
+ drawTerraceChair(ctx,phase==='stolen');
  if(phase==='approaching'&&kerbGuestArt.complete&&kerbGuestArt.naturalWidth){
    const progress=Math.max(0,Math.min(1,(evening.minutes-record.attempt)/15));
-   drawCharacter(kerbGuestArt,406-progress*69,y+12,39,t,true,-1,[0,48,24,48]);
+   drawCharacter(kerbGuestArt,x-39+progress*24,y+31-progress*29,37,t,true,1,[0,48,24,48]);
  }
+}
+function drawTerraceChair(paint,empty){
+ const image=terraceChairArt[Number(empty)];
+ if(!image.complete||!image.naturalWidth)return;
+ const [x,y]=kerbPuppetSeat;
+ paint.save();
+ paint.fillStyle='#241c224d';
+ paint.beginPath();paint.ellipse(x,y-1,8,1.5,0,0,Math.PI*2);paint.fill();
+ // Both sprite cells share the same ground point, aspect ratio and scale.
+ paint.drawImage(image,x-16,y-32,32,32);
+ paint.restore();
+}
+async function paintPuppetCloseup(scene){
+ const empty=scene==='strohspur';
+ const canvas=document.querySelector('#detail-terrace');
+ const paint=canvas.getContext('2d');
+ paint.clearRect(0,0,canvas.width,canvas.height);
+ await Promise.all([frontArt.decode(),terraceChairArt[Number(empty)].decode()]);
+ if(!detailView.open||detailView.dataset.scene!==scene)return;
+ // Use the exterior renderer's world coordinates even in the enlarged view.
+ const width=72,height=48;
+ const [x,y]=kerbPuppetSeat;
+ paint.save();
+ paint.scale(canvas.width/width,canvas.height/height);
+ paint.translate(-(x-width/2),-(y-height+6));
+ const facadeHeight=440*frontArt.naturalHeight/frontArt.naturalWidth;
+ paint.drawImage(frontArt,0,(330-facadeHeight)/2,440,facadeHeight);
+ drawTerraceChair(paint,empty);
+ paint.restore();
 }
 document.querySelector('#kerb-puppet-close').addEventListener('click',()=>{kerbPuppetPanel.hidden=true;});
 kerbPuppetOpen.addEventListener('click',openKerbPuppet);
