@@ -164,7 +164,6 @@ function drawUrquellPoster(){
  const glassReady=urquellGlass.complete&&Boolean(urquellGlass.naturalWidth);
  const artReady=Number(photoReady)+Number(glassReady)*2;
  if(artReady===urquellPosterArtReady)return;
- urquellPosterArtReady=artReady;
  const p=urquellPosterPaint??=urquellPosterCanvas.getContext('2d');
  p.imageSmoothingEnabled=false;
  const paper=p.createLinearGradient(0,0,0,460);
@@ -188,7 +187,7 @@ function drawUrquellPoster(){
  centered('Urquell',123,64,'#ffd181');
  p.fillStyle='#ddad67';p.fillRect(45,133,230,2);
  p.fillStyle='#252718b3';
- p.beginPath();p.ellipse(164,325,76,11,0,Math.PI*2);p.fill();
+ p.beginPath();p.ellipse(164,325,76,11,0,0,Math.PI*2);p.fill();
  urquellBottleSprite??=makeUrquellBottle();
  p.drawImage(urquellBottleSprite,0,24,92,303,106,144,55,181);
  if(glassReady)p.drawImage(urquellGlass,158,203,49,121);
@@ -196,6 +195,7 @@ function drawUrquellPoster(){
  p.fillStyle='#ba9457';p.fillRect(64,369,192,1);
  centered('Kleiner Bach.',404,29);
  centered('Großes Bier.',435,30,'#ffd181');
+ urquellPosterArtReady=artReady;
 }
 function drawUrquellBoard(){
  drawUrquellPoster();
