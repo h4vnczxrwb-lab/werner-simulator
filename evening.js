@@ -57,13 +57,13 @@ const tvTime=23*60;
 const roles=['Tim','Idde','Manu','Toady','Patrick','Holger','Kai','Raymundo','Michael'];
 const twinDescription='Man kann die beiden vom Aussehen her nicht unterscheiden. Lediglich an ihren Getränkevorlieben erkennt man, wer wer ist.';
 const roleDescriptions={
- Tim:'Egal wo Tim hinkommt, er ist immer der Kleinste. Als Einziger versucht er gerade verzweifelt, Abi zu machen. Ob aus ihm jemals was wird? Wer weiß das schon. Er liebt seine 125er und fährt damit überall hin.',
- Idde:'Schafft bei der Pirelli und hat gefühlt immer Schicht.',
+ Tim:'Egal wo Tim hinkommt, er ist immer der Kleinste. Tim ist der Einzige, der verzweifelt versucht, Abitur zu machen. Ob aus ihm jemals was wird? Wer weiß das schon. Er liebt seine 125er und fährt damit überall hin.',
+ Idde:'Schafft bei der Pirelli und hat gefühlt immer Schicht. Ist Mitglied in einfach jedem Verein. Egal, worum du ihn bittest, auf Itte ist Verlass. Er kümmert sich drum, ohne großes Murren.',
  Manu:'Patricks Zwilling. '+twinDescription,
  Toady:'Toady hat seit Kurzem Diabetes. Das schränkt ihn aber nicht ein. Zum Glück gibt’s Insulin. Er und sein Bruder Sascha sind die größten Menschen in ganz Rimhorn.',
  Patrick:'Manus Zwilling. '+twinDescription,
  Holger:'Stellt beruflich Kondome her und hat gerade sein erstes Lehrlingsgehalt bekommen. Hat einen Hang zum Nudismus.',
- Kai:'Sportskanone mit Hang zum Nudismus.',
+ Kai:'Sportskanone mit Hang zum Nudismus. Hat gefühlt schon Abitur und ist bereit für große Dinge. Was als Nächstes kommt, findet er unterwegs raus.',
  Raymundo:'Raymundo grinst immer breit, amüsiert sich über alles und hat schon mit jedem Menschen auf der Welt geredet. Gibt’s was, wo man mitmachen kann? Raymundo ist ganz sicher dabei.',
  Michael:'Michael und sein Bruder Pedi haben alle Spielsachen, die es gibt, vom Super Nintendo bis zu sämtlichen Masters-Figuren. Die hatten immer alles. Und wer bei ihnen zu Hause vorbeikommt, wird bestens umsorgt.',
 };
