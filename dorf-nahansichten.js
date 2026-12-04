@@ -1,0 +1,126 @@
+'use strict';
+
+const detailView=document.querySelector('#dorf-detail');
+const detailNode=id=>document.querySelector('#detail-'+id);
+let detailAnimation=null;
+function openDorfDetail(scene,title,description){
+ if(detailAnimation)detailAnimation.cancel();
+ detailView.dataset.scene=scene;
+ detailView.classList.remove('moving','swept','driving');
+ detailNode('title').textContent=title;
+ detailNode('line').textContent=description;
+ detailNode('image').src='./'+(scene==='klaus'?'sportplatz-rimhorn.webp':'blick-'+scene+'.webp');
+ for(const id of ['prop','motion','hand','spot','action'])detailNode(id).hidden=true;
+ detailNode('spot').onclick=detailNode('action').onclick=null;
+ if(!detailView.open)detailView.showModal();
+}
+function detailProp(file,left,top,width){
+ const prop=detailNode('prop');
+ prop.src='./'+file;
+ Object.assign(prop.style,{left:left+'%',top:top+'%',width:width+'%'});
+ prop.hidden=false;
+}
+function detailAction(text,box,action){
+ const button=detailNode('action'),spot=detailNode('spot');
+ button.hidden=spot.hidden=false;
+ button.textContent=text;
+ spot.setAttribute('aria-label',text);
+ Object.assign(spot.style,{left:box[0]+'%',top:box[1]+'%',width:box[2]+'%',height:box[3]+'%'});
+ spot.onclick=button.onclick=action;
+}
+function detailMotion(scene){
+ const motion=detailNode('motion');
+ motion.src='./blick-'+scene+'-bewegt.webp';
+ motion.hidden=false;
+ motion.animate([{opacity:0},{opacity:1},{opacity:0}],{duration:420});
+}
+function inspectSportLock(){
+ dismissSportShout();
+ openDorfDetail('griff','Der Griff am Garagentor','Die Farbe ist vom Griff gescheuert. Gleich darunter sitzt das Schlüsselloch.');
+ detailAction(ledger.asbach.phase?'Aufschließen und öffnen':'Den Griff drücken',[18,20,52,63],()=>{
+   detailMotion('griff');
+   playRoomSound('blick-riegel.wav',0,.46);
+   if(ledger.asbach.phase){detailView.close();openSportGarage();return;}
+   detailNode('line').textContent='Klack. Der Griff gibt ein Stück nach, aber der Riegel hält.';
+ });
+}
+function inspectSportGoalpost(){
+ dismissSportShout();
+ const hasKey=!ledger.asbach.phase&&sportGarageQuestOpen();
+ openDorfDetail('pfosten','Unten am linken Torpfosten',hasKey?'Zwischen zwei Grashalmen blitzt etwas auf.':'Die weiße Farbe blättert ab. Am Netzhaken hängt ein Büschel Gras.');
+ if(!hasKey)return;
+ detailView.classList.add('glint');
+ detailAction('Gras beiseiteschieben',[34,60,35,34],()=>{
+   detailView.classList.remove('glint');
+   detailNode('hand').hidden=false;
+   detailView.classList.add('swept');
+   detailProp('sportheim-garagenschluessel.png',39,64,19);
+   detailNode('line').textContent='Unter dem Gras liegt der Garagenschlüssel.';
+   detailAction('Schlüssel einstecken',[34,58,34,41],()=>{
+     if(!sportGarageQuestOpen()||ledger.asbach.phase)return;
+     ledger.asbach.phase='schluessel';storeLedger();
+     detailView.close();visitFootballPitch(false);
+     showVillageItem('sportheim-garagenschluessel.png','Garagenschlüssel vom Sportheim');
+   });
+ });
+}
+function inspectSportBench(){
+ openDorfDetail('bank','Die Bank am Spielfeldrand','Zwischen den verwitterten Brettern klafft eine schmale Ritze.');
+ if(keepsakeStage('taubenring')!=='hinweis')return;
+ detailProp('gerds-taubenring.png',47,45,5);
+ detailAction('Blauen Ring aus der Ritze ziehen',[38,35,27,29],()=>{
+   if(!collectKeepsake('taubenring'))return;
+   detailView.close();visitFootballPitch(false);
+   showVillageItem(houseKeepsakes.taubenring.asset,houseKeepsakes.taubenring.item);
+ });
+}
+function inspectMower(){
+ dismissSportShout();
+ openDorfDetail('klaus','Stanges Klaus auf dem Aufsitzmäher','Klaus sitzt mit dem Rücken zu dir. Hinter den breiten Reifen zieht sich ein heller Streifen durchs Gras.');
+ detailProp('blick-aufsitzmaeher.webp',21,49,26);
+ function drive(){
+   if(detailAnimation)detailAnimation.cancel();
+   const prop=detailNode('prop');
+   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+   detailView.classList.add('driving');
+   detailAnimation=prop.animate([{transform:'translate(0,0) scale(1)'},{transform:'translate(54%,-7%) scale(.91)',offset:.52},{transform:'translate(112%,-17%) scale(.79)'}],{duration:reduced?1:6800,easing:'ease-in-out',fill:'forwards'});
+   playRoomSound('blick-fahrt.wav',0,.3);
+   detailNode('line').textContent='Stanges Klaus gröhlt über den Platz: „Aaaaah! Ihr Kerle! Ich komm auch bald!“';
+   detailAction('Den Motor noch mal anlassen',[28,45,40,42],()=>{
+     playRoomSound('blick-motor.wav',0,.48);
+     detailNode('line').textContent='Der Motor hustet. Klaus ruft: „Die aan Bahn hab ich heut früh gemacht. Seitdem reparier ich.“';
+     detailAction('Klaus noch einmal fahren sehen',[25,42,49,45],drive);
+   });
+ }
+ drive();
+}
+function inspectExhaust(){
+ const hot=haschertMofaHeat(performance.now()/1000)>.16;
+ openDorfDetail('auspuff','Hascherts Auspuff',hot?'Am verrußten Rohr knistert das heiße Metall.':'Der Auspuff ist abgekühlt. Unter der Chromkante sitzt eine dicke Rußspur.');
+ if(hot)playRoomSound('blick-knistern.wav',0,.29);
+ ledger.stories.haschertMofaSeen=true;storeLedger();
+}
+function inspectFireBoard(){
+ openDorfDetail('tafel','Der Schaukasten am Feuerwehrhaus','Neben dem alten Mannschaftsfoto hängt ein handgeschriebener Zettel.');
+ detailAction('Fundzettel lesen',[53,14,40,67],()=>{
+   ledger.stories.fireBoardRead=true;storeLedger();
+   detailNode('line').textContent='„Wer den Geldbeutel vermisst: bei den Jugendhelmen gucken.“';
+   detailAction('Beim Jugendwart klingeln',[53,14,40,67],()=>{detailView.close();ringAtFireStation();});
+ });
+}
+function inspectBenchCarving(){
+ openDorfDetail('gravur','Die Rückseite der Hofbank','Im schrägen Licht lassen sich die eingeritzten Buchstaben lesen: „Grünewald war hier“.');
+ ledger.stories.yardCarvingSeen=true;storeLedger();
+}
+function inspectKitchenHatch(){
+ const key=evening.order?.key;
+ const meal=drinks[key&&kitchenOrder(key)?key:'kochkaesschnitzel'];
+ openDorfDetail('kueche','Durch Lissys Küchendurchreiche','Lissy wischt einen Teller trocken. Auf der Durchreiche steht '+meal.name+'.');
+ detailProp(meal.art,48,64,31);
+ detailMotion('kueche');
+}
+detailNode('close').onclick=()=>detailView.close();
+detailView.addEventListener('close',()=>{
+ detailAnimation?.cancel();
+ detailView.classList.remove('glint');
+});

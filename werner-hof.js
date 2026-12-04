@@ -287,7 +287,7 @@ function walkAcrossPubYard(key,words,arrive){
 }
 function inspectPubYardBench(){
  if(!kerb.active||pubYardWalk||pubYardScene.hidden||!villageDialog.open)return;
- openQuestItemDetail('kerb-bierbank-gravur.png','Gravur auf der Bierbank','Grünewald war hier');
+ inspectBenchCarving();
 }
 function drawPubYardBench(){
  const {x,y,w,h}=pubYardBench;

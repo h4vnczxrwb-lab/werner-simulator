@@ -420,9 +420,10 @@ const kerbStarBenchTalk=[
  'Ei, ich hab nur gesagt: Macht euch fort! Ihr habt aus der Bank ’ne Kerblegende gemacht.',
 ];
 function kerbStarBenchAction(){
- return ['Auf die Hofbank ansprechen',()=>{
+ const carved=ledger.stories.yardCarvingSeen;
+ return [carved?'Nach der eingeritzten Gravur fragen':'Auf die Hofbank ansprechen',()=>{
    const talk=()=>{
-     if(kerbStarCanTalk())playKerbStarScene(kerbStarBenchTalk,playerName());
+     if(kerbStarCanTalk())playKerbStarScene(carved?['Grünewald, hinten auf der Bank steht dein Name. Was war denn da los?',...kerbStarBenchTalk.slice(1)]:kerbStarBenchTalk,playerName());
      else if(pubEveningOpen())speak(playerName(),'Ich frag den Grünewald, wenn er wieder am Tisch sitzt.',locationActions);
    };
    if(kerbStarCanTalk())talk();

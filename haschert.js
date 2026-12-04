@@ -161,12 +161,8 @@ function haschertStreetAction(){
 function inspectHaschertMofa(){
  if(state.room!=='street'||!haschertMofaParked()||playerAsleep()||mustUseWc()||questItemDetail.open)return;
  const hot=haschertMofaHeat(performance.now()/1000)>.16;
- if(!ledger.stories.haschertMofaSeen){
-   ledger.stories.haschertMofaSeen=true;
-   storeLedger();
- }
  openQuestItemDetail(hot?'haschert-mofa-heiss.png':'haschert-mofa-nah.png','Hascherts Mofa',hot?
-   'Der Auspuff ist noch heiß. Am Krümmer sieht man die Glut.' : 'Dicker Krümmer, riesiger Auspuff. Haschert hat am Mofa getunt.');
+   'Der Auspuff ist noch heiß. Am Krümmer sieht man die Glut.' : 'Dicker Krümmer, riesiger Auspuff. Haschert hat am Mofa getunt.', ['Hinterrad und Auspuff ansehen',inspectExhaust]);
 }
 function clickHaschertMofa(x,y){
  const [left,feet]=haschertParking;
@@ -200,7 +196,7 @@ function haschertBackActions(){
  return state.room==='street'?streetOptions:locationActions;
 }
 function haschertTalkOptions(){
- const options=[['Weiterquatschen',talkToHaschert],['Nach dem Mofa fragen',askHaschertMofa]];
+ const options=[['Weiterquatschen',talkToHaschert],[ledger.stories.haschertMofaSeen?'Nach dem dicken Auspuff fragen':'Nach dem Mofa fragen',askHaschertMofa]];
  if(haschertTipsy())options.push(['Was meinst du mit Heimfahren?',()=>offerHaschertRide(true)]);
  options.push(['Gespräch beenden',()=>setActionMenu(haschertBackActions())]);
  return options;
@@ -231,7 +227,7 @@ function offerHaschertRide(clicked){
  if(clicked){
    speak(haschertName,haschertRideOffer,()=>[
      ['Wir laufen heim',()=>speak(playerName(),outside?haschertRideReplyOutside:haschertRideReply,haschertBackActions())],
-     ['Nach dem Mofa fragen',askHaschertMofa],
+     [ledger.stories.haschertMofaSeen?'Nach dem dicken Auspuff fragen':'Nach dem Mofa fragen',askHaschertMofa],
      ['Gespräch beenden',()=>setActionMenu(haschertBackActions())],
    ],speechOptions);
    actionsMenu.open=true;

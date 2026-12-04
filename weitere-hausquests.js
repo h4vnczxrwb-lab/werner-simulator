@@ -111,12 +111,7 @@ function collectKeepsake(id){
  return true;
 }
 function keepsakeSportBenchAction(){
- return keepsakeStage('taubenring')==='hinweis'?['In der Ritze der Sportplatzbank nachsehen',()=>{
-   if(!collectKeepsake('taubenring'))return;
-   dismissSportShout();
-   setVillageScene(playerName(),'Da steckt der blaue Taubenring. Die Nummer ist noch zu lesen.');
-   showVillageItem(houseKeepsakes.taubenring.asset,houseKeepsakes.taubenring.item);
- }]:null;
+ return keepsakeStage('taubenring')==='hinweis'?['In der Ritze der Sportplatzbank nachsehen',inspectSportBench]:null;
 }
 function keepsakeFireStationAction(){
  return keepsakeStage('brotdose')==='hinweis'?['Nach Petras Keuschheitsgürtel fragen',showPetraBelt]:null;

@@ -275,6 +275,7 @@ function setVillageScene(speaker,words,action='',next=null,alternative=null,extr
  gralleDoor.hidden=next!==knockAtGralle;
  gralleWindow.hidden=gralleDoor.hidden;
  if(next===knockAtGralle)alternative=['Vorsichtig durchs Fenster schauen',peekIntoGralle];
+ document.querySelector('#fire-board').hidden=currentVillagePlace!==villagePlaces.fire;
  fireStationBell.hidden=next!==ringAtFireStation;
  villageAct=next;
  villageAlternative.textContent=alternative?.[0]??'';
@@ -306,18 +307,18 @@ function visitFireStation(){
  const wallet=ledger.stories.fireStationWallet;
  const canRing=!wallet||hasFireKey()||keepsakeFireStationAction()||fireBellActions().length>0;
  setVillageScene(playerName(),wallet?'Hier hab ich meinen Geldbeutel wiederbekommen.':'Im Feuerwehrhaus brennt noch Licht. Vielleicht ist jemand da.',
-   canRing?'Am Feuerwehrhaus klingeln':'',canRing?ringAtFireStation:null);
+   canRing?'Am Feuerwehrhaus klingeln':'',canRing?ringAtFireStation:null,['Schaukasten ansehen',inspectFireBoard]);
 }
 function ringAtFireStation(){
  playDoorbell(.85);
- const wallet=questAccess('geldbeutel')&&!ledger.stories.fireStationWallet;
+ const wallet=(questAccess('geldbeutel')||ledger.stories.fireBoardRead)&&!ledger.stories.fireStationWallet;
  const key=hasFireKey()?['Nach dem alten Schlüssel fragen',askFireStationAboutKey]:null;
  setVillageScene('Jugendwart',wallet?'Ei, guck mal bei den Jugendhelmen im Flur. Da lag nach der Übung was.':'Ei, was gibt’s?',
    wallet?'Am Helmregal nachsehen':key?.[0],wallet?collectFireStationWallet:key?.[1],wallet?key:null,keepsakeFireStationAction());
  showVillageErrandActions(fireBellActions());
 }
 function collectFireStationWallet(){
- if(!questAccess('geldbeutel')||ledger.stories.fireStationWallet)return;
+ if((!questAccess('geldbeutel')&&!ledger.stories.fireBoardRead)||ledger.stories.fireStationWallet)return;
  ledger.stories.fireStationWallet=true;
  changeCash(walletFindCash,'frontStreet');
  unlockSecret('feuerwehrgeldbeutel',false);
@@ -460,3 +461,5 @@ function deliverGralleKeg(){
    'Ei, danke! Stell’s hinter die Theke. Das nächste Fass bestell ich wieder beim Händler. Hier, zehn Mark für den Weg.',state.late?tvActions:counterActions);
  actionsMenu.open=true;
 }
+
+document.querySelector('#fire-board').onclick=()=>performVillageAction(inspectFireBoard);
