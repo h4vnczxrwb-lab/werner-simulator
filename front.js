@@ -133,7 +133,7 @@ const peekWindowAction=['Vorsichtig durchs Fenster schauen',peekThroughPubWindow
 function peekThroughPubWindow(){
  if(state.room!=='street'||playerAsleep()||mustUseWc()||eveningScenes.homeward)return;
  openQuestItemDetail('fenster-stammgaeste.webp','Ein Blick durchs Kneipenfenster',
-   'Du siehst Alec, Hogan, Werner und andere bekannte Stammgäste.');
+   'Du siehst Elleg, Hogan, Werner und andere bekannte Stammgäste.');
 }
 function streetOptions(){
  if(pubClosedForNight()){

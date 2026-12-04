@@ -3,6 +3,7 @@
 const pubYardUp=document.querySelector('#pub-yard-up');
 const pubYardMen=document.querySelector('#pub-yard-men');
 const pubYardWomen=document.querySelector('#pub-yard-women');
+const pubYardCarButton=document.querySelector('#pub-yard-car');
 const pubYardBenchButton=document.querySelector('#pub-yard-bench');
 const pubYardScene=document.querySelector('#pub-yard-scene');
 const pubYardPaint=pubYardScene.getContext('2d');
@@ -231,7 +232,7 @@ function drawGruenewaldBenchGag(now){
 }
 
 function hidePubYardControls(){
- pubYardMen.hidden=pubYardWomen.hidden=pubYardUp.hidden=pubYardBenchButton.hidden=true;
+ pubYardMen.hidden=pubYardWomen.hidden=pubYardUp.hidden=pubYardCarButton.hidden=pubYardBenchButton.hidden=true;
 }
 
 function resetPubYard(){
@@ -312,6 +313,7 @@ function drawPubYard(now){
  pubYardPaint.clearRect(0,0,pubYardScene.width,pubYardScene.height);
  pubYardPaint.imageSmoothingEnabled=false;
  const challenge=!motion&&(gruenewaldFinale||gruenewaldYardReady());
+ pubYardCarButton.hidden=Boolean(motion||gruenewaldFinale)||pubClosedForNight()||mustUseWc();
  const benchHidden=!kerb.active||Boolean(motion)||Boolean(challenge);
  if(pubYardBenchButton.hidden!==benchHidden)pubYardBenchButton.hidden=benchHidden;
  const people=challenge?drawGruenewaldYardPeople(now):kerb.active?pubYardGuests.map(([i,x,y,h,face],k)=>{
@@ -403,4 +405,8 @@ function leavePubThroughBackDoor(){
 pubYardMen.addEventListener('click',walkToPubYardMen);
 pubYardWomen.addEventListener('click',walkToPubYardWomen);
 pubYardUp.addEventListener('click',walkToPubYardBackDoor);
+pubYardCarButton.addEventListener('click',()=>{
+ if(pubYardScene.hidden||!villageDialog.open||pubYardWalk||gruenewaldFinale||pubClosedForNight()||mustUseWc())return;
+ openQuestItemDetail('hof-auto.webp','Das weiße Auto im Hof','Das ist das Auto von Werner und Lissy. Damit holen die beiden wahrscheinlich immer die Getränke und das Essen von der Metro.');
+});
 pubYardBenchButton.addEventListener('click',inspectPubYardBench);

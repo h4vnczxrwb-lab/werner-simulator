@@ -191,7 +191,7 @@ const tableConversations={
    open:['Gude, {name}. Komm, setz dich.','Na, {name}, was war heut los?','Ei, {name}, warst du schon am Automaten?'],
    topics:[
      ['Über Computerspiele reden','Am Wonder Boy probier ich nachher noch ’ne Runde.','Ich muss erst mal wieder raushaben, wann man an dem Drachen vorbeikommt.'],
-     ['Was macht Peti?', 'Der war eben noch hier. Ich glaub, er ist kurz raus.','Wenn du ihn siehst, sag ihm, ich sitz noch hier.'],
+     ['Was macht Pedi?', 'Der war eben noch hier. Ich glaub, er ist kurz raus.','Wenn du ihn siehst, sag ihm, ich sitz noch hier.'],
    ],
  },
  Manu:{
@@ -225,7 +225,7 @@ const tableConversations={
  Tim:{
    open:['Gude, {name}, komm her.','Na, {name}, hockste dich dazu?','Ei, {name}, was hab ich verpasst?'],
    topics:[
-     ['Über Filme reden','Der Michel braucht manchmal drei Wörter. Dann weiß er, welchen Film du meinst.','Das Nächste ist, dass er dir den Satz zu Ende sagt. Da bist du mit deinem Rätsel schon durch.'],
+     ['Über Filme reden','Der Michael braucht manchmal drei Wörter. Dann weiß er, welchen Film du meinst.','Das Nächste ist, dass er dir den Satz zu Ende sagt. Da bist du mit deinem Rätsel schon durch.'],
      ['Was machen wir noch?', 'Frag mal die anderen, ob sie Lust auf Flipper haben.','Oder wir machen noch eine Runde Dart. Ich hab hoffentlich ein bisschen mehr Glück als vorhin.'],
    ],
  },

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="378">
+<meta name="werner-build" content="379">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -437,7 +437,8 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 #village-place .pub-yard-wc{position:absolute;top:64%;width:5%;height:12%;min-height:0;background:transparent;border:0;padding:0}
 #pub-yard-men{left:47%} #pub-yard-women{left:52%}
 #village-place #pub-yard-bench{position:absolute;left:47.8%;top:79.17%;width:21.6%;height:10.4%;min-height:0;border:0;background:transparent;padding:0;cursor:zoom-in}
-#village-place #pub-yard-bench:focus-visible{outline:2px solid #e5b572;outline-offset:2px}
+#village-place #pub-yard-car{position:absolute;left:58%;top:65.5%;width:13.6%;height:12%;min-height:0;border:0;background:transparent;padding:0;cursor:zoom-in}
+#village-place #pub-yard-car:focus-visible,#village-place #pub-yard-bench:focus-visible{outline:2px solid #e5b572;outline-offset:2px}
 #village-place #pub-yard-up{position:absolute;left:40%;top:71%;transform:translate(-50%,-50%);width:44px;padding:0;background:#30252d;color:#ffe0a2;border:1px solid #ce9e63;font-size:1.55rem}
 #village-place #pub-yard-up:hover,#village-place #pub-yard-up:focus-visible{background:#e5b572;color:#291924;border-color:#f3d29a;outline:2px solid #f3d29a}
 #village-place-picture.holger-thump{animation:holger-thump .35s ease-out}
@@ -1261,6 +1262,7 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 <div id="village-place-photo"><div id="village-place-picture">
 <img id="village-place-art" width="640" height="480" alt="">
 <canvas id="pub-yard-scene" width="320" height="240" aria-hidden="true" hidden></canvas>
+<button type="button" id="pub-yard-car" aria-label="Weißes Auto von Werner und Lissy ansehen" hidden></button>
 <button type="button" id="pub-yard-bench" aria-label="Bierbank im Hof ansehen" hidden></button>
 <button type="button" id="pub-yard-up" aria-label="Nach oben zum Werner" hidden>↑</button>
 <button type="button" class="pub-yard-wc" id="pub-yard-men" aria-label="Linke WC-Tür" hidden></button>
@@ -2427,7 +2429,7 @@ function runPlayerSpeech(action){
 }
 function displayGuestName(name){return name==='Raymundo'?'Mundi':cornerNames[name]??name;}
 function sceneNameWords(name,words){
- const usesFullName=name==='Werner'||name==='Elleg'||name==='Ellek';
+ const usesFullName=name==='Werner'||name==='Elleg';
  return typeof words==='string'?words.replace(/\b(?:Raymundo|Mundi)\b/g,usesFullName?'Raymundo':'Mundi').replace(/\bItte\b/g,'Idde'):words;
 }
 function setSpeechBubble(bubble,name,words){
@@ -2885,7 +2887,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./table-scenes.js?v=259"></script>
 <script src="./geschirr.js?v=317"></script>
 <script src="./abräumrunde.js?v=172"></script>
-<script src="./phone.js?v=258"></script>
+<script src="./phone.js?v=379"></script>
 <script src="./pub-details.js?v=275"></script>
 <script src="./corner-table.js?v=281"></script>
 <script src="./stammtisch-95.js?v=203"></script>
@@ -2894,7 +2896,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./title-menu.js?v=349"></script>
 <script src="./rimhorn-intro.js?v=353"></script>
 <script src="./save-transfer.js?v=320"></script>
-<script src="./front.js?v=366"></script>
+<script src="./front.js?v=379"></script>
 <script src="./haschert.js?v=375"></script>
 <script src="./kneipensprueche.js?v=184"></script>
 <script src="./statistik.js?v=218"></script>
@@ -2956,7 +2958,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./freunde-bewegung.js?v=172"></script>
 <script src="./kneipenbetrieb.js?v=365"></script>
 <script src="./michael.js?v=184"></script>
-<script src="./kneipen-anekdoten.js?v=364"></script>
+<script src="./kneipen-anekdoten.js?v=379"></script>
 <script src="./bestenliste.js?v=338"></script>
 <script src="./verstecke.js?v=361"></script>
 <script src="./kondomautomat.js?v=266"></script>
@@ -2973,7 +2975,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./dorf-nahansichten.js?v=378"></script>
 <script src="./sportheim.js?v=375"></script>
 <script src="./holger-heimweg.js?v=252"></script>
-<script src="./werner-hof.js?v=375"></script>
+<script src="./werner-hof.js?v=379"></script>
 <script src="./nachbarhaeuser.js?v=369"></script>
 <script src="./elternhaeuser.js?v=269"></script>
 <script src="./dorf-orte.js?v=375"></script>

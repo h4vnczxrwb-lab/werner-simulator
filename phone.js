@@ -143,7 +143,7 @@ function advancePhoneCall(t){
    case 'gerd':
      if(age>=2.55){
        nextPhonePhase('reply',t);
-       showPhoneLine('Tobias','Nein, ich bleibe noch ein bisschen.');
+       showPhoneLine('Toady','Nein, ich bleibe noch ein bisschen.');
      }
      break;
    case 'reply':

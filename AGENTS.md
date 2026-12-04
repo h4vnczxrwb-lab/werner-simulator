@@ -15,6 +15,12 @@
 - Auch die Nebenfiguren und Kerbgäste prüfen. Figuren mit und ohne Aktion auf den echten Stühlen testen. Zum Abnehmen die Ansicht heranzoomen und außerdem in der Raumübersicht prüfen.
 - Vor der Veröffentlichung kontrollieren, wie Figuren an Tischen vorbeilaufen und wo sie stehen bleiben. Geschirr und Aschenbecher gehören auf die Tischfläche und müssen sich von davor laufenden Figuren verdecken lassen.
 
+## Verbindliche Figurennamen
+
+- Namen in Dialogen, Sprecherzeilen, Bildunterschriften, Inventar, Abspann und Bildaufträgen aus der bestehenden Besetzung übernehmen. Für das Kneipenfenster gilt „Elleg, Hogan, Werner“. Der Wirt heißt Werner, seine Frau Lissy. Weitere feste Schreibweisen sind Idde, Pedi, Michael, Haschert, Grünewald und Stanges Klaus.
+- Absichtliche Rufnamen und Zitate erhalten. Toady wird von seinem Vater Tobias gerufen, Manu heißt Manuel, Mundi heißt Raymundo. „Paddrigg“ gehört zu Ronnys festgelegter wörtlicher Rede. Mario gehört zur Schubkarrengeschichte, Marco zum Mallorca-Foto.
+- Neue Bildtexte möglichst im Spiel setzen. Eingemalte Namen in der fertigen Großansicht Buchstabe für Buchstabe prüfen, einschließlich Umlauten. Bei unklarer Zuordnung oder einem neuen Namen aus einem Diktat vor der Übernahme nachfragen.
+
 ## Veröffentlichungen
 
 - Bei jeder Web-Veröffentlichung dieselbe Buildnummer in `version.json` und im Meta-Tag `werner-build` in `index.html` setzen. Die Versionsprüfung vergleicht den geladenen HTML-Stand mit dem veröffentlichten Build.
