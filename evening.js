@@ -71,6 +71,7 @@ const roleForeshadowing={
  Tim:'Tim schaut gern Arztserien.',
  Idde:'Idde will so schnell wie möglich seine eigene Wohnung haben.',
  Manu:'Manu schaut für sein Leben gern Großstadtrevier. Irgendwann will er eine eigene große Familie haben.',
+ Toady:'Toady fragt sich, ob man die Spielmechanik der Automaten im Gang nicht optimieren könnte. Er versteht diese Programmierer nicht …',
  Patrick:'Patrick freut sich, wenn alles rund läuft. Am liebsten würde er eine eigene Fußballmannschaft gründen. Aber wo soll er die ganzen Kinder dafür hernehmen?',
  Holger:'Holger würde gern viel näher beim Werner wohnen. Am liebsten gleich nebenan.',
  Kai:'Kai will die Welt sehen und leitet gern Teams.',
