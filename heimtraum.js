@@ -1,6 +1,8 @@
 'use strict';
 
 const homeDream=document.querySelector('#home-dream');
+const summaryContinue=document.querySelector('#show-evening-dream');
+const replayFinale=document.querySelector('#replay-rigel-finale');
 const dreamContinue=document.querySelector('#dream-continue');
 const dreamLength=9600;
 const dreamReproaches=[
@@ -21,6 +23,9 @@ const dreamLampHits=[{delay:3250,spot:1},{delay:3710,spot:2},{delay:4170,spot:1}
 const homeDreams=[
  {title:'Die letzte Runde',guest:'Hogan',setting:'pub',light:'#83513e',frames:[
    [0,'Werner stellt drei Bier hin.'],[1,'Hogan zählt vier.'],['tray','Lissy räumt schon ab.']]},
+ {title:'Das Fass rollt bergauf',guest:'Toady',setting:'pub',light:'#906041',frames:[
+   ['fass','Werner legt ein Fass auf die Seite. Es rollt von allein zur Theke.'],
+   ['fass','Toady hält es auf. Jetzt rollt der ganze Tresen weiter.'],[0,'Lissy stellt drei Gläser hin. Der Tresen bleibt stehen.']]},
  {title:'Die Saufmaschine läuft über',guest:'Holger',setting:'spill',light:'#615074',frames:[
    [2,'Werner steckt noch einen Strohhalm rein.'],[3,'Holger will den letzten Schluck.'],['tray','Lissy wischt die ganze Runde weg.']]},
  {title:'Ein Stich zu viel',guest:'Elleg',setting:'cards',light:'#446268',frames:[
@@ -43,11 +48,43 @@ const homeDreams=[
    ['cash','Werner hält drei Deckel hoch.'],[4,'Manu zählt die Striche auf seinem nach.'],[0,'Lissy zeigt auf die längst bezahlte Runde.']]},
  {title:'Schnitzel nach Küchenschluss',guest:'Patrick',setting:'closing',light:'#744e53',frames:[
    ['room','Werner hat die Küche schon zugemacht.'],[6,'Patrick riecht trotzdem Schnitzel.'],['tray','Lissy stellt das letzte auf den Tisch.']]},
+ {title:'Flipper ohne Ende',guest:'Michael',setting:'till',light:'#5e597f',frames:[
+   ['fuenfer','Werner legt fünf Mark auf den Flipper.'],
+   ['fuenfer','Michael schießt die Kugel ab. Jetzt leuchten alle Fenster im Dorf.'],
+   ['room','Lissy wartet an der Tür. Die Kugel ist noch unterwegs.']]},
+ {title:'Ellegs Krönung',guest:'Elleg',setting:'closing',light:'#58445e',frames:[
+   ['krone','Werner stellt eine Strohhalmkrone auf den Tisch.'],
+   ['krone','Elleg schläft weiter. Die Krone wandert von selbst auf seinen Kopf.'],
+   ['tray','Lissy trägt das Tablett vorbei. Die ganze Runde verbeugt sich.']]},
+ {title:'Die fliegende Bratwurst',guest:'Holger',setting:'pub',light:'#9c5443',frames:[
+   ['bratwurst','Werner dreht die erste Wurst um. Die zweite hebt ab.'],
+   ['bratwurst','Holger hält das Brötchen nach oben. Die Wurst zieht noch eine Runde.'],
+   ['bratwurst','Lissy erwischt sie mit dem Senf. Die Wurst landet punktgenau.']]},
+ {title:'Das Mofa am Stammtisch',guest:'Holger',setting:'rain',light:'#526068',frames:[
+   ['mofa','Werner macht die Tür auf. Das Mofa steht schon drin.'],
+   ['mofa','Haschert setzt sich. Das Mofa bekommt seinen eigenen Stuhl.'],
+   ['tray','Lissy stellt ein Glas davor. Der Motor verstummt.']]},
+ {title:'Die Kerbpuppe wacht',guest:'Kai',setting:'closing',light:'#674253',frames:[
+   ['puppe','Werner schaut nach der Kerbpuppe. Sie sitzt auf seiner Bank.'],
+   ['puppe','Kai hält draußen Wache. Die Puppe winkt ihm durchs Fenster.'],
+   ['puppe','Lissy reicht ihr einen Deckel. Die Puppe macht selbst den Strich.']]},
+ {title:'Der Fernseher zapft',guest:'Idde',setting:'spill',light:'#5b5379',frames:[
+   ['fernseher','Werner schaltet den Fernseher ein. Der Goldbach rauscht im Bild.'],
+   ['fernseher','Idde hält ein Glas an den Bildschirm. Es wird tatsächlich voll.'],
+   ['tray','Lissy bringt ein Tablett. Plötzlich sitzen alle vor dem Fernseher.']]},
+
 ];
 const dreamPropArt={
  tray:{image:'werner-tablett.png',size:'100% 300%',position:'0 0'},
  cash:{image:'werner-kasse-muenze.png',size:'contain',position:'center'},
  room:{image:'room.png',size:'contain',position:'center'},
+ fass:{image:'elkes-bierfass.png'},
+ fuenfer:{image:'fuenf-mark.png'},
+ krone:{image:'elleg-strohhalmkrone.png'},
+ bratwurst:{image:'bratwurst-im-broetchen.png'},
+ mofa:{image:'haschert-mofa.png'},
+ puppe:{image:'kerbpuppe.png'},
+ fernseher:{image:'werner-fernseher-kommode.png'},
 };
 
 const dreamGameProps=[
@@ -126,9 +163,7 @@ function dreamNight(day){
  const night=Math.max(0,day-1);
  return {dream:homeDreams[night%homeDreams.length],reproach:dreamReproaches[night%dreamReproaches.length]};
 }
-function prepareHomeDream({title,guest,setting,light,frames}){
- const stage=homeDream.querySelector('.dream-stage');
- homeDream.querySelector('#dream-heading').textContent='Im Traum · '+title;
+function prepareDreamStage(stage,{guest,setting,light,frames}){
  stage.dataset.setting=setting;
  stage.style.setProperty('--dream-light',light);
  for(const [index,frame] of stage.querySelectorAll('.dream-frame').entries()){
@@ -136,8 +171,13 @@ function prepareHomeDream({title,guest,setting,light,frames}){
    setDreamProp(frame.querySelector('.dream-prop'),prop,index);
    frame.querySelector('.dream-caption').textContent=caption;
  }
- stage.querySelector('#dream-guest').src='./'+guest.toLowerCase()+'-portrait.png';
+ stage.querySelector('.dream-guest').src='./'+guest.toLowerCase()+'-portrait.png';
  stage.setAttribute('aria-label',frames.map(([,caption])=>caption).join(' ')+' Schwipsblasen steigen auf. Lissy: Wännäää! Barbie Girl huscht durchs Bild.');
+}
+
+function prepareHomeDream(dream){
+ homeDream.querySelector('#dream-heading').textContent='Im Traum · '+dream.title;
+ prepareDreamStage(homeDream.querySelector('.dream-stage'),dream);
 }
 
 function startHomeDream(){
@@ -148,11 +188,19 @@ function startHomeDream(){
  }
  finishEveningProgress();
  fillEveningSummary();
+ const eligible=finaleAvailable();
+ const seen=eveningProgress().finaleSeen;
+ summaryContinue.textContent=eligible&&!seen?'Zum Abspann':'Weiter zum Traum';
+ replayFinale.hidden=!eligible||!seen;
  eveningSummary.showModal();
 }
 function openDreamAfterSummary(){
  if(!eveningSummary.open)return;
  eveningSummary.close();
+ if(finaleAvailable()&&!eveningProgress().finaleSeen){
+   openRigelFinale();
+   return;
+ }
  const {dream}=dreamNight(ledger.day);
  prepareHomeDream(dream);
  dreamContinue.textContent=onlineSession?'Zum Hauptmenü':'Zum nächsten Abend';
@@ -210,7 +258,7 @@ function finishHomeDream(){
  if(onlineSession)returnToTitle();
  else nextEvening(false,'Du hattest einen unruhigen Schlaf. '+dreamNight(ledger.day).reproach);
 }
-document.querySelector('#show-evening-dream').addEventListener('click',openDreamAfterSummary);
+summaryContinue.addEventListener('click',openDreamAfterSummary);
 eveningSummary.addEventListener('cancel',event=>{
  event.preventDefault();
  openDreamAfterSummary();

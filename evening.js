@@ -67,6 +67,16 @@ const roleDescriptions={
  Raymundo:'Raymundo grinst immer breit, amüsiert sich über alles und hat schon mit jedem Menschen auf der Welt geredet. Gibt’s was, wo man mitmachen kann? Raymundo ist ganz sicher dabei.',
  Michael:'Michael und sein Bruder Pedi haben alle Spielsachen, die es gibt, vom Super Nintendo bis zu sämtlichen Masters-Figuren. Die hatten immer alles. Und wer bei ihnen zu Hause vorbeikommt, wird bestens umsorgt.',
 };
+const roleForeshadowing={
+ Tim:'Tim schaut gern Arztserien.',
+ Idde:'Itte will so schnell wie möglich seine eigene Wohnung haben.',
+ Manu:'Manu schaut für sein Leben gern Großstadtrevier. Irgendwann will er eine eigene große Familie haben.',
+ Patrick:'Patrick freut sich, wenn alles rund läuft. Am liebsten würde er eine eigene Fußballmannschaft gründen. Aber wo soll er die ganzen Kinder dafür hernehmen?',
+ Holger:'Holger würde gern viel näher beim Werner wohnen. Am liebsten gleich nebenan.',
+ Kai:'Kai will die Welt sehen und leitet gern Teams.',
+ Raymundo:'Mundi wäre am liebsten von Beruf Lebenskünstler.',
+ Michael:'Michael arbeitet sehr gern mit Computern.',
+};
 const twinBonus={hint:'Zwillingsbonus · Genauere Hinweise zu laufenden Quests',questHints:true};
 const roleBonuses={
  Tim:{hint:'Opas Fünfer · 5 DM extra pro Tag',cash:500},
@@ -97,11 +107,14 @@ for(const id of ['start-role','online-role']){
  const select=document.getElementById(id);
  const portrait=document.getElementById(id+'-portrait');
  const bio=document.getElementById(id+'-bio');
+ const future=document.getElementById(id+'-future');
  const bonus=document.getElementById(id+'-bonus');
  const updatePreview=()=>{
    const role=select.value;
    portrait.src='./'+role.toLowerCase()+'-portrait.png';
    bio.textContent=roleDescriptions[role];
+   future.textContent=roleForeshadowing[role]??'';
+   future.hidden=!future.textContent;
    bonus.textContent=roleBonus(role).hint;
  };
  select.addEventListener('change',updatePreview);
@@ -257,6 +270,7 @@ function resetRoom(startOutside=true){
  resetKeg();
  wernerStory=null;
  resetWernerOutfit();
+ resetWernerTv();
  resetRestroomActions();
  pepperPour=null;
  evening.order=null;

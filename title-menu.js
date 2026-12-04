@@ -262,10 +262,17 @@ function initTitleMenu(){
 }
 
 const overviewDialog=document.querySelector('#game-overview');
+const overviewContent=document.querySelector('#overview-content');
 document.querySelector('#game-overview-open').addEventListener('click',()=>{
  document.querySelector('#overview-secret-count').textContent=String(Object.keys(secretAchievements).length);
  overviewDialog.showModal();
+ overviewContent.scrollTop=0;
 });
+for(const button of overviewDialog.querySelectorAll('[data-overview-scroll]')){
+ button.addEventListener('click',()=>{
+   overviewContent.scrollBy({top:Number(button.dataset.overviewScroll)*Math.round(overviewContent.clientHeight*.8)});
+ });
+}
 
 document.querySelector('#game-credits').addEventListener('click',()=>{
  document.querySelector('#credits-dialog').showModal();

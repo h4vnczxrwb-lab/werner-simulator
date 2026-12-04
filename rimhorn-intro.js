@@ -6,11 +6,14 @@ const introCaption=document.querySelector('#rimhorn-intro-caption');
 const introShots=[...rimhornIntro.querySelectorAll('.intro-shot')];
 const introMusic=new Audio();
 introMusic.preload='none';
-introMusic.src='./rimhorn-vorspann.mp3';
+introMusic.loop=true;
+introMusic.src='./rimhorn-intro-herz.mp3';
 const introChapters=[
- {shot:0,title:'Rimhorn · 1995',duration:3100},
- {shot:0,title:'Du bist frisch konfirmiert.',caption:'Du darfst endlich per Gesetz des Dorfältesten, dem „Lex Elleg“, ganz legal Alkohol trinken.',duration:6400},
- {shot:1,title:'Dein erster Abend beim Werner steht dir bevor.',duration:4600},
+ {shot:0,title:'Rimhorn · Sommer 1995',caption:'Die Sonne ist schon hinterm Buckel. Du hast den ganzen Abend vor dir.',duration:7500},
+ {shot:0,title:'Du bist frisch konfirmiert.',caption:'Ab heute darfst du ganz offiziell Alkohol trinken. So steht’s im „Lex Elleg“. Und Elleg muss es ja wissen.',duration:9500},
+ {shot:0,title:'Dir gehört der Abend.',caption:'Du bist jung. Alles scheint möglich. Wenn heute was schiefgeht, ist es morgen höchstens eine gute Geschichte.',duration:11000},
+ {shot:1,title:'Beim Werner brennt schon Licht.',caption:'Hinter der Tür klirren Gläser. Einer lacht so laut, dass du es bis auf die Straße hörst.',duration:10000},
+ {shot:2,title:'Dein erster Abend beim Werner.',caption:'Du drückst die Klinke runter.'},
 ];
 let introTimer=null;
 
@@ -20,7 +23,7 @@ function showRimhornChapter(index){
  introTitle.textContent=title;
  introCaption.textContent=caption??'';
  introCaption.hidden=!caption;
- introTimer=setTimeout(index===introChapters.length-1?finishRimhornIntro:()=>showRimhornChapter(index+1),duration);
+ introTimer=duration===undefined?null:setTimeout(()=>showRimhornChapter(index+1),duration);
 }
 function openRimhornIntro(){
  if(rimhornIntro.open)return;
@@ -33,16 +36,19 @@ function openRimhornIntro(){
  }
  showRimhornChapter(0);
 }
-function finishRimhornIntro(){
- if(!rimhornIntro.open)return;
+function closeRimhornIntro(){
  clearTimeout(introTimer);
  introTimer=null;
  introMusic.pause();
  rimhornIntro.close();
- enterGame(null);
 }
-document.querySelector('#skip-rimhorn-intro').addEventListener('click',finishRimhornIntro);
+document.querySelector('#start-after-rimhorn-intro').addEventListener('click',()=>{
+ if(!rimhornIntro.open)return;
+ closeRimhornIntro();
+ enterGame(null);
+});
 rimhornIntro.addEventListener('cancel',event=>{
  event.preventDefault();
- finishRimhornIntro();
+ closeRimhornIntro();
+ if(musicWanted&&!externalGameMusic)startTitleMusic();
 });

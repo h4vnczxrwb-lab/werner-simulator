@@ -49,7 +49,7 @@ function checkedEveningProgress(saved,day,alcohol){
  const xp=saved.xpVersion===2?saved.xp:upgradeRankXp(saved.xp);
  const workXpTenths=Number.isInteger(saved.workXpTenths)&&saved.workXpTenths>=0&&saved.workXpTenths<10?saved.workXpTenths:0;
  return {xp,xpVersion:2,stats,workXpTenths,skills:checkedSkillLevels(saved.skills,xp,skillPointFound,questRewards?.length),questRewards,inheritedQuestRewards,
-   skillResetUsed:saved.skillResetUsed===true,skillPointFound};
+   skillResetUsed:saved.skillResetUsed===true,skillPointFound,finaleSeen:saved.finaleSeen===true};
 }
 function upgradeRankXp(xp){
  const index=oldRankThresholds.findLastIndex(minimum=>xp>=minimum);

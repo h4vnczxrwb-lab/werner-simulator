@@ -15,10 +15,16 @@ const wernerTvSnow=wernerTvPicture.createImageData(240,180);
 const wernerTvMotion=matchMedia('(prefers-reduced-motion: reduce)');
 let lastWernerTvFrame=-1;
 
+const wernerTvPowerButton=document.querySelector('#werner-tv-power');
 const wernerTvReplay=document.querySelector('#werner-tv-replay');
 const wernerTvAdTrack='./rimmener-urquell-ton.mp3';
-let wernerTvAd=null;
-function wernerTvPowered(){return state.late;}
+let wernerTvAd=null,wernerTvManualPower=null;
+function wernerTvPowered(){return wernerTvManualPower??state.late;}
+function resetWernerTv(){
+ wernerTvManualPower=null;
+ stopWernerTvAd();
+ if(wernerTvDialog.open)wernerTvDialog.close();
+}
 function stopWernerTvAd(){
  const ad=wernerTvAd;
  wernerTvAd=null;
@@ -236,17 +242,19 @@ function drawWernerLateTv(t){
 }
 function paintWernerTvCloseup(t){
  const powered=wernerTvPowered();
- wernerTvReplay.hidden=!powered;
- if(!wernerTvAd)wernerTvCanvas.setAttribute('aria-label',powered?
-   'Röhrenfernseher auf einer Holzkommode mit laufendem Programm.':'Ausgeschalteter Röhrenfernseher auf einer Holzkommode.');
+ const powerLabel=powered?'Fernseher ausschalten':'Fernseher einschalten';
+ if(wernerTvPowerButton.textContent!==powerLabel)wernerTvPowerButton.textContent=powerLabel;
+ if(wernerTvReplay.hidden===powered)wernerTvReplay.hidden=!powered;
+ if(!wernerTvAd){
+   const pictureLabel=powered?'Röhrenfernseher mit laufendem Programm.':'Ausgeschalteter Röhrenfernseher auf einer Holzkommode.';
+   if(wernerTvCanvas.getAttribute('aria-label')!==pictureLabel)wernerTvCanvas.setAttribute('aria-label',pictureLabel);
+ }
  wernerTvCloseup.clearRect(0,0,440,440);
  drawWernerTelevision(wernerTvCloseup,56,12,328,416,t,true);
 }
 function visitWernerTelevision(){
- if(wernerTvPowered()){
-   prepareRoomAudio();
-   if(roomAudio&&(!externalGameMusic||externalAudioCanMix()))void loadRoomSound(wernerTvAdTrack);
- }
+ prepareRoomAudio();
+ if(roomAudio&&(!externalGameMusic||externalAudioCanMix()))void loadRoomSound(wernerTvAdTrack);
  travel('chair',()=>{
    if(!readyAt('chair')||pubClosedForNight()||wernerTvDialog.open)return;
    dismissSceneActions();
@@ -261,12 +269,19 @@ function clickWernerTelevision(x,y){
  visitWernerTelevision();
  return true;
 }
+wernerTvPowerButton.addEventListener('click',()=>{
+ if(!wernerTvDialog.open)return;
+ const t=performance.now()/1000;
+ wernerTvManualPower=!wernerTvPowered();
+ if(wernerTvManualPower){
+   prepareRoomAudio();
+   startWernerTvAd(t);
+ }else stopWernerTvAd();
+ paintWernerTvCloseup(t);
+});
 wernerTvReplay.addEventListener('click',()=>{
  prepareRoomAudio();
  startWernerTvAd(performance.now()/1000);
 });
 wernerTvDialog.addEventListener('close',()=>{if(!wernerTvDialog.open)stopWernerTvAd();});
-window.addEventListener('werner:title',()=>{
- stopWernerTvAd();
- if(wernerTvDialog.open)wernerTvDialog.close();
-});
+window.addEventListener('werner:title',resetWernerTv);
