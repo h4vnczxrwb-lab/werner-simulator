@@ -1,12 +1,16 @@
 'use strict';
 
 function findKerbCassette(){
- const fresh=unlockSecret('kerbkassette');
- speak(playerName(),fresh?'Hinter dem Telefon steckt eine Kassette. „Kerb ’95“, Seite B.':
-   'Das ist die Kassette mit der Kerb ’95.',[
-   ['Seite B einlegen',playKerbCassette],['Später',locationActions],
- ]);
- actionsMenu.open=true;
+ if(foundSecrets().found.includes('kerbkassette')){
+   openQuestItemDetail('kerb-kassette.png','Kerb ’95 · Seite B','Die Kassette vom Telefon.', ['Seite B einlegen',playKerbCassette]);
+   return;
+ }
+ openDorfDetail('telefonband','Hinter dem Telefon','Neben dem Spiralkabel schaut ein Stück schwarzer Kunststoff hervor.');
+ detailAction('Kassette herausziehen',[48,18,50,73],()=>{
+   unlockSecret('kerbkassette');
+   detailView.close();
+   openQuestItemDetail('kerb-kassette.png','Kerb ’95 · Seite B','Auf dem Etikett steht in Kugelschreiber „Kerb ’95“. Das Band ist auf Seite B zurückgespult.', ['Seite B einlegen',playKerbCassette]);
+ });
 }
 function playKerbCassette(){
  if(state.room!=='ground'||!foundSecrets().found.includes('kerbkassette'))return;
@@ -20,12 +24,15 @@ function playKerbCassette(){
 }
 
 function findLampCoaster(){
- const fresh=unlockSecret('letzterstrich');
- speak(playerName(),fresh?'Unter der Lampe kann ich’s lesen. „Bezahlt mit einem Lied.“':
-   'Der alte Deckel. „Bezahlt mit einem Lied.“',[
-   ['Werner den Bierdeckel zeigen',showLampCoasterToWerner],['Zurück',locationActions],
- ]);
- actionsMenu.open=true;
+ openDorfDetail('deckel','Am Stammtisch','Am Rand des alten Deckels sind ein paar Striche durchgedrückt. Was steht auf der Rückseite?');
+ detailAction('Deckel umdrehen und ins Licht halten',[15,15,72,74],()=>{
+   openDorfDetail('deckel-inschrift','Die Rückseite des Bierdeckels','Zwischen den Bleistiftstrichen steht: „Bezahlt mit einem Lied.“');
+   unlockSecret('letzterstrich');
+   detailAction('Werner den Deckel zeigen',[16,14,68,72],()=>{
+     detailView.close();
+     showLampCoasterToWerner();
+   });
+ });
 }
 function showLampCoasterToWerner(){
  if(!foundSecrets().found.includes('letzterstrich'))return;

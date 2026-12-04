@@ -140,29 +140,41 @@ function keepsakeTvActions(){
 }
 function inspectWimpelCrate(){
  if(pubClosedForNight())return;
- if(keepsakeStage('wimpel')==='suchen'){
-   setVillageScene(playerName(),'Die Kiste unten im Regal hat ein Zahlenschloss. Elleg weiß bestimmt, wie sie aufgeht.',
-     'Zurück zum Sportplatz',()=>visitFootballPitch(false));
- }else if(keepsakeStage('wimpel')==='hinweis')dialWimpelCrate();
- else if(keepsakeStage('wimpel')==='offen')showOpenWimpelCrate();
-}
-function dialWimpelCrate(digits=''){
- if(pubClosedForNight()){openVillageRoute();return;}
- const cancel=['Zurück zur Garage',openSportGarage];
- if(digits.length===3){
-   if(digits!==wimpelCode){
-     houseDoorChoice('Zahlenschloss',digits+' passt nicht. Die Kiste bleibt zu.',[
-       ['Erneut versuchen',()=>dialWimpelCrate()],cancel,
-     ]);
+ const stage=keepsakeStage('wimpel');
+ if(stage==='offen'){showOpenWimpelCrate();return;}
+ if(!['suchen','hinweis'].includes(stage))return;
+ openDorfDetail('truhenschloss','Die Trikotkiste','Die alte Holzkiste steht unten im Garagenregal. Am Bügel hängt ein Schloss mit drei Zahlenrädern.');
+ detailAction('Zahlenschloss ansehen',[28,26,48,62],()=>{
+   if(keepsakeStage('wimpel')!=='hinweis'){
+     detailNode('line').textContent='Drei Stellen. Elleg hat die Kiste eingeräumt. Vielleicht kennt er die Kombination.';
      return;
    }
-   if(keepsakeStage('wimpel')!=='hinweis')return;
-   setKeepsakeStage('wimpel','offen');
-   showOpenWimpelCrate();
-   return;
- }
- const keys=Array.from({length:10},(_,i)=>[String(i),()=>dialWimpelCrate(digits+i)]);
- houseDoorChoice('Zahlenschloss',digits.padEnd(3,'–').split('').join(' ')+' · Wähle die nächste Ziffer.',[...keys,cancel],true);
+   const dials=detailNode('dials');
+   dials.hidden=false;
+   for(const [index,button] of Array.from(dials.children).entries()){
+     let digit=0;
+     const render=()=>{
+       button.textContent=String(digit);
+       button.setAttribute('aria-label','Zahlenrad '+(index+1)+': '+digit+' · weiterdrehen');
+     };
+     render();
+     button.onclick=()=>{digit=(digit+1)%10;render();};
+   }
+   dials.firstElementChild.focus();
+   detailNode('line').textContent='Jedes Antippen dreht ein Rad weiter. Stell Ellegs Kombination ein und zieh am Bügel.';
+   detailAction('Am Bügel ziehen',[28,26,48,62],()=>{
+     if(pubClosedForNight()){detailView.close();openVillageRoute();return;}
+     if(keepsakeStage('wimpel')!=='hinweis')return;
+     const digits=Array.from(dials.children,button=>button.textContent).join('');
+     if(digits!==wimpelCode){
+       detailNode('line').textContent='Der Bügel sitzt fest. Du kannst die Räder weiterdrehen.';
+       return;
+     }
+     setKeepsakeStage('wimpel','offen');
+     detailView.close();
+     showOpenWimpelCrate();
+   });
+ });
 }
 function houseKeepsakeItems(){
  const items=Object.entries(houseKeepsakes).flatMap(([id,quest])=>

@@ -10,7 +10,7 @@ function openDorfDetail(scene,title,description){
  detailNode('title').textContent=title;
  detailNode('line').textContent=description;
  detailNode('image').src='./'+(scene==='klaus'?'sportplatz-rimhorn.webp':'blick-'+scene+'.webp');
- for(const id of ['prop','motion','hand','spot','action'])detailNode(id).hidden=true;
+ for(const id of ['prop','motion','hand','spot','action','dials'])detailNode(id).hidden=true;
  detailNode('spot').onclick=detailNode('action').onclick=null;
  if(!detailView.open)detailView.showModal();
 }
