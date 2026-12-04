@@ -68,11 +68,10 @@ const outsideSoil={x:180,y:278,rx:46,ry:20};
 const outsideSoilStand=[177,285];
 const restroomBin=[178,117,10,14];
 const vendingReturn=[225,288,6,9];
-const secretSearches={kastanie:0,schein:0,muenzfach:0,stuhlmuenze:0};
+const secretSearches={schein:0,muenzfach:0,stuhlmuenze:0};
 
 function resetSecretSearches(){
  Object.assign(kitchenCabinet,{taps:0,touched:-Infinity,openAt:null});
- secretSearches.kastanie=0;
  secretSearches.schein=0;
  secretSearches.muenzfach=0;
  secretSearches.stuhlmuenze=0;
@@ -114,17 +113,8 @@ function sellSecret(id,amount,at){
 }
 function drawOutsideSoil(){
  const {x,y}=outsideSoil;
- const exposed=secretSearches.kastanie===2;
- oval(x+2,y,16,2.4,'#563c29');
+ oval(x+2,y,16,2.4,ledger.stories.chestnutDay?'#372b20':'#563c29');
  line([[x-12,y],[x-8,y-1],[x-3,y],[x+3,y-1],[x+8,y]],'#967248');
- box(x-5,y+1,2,1,'#74553b');
- box(x+6,y+.5,2,1,'#99744d');
- if(exposed){
-   oval(x,y+1,5,1.8,'#382923');
-   oval(x,y,2.6,1.7,'#e1a322');
-   box(x-1,y-1,2,1,'#fff0a0');
-   box(x+1,y-2,1,1,'#fff8cd');
- }
 }
 function canSearchOutsideSoil(){
  return state.room==='street'&&frontDoorAt===null&&!frontEntry.disabled&&
@@ -134,32 +124,87 @@ function isAtOutsideSoil(){
  return !state.trail.length&&!state.freeTarget&&Math.hypot(state.x-outsideSoilStand[0],state.y-outsideSoilStand[1])<10;
 }
 function outsideSoilActions(){
- if(!canSearchOutsideSoil()||!isAtOutsideSoil()||foundSecrets().found.includes('kastanie'))return [];
- const step=secretSearches.kastanie;
- if(step===1)return [['In der Erde graben',searchOutsideSoil]];
- if(step===2)return [['Kastanie aufheben',searchOutsideSoil]];
- return [];
+ return canSearchOutsideSoil()&&isAtOutsideSoil()?[['Den Kastanienbaum ansehen',searchOutsideSoil]]:[];
 }
 function searchOutsideSoil(){
  if(!canSearchOutsideSoil()||!isAtOutsideSoil())return;
- let words;
- if(foundSecrets().found.includes('kastanie')){
-   secretSearches.kastanie=0;
-   words=hasSecretItem('kastanie')?'Die goldene Kastanie hab ich schon eingesteckt.':'Hier liegt nur noch Erde unter dem Baum.';
- }else if(secretSearches.kastanie===0){
-   secretSearches.kastanie=1;
-   words='Moment mal, da steckt doch was in der Erde.';
- }else if(secretSearches.kastanie===1){
-   secretSearches.kastanie=2;
-   words='Jetzt seh ich’s. Die Kastanie glänzt ja golden!';
- }else if(unlockSecret('kastanie')){
-   secretSearches.kastanie=0;
-   words='Ich steck die goldene Kastanie ein.';
+ inspectChestnutTree();
+}
+function inspectChestnutTree(){
+ const age=ledger.stories.chestnutDay?ledger.day-ledger.stories.chestnutDay:-1;
+ if(age<0&&!ledger.stories.chestnutStep)setChestnutStep('baum');
+ const [scene,line]=age>=8?['frucht','Zwischen den Kastanienblättern hängen grüne, stachelige Früchte. In einer offenen Hülle glänzt schon eine braune Kastanie.']:age>=5?['laub','Über dem Kneipenfenster steht jetzt eine volle grüne Krone.']:age>=3?['blatt','Am kahlen Zweig hat sich ein frisches Kastanienblatt entfaltet.']:
+   age>=2?['knospe','Die erste Knospe bricht auf.']:age>=0?['wasser','Der Schlauch liegt noch am Stamm. Rund um die Wurzeln ist die Erde dunkel.']:
+   ['baum','Mitten im Sommer. Ringsum ist alles grün, aber unter der fast kahlen Kastanie hat die Erde tiefe Risse.'];
+ openDorfDetail('kastanie-'+scene,'Werners Kastanienbaum',line);
+}
+function setChestnutStep(step){
+ ledger.stories.chestnutStep=step;
+ storeLedger();
+}
+function chestnutTalkActions(name){
+ const step=ledger.stories.chestnutStep;
+ if(name==='Werner'&&step==='baum')return [['Werner nach dem kahlen Baum fragen',()=>{
+   if(ledger.stories.chestnutStep!=='baum')return;
+   setChestnutStep('werner');
+   speak('Werner','Früher hab ich abends den Schlauch unter den Baum gelegt. Aber seit mir die goldene Kastanie vom Hahn ab is, krieg ich den nimmer uff. Extra aus Messing hat mir einer den Griff gemacht!',locationActions);
+ }]];
+ if(name==='Lissy'&&step==='werner')return [['Lissy nach dem Messinggriff fragen',()=>{
+   if(ledger.stories.chestnutStep!=='werner')return;
+   const carried=hasSecretItem('kastanie');
+   setChestnutStep(carried?'griff':'rinne');
+   speak('Lissy',carried?'Zeig emol, was du da eingesteckt hast. Ja, des isser! Probier den am Hofhahn.':'Beim Hoffegen hat’s einmal kling gemacht, hinten am Gitter. Ich hab gedacht, das wär en Kronkorken. Guck links neben der Einfahrt, da läuft das Pflaster zum Gitter runter.',locationActions);
+ }]];
+ return [];
+}
+function inspectChestnutTap(){
+ const step=ledger.stories.chestnutStep;
+ if(ledger.stories.chestnutDay){
+   openDorfDetail('kastanie-nass','Der Hofhahn','Der Messinggriff sitzt fest. Durch den Schlauch läuft Wasser zur Kastanie.');
+   detailAction('Dem Schlauch zum Baum folgen',[0,0,100,100],inspectChestnutTree);
+   return;
  }
- if(!words)return;
- speakStreet(playerName(),words);
- if(secretSearches.kastanie)actionsMenu.open=true;
- if(secretSearches.kastanie===2)openQuestItemDetail('goldene-kastanie.png','Goldene Kastanie');
+ if(step==='montiert'){
+   openDorfDetail('kastanie-drehen','Der Hofhahn','Der Griff sitzt. Jetzt kann ich den Hahn aufdrehen.');
+   detailAction('Den Hahn aufdrehen',[18,10,66,74],()=>{
+     if(ledger.stories.chestnutStep!=='montiert')return;
+       ledger.stories.chestnutDay=ledger.day;setChestnutStep('fertig');
+       openDorfDetail('kastanie-wasser','Wasser für die Kastanie','Das Wasser läuft zwischen die Wurzeln. Rund um den Stamm wird die Erde dunkel.');
+       playRoomSound('./hofwasser.wav',0,.6);
+       detailAction('Zu Werner schauen',[0,0,100,100],()=>{
+         openDorfDetail('kastanie-nass','Werner','„Siehste, Lissy? Hab doch gesacht, die Kastanie braucht ihre Kastanie.“');
+         detailAction('Weiter',[0,0,100,100],()=>{
+           openDorfDetail('kastanie-nass','Lissy','„Wasser braucht se, Werner. Mit ’ner Zang hättste des vor drei Woche schon hingekriegt.“');
+           detailView.classList.add('kastanienlachen');
+           playTableLaughter(4,4);
+         });
+       });
+   });
+   return;
+ }
+ openDorfDetail('kastanie-hahn','Der Hofhahn','Ein Wasserhahn. Oben schaut nur ein Vierkant raus. Wie soll ich den denn ohne Griff aufdrehen?');
+ if(step==='griff')detailAction('Messinggriff aufsetzen und Schlauch anschließen',[18,10,66,74],()=>{
+   if(ledger.stories.chestnutStep!=='griff')return;
+   setChestnutStep('montiert');
+   inspectChestnutTap();
+ });
+}
+function inspectChestnutYard(){
+ const step=ledger.stories.chestnutStep;
+ const views={
+   rinne:['rinne','Zwei Kronkorken stecken im Schlamm vor dem Gitter.','Den ersten Kronkorken freischarren','korken'],
+   korken:['korken','Ein rostiger Kronkorken. Darunter spürt der Daumen eine harte Rundung.','Die Erde vorsichtig wegstreichen','glanz'],
+   glanz:['glanz','Ein blank geriebener Messingrand schimmert durch die Erde.','Die Kastanie herauslösen und umdrehen','fund'],
+   fund:['fund','Auf der flachen Unterseite sitzt ein viereckiges Loch. Das ist Werners Griff!','Den Messinggriff mitnehmen','griff'],
+ };
+ if(!Object.hasOwn(views,step))return;
+ const [scene,line,label,next]=views[step];
+ openDorfDetail('kastanie-'+scene,'Die Ablaufrinne am Hoftor',line);
+ detailAction(label,[7,14,86,81],()=>{
+   if(ledger.stories.chestnutStep!==step)return;
+   if(next==='griff'){unlockSecret('kastanie',false);setChestnutStep(next);detailView.close();return;}
+   setChestnutStep(next);inspectChestnutYard();
+ });
 }
 function clickOutsideSoil(x,y){
  const soil=outsideSoil;
@@ -253,11 +298,7 @@ function clickVendingReturn(x,y){
  return true;
 }
 function wernerSecretTrade(back=locationActions){
- if(!hasSecretItem('kastanie'))return [];
- return [['Goldene Kastanie anbieten',()=>{
-   if(!sellSecret('kastanie',1000,state.node))return;
-   speak('Werner','Ei, die ist ja wirklich golden. Hier, zehn Mark für dich.',back);
- }]];
+ return chestnutTalkActions('Werner');
 }
 const hoganSpiceThreat='Ich haach dir werren bagge!';
 function hoganSecretTrade(){

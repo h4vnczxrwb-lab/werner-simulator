@@ -232,7 +232,18 @@ function drawGruenewaldBenchGag(now){
  }
 }
 
+const chestnutYardButton=document.querySelector('#chestnut-yard');
+const chestnutSpot=document.querySelector('#chestnut-spot');
+const tapSpot=document.querySelector('#hofhahn-spot');
+const tapButton=document.querySelector('#hofhahn-ansehen');
+tapSpot.onclick=tapButton.onclick=inspectChestnutTap;
+const dryYard=new Image(), wateredYard=new Image();
+dryYard.src='./blick-kastanie-hof-trocken.webp';
+wateredYard.src='./blick-kastanie-ecke.webp';
+chestnutSpot.onclick=chestnutYardButton.onclick=inspectChestnutYard;
 function hidePubYardControls(){
+ tapSpot.hidden=tapButton.hidden=true;
+ chestnutSpot.hidden=chestnutYardButton.hidden=true;
  pubYardMen.hidden=pubYardWomen.hidden=pubYardUp.hidden=pubYardBarrow.hidden=pubYardCarButton.hidden=pubYardBenchButton.hidden=true;
 }
 
@@ -315,6 +326,11 @@ function drawPubYard(now){
  pubYardPaint.imageSmoothingEnabled=false;
  const challenge=!motion&&(gruenewaldFinale||gruenewaldYardReady());
  pubYardBarrow.hidden=pubYardCarButton.hidden=Boolean(motion||gruenewaldFinale)||pubClosedForNight()||mustUseWc();
+ const chestnut=ledger.stories.chestnutStep;
+ tapSpot.hidden=tapButton.hidden=pubYardBarrow.hidden;
+ chestnutSpot.hidden=chestnutYardButton.hidden=pubYardBarrow.hidden||!['rinne','korken','glanz','fund'].includes(chestnut);
+ const yardArt=ledger.stories.chestnutDay||chestnut==='montiert'?wateredYard:dryYard;
+ if(yardArt.naturalWidth)pubYardPaint.drawImage(yardArt,0,0,320,240);
  const benchHidden=!kerb.active||Boolean(motion)||Boolean(challenge);
  if(pubYardBenchButton.hidden!==benchHidden)pubYardBenchButton.hidden=benchHidden;
  const people=challenge?drawGruenewaldYardPeople(now):kerb.active?pubYardGuests.map(([i,x,y,h,face],k)=>{

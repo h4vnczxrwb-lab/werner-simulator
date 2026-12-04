@@ -6,6 +6,12 @@
 - Materialien wie Leder, Holz, Emaille und Glas durch gezielte Lichtkanten und wenige charakteristische Details kenntlich machen. Vorlagen bei Form, Proportionen und Ausstattung als Referenz nutzen. Beschriftungen und Gebrauchsspuren nur übernehmen, wenn sie zum konkreten Objekt gehören.
 - Armdrücken, Lampentrommeln und den Lederwürfelbecher als Maßstab für neue Minispiel-Nahaufnahmen verwenden. Hände, Klappen, Hebel und andere bewegliche Teile sauber an der Grafik ausrichten. Zahlen, Marken und bedienbare Elemente in der Nahaufnahme klar lesbar halten.
 
+- Für Nahansichten an bekannten Orten den Original-Spielhintergrund als Bild oder Ausschnitt verwenden. Neue Gegenstände in diese Ansicht einsetzen. Kamerarichtung, Standort, Architektur und Licht an der Spielszene prüfen.
+
+- Suchgegenstände ohne eingezeichnete Kreise, Rahmen oder Pfeile zeigen. Benannte Aktionen unter der Szene und unauffällige klickbare Bildbereiche anbieten.
+
+- Die Handlung spielt 1995. Bei heutigen Referenzfotos die Gebäude und den Straßenverlauf bewahren. Fahrzeuge, Leuchten, Tore und Dächer separat auf Zeitmerkmale prüfen. Für die Rathausstraße gelten ältere kantige Fahrzeuge, konventionelle Straßenleuchten, Holztore und Dächer ohne Solaranlagen.
+
 ## Figuren und Bewegungen
 
 - Vor dem Einbau einer Figur ihre Ansichten im Spiel durchgestalten. Sitzposen von vorn, von hinten und von beiden Seiten prüfen. Kopf, Haare, Kleidung und Proportionen müssen dieselbe Figur erkennbar machen.
@@ -27,6 +33,8 @@
 - Nach Lissys Pointe lacht zuerst Werner, dann setzt die Runde ein. Das Gelächter ist hörbar und im Bild zu sehen. Die Pointe ist die letzte gesprochene Zeile.
 
 ## Veröffentlichungen
+
+- Jedes Abnahmevideo als MP4-Datei mit direkt anklickbarem Dateilink bereitstellen und vor der Übergabe die Abspielbarkeit prüfen.
 
 - Bei jeder Web-Veröffentlichung dieselbe Buildnummer in `version.json` und im Meta-Tag `werner-build` in `index.html` setzen. Die Versionsprüfung vergleicht den geladenen HTML-Stand mit dem veröffentlichten Build.
 - Den festen Spiellink `./?v=133` beibehalten. Versionsparameter an geänderten Skripten bei der Veröffentlichung erhöhen.

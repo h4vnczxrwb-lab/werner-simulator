@@ -210,7 +210,8 @@ function thankRonny(){
  });
 }
 function visitMichaelsHome(){
- setVillageScene(playerName(),'Ob der Michael da ist?','Klingeln',ringAtMichaelsHome);
+ setVillageScene(playerName(),'Ob der Michael da ist?','Klingeln',ringAtMichaelsHome,canInspectTapeWindow()?['Das Fenster genauer ansehen',inspectLupitaCassette]:null);
+ lupitaWindowCassette.hidden=!canInspectTapeWindow();
 }
 function ringAtMichaelsHome(){
  playDoorbell();

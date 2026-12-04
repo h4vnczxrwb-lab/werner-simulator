@@ -4,11 +4,11 @@ const questCalls={
  wimpel:{caller:'Leo',title:'Leos Köln-Wimpel',item:'Wimpel vom 1. FC Köln',line:()=>houseKeepsakes.wimpel.request},
  taubenring:{caller:'Gerd',title:'Gerds Taubenring',item:'Blauer Taubenring',line:()=>houseKeepsakes.taubenring.request},
  kassette:{story:true,caller:'Lupita',title:'Lupitas Kassette und der Frühschoppen',item:'Kassette und alter Kerb-Zettel',
-   line:'Auf der Fensterbank liegt eine Kassette für Raymundo. Auf Seite B ist eine alte Durchsage. Hör mal rein, wenn du magst.'},
+   line:'Meine Kerb-Kassette ist weg. Ich hab sie verliehen. Komm kurz bei mir vorbei, ich schau derweil neben dem Recorder nach.'},
  glasnudeln:{caller:'Merle',title:'Merles Glasnudeln',item:'Glasnudel-Rezept',line:()=>houseKeepsakes.glasnudeln.request},
  brotdose:{caller:'Petra',title:houseKeepsakes.brotdose.item,item:'Keuschheitsgürtel mit Vorhängeschloss',line:()=>houseKeepsakes.brotdose.request},
  karten:{caller:'Ronny',title:'Ronnys Kartenspiel und das Herz-Ass',item:'Kartenspiel und Herz-Ass',
-   line:'Ich find mei Kadde net. Gester hatt ich se beim Telefon in der Hand. Kommst du am Haus vorbei und schaust mal?'},
+   line:'Mir fehlt der Kreuz-Bub seit dem Karteln im Hof. Der Elleg saß direkt neben mir. Frag den mal beim Werner.'},
  controller:{caller:'Lotte',title:'Pedis zweiter Controller',item:'Super-Nintendo-Controller mit rotem Punkt',line:()=>houseKeepsakes.controller.request},
  kai:{caller:'Andreas',title:'Kais Spielbericht',item:'Gefalteter Spielbericht des FC Rimhorn',
    line:'Beim Fußball lag ein Spielbericht für Kai. Er vergisst den sonst morgen wieder. Kannst du kurz bei uns klingeln und ihn mitnehmen?'},
@@ -24,6 +24,7 @@ const questCalls={
  taubenlissy:{direct:true,title:'Eine Taube namens Lissy',line:'Erzähl Lissy vom Namensschild in Gerds Taubenschlag.'},
  fassrabatt:{direct:true,title:'Elkes Fassrechnung',line:'Erzähl Werner von Elkes Vorräten, sobald du das Fass bei ihr abgeholt hast.'},
  marcofoto:{direct:true,title:'Wie Marco zu seinem Namen kam',line:'Frag Werner nach den Fußnägeln auf dem Mallorca-Foto.'},
+ kastanienbaum:{direct:true,title:'Wasser für die Kastanie',line:'Frag Werner nach dem kahlen Kastanienbaum.'},
  ...villageErrands,
 };
 
@@ -51,6 +52,7 @@ function questProgress(id){
    return ['erledigt','kopie'].includes(stage)?'done':stage?'active':'new';
  }
  switch(id){
+   case 'kastanienbaum':return s.chestnutStep==='fertig'?'done':s.chestnutStep?'active':'new';
    case 'marcofoto':case 'taubenlissy':case 'fassrabatt':
      return id==='fassrabatt'&&s.gralleInvoiceDiscount?'done':s.photoClues[id]??'new';
    case 'gruenewald':return s.gruenewaldComplete?'done':gruenewaldStep()?'active':'new';
@@ -206,8 +208,8 @@ const twinQuestClues={
  glasnudeln:()=>keepsakeStage('glasnudeln')==='suchen'?'Frag Lissy beim Werner nach dem Rezeptzettel an ihrer Kartei.':null,
  brotdose:()=>keepsakeStage('brotdose')==='suchen'?'Am Feuerwehrhaus liegen die Jugendhelme. Dort hat Idde den Gürtel zuletzt gesehen.':null,
  controller:()=>keepsakeStage('controller')==='suchen'?'Frag Michael beim Werner. Schau anschließend hinter dem Fernseher nach dem roten Punkt.':null,
- kassette:()=>!houseQuests().cassette?'Die Kassette liegt bei Lupita auf der Fensterbank. Auf Seite B ist die Durchsage zum Frühschoppen.':null,
- karten:()=>!houseQuests().ace&&houseQuests().cards==='suchen'?'Bei Ronnys Haustür liegt ein Telefonbuch auf dem Fensterbrett. Schau darunter.':null,
+ kassette:()=>!houseQuests().cassette?'Lupita überlegt noch, wem sie das Band geliehen hat.':null,
+ karten:()=>!houseQuests().ace&&houseQuests().cards==='suchen'?'Elleg war beim Karteln im Hof dabei.':null,
  kai:()=>!houseQuests().kai?'Bei Andreas am Elternhaus klingeln. Er hat den gefalteten Bericht für Kai.':null,
  asbach:()=>['schluessel','flasche'].includes(ledger.asbach.phase)?null:'Am Sportheim den linken Torpfosten untersuchen. Der Schlüssel gehört zur Garage, die Flasche steht im Regal.',
  gralle:()=>ledger.stories.gralleErrand==='fass'?null:'An der Tür der Gralle bei Elke klopfen. Sag ihr, dass das Fass für Werner ist.',
@@ -235,12 +237,15 @@ function baseQuestJournalHint(id){
    if(ledger.asbach.phase==='flasche')return 'Bring Werner die Drei-Liter-Flasche. Nach dem Wechsel ist er hinten am Fernseher.';
    if(ledger.asbach.phase==='schluessel')return 'Der Garagenschlüssel ist im Inventar. Öffne die Garage am Sportheim und schau ins Regal.';
  }
+ if(id==='kastanienbaum')return ({baum:'Frag Werner nach dem kahlen Baum.',werner:'Frag Lissy nach dem Messinggriff.',montiert:'Dreh den reparierten Hofhahn auf.',griff:'Setz den Griff auf den Hahn an der Hofeinfahrt.'})[ledger.stories.chestnutStep]??'Schau an der Hofeinfahrt in die Ablaufrinne.';
  if(id==='kassette'){
    const {cassette,breakfast}=h;
    if(breakfast.omaDay)return 'Erzähl ab dem nächsten Abend am Stammtisch, warum der Frühschoppen verschoben wurde.';
    if(breakfast.poster)return 'Frag Kais Oma nach der abweichenden Uhrzeit auf dem alten Kerb-Zettel.';
    if(cassette?.stage==='erledigt')return 'Lies den alten Kerb-Zettel im Schaukasten am Sportplatz.';
    if(cassette?.stage==='privat')return 'Frag Raymundo ab dem nächsten Abend, was er auf Seite B gehört hat.';
+   if(cassette?.stage==='verliehen')return 'Frag Michael beim Werner nach dem ausgeliehenen Band.';
+   if(cassette?.stage==='fenster')return 'Schau durch das Fenster an Michaels Elternhaus.';
    if(cassette?.stage==='dabei')return 'Zeig Raymundo die Kassette beim Werner. Wenn du Raymundo spielst, kannst du sie am Stammtisch selbst auflegen.';
  }
  if(id==='karten'){
@@ -253,8 +258,10 @@ function baseQuestJournalHint(id){
      return 'Folge den Spuren zu Elke in die Gralle und zu Elleg beim Werner.';
    }
    if(cards==='zurück')return 'Klingel ab dem nächsten Abend noch mal bei Ronny. Er wollte sein Blatt durchzählen.';
+   if(cards==='schlag')return 'Untersuche bei Gerds Taubenschlag die Ritze unten am Käfig.';
+   if(cards==='bube')return 'Bring Ronny seinen Kreuz-Buben zurück.';
    if(cards==='gefunden')return 'Leg Ronnys Kartenspiel in den Briefkasten.';
-   return 'Klingel bei Patrick und Manuel. Ronny erinnert sich, wo er die Karten zuletzt in der Hand hatte.';
+   return 'Frag Elleg beim Werner nach dem Kartenspiel im Hof.';
  }
  if(id==='kai'&&h.kai)return 'Gib Kai den Spielbericht beim Werner. Als Kai kannst du den Bericht am Stammtisch lesen.';
  if(id==='gralle'){
@@ -287,7 +294,7 @@ function renderQuestJournal(){
    blocks.push(item,reward);
  }
  blocks.push(hint);
- for(const id of ['taubenlissy','fassrabatt','marcofoto']){
+ for(const id of ['taubenlissy','fassrabatt','marcofoto','kastanienbaum']){
    if(questProgress(id)!=='active')continue;
    const title=document.createElement('h3'),clue=document.createElement('p');
    title.textContent=questCalls[id].title;

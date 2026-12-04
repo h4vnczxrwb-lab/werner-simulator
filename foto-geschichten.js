@@ -17,7 +17,7 @@ function kegReceipt(){
    'Nachlass       '+mark(discount),'Für Werner     '+mark(kegInvoicePrice-discount)]);
 }
 function photoTalkActions(name){
- const options=[];
+ const options=[...chestnutTalkActions(name)];
  if(name==='Lissy'&&questProgress('taubenlissy')==='active'){
    options.push(['Lissy von ihrer Namensvetterin erzählen',tellLissyAboutPigeon]);
  }

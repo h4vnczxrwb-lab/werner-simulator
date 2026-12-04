@@ -171,7 +171,7 @@ function personOptions(name){
  if(skillLevel('stammplatz')&&stammsitzGuests(performance.now()/1000).some(guest=>guest.name===name))
    options.push(['Um einen freien Platz bitten',()=>reserveStammplatz(name)]);
  if(name==='Lissy'&&skillLevel('snoop')&&state.room==='ground')options.push(['Lissy nach einem Geheimnis fragen',()=>travel('kitchen',askLissyForSkillHint)]);
- options.push(...foundItemQuestions(name),...pubFindTalkOptions(name),...breakfastFollowupActions(name));
+ options.push(...searchClueActions(name),...foundItemQuestions(name),...pubFindTalkOptions(name),...breakfastFollowupActions(name));
  if(name==='Elleg')options.push(...ellegFernetActions());
  if(name==='Elleg'&&canDecorateElleg())options.unshift(['Schlafenden Elleg dekorieren',visitEllegForDecoration]);
  if(socialNames.has(name)&&name!==playerName())options.push(['Unterhalten',()=>name==='Werner'&&readyAt('stools')?talkToWerner():personalConversation(name)],

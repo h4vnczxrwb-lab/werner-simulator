@@ -28,7 +28,7 @@ const secretAchievements={
  kerbkassette:{title:'Die falsche B-Seite',description:'Eine Kassette mit der Aufschrift Kerb ’95 gefunden.'},
  letzterstrich:{title:'Der letzte Strich',description:'Den alten Bierdeckel unter der Lampe entziffert.'},
  flipperzwilling:{title:'Die Freikugel',description:'Zwei Flipperrunden direkt nacheinander mit gleicher Punktzahl beendet.'},
- kastanie:{title:'Die goldene Kastanie',description:'Draußen unter dem Baum aus der Erde geholt.'},
+ kastanie:{title:'Die goldene Kastanie',description:'Den goldenen Messinggriff entdeckt.'},
  schein:{title:'Zehner im Papierkorb',description:'Im Mülleimer am Herren-Waschbecken gefunden.'},
  stuhlmuenze:{title:'Fünfer unterm Stuhl',description:'Ein Fünfmarkstück am Vierertisch gefunden.'},
  muenzfach:{title:'Fünf Mark im Münzfach',description:'Im Rückgabefach des Zigarettenautomaten gefunden.'},

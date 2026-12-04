@@ -6,10 +6,10 @@ function readHouseQuests(source,day){
  const {kai,cassette,cards}=source??{};
  return {
    kai:['gedeckt','erzählt','erledigt'].includes(kai)?kai:null,
-   cassette:['dabei','privat','erledigt'].includes(cassette?.stage)&&
+   cassette:['verliehen','fenster','dabei','privat','erledigt'].includes(cassette?.stage)&&
      Number.isSafeInteger(cassette.day)&&cassette.day>=1&&cassette.day<=day?
      {stage:cassette.stage,day:cassette.day}:null,
-   cards:['suchen','gefunden','zurück'].includes(cards)?cards:null,
+   cards:['suchen','schlag','bube','gefunden','zurück'].includes(cards)?cards:null,
    keepsakes:readHouseKeepsakes(source?.keepsakes),
    errands:checkedVillageErrands(source?.errands),
    ...readVillageQuestChains(source,day),
@@ -72,31 +72,42 @@ function canOfferLupitaCassette(){
 }
 function offerLupitaCassette(){
  if(!canOfferLupitaCassette()||pubClosedForNight())return;
- const own=playerName()==='Raymundo';
- lupitaWindowCassette.hidden=false;
- setVillageScene('Lupita',own?'Raymundo, deine Kassette liegt draußen auf der Fensterbank.':
-   'Warte! Auf der Fensterbank liegt eine Kassette für Raymundo. Wenn du ihn siehst, nimm sie ihm mit.',
-   'Kassette auf der Fensterbank ansehen',inspectLupitaCassette,['Kassette liegen lassen',leaveLupitaCassette]);
+ setHouseQuest('cassette',{stage:'verliehen',day:ledger.day});
+ setVillageScene('Lupita','Jetzt weiß ich’s wieder! Michael wollte die Durchsage überspielen. Frag ihn beim Werner, wo das Band abgeblieben ist.');
+ finishVillageDoorVisit(5500);
 }
-function takeLupitaCassette(){
- if(lupitaWindowCassette.hidden||pubClosedForNight()||!canOfferLupitaCassette())return;
- lupitaWindowCassette.hidden=true;
- setHouseQuest('cassette',{stage:'dabei',day:ledger.day});
- setVillageScene(playerName(),'Seite B ist mit einem kleinen „K“ markiert.');
- showVillageItem('lupitas-kassette.png','Lupitas Kassette');
- finishVillageDoorVisit(3000);
-}
-function leaveLupitaCassette(){
- lupitaWindowCassette.hidden=true;
- setVillageScene('Lupita','Sí, dann holt er sie nachher selbst.');
- finishVillageDoorVisit(3000);
+function canInspectTapeWindow(){
+ return currentVillagePlace===villagePlaces.michaelHome&&houseQuests().cassette?.stage==='fenster';
 }
 function inspectLupitaCassette(){
- if(lupitaWindowCassette.hidden||pubClosedForNight()||!canOfferLupitaCassette())return;
- openDorfDetail('fensterkassette','Lupitas Kassette','Auf Seite B hat jemand mit Kuli ein kleines „K“ geschrieben.');
- detailAction('Kassette mitnehmen',[23,36,57,51],()=>{detailView.close();takeLupitaCassette();});
+ if(!canInspectTapeWindow()||pubClosedForNight())return;
+ openDorfDetail('fensterkassette','Hinter Michaels Gardine','Da ist sie. Durch die Scheibe erkennst du auf Seite B das kleine „K“.');
+ detailAction('An die Scheibe klopfen',[23,36,57,51],()=>{
+   if(!canInspectTapeWindow())return;
+   detailView.close();
+   lupitaWindowCassette.hidden=true;
+   setHouseQuest('cassette',{stage:'dabei',day:ledger.day});
+   setVillageScene('Lotte','Ach, da liegt die! Wart, ich mach dir auf. Hier, nimm sie für Lupita mit.');
+   showVillageItem('lupitas-kassette.png','Lupitas Kassette');
+   finishVillageDoorVisit(4500);
+ });
 }
 lupitaWindowCassette.addEventListener('click',inspectLupitaCassette);
+function searchClueActions(name){
+ if(!pubEveningOpen()||(name!==playerName()&&personAsleep(name)))return [];
+ const own=name===playerName();
+ if(name==='Elleg'&&houseQuests().cards==='suchen')return [[own?'An die Taube beim Kartenspiel denken':'Elleg nach Ronnys fehlender Karte fragen',()=>{
+   if(houseQuests().cards!=='suchen')return;
+   setHouseQuest('cards','schlag');
+   villagePubScene(name,'Die Weiße vom Gerd! Beim Karteln im Hof hat die schon meinen Bierdeckel gemopst. Gestern is sie mit so ’nem bunten Eck im Schnabel heimgeflattert. Guck mal unten am Draht.');
+ }]];
+ if(name==='Michael'&&houseQuests().cassette?.stage==='verliehen')return [[own?'Überlegen, wo das Band geblieben ist':'Michael nach Lupitas Kassette fragen',()=>{
+   if(houseQuests().cassette?.stage!=='verliehen')return;
+   setHouseQuest('cassette',{stage:'fenster',day:ledger.day});
+   villagePubScene(name,'Der Recorder stand bei mir am Fenster. Beim Kabelaufwickeln ist das Band hinter die Gardine gerutscht! Guck von draußen rein und klopf bei der Lotte.');
+ }]];
+ return [];
+}
 function houseQuestGuestActions(name){
  if(name!=='Raymundo'||!pubEveningOpen()||!raymundoVisible()||personAsleep(name))return [];
  const tape=houseQuests().cassette;
@@ -105,6 +116,7 @@ function houseQuestGuestActions(name){
  return [];
 }
 function houseQuestTableActions(){
+ if(storyAtStammtisch()&&searchClueActions(playerName()).length)return searchClueActions(playerName());
  return storyAtStammtisch()&&playerName()==='Raymundo'&&houseQuests().cassette?.stage==='dabei'?
    [['Die Kassette von Lupita auflegen',playLupitaTape]]:[];
 }
@@ -149,7 +161,7 @@ function hearLupitaTapeInPrivate(){
 
 function ronnyCardsAtDoor(){
  const cards=houseQuests().cards;
- return cards==='suchen'||cards==='gefunden'||ronnyAceAtDoor();
+ return ['suchen','schlag','bube','gefunden'].includes(cards)||ronnyAceAtDoor();
 }
 function continueRonnyCardQuest(){
  if(continueRonnyAceQuest())return true;
@@ -158,39 +170,29 @@ function continueRonnyCardQuest(){
    setVillageScene(ronnyIntercom,'Hast du mei Kadde gefunden?','Kartenspiel in den Briefkasten legen',returnRonnyCards);
    return true;
  }
- if(cards==='suchen'){
-   setVillageScene(ronnyIntercom,'Guck mal vor der Tür. Gester hatt ich die Kadde beim Telefon in der Hand.',
-     'Nach den Karten suchen',searchRonnyCards);
+ if(cards==='bube'){
+   setVillageScene(ronnyIntercom,'Mei Kreuz-Bub! Den Knick am Hut kenn ich.','Kreuz-Buben in den Briefkasten legen',returnRonnyCards);
    return true;
+ }
+ if(cards==='suchen'||cards==='schlag'){
+   setVillageScene(ronnyIntercom,'Der Kreuz-Bub fehlt seit dem Karteln im Hof. Der Elleg hat neben mir gesessen.');
+   finishVillageDoorVisit(4500);return true;
  }
  return false;
 }
 
-function searchRonnyCards(){
- if(houseQuests().cards!=='suchen')return;
- houseDoorChoice(playerName(),'Neben der Tür steht ein Schuhregal. Auf dem Fensterbrett liegt ein altes Telefonbuch.',[
-   ['Im Schuhregal nachsehen',()=>{
-     setVillageScene(playerName(),'Gummistiefel und ein einzelner Fußballschuh. Die Karten sind woanders.',
-       'Weitersuchen',searchRonnyCards);
-   }],
-   ['Unter dem Telefonbuch nachsehen',()=>{
-     const inspect=()=>{
-       openDorfDetail('telefonbuch','Ronnys Fensterbrett','Unter dem gelben Telefonbuch schaut eine Spielkarte hervor.');
-       detailAction('Kartenspiel herausziehen',[61,65,32,31],()=>{
-         detailView.close();
-         if(houseQuests().cards!=='suchen')return;
-         setHouseQuest('cards','gefunden');
-         setVillageScene(playerName(),'Das ist Ronnys abgegriffenes Kartenspiel.','Kartenspiel in den Briefkasten legen',returnRonnyCards);
-         showVillageItem('ronnys-kartenspiel.png','Ronnys Kartenspiel');
-       });
-     };
-     setVillageScene(playerName(),'Da schaut eine Karte hervor.','Das Telefonbuch ansehen',inspect);
-     inspect();
-   }],
- ]);
+function inspectLoftCard(){
+ if(pigeonPlate.hidden||houseQuests().cards!=='schlag')return;
+ openDorfDetail('taubenkarte','Unten am Käfig','Zwischen Draht und Holz steckt ein Kreuz-Bube. Am Hut hat die Karte einen Knick.');
+ detailAction('Die Karte vorsichtig herausziehen',[24,37,55,59],()=>{
+   if(pigeonPlate.hidden||houseQuests().cards!=='schlag')return;
+   setHouseQuest('cards','bube');detailView.close();
+   villageAlternative.hidden=true;
+   villageDialogue.textContent='Der Kreuz-Bube ist draußen. Den bring ich Ronny zurück.';
+ });
 }
 function returnRonnyCards(){
- if(houseQuests().cards!=='gefunden')return;
+ if(!['gefunden','bube'].includes(houseQuests().cards))return;
  houseQuests().cardsReturnedDay=ledger.day;
  setHouseQuest('cards','zurück');
  setVillageScene(ronnyIntercom,'Ei guck, da sinn se ja! Danke. Morgen zähl ich se noch mal in Ruhe durch.');
@@ -201,6 +203,7 @@ function houseQuestItems(){
  const items=[];
  if(cassette?.stage==='dabei')items.push(['📼','Lupitas Kassette','lupitas-kassette.png']);
  if(['gedeckt','erzählt'].includes(houseQuests().kai))items.push(['🧾','Kais gefalteter Spielbericht','kais-spielbericht.png']);
+ if(cards==='bube')items.push(['🃏','Ronnys Kreuz-Bube','blick-taubenkarte.webp']);
  if(cards==='gefunden')items.push(['🂠','Ronnys Kartenspiel','ronnys-kartenspiel.png']);
  return items.concat(villageQuestChainItems(),houseKeepsakeItems(),villageErrandItems());
 }

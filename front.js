@@ -2,6 +2,12 @@
 
 const frontArt=new Image();
 frontArt.src='./kneipenfront.webp';
+const chestnutFrontViews={};
+function drawChestnutFrontView(scene,x,y,w,h,top,scale){
+ const image=chestnutFrontViews[scene]??=new Image();
+ if(!image.src)image.src='./blick-kastanie-'+scene+'.webp';
+ if(image.naturalWidth)ctx.drawImage(image,x*scale,top+y*scale,w*scale,h*scale);
+}
 const homeDayLabel='Nach Hause · Tag beenden';
 const frontEntry=document.querySelector('#front-entry');
 const kerbSickButton=document.querySelector('#kerb-sick');
@@ -413,7 +419,13 @@ function drawFront(t){
  if(frontArt.complete&&frontArt.naturalWidth){
    const height=canvas.width*frontArt.naturalHeight/frontArt.naturalWidth;
    ctx.imageSmoothingEnabled=false;
-   ctx.drawImage(frontArt,0,(canvas.height-height)/2,canvas.width,height);
+   const top=(canvas.height-height)/2;
+   ctx.drawImage(frontArt,0,top,canvas.width,height);
+   if(ledger.stories.chestnutDay){
+     const age=ledger.day-ledger.stories.chestnutDay,scale=canvas.width/frontArt.naturalWidth;
+     drawChestnutFrontView(age>=8?'frucht':age>=5?'laub':'schlauch',0,0,1536,1024,top,scale);
+     if(age>=2&&age<5)drawChestnutFrontView(age>=3?'blatt':'knospe',445,205,600,400,top,scale);
+   }
  }
  if(frontDoorAt!==null){
    const gap=Math.round(15*Math.min(1,(t-frontDoorAt)/.28));

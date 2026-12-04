@@ -35,10 +35,13 @@ const wernerStories={
    question:'Werner, in der Schubkarre liegt ein Kerb-Shirt mit Marios Namen. Wie kommt das denn da rein?',
    lines:[
      ['Werner','Des Shirt vom Mario? Letzte Kerb lag der hier im Hof und hat gepennt. Der Holger hat die Karre geholt, der Grünewald hat ihn mit reingehievt.','hof'],
-     ['Holger','„Ich lauf selber!“, hat er noch gemurmelt. Da hat er schon in der Karre gelegen. Und bis zum Hoftor hat er geschnarcht.','hof'],
-     ['Werner','Oben am Buckel noch schön langsam. Bis zur Kurve. Und auf einmal hör ich den Grünewald rufen: „Holger! Ich muss doch noch mitkomme!“','buckel'],
-     ['Holger','Bis zur Kurve hab ich geschoben. Ab da hab ich gebremst! Und der Mario hat die ganze Fahrt verpennt.','buckel'],
-     ['Holger','Am Gartetürche war Schluss. Am nächste Morgen lag sein Shirt wieder in der Karre. Aber heimgebracht ham wir ihn!','garten'],
+     ['Holger','„Ich lauf selber!“, hat er noch gemurmelt. Da hat er schon in der Karre gelegen.','hof'],
+     ['Holger','Und bis zum Hoftor hat er geschnarcht.','obenecke'],
+     ['Werner','Der Buckel geht da ganz schön steil runner.','hofmauer'],
+     ['Holger','Der Grünewald hatt den einen Griff, ich den andern.','scheune'],
+     ['Holger','Mir mussten die Karre richtig festhalte.','kurve'],
+     ['Holger','Sonst wär uns der Mario den ganze Buckel runnergepurzelt. Und der hat seelenruhig weitergepennt.','balkon'],
+     ['Holger','Am Gartetürche war Schluss. Am nächste Morgen lag sein Shirt wieder in der Karre. Aber heimgebracht ham wir ihn!','einfahrt'],
      ['Lissy','Heimgebracht? Ihr habt ihn einfach bei sich zu Hause im Garten abgekippt!','garten'],
    ],
  },
@@ -147,8 +150,8 @@ function advanceWernerStory(t){
  const index=wernerStory?.key===4&&wernerStory.laughAt===null&&readyAt('stools')&&!state.late?wernerStory.index:-1;
  frame.hidden=index<0;
  if(index>=0&&frame.dataset.index!==String(index)){
-   frame.dataset.index=String(index);const shot=wernerStory.lines[index][2];frame.src='./mario-'+shot+'.webp';
-   frame.alt={hof:'Grünewald und Holger schieben Mario aus Werners Hof.',buckel:'Gemeinsam rollen sie die Karre den Buckel hinunter.',garten:'Mario schläft in seinem Garten weiter.'}[shot];
+   frame.dataset.index=String(index);const shot=wernerStory.lines[index][2];frame.src='./mario-'+shot+'.webp?v=390';
+   frame.alt={hof:'Grünewald und Holger schieben Mario aus Werners Hof.',obenecke:'Von oben sieht man, wie sie aus dem Hof um die weiße Mauer biegen.',hofmauer:'Los geht es an der weißen Hofmauer.',scheune:'Vorbei an der alten Scheune rechts an der Straße.',kurve:'Die Karre rollt in die Linkskurve.',balkon:'Grünewald und Holger halten die Karre am Gefälle fest.',einfahrt:'Die Straße biegt vor Marios Haus nach rechts.',garten:'Mario schläft in seinem Garten weiter.'}[shot];
  }
  advanceSimoneCourtyard(t);
  if(!wernerStory)return;
@@ -191,7 +194,7 @@ function rewardWernerStory(key){
 const marioFilm=document.querySelector('#mario-film'),marioVideo=marioFilm.querySelector('video');
 function openMarioFilm(){
  if(marioFilm.open)return;
- if(!marioVideo.src)marioVideo.src='./marios-schubkarrenfahrt.mp4';
+ if(!marioVideo.src)marioVideo.src='./marios-schubkarrenfahrt.mp4?v=391';
  marioVideo.currentTime=0;
  marioFilm.showModal();
  marioVideo.play().catch(()=>{ /* The play control remains available. */ });

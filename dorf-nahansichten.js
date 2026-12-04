@@ -6,7 +6,7 @@ let detailAnimation=null;
 function openDorfDetail(scene,title,description){
  if(detailAnimation)detailAnimation.cancel();
  detailView.dataset.scene=scene;
- detailView.classList.remove('moving','swept','driving');
+ detailView.classList.remove('moving','swept','driving','kastanienlachen');
  detailNode('title').textContent=title;
  detailNode('line').textContent=description;
  const terrace=scene==='puppenstuhl'||scene==='strohspur';

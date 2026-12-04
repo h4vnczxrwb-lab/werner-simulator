@@ -59,7 +59,7 @@ function enterGerdsGarden(){
      villageArt.alt=villagePlaces.neighbors.image;
      villageTitle.textContent=villagePlaces.neighbors.title;
      visitNeighborHouses();
-   });
+   },houseQuests().cards==='schlag'?['Die Ritze unten am Käfig ansehen',inspectLoftCard]:null);
    animatePigeons(performance.now());
    loftCoo();
  });

@@ -210,7 +210,7 @@ function openInventory(){
    ['kerbkassette','📼','Kerb-Kassette','kerb-kassette.png'],
    ['letzterstrich','🟤','Alter Bierdeckel','alter-bierdeckel.png'],
  ]){
-   if(found.includes(id))add(icon,title,asset);
+   if(id==='kastanie'?(ledger.stories.chestnutStep==='griff'||(ledger.stories.chestnutStep!=='montiert'&&!ledger.stories.chestnutDay&&hasSecretItem(id))):found.includes(id))add(icon,title,asset);
  }
  if(ledger.progress?.skillPointFound)add('📜','Werners alter Zapfschein',()=>questNoteImage('Zapfschein',['Werner','Rückseite: Werners Zapftricks']));
  if(finds.dartzettel)add('🧾','Hogans Turnierzettel',dartResultNote);

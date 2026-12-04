@@ -163,7 +163,7 @@ const skillClues=[
  {id:'gewuerz',hint:'In der Küche steht was, das nur ich fürs Hähnchen nehme.',spot:'kitchen',line:'Aus der Ecke mit dem Küchenschrank riecht es würzig.'},
  {id:'zapfschein',hint:'Der Boden vom alten Küchenschrank wackelt schon ewig.',spot:'kitchen',line:'Der unterste Boden im Küchenschrank sitzt schief.'},
  {id:'simone',hint:'Im Damenklo geht nicht alles beim Putzen weg.',spot:'wc2',line:'Eine Fliese an der Wand im Damenklo sieht anders aus.'},
- {id:'kastanie',hint:'Der Baum draußen hat schon einiges fallen lassen.',spot:'soil',line:'Unter dem Baum glitzert was in der Erde.'},
+ {id:'kastanie',hint:'Schau dir draußen den Boden unter dem Baum an.',spot:'soil',line:'Wie trocken die Erde unter dem Baum ist!'},
  {id:'heftchen',hint:'Unter Werners Sessel wird selten gekehrt.',spot:'chair',line:'Unter dem Sessel ragt etwas Papier hervor.'},
  {id:'letzterstrich',hint:'Halt mal einen alten Deckel gegen das Licht.',spot:'regulars',line:'An der Lampe sieht man die Striche auf dem Bierdeckel besser.'},
 ];
