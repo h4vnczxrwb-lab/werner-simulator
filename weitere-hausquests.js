@@ -5,7 +5,7 @@ const petraBeltPickup=document.querySelector('#petra-belt-pickup');
 const houseKeepsakes={
  wimpel:{
    host:'Leo',guest:'Elleg',item:'Leos Wimpel vom 1. FC Köln',icon:'🚩',asset:'wimpel-koeln.png',
-   request:'Ich hab mei Wimpel vom 1. FC Köln beim Werner verloren. Frag mal den Elleg. Der saß da am Tresen.',
+   request:'Mein Wimpel vom 1. FC Köln ist weg. Ich hab ihn beim Werner verloren. Frag mal den Elleg. Der saß da am Tresen.',
    clue:'Ich hab den Wimpel beim Aufräumen mitgenommen. Der liegt im Sportheim in der Kiste unten rechts in der Garage. Das Schloss hat drei Stellen: '+wimpelCode.split('').join(', ')+'.',
    bring:'Den Wimpel an den Balkon bringen',
    thanks:'Ei, da is er ja! Jetzt kommt der wieder ans Fenster.',
