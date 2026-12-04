@@ -26,12 +26,12 @@ const finaleHumans={Werner:new Image(),Lissy:new Image()};
 const finaleLaughAt=29;
 const finaleLines=[
  [0,3.8,'Rimhorn · Nach Feierabend'],
- [4.1,7.2,'Lissi: Wännäää, die Luft is rein.'],
+ [4.1,7.2,'Lissy: Wännäää, die Luft is rein.'],
  [13.1,15.9,'Oben am Stock'],
  [17.3,20.2,'Werner: Der Tank ist ja immer noch fast leer.'],
- [20.4,22.7,'Lissi: Dafür mache mer doch die Kneip.'],
- [22.7,25.15,'Lissi: Ohne vollen Tank komme mer net heim nach Rigel 7.'],
- [25.15,29.3,'Werner: Ach, Lissi. Ich glaub, das müssen wir noch viele, viele Jahre machen.'],
+ [20.4,22.7,'Lissy: Dafür mache mer doch die Kneip.'],
+ [22.7,25.15,'Lissy: Ohne vollen Tank komme mer net heim nach Rigel 7.'],
+ [25.15,29.3,'Werner: Ach, Lissy. Ich glaub, das müssen wir noch viele, viele Jahre machen.'],
 ];
 let finaleFrame=0,finaleSound=null,finaleStarted=0,finaleDreamTimer=null;
 

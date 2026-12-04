@@ -4635,7 +4635,7 @@ const familyStories=[
   'Vielleicht später. Er hat gemeint, er guckt mal.',
  ]},
  {respondent:'Idde',lines:[
-  'Itte, wo ist denn die Verena? Trinkt die keinen Alkohol, oder was?',
+  'Idde, wo ist denn die Verena? Trinkt die keinen Alkohol, oder was?',
   'Die kommt heut net. Lass mich mit meiner Schwester in Ruh.',
  ]},
  {respondent:'Holger',lines:[
@@ -8928,8 +8928,8 @@ function tellWernerStoryLine(t){
    playRoomSound('./werner-lachen.wav',.83,.24,1.24);
    playRoomSound('./werner-lachen.wav',1.22,.25,.96);
  }
- speak('Werner',wernerStoryListeners(t).length?'Werner und Lissi lachen los. Die Gäste in Hörweite lachen mit.':
-   'Werner und Lissi lachen sich am Tresen schlapp.',wernerStoryActions);
+ speak('Werner',wernerStoryListeners(t).length?'Werner und Lissy lachen los. Die Gäste in Hörweite lachen mit.':
+   'Werner und Lissy lachen sich am Tresen schlapp.',wernerStoryActions);
 }
 function advanceWernerStory(t){
  if(!wernerStory)return;
@@ -9583,7 +9583,7 @@ function tableQuiz(at){
  const speaker=guests[0];
  const names=actual?[...new Set([dart.players[0],dart.players[1],...guests,playerName(),'Tim','Manu','Patrick'])].slice(0,3):[];
  const question=actual?(dart.day===ledger.day-1?'Wer hat gestern eigentlich beim Dart gewonnen?':'Wer hat beim letzten Dartspiel eigentlich gewonnen?'):
-   'Kurze Frage: Was kostet Lissis Hähnchen mit Pommes?';
+   'Kurze Frage: Was kostet Lissys Hähnchen mit Pommes?';
  const choices=actual?names:['3 DM','5,50 DM','8 DM'];
  const correct=answer??'5,50 DM';
  speak(speaker,question,choices.map(choice=>[choice,()=>{
@@ -11668,7 +11668,7 @@ const drinks = {
  jagerschnitzel:{name:'Jägerschnitzel mit Pommes',call:'Ein Jägerschnitzel mit Pommes!',cost:800,sauce:'#8b6444'},
  zigeunerschnitzel:{name:'Zigeunerschnitzel mit Pommes',call:'Ein Zigeunerschnitzel mit Pommes!',cost:800,sauce:'#a8513c'},
  rahmschnitzel:{name:'Rahmschnitzel mit Pommes',call:'Ein Rahmschnitzel mit Pommes!',cost:800,sauce:'#c6a77f'},
- chicken:{name:'Hähnchen mit Pommes',call:'Lissi, einmal Hähnchen mit Pommes!',cost:550},
+ chicken:{name:'Hähnchen mit Pommes',call:'Lissy, einmal Hähnchen mit Pommes!',cost:550},
  hering:{name:'Hering mit Pellkartoffeln',call:'Einmal Hering mit Pellkartoffeln!',cost:450},
  bratwurst:{name:'Bratwurst im Brötchen',call:'Eine Bratwurst im Brötchen!',cost:250},
  eggs:{name:'Eierpfanne für alle',call:'Lissy, einmal die Eierpfanne für alle!',cost:800},
@@ -11914,7 +11914,7 @@ function bar(){
  }
  if(selfServiceOpen()||ledger.selfTapPending){
    speak(playerName(),ledger.selfTapPending?'Mein gezapftes Bier steht am Tresen. Der Strich fehlt noch.':
-     'Werner ist hinten. Bis Lissi kommt, zapfen wir selber.',locationActions);
+     'Werner ist hinten. Bis Lissy kommt, zapfen wir selber.',locationActions);
    actionsMenu.open=true;
    return;
  }
@@ -11958,7 +11958,7 @@ function actionList(at,call){
      if(count>1&&ledger.cash>=drinks.beer.cost*count)actions.push(['Eine Runde Bier ausgeben · '+mark(drinks.beer.cost*count),()=>startHolgerRound(at,true)]);
    }
  }
- if(ledger.chickenRecipe)actions.push(['Lissis Hähnchen-Geheimnis',showChickenRecipe]);
+ if(ledger.chickenRecipe)actions.push(['Lissys Hähnchen-Geheimnis',showChickenRecipe]);
  return actions;
 }
 function counterActions(){
@@ -11993,7 +11993,7 @@ function tableActions(at){
  const roundGuest=returnRoundGuest(at);
  if(roundGuest)actions.unshift([roundGuest+' möchte dir ein Bier ausgeben',()=>offerReturnRound(roundGuest,at)]);
  if(selfServiceOpen())actions.push(['Zum Zapfhahn am Tresen',()=>travel('stools',bar)]);
- if(canAskLastKitchenPlate(at))actions.push(['Lissi um eine letzte Portion bitten',()=>askLastKitchenPlate(at)]);
+ if(canAskLastKitchenPlate(at))actions.push(['Lissy um eine letzte Portion bitten',()=>askLastKitchenPlate(at)]);
  if(at==='table5'&&corner.seated&&!corner.barVisit){
    for(const [person,name] of Object.entries(cornerNames))actions.push(['Mit '+name+' flirten',()=>startCornerFlirt(person)]);
  }
@@ -12197,9 +12197,9 @@ function deliver(order){
    else if(order.key==='eggs')speak('Lissy','Hier, zwanzig Eier. Ruft die anderen, die Pfanne ist für alle!',locationActions);
    else if(order.lastChicken)speak('Lissy',lastChickenServedLine(order.lastChicken),locationActions);
    else if(order.key==='chicken'){
-     const praise=['Lissi, wie machst du das nur? Das Gewürz ist großartig!',
-       'Bestes Hähnchen, das es gibt. Lissi, verrätst du mir das Gewürz?',
-       'Lissi, das Hähnchen ist der Hammer. Was machst du da für ein Gewürz dran?'];
+     const praise=['Lissy, wie machst du das nur? Das Gewürz ist großartig!',
+       'Bestes Hähnchen, das es gibt. Lissy, verrätst du mir das Gewürz?',
+       'Lissy, das Hähnchen ist der Hammer. Was machst du da für ein Gewürz dran?'];
      speak(playerName(),praise[(evening.minutes+ledger.day)%praise.length],locationActions);
    }
    else if(order.name==='Werner'&&!item.drink&&order.key!=='machine')speak('Werner','Da fresst, ihr Nabbe!',locationActions);

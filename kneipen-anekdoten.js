@@ -11,8 +11,8 @@ const kneipenAnekdoten=[
    'Das war Toadys Bruder. Zum Glück ist keinem was passiert. Ich hab da auf dem Bordstein gesessen und den Scheinwerfer festgehalten.',
    'Und die ganze Zeit sitz ich nebendran und hab noch die Lampe in der Hand!',
  ]},
- {narrator:'Raymundo',title:'Ellek im Schnee',lines:[
-   ['Raymundo','Ich lauf heim und seh da einen im Schnee liegen. Ich guck genauer hin. Das war doch der Ellek! Voll wie ’ne Haubitz und tief am Schlafen.'],
+ {narrator:'Raymundo',title:'Elleg im Schnee',lines:[
+   ['Raymundo','Ich lauf heim und seh da einen im Schnee liegen. Ich guck genauer hin. Das war doch der Elleg! Voll wie ’ne Haubitz und tief am Schlafen.'],
    ['Raymundo','Ich hab ihn aufgesammelt und heimgebracht. Der hat das grad so überlebt. Viel länger hätt er da draußen echt nicht liegen dürfen.'],
    ['Toady','Mensch, Mundi, da warste wieder zum richtigen Zeitpunkt am richtigen Ort. Obwohl du selber stinkbesoffen warst!'],
    ['Raymundo','Ja! Ich hab ihn heimgebracht. Frag mich lieber nicht, wie ich danach selber heimgekommen bin.'],

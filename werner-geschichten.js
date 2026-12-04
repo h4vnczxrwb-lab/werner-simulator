@@ -117,8 +117,8 @@ function tellWernerStoryLine(t){
  }
  story.next=t+(canMentionSimone(story)?14:5.25);
  playWernerStoryLaughter(t);
- speak('Werner',wernerStoryListeners(t).length?'Werner und Lissi lachen los. Die Gäste in Hörweite lachen mit.':
-   'Werner und Lissi lachen sich am Tresen schlapp.',wernerStoryActions);
+ speak('Werner',wernerStoryListeners(t).length?'Werner und Lissy lachen los. Die Gäste in Hörweite lachen mit.':
+   'Werner und Lissy lachen sich am Tresen schlapp.',wernerStoryActions);
 }
 function advanceWernerStory(t){
  if(!wernerStory)return;

@@ -44,7 +44,7 @@ function tableQuiz(at){
  const speaker=guests[0];
  const names=actual?[...new Set([dart.players[0],dart.players[1],...guests,playerName(),'Tim','Manu','Patrick'])].slice(0,3):[];
  const question=actual?(dart.day===ledger.day-1?'Wer hat gestern eigentlich beim Dart gewonnen?':'Wer hat beim letzten Dartspiel eigentlich gewonnen?'):
-   'Kurze Frage: Was kostet Lissis Hähnchen mit Pommes?';
+   'Kurze Frage: Was kostet Lissys Hähnchen mit Pommes?';
  const choices=actual?names:['3 DM','5,50 DM','8 DM'];
  const correct=answer??'5,50 DM';
  speak(speaker,question,choices.map(choice=>[choice,()=>{

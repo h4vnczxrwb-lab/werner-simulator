@@ -21,7 +21,7 @@ const drinks = {
  zigeunerschnitzel:{name:'Zigeunerschnitzel mit Pommes',call:'Ein Zigeunerschnitzel mit Pommes!',cost:800,sauce:'#a8513c',art:'zigeunerschnitzel-pommes.png'},
  rahmschnitzel:{name:'Rahmschnitzel mit Pommes',call:'Ein Rahmschnitzel mit Pommes!',cost:800,sauce:'#c6a77f',art:'rahmschnitzel-pommes.png'},
  kochkaesschnitzel:{name:'Kochkässchnitzel mit Pommes',call:'Ein Kochkässchnitzel mit Pommes!',cost:800,sauce:'#dab365',art:'kochkaesschnitzel-pommes.png'},
- chicken:{name:'Hähnchen mit Pommes',call:'Lissi, einmal Hähnchen mit Pommes!',cost:550,art:'haehnchen-pommes.png'},
+ chicken:{name:'Hähnchen mit Pommes',call:'Lissy, einmal Hähnchen mit Pommes!',cost:550,art:'haehnchen-pommes.png'},
  hering:{name:'Hering mit Pellkartoffeln',call:'Einmal Hering mit Pellkartoffeln!',cost:450,art:'hering-mit-pellkartoffeln.png'},
  bratwurst:{name:'Bratwurst im Brötchen',call:'Eine Bratwurst im Brötchen!',cost:250,art:'bratwurst-im-broetchen.png'},
  eggs:{name:'Eierpfanne für alle',call:'Lissy, einmal die Eierpfanne für alle!',cost:800,art:'eierpfanne.png'},
@@ -58,7 +58,7 @@ const roles=['Tim','Idde','Manu','Toady','Patrick','Holger','Kai','Raymundo','Mi
 const twinDescription='Man kann die beiden vom Aussehen her nicht unterscheiden. Lediglich an ihren Getränkevorlieben erkennt man, wer wer ist.';
 const roleDescriptions={
  Tim:'Egal wo Tim hinkommt, er ist immer der Kleinste. Tim ist der Einzige, der verzweifelt versucht, Abitur zu machen. Ob aus ihm jemals was wird? Wer weiß das schon. Er liebt seine 125er und fährt damit überall hin.',
- Idde:'Schafft bei der Pirelli und hat gefühlt immer Schicht. Ist Mitglied in einfach jedem Verein. Egal, worum du ihn bittest, auf Itte ist Verlass. Er kümmert sich drum, ohne großes Murren.',
+ Idde:'Schafft bei der Pirelli und hat gefühlt immer Schicht. Ist Mitglied in einfach jedem Verein. Egal, worum du ihn bittest, auf Idde ist Verlass. Er kümmert sich drum, ohne großes Murren.',
  Manu:'Patricks Zwilling. '+twinDescription,
  Toady:'Toady hat seit Kurzem Diabetes. Das schränkt ihn aber nicht ein. Zum Glück gibt’s Insulin. Er und sein Bruder Sascha sind die größten Menschen in ganz Rimhorn.',
  Patrick:'Manus Zwilling. '+twinDescription,
@@ -69,7 +69,7 @@ const roleDescriptions={
 };
 const roleForeshadowing={
  Tim:'Tim schaut gern Arztserien.',
- Idde:'Itte will so schnell wie möglich seine eigene Wohnung haben.',
+ Idde:'Idde will so schnell wie möglich seine eigene Wohnung haben.',
  Manu:'Manu schaut für sein Leben gern Großstadtrevier. Irgendwann will er eine eigene große Familie haben.',
  Patrick:'Patrick freut sich, wenn alles rund läuft. Am liebsten würde er eine eigene Fußballmannschaft gründen. Aber wo soll er die ganzen Kinder dafür hernehmen?',
  Holger:'Holger würde gern viel näher beim Werner wohnen. Am liebsten gleich nebenan.',
@@ -538,7 +538,7 @@ function bar(){
  }
  if(selfServiceOpen()||ledger.selfTapPending){
    speak(playerName(),ledger.selfTapPending?'Mein gezapftes Bier steht am Tresen. Der Strich fehlt noch.':
-     'Werner ist hinten. Bis Lissi kommt, zapfen wir selber.',locationActions);
+     'Werner ist hinten. Bis Lissy kommt, zapfen wir selber.',locationActions);
    actionsMenu.open=true;
    return;
  }
@@ -587,7 +587,7 @@ function actionList(at,call){
  if(selfServiceOpen()&&!evening.order&&!ledger.servings.regulars&&!kitchenIsClosed()){
    actions.push(['Eierpfanne für alle · '+mark(drinks.eggs.cost),()=>choosePayment('eggs',at,call)]);
  }
- if(ledger.chickenRecipe)actions.push(['Lissis Hähnchen-Geheimnis',showChickenRecipe]);
+ if(ledger.chickenRecipe)actions.push(['Lissys Hähnchen-Geheimnis',showChickenRecipe]);
  return actions;
 }
 function counterActions(){
@@ -645,7 +645,7 @@ function tableActions(at){
  const roundGuest=returnRoundGuest(at);
  if(roundGuest)actions.unshift([roundGuest+' möchte dir ein Bier ausgeben',()=>offerReturnRound(roundGuest,at)]);
  if(selfServiceOpen())actions.push(['Zum Zapfhahn am Tresen',()=>travel('stools',bar)]);
- if(canAskLastKitchenPlate(at))actions.push(['Lissi um eine letzte Portion bitten',()=>askLastKitchenPlate(at)]);
+ if(canAskLastKitchenPlate(at))actions.push(['Lissy um eine letzte Portion bitten',()=>askLastKitchenPlate(at)]);
  if(at==='table5'&&corner.seated&&!corner.barVisit){
    for(const [person,name] of Object.entries(cornerNames))actions.push(['Mit '+name+' flirten',()=>startCornerFlirt(person)]);
  }
@@ -1003,9 +1003,9 @@ function deliver(order,t=performance.now()/1000){
    else if(order.key==='sausage')speak(playerName(),'Die ist schön im Zigarettenqualm nachgereift.',locationActions);
    else if(order.lastChicken)speak('Lissy',lastChickenServedLine(order.lastChicken),locationActions);
    else if(order.key==='chicken'){
-     const praise=['Lissi, wie machst du das nur? Das Gewürz ist großartig!',
-       'Bestes Hähnchen, das es gibt. Lissi, verrätst du mir das Gewürz?',
-       'Lissi, das Hähnchen ist der Hammer. Was machst du da für ein Gewürz dran?'];
+     const praise=['Lissy, wie machst du das nur? Das Gewürz ist großartig!',
+       'Bestes Hähnchen, das es gibt. Lissy, verrätst du mir das Gewürz?',
+       'Lissy, das Hähnchen ist der Hammer. Was machst du da für ein Gewürz dran?'];
      speak(playerName(),praise[(evening.minutes+ledger.day)%praise.length],locationActions);
    }
    else if(order.name==='Werner'&&!item.drink&&order.key!=='machine')speak('Werner','Da fresst, ihr Nabbe!',locationActions);
