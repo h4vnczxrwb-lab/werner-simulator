@@ -27,6 +27,14 @@ const questCalls={
  ...villageErrands,
 };
 
+// These quests track progress and award their rewards through their own scenes.
+const discoveryQuests={
+ mario:{title:'Marios Schubkarrenfahrt',active:()=>ledger.stories.marioShirtRead,done:()=>canHearMario(),hint:'Frag Werner nach Marios Shirt in der Schubkarre.'},
+ simone:{title:'Simone was here',active:()=>canAskAboutSimone(),done:()=>ledger.stories.heardWernerStories.includes(1),hint:'Frag Werner nach der Schrift im Damenklo.'},
+ kerbpuppe:{title:'Die Kerbpuppenwache',active:()=>ledger.stories.kerbPuppet?.outcome==='stolen',done:()=>eveningProgress().questRewards?.includes('kerbpuppe')||['safe','returned'].includes(ledger.stories.kerbPuppet?.outcome),hint:'Schau am Platz der Kerbpuppe nach Spuren.'},
+};
+function playableQuestCount(){return Object.keys(questCalls).length+Object.keys(discoveryQuests).length;}
+
 function checkedQuestPhone(source,day){
  return {
    active:questCalls[source?.active]?.caller?source.active:null,
@@ -335,9 +343,15 @@ function renderQuestJournal(){
    }
    blocks.push(title,list);
  }
+ for(const quest of Object.values(discoveryQuests)){
+   if(!quest.done()&&quest.active()){
+     const title=document.createElement('h3'),hint=document.createElement('p');
+     title.textContent=quest.title;hint.textContent=quest.hint;blocks.push(title,hint);
+   }
+ }
  const done=document.createElement('p');
  done.className='hint';
- done.textContent=Object.keys(questCalls).filter(id=>questProgress(id)==='done').length+' von '+Object.keys(questCalls).length+' Aufträgen gelöst';
+ done.textContent=(completedQuestIds().length+Object.values(discoveryQuests).filter(quest=>quest.done()).length)+' von '+playableQuestCount()+' Aufträgen gelöst';
  const earned=eveningProgress().questRewards?.length??0;
  if(earned)done.textContent+=' · '+earned+(earned===1?' Skillpunkt aus Quests':' Skillpunkte aus Quests');
  blocks.push(done);

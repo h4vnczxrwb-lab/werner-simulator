@@ -264,6 +264,7 @@ function initTitleMenu(){
 const overviewDialog=document.querySelector('#game-overview');
 const overviewContent=document.querySelector('#overview-content');
 document.querySelector('#game-overview-open').addEventListener('click',()=>{
+ document.querySelector('#overview-quest-count').textContent=String(playableQuestCount());
  document.querySelector('#overview-secret-count').textContent=String(Object.keys(secretAchievements).length);
  overviewDialog.showModal();
  overviewContent.scrollTop=0;

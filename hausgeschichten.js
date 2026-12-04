@@ -76,7 +76,7 @@ function offerLupitaCassette(){
  lupitaWindowCassette.hidden=false;
  setVillageScene('Lupita',own?'Raymundo, deine Kassette liegt draußen auf der Fensterbank.':
    'Warte! Auf der Fensterbank liegt eine Kassette für Raymundo. Wenn du ihn siehst, nimm sie ihm mit.',
-   'Kassette von der Fensterbank nehmen',takeLupitaCassette,['Kassette liegen lassen',leaveLupitaCassette]);
+   'Kassette auf der Fensterbank ansehen',inspectLupitaCassette,['Kassette liegen lassen',leaveLupitaCassette]);
 }
 function takeLupitaCassette(){
  if(lupitaWindowCassette.hidden||pubClosedForNight()||!canOfferLupitaCassette())return;
@@ -91,7 +91,12 @@ function leaveLupitaCassette(){
  setVillageScene('Lupita','Sí, dann holt er sie nachher selbst.');
  finishVillageDoorVisit(3000);
 }
-lupitaWindowCassette.addEventListener('click',takeLupitaCassette);
+function inspectLupitaCassette(){
+ if(lupitaWindowCassette.hidden||pubClosedForNight()||!canOfferLupitaCassette())return;
+ openDorfDetail('fensterkassette','Lupitas Kassette','Auf Seite B hat jemand mit Kuli ein kleines „K“ geschrieben.');
+ detailAction('Kassette mitnehmen',[23,36,57,51],()=>{detailView.close();takeLupitaCassette();});
+}
+lupitaWindowCassette.addEventListener('click',inspectLupitaCassette);
 function houseQuestGuestActions(name){
  if(name!=='Raymundo'||!pubEveningOpen()||!raymundoVisible()||personAsleep(name))return [];
  const tape=houseQuests().cassette;
@@ -169,10 +174,18 @@ function searchRonnyCards(){
        'Weitersuchen',searchRonnyCards);
    }],
    ['Unter dem Telefonbuch nachsehen',()=>{
-     setHouseQuest('cards','gefunden');
-     setVillageScene(playerName(),'Da steckt ein abgegriffenes Kartenspiel unterm Telefonbuch.',
-       'Kartenspiel in den Briefkasten legen',returnRonnyCards);
-     showVillageItem('ronnys-kartenspiel.png','Ronnys Kartenspiel');
+     const inspect=()=>{
+       openDorfDetail('telefonbuch','Ronnys Fensterbrett','Unter dem gelben Telefonbuch schaut eine Spielkarte hervor.');
+       detailAction('Kartenspiel herausziehen',[61,65,32,31],()=>{
+         detailView.close();
+         if(houseQuests().cards!=='suchen')return;
+         setHouseQuest('cards','gefunden');
+         setVillageScene(playerName(),'Das ist Ronnys abgegriffenes Kartenspiel.','Kartenspiel in den Briefkasten legen',returnRonnyCards);
+         showVillageItem('ronnys-kartenspiel.png','Ronnys Kartenspiel');
+       });
+     };
+     setVillageScene(playerName(),'Da schaut eine Karte hervor.','Das Telefonbuch ansehen',inspect);
+     inspect();
    }],
  ]);
 }
