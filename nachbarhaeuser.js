@@ -45,6 +45,13 @@ function walkAtNeighborHouses(points,onArrival){
  }
  neighborFrame=requestAnimationFrame(step);
 }
+function stepAsideAtNeighborDoor(path,side){
+ const [x,y]=path.at(-1);
+ walkAtNeighborHouses([[x+side*6,y+2]],()=>{
+   neighborFacing=-side;
+   placeNeighborWalker(neighborPosition);
+ });
+}
 function waitAtNeighborHouses(delay,next){
  clearTimeout(neighborTimer);
  neighborTimer=setTimeout(()=>{
@@ -87,10 +94,12 @@ function walkToIddesDoor(){
    focusVillageDoor(70.8,58);
    if(keepsakeAtDoor('brotdose')){
      playDoorbell();
+     stepAsideAtNeighborDoor(iddeDoorPath,-1);
      setVillageScene('','Ding Dong!');
      waitAtNeighborHouses(1500,()=>meetKeepsakeHost('brotdose'));
    }else if(playerName()==='Idde'){
      playDoorbell();
+     stepAsideAtNeighborDoor(iddeDoorPath,-1);
      setVillageScene('','Ding Dong!');
      waitAtNeighborHouses(1500,()=>{
        showOwnHomeReply('Idde');
@@ -114,6 +123,7 @@ function ringAtToadysDoor(){
  walkAtNeighborHouses(toadyDoorPath,()=>{
    focusVillageDoor(33.2,58);
    playDoorbell(.78);
+   stepAsideAtNeighborDoor(toadyDoorPath,1);
    setVillageScene('','Ding Dong!');
    waitAtNeighborHouses(1500,()=>{
      const ring=keepsakeDoorAction('taubenring');

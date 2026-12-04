@@ -343,6 +343,10 @@ function bathroomWall(x,y,width){
    box(x,y+row,width,1,'#a89b82');
    for(let col=row%2?5:12;col<width;col+=13)box(x+col,y+row,1,7,'#ae9f85');
  }
+ ctx.save();
+ ctx.beginPath();ctx.rect(x,y,width,30);ctx.clip();
+ for(let col=0;col<width;col+=44)roomFinish('glaze',x+col,y,44,30);
+ ctx.restore();
  box(x,y+8,width,2,'#8d534d');
  box(x,y+8,width,1,'#ae6659');
  box(x,y+30,width,2,'#776c61');
@@ -352,6 +356,7 @@ function bathroomFloor(x,y,width,height){
  for(let row=0;row<height;row+=6)for(let col=0;col<width;col+=7){
    box(x+col,y+row,6,5,hash(x+y+row+col*5)>.56?'#b8b0a3':'#aaa498');
  }
+ roomFinish('quarry',x,y,width,height);
 }
 function drawUrinal(x,y){
  const porcelain='#e7dfcb';
@@ -368,6 +373,7 @@ function drawUrinal(x,y){
  oval(x+6,y+7,3.5,2,'#a39b9c');
  box(x+5,y+7,2,1,'#68606c');
  box(x+1,y-3,1,10,'#f4ebd6');
+ line([[x+2,y+9],[x+5,y+11],[x+9,y+10]],'#fff0d6');
 }
 function drawBathroomSink(x,y){
  box(x+2,y-23,14,10,'#716e6c');
@@ -385,6 +391,7 @@ function drawBathroomSink(x,y){
 function drawCubicle(x,y){
  box(x,y-20,3,39,'#655755');
  box(x+1,y-20,2,36,'#887565');
+ roomFinish('oak',x+1,y-19,2,35);
  box(x+3,y+16,20,3,'#544847');
  box(x+17,y+15,2,3,'#b1a294');
  box(x+12,y-23,3,14,'#777c75');
@@ -402,6 +409,10 @@ function drawCubicle(x,y){
 function basement(){
  box(0,0,440,330,'#252839');
  floor(91,72,258,200,false);
+ ctx.save();
+ ctx.globalAlpha=.46;
+ for(let col=0;col<4;col++)for(let row=0;row<2;row++)roomFinish('quarry',96+62*col,146+61*row,62,61);
+ ctx.restore();
  bathroomFloor(96,102,118,43);
  bathroomFloor(219,102,125,43);
  bathroomWall(96,76,118);

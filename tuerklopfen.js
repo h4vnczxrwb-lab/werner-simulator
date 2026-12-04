@@ -61,6 +61,7 @@ function knockAfterClosing(){
      actionsMenu.open=true;
      return;
    }
+   walkOnFloor(124,274,'frontSteps',()=>{state.facing=1;});
    const now=performance.now()/1000;
    const story=ledger.stories.knockStory??0;
    windowKnock={start:now,next:now+.66,line:0,pending:false,story,lines:knockStories[story]};

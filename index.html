@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="360">
+<meta name="werner-build" content="363">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -410,7 +410,7 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 #village-place-picture canvas{background:none}
 #village-place-picture{position:relative;transform-origin:20% 62%;transition:transform .55s ease}
 #village-place-picture[data-door-focus]{transform-origin:var(--door-x) var(--door-y);transform:translateX(var(--door-shift)) scale(1.23)}
-#village-place-picture:has(#leo-on-balcony:not([hidden])){transform-origin:47% 44%;transform:scale(1.65)}
+#village-place-picture:has(#leo-on-balcony:not([hidden])){transform-origin:42% 65%;transform:scale(1.35)}
 #village-place-picture[data-closeup=goalpost]{transform-origin:0 0;transform:translate(-286%,-193%) scale(4)}
 #village-place img{width:100%;height:auto;display:block;image-rendering:pixelated}
 #gralle-scenery{position:absolute;inset:0;pointer-events:none}
@@ -446,7 +446,7 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 #toady-home-door{left:33.2%;top:50%;width:7%;height:17%}
 #idde-home-door{left:70.8%;top:49%;width:7%;height:17%}
 #village-place #neighbor-walker{position:absolute;width:auto;height:16%;transform:translate(-50%,-100%);pointer-events:none}
-#village-place #village-walker{position:absolute;width:auto;transform:translate(-50%,-100%);pointer-events:none;z-index:2}
+#village-place #village-walker{position:absolute;width:auto;transform:translate(-50%,-100%);pointer-events:none;z-index:4;filter:drop-shadow(1px 1px 1px #34232b88)}
 #tim-home-bell,#patrick-manuel-home-bell,#michael-home-bell,#raymundo-home-bell,#kai-home-bell,#fire-station-bell{position:absolute;left:30.6%;top:65%;width:8%;height:12%;min-width:44px;background:transparent;border:0;padding:0;transform:translateX(-50%)}
 #patrick-manuel-home-bell{left:33%;top:48%;width:13%;height:20%}
 #michael-home-bell{left:52%;top:47%;width:12%;height:20%}
@@ -1840,7 +1840,26 @@ function tiles(x,y,w,h){
  }
 }
 function wall(x,y,w,h){box(x,y,w,h,'#302630');box(x,y,w,2,'#ad755a');if(h>5)box(x,y+h-2,w,2,'#674637');}
-function door(x,y,rotate=false){if(rotate){box(x-3,y-8,7,16,'#bf8a5b');box(x-2,y-6,5,12,'#3a3442');box(x+1,y-5,3,10,'#825043');}else{box(x-13,y-3,26,7,'#ba8454');box(x-11,y-2,22,5,'#4a3835');}}
+const roomFinishArt=new Image();
+roomFinishArt.src='./kneipen-materialien.webp';
+const roomFinishes={chestnut:[0,0],leather:[1,0],oak:[2,0],cooker:[0,1],glaze:[1,1],quarry:[2,1]};
+function roomFinish(material,x,y,w,h,top=0,portion=1){
+ if(!roomFinishArt.naturalWidth)return;
+ const [col,row]=roomFinishes[material],tile=64;
+ ctx.drawImage(roomFinishArt,col*tile,(row+top)*tile,tile,portion*tile,x,y,w,h);
+}
+function door(x,y,rotate=false){
+ ctx.save();
+ ctx.translate(x,y);
+ if(rotate)ctx.rotate(Math.PI/2);
+ const w=rotate?16:26;
+ box(-w/2,-3,w,7,'#54392f');
+ roomFinish('oak',-w/2+1,-2,w-2,5);
+ box(-w/2,-3,w,1,'#c28e60');
+ box(-w/2,-2,2,5,'#8e6246');
+ box(w/2-5,0,3,1,'#e1ba76');
+ ctx.restore();
+}
 function light(x,y,rx,ry){
  for(let i=4;i>=1;i--)oval(x,y,rx*i/4,ry*i/4,'rgba(255,176,83,.052)');
 }
@@ -1854,6 +1873,7 @@ function drawWindowTable(y){
  box(x,y-1,43,13,'#905a41');
  box(x+1,y-1,41,2,'#d08e5e');
  box(x+2,y+8,39,1,'#754637');
+ roomFinish('chestnut',x+2,y+1,39,10);
  ashtray(x+22,y+6);
 }
 function drawRegularsTable(){
@@ -1862,6 +1882,7 @@ function drawRegularsTable(){
    const rows=Math.min(3,bottom-y);
    atActorDepth(y+7,()=>{
      box(left,y,right-left,rows,'#a56a46');
+     roomFinish('chestnut',left+1,y,right-left-3,rows,(y-top)/(bottom-top),rows/(bottom-top));
      box(left,y,2,rows,'#d08e5e');
      box(right-3,y,3,rows,'#754637');
    });
@@ -1872,9 +1893,18 @@ function drawRegularsTable(){
  });
 }
 function steps(x,y,w,h){
- box(x,y,w,h,'#252537');
- for(let j=1;j<h;j+=4){box(x+2,y+j,w-4,2,'#72666a');box(x+2,y+j+2,w-4,1,'#403c50');}
- outline(x,y,w,h,'#a39076');
+ box(x,y,w,h,'#4b332e');
+ for(let rise=0;rise<5;rise++){
+   const sy=y+2+rise*4;
+   box(x+3,sy,w-5,3,'#997552');
+   roomFinish('chestnut',x+3,sy,w-5,2,rise/5,.16);
+   box(x+3,sy+2,w-5,1,'#c59a6e');
+   box(x+3,sy-1,w-5,3,'rgba(49,33,33,'+((4-rise)*.09)+')');
+ }
+ box(x+w-2,y,2,h,'#76513e');
+ for(const dy of [4,h-4])box(x-1,y+dy,3,2,'#674b3e');
+ box(x-1,y+1,2,h-2,'#a8804b');
+ box(x-1,y+2,1,h-4,'#e1ba7d');
 }
 function fridge(x,y){box(x,y,15,19,'#b5b5a6');box(x+1,y+2,13,6,'#81908c');box(x+11,y+10,2,5,'#695f62');}
 const heightCm=Object.freeze({Elleg:150,Lissy:160,Werner:165,Tim:160,Idde:179,Patrick:180,Manu:180,Toady:190,Holger:165,Hogan:205,Raymundo:173,Michael:175,GastBraun:164,GastPflaume:169,Haschert:170});
@@ -2048,6 +2078,44 @@ function drawEastWallInset(y,frame,panel,edge){
  box(windowWallX-2,y-12,5,25,panel);
  box(windowWallX-2,y-12,1,25,edge);
 }
+function hallwayPavers(x,y,w,h){
+ ctx.save();
+ ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
+ box(x,y,w,h,'#815b48');
+ for(let row=0;row<h;row+=28){
+   for(let col=0;col<w;col+=44)roomFinish('quarry',x+col,y+row,44,28);
+ }
+ box(x,y,w,h,'rgba(58,38,43,.34)');
+ ctx.restore();
+}
+function hallwaySconce(x,y){
+ const glow=ctx.createRadialGradient(x,y,1,x,y,17);
+ glow.addColorStop(0,'rgba(255,201,125,.52)');
+ glow.addColorStop(1,'rgba(255,185,104,0)');
+ box(x-17,y-17,34,34,glow);
+ box(x-3,y-2,6,4,'#583b30');
+ box(x-2,y-3,4,4,'#be915d');
+ box(x-2,y-2,4,2,'#ffdea1');
+ box(x-1,y-2,2,1,'#fff1c8');
+}
+function drawPassageFinish(){
+ // The gap in the panelling is the open passage into the taproom.
+ for(const [x,w] of [[47,188],[266,120]]){
+   box(x,281,w,7,'#5d4035');
+   roomFinish('oak',x,281,w,6);
+   for(let post=x+10;post<x+w;post+=15)box(post,281,1,6,'#5c382c');
+   box(x,281,w,1,'#b38965');
+   box(x,287,w,1,'#47342e');
+ }
+ hallwaySconce(95,283);
+ hallwaySconce(302,283);
+ box(14,167,2,115,'#a47957');
+ hallwaySconce(15,220);
+ // A ribbed doormat sits inside the street door.
+ box(356,304,24,17,'#493832');
+ box(357,305,22,15,'#977854');
+ for(let x=359;x<378;x+=3)box(x,306,1,13,'#66513f');
+}
 function drawHallwayExit(){
  const [,y]=nodes.frontExit;
  wall(windowWallX,286,5,43);
@@ -2059,8 +2127,8 @@ function drawHallwayExit(){
 }
 function ground(t){
  box(0,0,440,330,'#252839');
- floor(12,146,35,183,false);
- floor(...hallwayFloor,false);floor(43,177,70,20,false);
+ hallwayPavers(12,146,35,183);
+ hallwayPavers(...hallwayFloor);hallwayPavers(43,177,70,20);
  floor(48,101,64,51,false);tiles(106,48,285,233);floor(240,11,151,40,true);
  wall(106,48,128,5);wall(106,48,5,88);wall(106,149,5,30);wall(106,194,5,87);
  wall(windowWallX,11,5,274);wall(240,10,151,4);wall(240,13,4,40);
@@ -2068,20 +2136,21 @@ function ground(t){
  wall(106,277,129,5);wall(266,277,125,5);
  wall(48,98,64,4);wall(47,100,4,52);wall(48,149,62,4);
  door(109,140,true);door(109,186,true);drawDraftDoor(t);door(275,50);
- steps(12,141,20,23);label('WC ↓',26,131,'#bec5d1',6);
- box(16,304,369,23,'#3f3038');
- box(17,304,367,1,'#886452');
- box(windowTableX,304,windowWallX-windowTableX,23,'#58404a');
+ steps(12,141,20,23);label('WC ↓',26,131,'#edc79a',6);
+ drawPassageFinish();
  drawHallwayExit();
  drawWernerLateTv(t);
  drawTvArmchair();
  label('FESTSAAL',365,21,'#e8b884',6);
- fridge(53,108);box(69,114,10,9,'#898787');drawKitchenCabinet(t);
+ fridge(53,108);box(69,111,12,13,'#898787');roomFinish('cooker',69,111,12,13);drawKitchenCabinet(t);
  label('KÜCHE',78,135,'#dfb988',6);
  drawBackBarShelf();
  box(149,56,21,89,'#472c29');box(149,58,19,82,'#9a5a3e');
  box(150,58,3,80,'#d3955b');box(146,126,71,16,'#4c302e');box(150,127,65,12,'#b0784c');
  box(150,127,64,2,'#d59760');
+ roomFinish('oak',153,59,15,68);
+ roomFinish('oak',151,129,63,9);
+ box(151,138,63,1,'#ce9e65');
  drawBarFixtures();
  drawWernerBeerAtRest(t);
  label('TRESEN',207,73,'#f7c47c',6);
@@ -2760,7 +2829,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kartenblasen.js?v=322"></script>
 <script src="./dart-3d.js?v=332"></script>
 <script src="./gestures.js?v=317"></script>
-<script src="./seating.js?v=290"></script>
+<script src="./seating.js?v=361"></script>
 <script src="./trinken.js?v=347"></script>
 <script src="./seated-figures.js?v=261"></script>
 <script src="./tablett.js?v=181"></script>
@@ -2788,7 +2857,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./trinkduell-nahaufnahme.js?v=314"></script>
 <script src="./ecktisch-wetttrinken.js?v=314"></script>
 <script src="./zigarettenautomat.js?v=294"></script>
-<script src="./kneipen-ausstattung.js?v=318"></script>
+<script src="./kneipen-ausstattung.js?v=361"></script>
 <script src="./urinal-game.js?v=343"></script>
 <script src="./toiletten.js?v=279"></script>
 <script src="./bildaktionen.js?v=319"></script>
@@ -2840,7 +2909,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./michael.js?v=184"></script>
 <script src="./kneipen-anekdoten.js?v=359"></script>
 <script src="./bestenliste.js?v=338"></script>
-<script src="./verstecke.js?v=279"></script>
+<script src="./verstecke.js?v=361"></script>
 <script src="./kondomautomat.js?v=266"></script>
 <script src="./abendbilanz.js?v=348"></script>
 <script src="./skilltree.js?v=335"></script>
@@ -2848,16 +2917,16 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./rigel-finale.js?v=359"></script>
 <script src="./heimtraum.js?v=351"></script>
 <script src="./kneipen-geheimnisse.js?v=245"></script>
-<script src="./tuerklopfen.js?v=236"></script>
+<script src="./tuerklopfen.js?v=361"></script>
 <script src="./elleg-dekorieren.js?v=295"></script>
 <script src="./kneipen-fundstuecke.js?v=282"></script>
 <script src="./asbach-vorrat.js?v=272"></script>
 <script src="./sportheim.js?v=272"></script>
 <script src="./holger-heimweg.js?v=252"></script>
 <script src="./werner-hof.js?v=321"></script>
-<script src="./nachbarhaeuser.js?v=251"></script>
+<script src="./nachbarhaeuser.js?v=361"></script>
 <script src="./elternhaeuser.js?v=269"></script>
-<script src="./dorf-orte.js?v=272"></script>
+<script src="./dorf-orte.js?v=361"></script>
 <script src="./minigame-audio.js?v=343"></script>
 <script src="./evening.js?v=360"></script>
 <script src="./update-check.js?v=236"></script>

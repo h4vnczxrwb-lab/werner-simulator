@@ -59,6 +59,7 @@ function drawKitchenCabinet(t){
  }
  const panel=Math.round((w-3)*(1-swing*.82));
  box(x+1+rattle,y+1,panel,h-2,'#946345');
+ roomFinish('oak',x+2+rattle,y+3,Math.max(1,panel-2),h-6);
  box(x+2+rattle,y+2,Math.max(1,panel-2),2,'#bb895c');
  box(x+rattle+panel-3,y+11,2,2,'#dfb47b');
 }

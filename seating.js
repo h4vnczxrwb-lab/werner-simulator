@@ -97,6 +97,7 @@ function drawSeating(){
  box(144,187,13,72,'#98513c');
  box(144,187,3,72,'#bc7750');
  box(153,187,4,72,'#8a4536');
+ roomFinish('leather',147,188,8,70);
  for(const s of Object.values(seating).flat())drawSeatFurniture(s);
 }
 function drawSeatFurniture({pos:[x,y],direction,kind}){
@@ -116,6 +117,7 @@ function drawSeatFurniture({pos:[x,y],direction,kind}){
    oval(x,y+8,5,3,'#432e2c');
    box(x-1,y,2,9,'#6c4131');
    oval(x,y,5,4,'#9a4940');
+   roomFinish('leather',x-3,y-1,6,3);
    box(x-3,y-2,7,1,'#cb7458');
    return;
  }
@@ -123,6 +125,7 @@ function drawSeatFurniture({pos:[x,y],direction,kind}){
  box(x-4,y,2,8,'#58332d');
  box(x+3,y,2,8,'#58332d');
  box(x-5,y-2,10,5,'#93493a');
+ roomFinish('leather',x-4,y-1,8,3);
  box(x-4,y-2,8,1,'#bc7651');
  if(direction==='south')box(x-5,y-9,10,4,'#8f4937');
  if(direction==='west')box(x+4,y-8,3,10,'#a35b42');
@@ -173,6 +176,7 @@ function drawNearSeatForeground(seat,[x,y]=seat.pos){
  box(x-6,y+1,12,1,'#ba7750');
  box(x-6,y+7,12,1,'#623b2d');
  box(x-7,y-11,14,4,'#96563b');
+ roomFinish('chestnut',x-6,y-10,12,2);
  box(x-6,y-11,12,1,'#c38759');
  box(x-7,y-8,14,1,'#693928');
  box(x-6,y-5,12,2,'#87503a');

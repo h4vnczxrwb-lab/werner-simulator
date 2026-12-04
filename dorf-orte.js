@@ -197,7 +197,7 @@ function placeVillageWalker([x,y],bob=0){
  villageWalkerPosition=[x,y];
  villageWalker.style.left=x+'%';
  villageWalker.style.top=(y-bob)+'%';
- villageWalker.style.height=(9+(y-55)*.17)+'%';
+ villageWalker.style.height=((currentVillagePlace===villagePlaces.gralle?14:9)+(y-55)*.17)+'%';
  villageWalker.style.transform='translate(-50%,-100%) scaleX('+villageWalkerFacing+')';
 }
 function walkAtVillagePlace(path,arrive=null){
@@ -237,10 +237,20 @@ function performVillageAction(action){
  const door=currentVillagePlace?.door;
  if(!door?.actions.includes(action)){action();return;}
  const [x,y]=door.path.at(-1);
- const atDoor=()=>{focusVillageDoor(...door.focus);action();};
- if(villageWalkerPosition[0]===x&&villageWalkerPosition[1]===y){atDoor();return;}
+ const [startX,startY]=door.path[0];
+ const fromStreet=Math.hypot(villageWalkerPosition[0]-startX,villageWalkerPosition[1]-startY)<1;
+ clearTimeout(villagePauseTimer);
  setVillageScene(villageSpeaker.textContent,villageDialogue.textContent);
- walkAtVillagePlace(door.path.slice(1),atDoor);
+ walkAtVillagePlace(fromStreet?door.path.slice(1):[[x,y]],()=>{
+   focusVillageDoor(...door.focus);
+   action();
+   if(action===takeHolgerUpstairs)return;
+   const side=startX>=x?1:-1;
+   walkAtVillagePlace([[x+side*7,y+2]],()=>{
+     villageWalkerFacing=-side;
+     placeVillageWalker(villageWalkerPosition);
+   });
+ });
 }
 function showVillageErrandActions(actions){
  villageErrandButtons.replaceChildren();
