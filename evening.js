@@ -617,7 +617,6 @@ function counterActions(){
    actions.push(...wernerStoryActionsAtCounter());
    if(ledger.day!==5&&haschert?.phase==='inside'&&!ledger.stories.heardWernerStories.includes(5))
      actions.push([wernerStories[5].option,()=>askForWernerStory(performance.now()/1000,5)]);
-   if(ledger.day>4&&storyNight('mario')&&!canHearMario())actions.push([wernerStories[4].option,()=>askForWernerStory(performance.now()/1000,4)]);
  }
  if(!ledger.servings.stools&&(!evening.order&&(selfServiceOpen()||ledger.selfTapPending))){
    actions.unshift([ledger.selfTapPending?'Über den Strich entscheiden':'Selbst ein Bier zapfen',openSelfTap]);
@@ -968,6 +967,7 @@ function deliver(order,t=performance.now()/1000){
  if(order.payment==='gift'&&!order.roundBy&&!order.kitchenFinale)ledger.holgerSpent+=order.cost;
  if(order.round){
    if(order.payment==='cash'||order.payment==='tab')progressRoutineAction('runde');
+   if(ledger.day===1&&(order.roundBy??'Holger')==='Holger')ledger.stories.wageUntil=evening.minutes+30;
    recordHolgerRound(order);
    const payer=order.roundBy??'Holger';
    const guest=clubAt(order.at).find(({name})=>name!==payer&&name!==playerName());

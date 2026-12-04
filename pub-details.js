@@ -136,6 +136,7 @@ function talkHolger(){
  const extras=seconds>=holgerGagTime?[
    ['Was war am Zigarettenautomaten?',()=>speak('Holger',fractureLine,[['Weiterreden',talkHolger]])]
  ]:[];
+ if(wageEnvelopeVisible())extras.push(['Die offene Lohntüte ansehen',inspectHolgerWage]);
  const offer=holgerEscortAction();
  if(offer)extras.unshift(offer);
  talkAtTable('Holger',null,extras);

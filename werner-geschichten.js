@@ -3,7 +3,7 @@
 const wernerStories={
  1:{
    option:'Werner nach „Simone was here“ fragen',
-   question:'Werner, unten im Damenklo steht mit Lippenstift „Simone was here“. Wer war denn die Simone?',
+   question:'Werner, unten im Damenklo steht mit Lippenstift „Simone was here“. Was war denn da los?',
    lines:[
     ['Werner','Mir standen bei de Lissy am Küchenfenster. Unne im Hof, links beim Klo, hörste auf einmal so ein Rumoren. Das war die Frau vom Porno-Wilhelm. Die hat ihn auf’m Damenklo erwischt, wie er grad die Simone eselt.'],
     ['Werner','Un aus dem Klo ruft der Wilhelm: „Lass dir doch erklären!“'],
@@ -32,10 +32,14 @@ const wernerStories={
  },
  4:{
    option:'Werner nach Mario und der Schubkarre fragen',
-   question:'Werner, wie war das damals mit Mario und der Schubkarre?',
+   question:'Werner, in der Schubkarre liegt ein Kerb-Shirt mit Marios Namen. Wie kommt das denn da rein?',
    lines:[
-     ['Werner','Wisst ihr noch damals, als ihr den Mario hier oben mit der Schubkarre abgeholt habt, weil er so besoffen war? Dann habt ihr ihn den ganzen steilen Buckel runtergefahren. Und der hat nix davon mitbekommen!'],
-     ['Lissy','Ja, und ihr habt ihn einfach bei sich zu Hause im Garten abgekippt!'],
+     ['Werner','Des Shirt vom Mario? Letzte Kerb lag der hier im Hof und hat gepennt. Der Holger hat die Karre geholt, der Grünewald hat ihn mit reingehievt.','hof'],
+     ['Holger','„Ich lauf selber!“, hat er noch gemurmelt. Da hat er schon in der Karre gelegen. Und bis zum Hoftor hat er geschnarcht.','hof'],
+     ['Werner','Oben am Buckel noch schön langsam. Bis zur Kurve. Und auf einmal hör ich den Grünewald rufen: „Holger! Ich muss doch noch mitkomme!“','buckel'],
+     ['Holger','Bis zur Kurve hab ich geschoben. Ab da hab ich gebremst! Und der Mario hat die ganze Fahrt verpennt.','buckel'],
+     ['Holger','Am Gartetürche war Schluss. Am nächste Morgen lag sein Shirt wieder in der Karre. Aber heimgebracht ham wir ihn!','garten'],
+     ['Lissy','Heimgebracht? Ihr habt ihn einfach bei sich zu Hause im Garten abgekippt!','garten'],
    ],
  },
  5:{
@@ -52,7 +56,8 @@ function canAskAboutSimone(){return foundSecrets().found.includes('simone');}
 function wernerStoryActionsAtCounter(){
  const keys=[];
  if(canAskAboutSimone())keys.push(1);
- if(ledger.day>1&&wernerStories[ledger.day])keys.push(ledger.day);
+ if(ledger.day>1&&ledger.day!==4&&wernerStories[ledger.day])keys.push(ledger.day);
+ if(ledger.stories.marioShirtRead)keys.push(4);
  return keys.map(key=>[wernerStories[key].option,()=>askForWernerStory(performance.now()/1000,key)]);
 }
 let wernerStory=null;
@@ -63,11 +68,12 @@ function canTellWernerStory(){
    !phoneActor('Lissy')&&!sockScene&&!wernerCopyScene&&nightProgress.beerStart===null&&
    currentTill(performance.now()/1000)===null&&!wernerStory;
 }
-function askForWernerStory(t,key){
- if(!wernerStories[key]||!canTellWernerStory()||(key===1&&!canAskAboutSimone()))return;
+function askForWernerStory(t,key,read=false){
+ if(!wernerStories[key]||!canTellWernerStory()||(key===4&&!ledger.stories.marioShirtRead)||(key===1&&!canAskAboutSimone()))return;
+ if(key===4&&!read){openMarioFilm();return;}
  const path=walkPlan([[80,130],nodes.kitchen,...route('kitchen','server').map(id=>nodes[id]),wernerStoryLissySpot],82);
  const today=wernerStories[key];
- wernerStory={key,lines:today.lines,index:-1,next:t+Math.max(1.7,path.duration),start:t,path,laughAt:null};
+ wernerStory={key,lines:today.lines,index:-1,next:key===4?Infinity:t+Math.max(1.7,path.duration),start:t,path,laughAt:null};
  prepareRoomAudio();
  speak(playerName(),today.question,wernerStoryActions);
  actionsMenu.open=true;
@@ -89,22 +95,16 @@ function tellWernerStoryLine(t){
  if(story.laughAt!==null){wernerStory=null;bar();return;}
  if(++story.index<story.lines.length){
    const [speaker,words]=story.lines[story.index];
-   story.next=t+lineTime(words)+(speaker==='Lissy'?1.1:0);
+   story.next=story.key===4?Infinity:t+lineTime(words)+(speaker==='Lissy'?1.1:0);
    speak(speaker,words,wernerStoryActions);
    actionsMenu.open=true;
    return;
  }
  story.laughAt=t;
- const heard=ledger.stories.heardWernerStories??=[];
- if(!heard.includes(story.key)){
-   heard.push(story.key);
-   addEveningXp(3,{story:true});
-   storeLedger();
- }
+ rewardWernerStory(story.key);
  story.next=t+5.25;
- playWernerStoryLaughter(t);
- speak('Werner',wernerStoryListeners(t).length?'Werner und Lissy lachen los. Die Gäste in Hörweite lachen mit.':
-   'Werner und Lissy lachen sich am Tresen schlapp.',wernerStoryActions);
+ playWernerStoryLaughter(t,0,story.key===4);
+ setActionMenu(wernerStoryActions);
 }
 const simoneView=document.querySelector('#simone-hofblick');
 const simoneCourtyard=new Image();
@@ -143,6 +143,13 @@ function advanceSimoneCourtyard(t){
  story.doorShift=shift;
 }
 function advanceWernerStory(t){
+ const frame=document.querySelector('#mario-erinnerung');
+ const index=wernerStory?.key===4&&wernerStory.laughAt===null&&readyAt('stools')&&!state.late?wernerStory.index:-1;
+ frame.hidden=index<0;
+ if(index>=0&&frame.dataset.index!==String(index)){
+   frame.dataset.index=String(index);const shot=wernerStory.lines[index][2];frame.src='./mario-'+shot+'.webp';
+   frame.alt={hof:'Grünewald und Holger schieben Mario aus Werners Hof.',buckel:'Gemeinsam rollen sie die Karre den Buckel hinunter.',garten:'Mario schläft in seinem Garten weiter.'}[shot];
+ }
  advanceSimoneCourtyard(t);
  if(!wernerStory)return;
  if(!readyAt('stools')||state.late){wernerStory=null;return;}
@@ -166,8 +173,33 @@ function drawWernerStoryLaughter(t){
  if(start==null||t<start||t-start>=4.5)return;
  const [x,y]=serviceShop;
  label('Ha! Ha! Ha!',x-8,y-48,'#ffd294',8);
- label('Hihi!',wernerStoryLissySpot[0]+5,wernerStoryLissySpot[1]-42,'#eebbc0',7);
+ if(t-start>=1.95)label('Hihi!',wernerStoryLissySpot[0]+5,wernerStoryLissySpot[1]-42,'#eebbc0',7);
  for(const [i,{pos}] of wernerStoryListeners(t).entries()){
    if(t-start>=1.95+i*.1)label('Ha! Ha!',pos[0]+(i%2?7:-7),pos[1]-42-2*Math.sin((t-start)*13+i),'#ffd294',7);
  }
 }
+
+function rewardWernerStory(key){
+ const heard=ledger.stories.heardWernerStories??=[];
+ if(!heard.includes(key)){
+   heard.push(key);
+   addEveningXp(3,{story:true});
+   storeLedger();
+ }
+}
+
+const marioFilm=document.querySelector('#mario-film'),marioVideo=marioFilm.querySelector('video');
+function openMarioFilm(){
+ if(marioFilm.open)return;
+ if(!marioVideo.src)marioVideo.src='./marios-schubkarrenfahrt.mp4';
+ marioVideo.currentTime=0;
+ marioFilm.showModal();
+ marioVideo.play().catch(()=>{ /* The play control remains available. */ });
+}
+marioVideo.onended=()=>rewardWernerStory(4);
+marioFilm.addEventListener('close',()=>marioVideo.pause());
+document.querySelector('#mario-film-close').onclick=()=>marioFilm.close();
+document.querySelector('#mario-film-read').onclick=()=>{
+ marioFilm.close();
+ askForWernerStory(performance.now()/1000,4,true);
+};

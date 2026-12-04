@@ -128,3 +128,43 @@ detailView.addEventListener('close',()=>{
  detailAnimation?.cancel();
  detailView.classList.remove('glint');
 });
+
+function inspectYardBarrow(){
+ openDorfDetail('schubkarre','Die Schubkarre im Hof','Die Mulde hat auf einer Seite eine ordentliche Delle. Das Holz am Griff ist ganz blank.');
+ detailAction('Das Shirt in der Mulde ansehen',[16,18,62,60],()=>{
+   openDorfDetail('kerbshirt','Marios Kerb-Shirt','Aha, das Shirt scheint Mario zu gehören. „Rimmener Kerb 1994“ steht drauf und darunter sein Name. Es ist ganz schön mitgenommen.');
+   ledger.stories.marioShirtRead=true;storeLedger();
+ });
+}
+document.querySelector('#barrow-lift').onclick=()=>{
+ playRoomSound('schubkarrenrad.wav',0,.38);
+ detailNode('line').textContent='Das Rad quietscht. In der Mulde liegt ein zerknittertes Kerb-Shirt.';
+};
+function inspectYouthHelmets(){
+ openDorfDetail('helmregal','Bei den Jugendhelmen','Unter dem Handschuh schaut eine Ecke braunes Leder hervor.');
+ detailAction('Handschuh beiseiteschieben',[45,40,52,56],()=>{
+   openDorfDetail('helmfund','Unter dem Handschuh','Mein Geldbeutel! Da liegt er ja.');
+   detailAction('Geldbeutel einstecken',[42,36,55,61],()=>{detailView.close();collectFireStationWallet();});
+ });
+}
+function inspectLeoPennant(){
+ if(keepsakeStage('wimpel')!=='erledigt')return;
+ openDorfDetail('leos-balkon','Leos Köln-Wimpel','Am Balkongeländer hängt jetzt der rot-weiße Wimpel aus der Trikotkiste.');
+ detailProp('wimpel-koeln.png',68,39,9);
+ const prop=detailNode('prop');
+ prop.style.transformOrigin='center top';
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+   prop.animate([{transform:'rotate(0)'},{transform:'rotate(8deg) scaleX(.1)'},{transform:'rotate(-3deg) scaleX(.85)'},{transform:'rotate(0)'}],{duration:1900});
+}
+document.querySelector('#leo-window-pennant').onclick=inspectLeoPennant;
+function wageEnvelopeVisible(){
+ return ledger.day===1&&ledger.stories.wageUntil>evening.minutes;
+}
+function inspectHolgerWage(){
+ if(!wageEnvelopeVisible())return;
+ openDorfDetail('lohn','Holgers erste Lohntüte','„Für de Führerschein“ steht auf der Lasche. Daneben ein paar frische Bierstriche.');
+ if(playerName()!=='Holger'&&holgerAtTable(performance.now()/1000))
+   detailAction('Holger auf die Bierstriche ansprechen',[31,33,65,57],()=>{
+     detailView.close();speak('Holger','Ei, nächste Woch spar ich!',locationActions);
+   });
+}

@@ -161,6 +161,9 @@ function updateFigurePromille(t){
 function personOptions(name){
  const options=[['Ansprechen',()=>clickPerson(name)]];
  if(state.room==='basement')return options;
+ if(name==='Werner'&&ledger.stories.marioShirtRead&&pubEveningOpen()&&!state.late){
+   options.push([wernerStories[4].option,()=>travel('stools',()=>askForWernerStory(performance.now()/1000,4))]);
+ }
  if(name===kerbStarName&&kerb.active){
    if(pubEveningOpen()&&!dartFocus())options.push(kerbStarBenchAction(),gruenewaldCoachingAction());
    options.push(kerbStarShirtAction());

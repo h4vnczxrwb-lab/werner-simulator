@@ -173,6 +173,8 @@ function checkedEveningStories(source,day){
    guestWeizenDay:validDay(source?.guestWeizenDay)?source.guestWeizenDay:0,
    kerbSickDay:validDay(source?.kerbSickDay)?source.kerbSickDay:0,
    coldReturnDay:validDay(source?.coldReturnDay)?source.coldReturnDay:0,
+   marioShirtRead:source?.marioShirtRead===true,
+   wageUntil:Number.isFinite(source?.wageUntil)?source.wageUntil:0,
    fireBoardRead:source?.fireBoardRead===true,
    yardCarvingSeen:source?.yardCarvingSeen===true,
    haschertMofaSeen:source?.haschertMofaSeen===true,

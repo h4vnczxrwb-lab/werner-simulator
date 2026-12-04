@@ -69,7 +69,7 @@ async function buildStandaloneHtml(build){
  ]);
  const declared=Number(entry.match(/<meta name="werner-build" content="(\d+)">/)?.[1]);
  if(declared!==build)throw Error('Veröffentlichung läuft noch');
- if(!Array.isArray(manifest)||manifest.some(path=>!/^[-\w.]+\.(?:png|webp|wav|mp3|ico)$/.test(path)))
+ if(!Array.isArray(manifest)||manifest.some(path=>!/^[-\w.]+\.(?:png|webp|wav|mp3|mp4|ico)$/.test(path)))
    throw Error('Ungültige Dateiliste');
  const tags=[...entry.matchAll(/<script src="(\.\/[^"]+)"\s*><\/script>/g)];
  const [assets,scripts]=await Promise.all([

@@ -21,6 +21,11 @@
 - Absichtliche Rufnamen und Zitate erhalten. Toady wird von seinem Vater Tobias gerufen, Manu heißt Manuel, Mundi heißt Raymundo. „Paddrigg“ gehört zu Ronnys festgelegter wörtlicher Rede. Mario gehört zur Schubkarrengeschichte, Marco zum Mallorca-Foto.
 - Neue Bildtexte möglichst im Spiel setzen. Eingemalte Namen in der fertigen Großansicht Buchstabe für Buchstabe prüfen, einschließlich Umlauten. Bei unklarer Zuordnung oder einem neuen Namen aus einem Diktat vor der Übernahme nachfragen.
 
+## Dialoge im Dorf
+
+- Die Freunde und Stammgäste kennen einander, ihre Namen und ihre Heimwege. Nur der neue Gast stellt sich bei Werner vor. Fragen nach einem Fund spricht die Spielerfigur.
+- Nach Lissys Pointe lacht zuerst Werner, dann setzt die Runde ein. Das Gelächter ist hörbar und im Bild zu sehen. Die Pointe ist die letzte gesprochene Zeile.
+
 ## Veröffentlichungen
 
 - Bei jeder Web-Veröffentlichung dieselbe Buildnummer in `version.json` und im Meta-Tag `werner-build` in `index.html` setzen. Die Versionsprüfung vergleicht den geladenen HTML-Stand mit dem veröffentlichten Build.

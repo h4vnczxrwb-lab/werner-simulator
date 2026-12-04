@@ -314,7 +314,7 @@ function ringAtFireStation(){
  const wallet=(questAccess('geldbeutel')||ledger.stories.fireBoardRead)&&!ledger.stories.fireStationWallet;
  const key=hasFireKey()?['Nach dem alten Schlüssel fragen',askFireStationAboutKey]:null;
  setVillageScene('Jugendwart',wallet?'Ei, guck mal bei den Jugendhelmen im Flur. Da lag nach der Übung was.':'Ei, was gibt’s?',
-   wallet?'Am Helmregal nachsehen':key?.[0],wallet?collectFireStationWallet:key?.[1],wallet?key:null,keepsakeFireStationAction());
+   wallet?'Am Helmregal nachsehen':key?.[0],wallet?inspectYouthHelmets:key?.[1],wallet?key:null,keepsakeFireStationAction());
  showVillageErrandActions(fireBellActions());
 }
 function collectFireStationWallet(){
