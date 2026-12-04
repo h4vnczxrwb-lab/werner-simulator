@@ -266,3 +266,14 @@ document.querySelector('#game-overview-open').addEventListener('click',()=>{
  document.querySelector('#overview-secret-count').textContent=String(Object.keys(secretAchievements).length);
  overviewDialog.showModal();
 });
+
+document.querySelector('#game-credits').addEventListener('click',()=>{
+ document.querySelector('#credits-dialog').showModal();
+});
+const updatesLink=document.querySelector('#game-updates');
+updatesLink.addEventListener('click',event=>{
+ event.preventDefault();
+ const frame=document.querySelector('#updates-frame');
+ if(!frame.hasAttribute('src'))frame.src=updatesLink.href;
+ document.querySelector('#updates-dialog').showModal();
+});

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="326">
+<meta name="werner-build" content="327">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -69,7 +69,9 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.intro-shot{transition:none}.intro-shot.active{animation:none}}
 .game-button{display:inline-block;font-size:.86rem;color:#f7dfb7;background:#38292d;border:1px solid #735044;padding:.54rem .65rem;text-decoration:none}
 .game-button:hover,.game-button:focus-visible{border-color:#ffcf78;background:#624234;color:#fff4da}
-#game-overview{width:min(38rem,calc(100% - 24px))}
+#game-overview,#credits-dialog,#updates-dialog{width:min(38rem,calc(100% - 24px))}
+#credits-dialog form,#updates-dialog form{margin-top:1rem}
+#updates-frame{display:block;width:100%;height:min(27rem,62dvh);border:1px solid #735044}
 #game-overview h3{margin:1.15rem 0 .4rem;color:#f1ce97}
 #game-overview p,#game-overview ul{margin:.4rem 0;line-height:1.55}
 #game-overview ul{padding-inline-start:1.25rem}
@@ -660,9 +662,9 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 </details>
 <button id="title-music" type="button" aria-pressed="false">Titelmusik an</button>
 <span id="title-audio-status" class="hint" role="status"></span>
-<a id="game-updates" class="game-button" href="./updates.html?v=221">Datei und Updates</a>
+<a id="game-updates" class="game-button" aria-haspopup="dialog" aria-controls="updates-dialog" href="./updates.html?v=221">Datei und Updates</a>
 <button id="game-overview-open" type="button" aria-haspopup="dialog" aria-controls="game-overview">Übersicht über Spielinhalte</button>
-<a id="game-credits" class="game-button" href="./credits.html">Credits</a>
+<button id="game-credits" type="button" aria-haspopup="dialog" aria-controls="credits-dialog">Credits</button>
 <p id="game-version" class="hint" role="status" hidden></p>
 <button type="button" id="game-refresh">Spiel aktualisieren</button>
 <details class="save-transfer">
@@ -687,6 +689,18 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 </figure>
 </section>
 </main>
+<dialog id="credits-dialog" aria-labelledby="credits-heading">
+<h2 id="credits-heading">Credits</h2>
+<p>Idee und Entwicklung Tim Hallstein 2026</p>
+<p>Danke für eine unvergessliche Zeit an alle Beteiligten.</p>
+<p>Danke Werner und Lissy.</p>
+<form method="dialog"><button autofocus>Schließen</button></form>
+</dialog>
+<dialog id="updates-dialog" aria-labelledby="updates-heading">
+<h2 id="updates-heading">Datei und Updates</h2>
+<iframe id="updates-frame" title="Datei und Updates"></iframe>
+<form method="dialog"><button autofocus>Schließen</button></form>
+</dialog>
 <dialog id="game-overview" aria-labelledby="game-overview-title">
 <h2 id="game-overview-title">Übersicht über Spielinhalte</h2>
 <h3>Was du beim Werner vorhast</h3>
@@ -2481,7 +2495,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./stammtisch-95.js?v=203"></script>
 <script src="./kerb.js?v=320"></script>
 <script src="./kerb-puppe.js?v=282"></script>
-<script src="./title-menu.js?v=320"></script>
+<script src="./title-menu.js?v=327"></script>
 <script src="./rimhorn-intro.js?v=257"></script>
 <script src="./save-transfer.js?v=320"></script>
 <script src="./front.js?v=326"></script>
