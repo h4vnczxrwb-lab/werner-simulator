@@ -18,6 +18,12 @@ const kneipenSkills={
  snoop:{label:'Schnüffler',effect:level=>['Hinweise und Nachfragen zu Geheimnissen','Lissy gibt einen vagen Hinweis','In der Nähe eines Verstecks fällt dir etwas auf','Zu gefundenen Gegenständen neue Fragen stellen'][level]},
  storyteller:{label:'Geschichtenerzähler',effect:level=>['Geschichten am Stammtisch weitererzählen','Gehörte Geschichten am Stammtisch erzählen','Selbst entdeckte Pointen ergänzen','Werner ruft die Runde zum Zuhören zusammen'][level]},
  kerbWatch:{label:'Kerbwache',effect:level=>['Die Kerbpuppe gemeinsam im Blick behalten','Den Verdächtigen früher bemerken','Lissy vorab um Hilfe bitten','Als Kerbvadder getrennte Posten am Baum und an der Tür einteilen'][level]},
+ strength:{label:'Kraft',effect:level=>[
+   'Hilft beim Armdrücken und bei schweren Aufgaben.',
+   '+16 Kraftpunkte beim Armdrücken bei vollem Druck.',
+   '+32 Kraftpunkte beim Armdrücken. Du kannst den Kerbbaum gerade rücken.',
+   '+48 Kraftpunkte beim Armdrücken. Du kannst den Kerbbaum gerade rücken.',
+ ][level]},
 };
 const skillTreeDialog=document.querySelector('#skill-tree');
 const skillTreePoints=document.querySelector('#skill-tree-points');
@@ -59,6 +65,10 @@ function wernerTalkBonus(){
  return (ledger.progress?.skills?.smallTalk??0)+(roleBonus().social??0);
 }
 
+function playerStrengthSkill(){
+ return ledger.progress?.skills?.strength??0;
+}
+
 function openSkillTree(){
  if(!gameStarted||skillTreeDialog.open)return;
  skillTreeFeedback.textContent='';
@@ -68,6 +78,7 @@ function openSkillTree(){
 function renderSkillTree(focusSkill=null){
  const progress=eveningProgress();
  const available=availableSkillPoints(progress);
+ document.querySelector('#skill-tree-title').textContent='Skilltree · '+displayGuestName(playerName());
  skillTreePoints.textContent=available+' freie Skillpunkte · '+progress.xp+' Rang-XP'+
    (progress.skillPointFound?' · +1 Skillpunkt gefunden':'')+
    (progress.questRewards?.length?' · '+progress.questRewards.length+' aus Quests':'');

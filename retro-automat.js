@@ -4,6 +4,7 @@ const retroPanel=document.querySelector('#retro-automat');
 const retroPreview=document.querySelector('#retro-preview');
 const retroView=document.querySelector('#retro-view');
 const retroStart=document.querySelector('#retro-start');
+const retroRetry=document.querySelector('#retro-retry');
 const retroStatus=document.querySelector('#retro-status');
 const retroHouseRecords=document.querySelector('#retro-house-records');
 let retroSession=null;
@@ -22,13 +23,9 @@ function drawRetroCabinet(t){
  label('WONDER BOY',x,250,'#eac48b',6);
 }
 
-async function openRetroCabinet(){
+function openRetroCabinet(){
  if(!readyAt('retro')||retroPanel.open)return;
- const token={controller:new AbortController(),ready:false};
- retroSession=token;
- retroPreview.hidden=false;
- retroStart.disabled=true;
- retroStatus.textContent='Spiel wird geladen …';
+
  const scores=readHouseScores().filter(row=>row.category==='wonderboy').sort((a,b)=>b.score-a.score).slice(0,5);
  retroHouseRecords.hidden=!scores.length;
  retroHouseRecords.querySelector('ol').replaceChildren(...scores.map(({role,score})=>{
@@ -39,12 +36,45 @@ async function openRetroCabinet(){
    return row;
  }));
  retroPanel.showModal();
+ loadRetroCabinet();
+}
+
+function stopRetroLoading(token){
+ if(!token)return;
+ clearTimeout(token.timer);
+ token.controller.abort();
+}
+
+function failRetroLoad(token,message){
+ if(retroSession!==token)return;
+ stopRetroLoading(token);
+ token.ready=false;
+ retroStart.disabled=true;
+ retroRetry.hidden=false;
+ retroStart.hidden=true;
+ retroSession.frame?.remove();
+ retroStatus.textContent=message;
+}
+
+async function loadRetroCabinet(paid=false){
+ stopRetroLoading(retroSession);
+ const token={controller:new AbortController(),ready:false,paid,started:false};
+ retroSession=token;
+ retroView.replaceChildren();
+ retroPreview.hidden=false;
+ retroStart.hidden=false;
+ retroStart.textContent=paid?'Spiel starten':'1 DM einwerfen';
+ retroStart.disabled=true;
+ retroRetry.hidden=true;
+ retroPanel.removeAttribute('data-playing');
+ retroStatus.textContent='Spiel wird geladen …';
+ token.timer=setTimeout(()=>failRetroLoad(token,'Der Automat antwortet gerade nicht.'),15000);
  try{
    const retroResource=path=>typeof standaloneSite==='string'?new URL(path,standaloneSite).href:path;
    const response=await fetch(retroResource('./retro/master-system.sms'),{signal:token.controller.signal});
    if(!response.ok)throw Error('Das Spielmodul fehlt.');
    const rom=await response.arrayBuffer();
-   if(retroSession!==token)return;
+   if(retroSession!==token||token.controller.signal.aborted)return;
    const bytes=new Uint8Array(rom);
    const segaHeader=[0x1ff0,0x3ff0,0x7ff0].some(offset=>
      'TMR SEGA'.split('').every((c,i)=>bytes[offset+i]===c.charCodeAt(0)));
@@ -55,20 +85,20 @@ async function openRetroCabinet(){
    frame.title='Master-System-Spiel';
    frame.hidden=true;
    frame.sandbox='allow-scripts';
-   frame.src=retroResource('./retro-emulator.html?v=172');
+   frame.src=retroResource('./retro-emulator.html?v=333');
    frame.addEventListener('load',()=>{
-     if(retroSession!==token||!token.rom)return;
+     if(retroSession!==token||token.controller.signal.aborted||!token.rom)return;
      frame.contentWindow.postMessage({type:'retro-prepare',rom:token.rom},'*',[token.rom]);
      token.rom=null;
    },{once:true});
    retroView.replaceChildren(frame);
  }catch(error){
-   if(retroSession===token)retroStatus.textContent=error.message==='Failed to fetch'?'Das Spiel konnte nicht geladen werden.':error.message;
+   if(error.name!=='AbortError')failRetroLoad(token,error instanceof TypeError?'Das Spiel konnte nicht geladen werden.':error.message);
  }
 }
 
 function closeRetroCabinet(){
- retroSession?.controller.abort();
+ stopRetroLoading(retroSession);
  retroSession=null;
  retroView.replaceChildren();
  if(retroPanel.open)retroPanel.close();
@@ -77,27 +107,30 @@ function closeRetroCabinet(){
 window.addEventListener('message',event=>{
  if(!retroSession?.frame||event.source!==retroSession.frame.contentWindow)return;
  if(event.data?.type==='retro-ready'){
+   if(retroSession.controller.signal.aborted)return;
+   clearTimeout(retroSession.timer);
    retroSession.ready=true;
    retroStart.disabled=false;
-   retroStatus.textContent='1 DM Spielgeld pro Start.';
+   retroStatus.textContent=retroSession.paid?'Dein Spiel ist schon bezahlt.':'1 DM Spielgeld pro Start.';
  }
- if(event.data?.type==='retro-error'){
-   retroSession.ready=false;
-   retroStart.disabled=true;
-   retroStatus.textContent='Der Emulator konnte das Spiel nicht starten.';
- }
+ if(event.data?.type==='retro-error')failRetroLoad(retroSession,'Der Emulator konnte das Spiel nicht starten.');
  if(event.data?.type==='retro-close')closeRetroCabinet();
 });
 retroStart.addEventListener('click',()=>{
- if(!retroSession?.ready||retroSession.paid)return;
- if(!payArcadeCredit('retro')){retroStatus.textContent='Du brauchst 1 DM Bargeld.';return;}
+ if(!retroSession?.ready||retroSession.started)return;
+ if(!retroSession.paid&&!payArcadeCredit('retro')){retroStatus.textContent='Du brauchst 1 DM Bargeld.';return;}
  retroSession.paid=true;
- retroStart.disabled=true;
- retroStatus.textContent='Starte am Titelbild mit Taste 1 oder X. Pfeile zum Steuern, X und Z für die Spielknöpfe.';
+ retroSession.started=true;
+ retroStart.hidden=true;
+ retroPanel.setAttribute('data-playing','');
+ retroStatus.textContent='Am Titelbild mit 1 oder X starten. Steuern mit den Pfeiltasten oder dem Steuerkreuz.';
  retroPreview.hidden=true;
  retroSession.frame.hidden=false;
  retroSession.frame.contentWindow.postMessage({type:'retro-play'},'*');
  retroSession.frame.focus();
+});
+retroRetry.addEventListener('click',()=>{
+ if(retroPanel.open&&retroSession?.controller.signal.aborted)loadRetroCabinet(retroSession.paid);
 });
 document.querySelector('#retro-close').addEventListener('click',closeRetroCabinet);
 retroPanel.addEventListener('cancel',event=>{event.preventDefault();closeRetroCabinet();});

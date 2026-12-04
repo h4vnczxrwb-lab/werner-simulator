@@ -397,7 +397,7 @@ function tvActions(){
      speak(wernerSleepAtTv(performance.now()/1000)?playerName():'Werner',
        wernerSleepAtTv(performance.now()/1000)?'Das Bild grisselt weiter. Werner schnarcht.':'Vorsicht, ich guck doch gerade!',tvActions);
    }]);
-   if(!wernerSleepAtTv(t))options.push(['Mit Werner unterhalten',talkToWerner],...wernerVolumeActions(tvActions),...wernerSecretTrade(tvActions),...pubFindTalkOptions('Werner'),
+   if(!wernerSleepAtTv(t))options.push(['Mit Werner unterhalten',talkToWerner],...wernerKerbTreeActions(tvActions),...wernerVolumeActions(tvActions),...wernerSecretTrade(tvActions),...pubFindTalkOptions('Werner'),
      ...gralleErrandActions().filter(([,action])=>action===deliverGralleKeg),
      ...asbachCounterActions().filter(([,action])=>action===deliverSportAsbach));
  }

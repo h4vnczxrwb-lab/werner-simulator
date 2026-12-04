@@ -25,6 +25,12 @@ const haschertExhaustCooldown=18;
 const haschertRideOffer='Wer will heim? Isch … ich fahr euch! Mein Mofa steht noch drauße. Des hat Power!';
 const haschertRideReply='Haschert, du hältst dich grad am Tresen fest. Des Mofa bleibt stehe. Mir laafe.';
 const haschertRideReplyOutside='Haschert, du hältst dich grad am Mofa fest. Des bleibt stehe. Mir laafe.';
+const haschertCounter=[222,126],haschertTable=[236,225];
+const haschertBanterReplies=[
+ ['Gude, {friend}! Is hier noch en Platz frei?','Ei klar. Bleib beim Tisch, ich rück e bissje.'],
+ ['{friend}, hast du mein Mofa draußen gehört?','Gehört? Das hat man bis hinne am Stammtisch gehört.'],
+ ['{friend}, erzähl emol. Was gibt’s Neies?','Hock dich her, Haschert. Mir sinn grad erst am Anfang.'],
+];
 let haschert=null;
 
 function resetHaschert(){
@@ -44,11 +50,12 @@ function createHaschertVisit(t){
    kerb:kerb.active,minute:haschertVisitMinute(ledger.day),phase:'away',line:0,
    ride:walkPlan(route,72),walk:walkPlan(foot,48),
    walkOut:walkPlan([...foot].reverse(),48),rideOut:walkPlan([...route].reverse(),72),
-   earliest:t+(ledger.day===1?6:0),arrival:null,leaveAt:null,banter:false,offerHeard:false,
+   earliest:t+(ledger.day===1?6:0),arrival:null,leaveAt:null,offerHeard:false,
+   insideAt:null,nextBanter:0,nextSip:0,sipAt:null,drinks:0,topic:0,
  };
 }
 function haschertAlcohol(){
- if(!haschert?.kerb)return 0;
+ if(!haschert?.kerb)return Math.min(140,(haschert?.drinks??0)*26);
  const minutesToOffer=closingTimeFor()-40-kerbStartTime;
  return Math.min(280,Math.floor(235*Math.max(0,evening.minutes-kerbStartTime)/minutesToOffer));
 }
@@ -107,10 +114,39 @@ function advanceHaschert(t){
      if(phase==='parked')showSceneAside(haschertName,'Eisatz!');
      if(actionMenuSource===streetOptions)setActionMenu(streetOptions);
    }
-   if(phase==='inside'&&pubEveningOpen())showSceneAside(haschertName,'Äbbelwoi Männer!');
+   if(phase==='inside'){
+     visit.insideAt=t;
+     visit.inbound=walkPlan([nodes.entry,nodes.aisle2,nodes.aisle3,nodes.aisle4,haschertCounter],62);
+     visit.between=walkPlan([haschertCounter,nodes.aisle4,nodes.aisle3,nodes.aisle2,haschertTable],55);
+     visit.nextSip=t+visit.inbound.duration+2;
+     visit.nextBanter=visit.nextSip+4;
+     if(pubEveningOpen())showSceneAside(haschertName,'Äbbelwoi Männer!');
+   }
+   if(phase==='farewell'){
+     const [x,y]=haschertPubPose(visit,t);
+     visit.exit=walkPlan([[x,y],nodes.aisle3,nodes.aisle2,nodes.entry],65);
+   }
    if(phase==='farewell'&&pubEveningOpen())showSceneAside(haschertName,haschertFarewell());
  }
+ if(phase==='inside'&&t>=visit.nextSip){
+   visit.sipAt=t;
+   visit.nextSip=t+27;
+   visit.drinks++;
+ }
  advanceHaschertBanter(t);
+}
+function haschertPubPose(visit,t){
+ const age=t-visit.insideAt;
+ if(visit.phase==='farewell'&&visit.exit&&t>=visit.leaveAt+9-visit.exit.duration){
+   return [...along(visit.exit,1-(visit.leaveAt+9-t)/visit.exit.duration),true,1];
+ }
+ if(age<visit.inbound.duration)return [...along(visit.inbound,age/visit.inbound.duration),true,-1];
+ const step=(age-visit.inbound.duration)%27;
+ const {duration}=visit.between;
+ if(step<8)return [...haschertCounter,false,-1];
+ if(step<8+duration)return [...along(visit.between,(step-8)/duration),true,1];
+ if(step<27-duration)return [...haschertTable,false,-1];
+ return [...along(visit.between,(27-step)/duration),true,-1];
 }
 function haschertCanTalk(){
  if(playerAsleep()||mustUseWc())return false;
@@ -149,11 +185,15 @@ function advanceHaschertBanter(t){
    if(!haschert.offerHeard)offerHaschertRide(false);
    return;
  }
- if(!friend||haschert.banter||haschert.phase!=='inside')return;
- haschert.banter=true;
- showSceneSpeech(haschertName,'Ei '+displayGuestName(friend)+'! Gude, mein Lieber! Hock dich her.',4.5,{
+ if(!friend||haschert.phase!=='inside'||t<haschert.nextBanter)return;
+ const visit=haschert;
+ const [words,reply]=haschertBanterReplies[visit.topic%haschertBanterReplies.length];
+ visit.nextBanter=t+8;
+ showSceneSpeech(haschertName,words.replace('{friend}',displayGuestName(friend)),4.5,{
+   ambient:true,
+   onStart:()=>{visit.topic++;visit.nextBanter=performance.now()/1000+18;},
    nearby:()=>haschertCanTalk()&&sceneSpeechDistance({name:friend})<=145,
-   onComplete:()=>showSceneAside(friend,'Gude, Haschert! Bist widder mit dei’m Mofa do?'),
+   onComplete:()=>showSceneAside(friend,reply),
  });
 }
 function haschertBackActions(){
@@ -286,5 +326,11 @@ function drawHaschertStanding(x,y,t,face){
  ctx.restore();
 }
 function drawHaschertInside(t){
- if(haschertInside())drawHaschertStanding(232,140,t,-1);
+ if(!haschertInside())return;
+ const [x,y,walking,face]=haschertPubPose(haschert,t);
+ const art=walking?haschertArt.walking:haschertArt.standing;
+ if(!art.complete||!art.naturalWidth)return;
+ const age=haschert.sipAt===null?Infinity:t-haschert.sipAt;
+ const sip=!walking&&age<glassOnTable?glassSip('beer',age,[0,0],.85,.22,true):null;
+ drawCharacter(art,x,y,haschertHeight,t,walking,face,null,false,haschertName,sip);
 }

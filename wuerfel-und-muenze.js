@@ -11,8 +11,9 @@ const tableSideCtx=tableSideView.getContext?.('2d');
 const diceCupArt=new Image();
 diceCupArt.src='./leder-wuerfelbecher.png';
 const diceCupMotion=matchMedia('(prefers-reduced-motion: reduce)');
-const diceRollDuration=.78;
-const diceOpponentDelay=1.15;
+const diceRollDuration=1.08;
+const diceOpponentDelay=1.2;
+const diceCupSound='./lederbecher-wuerfeln.wav';
 const dicePips=[[],[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]];
 const diceSideFaces=[0,3,1,2,6,4,5];
 let tableSideGame=null;
@@ -25,6 +26,7 @@ function resetTableSideGames(){
 function closeTableSideGame(){
  tableSideGame=null;
  tableSidePanel.hidden=true;
+ delete tableSidePanel.dataset.game;
  diceCountField.hidden=true;
 }
 function canOpenTableSide(at){
@@ -107,24 +109,33 @@ function drawCoinSearch(c,game,t){
 function diceHand(count){
  return Array.from({length:count},()=>1+Math.floor(Math.random()*6)).sort((a,b)=>a-b);
 }
-function diceRank(hand){
+function diceHandValue(hand){
  const counts=Array(7).fill(0);
  for(const pip of hand)counts[pip]++;
- let matches=0,straight=0,run=0;
+ const sum=hand.reduce((total,pip)=>total+pip,0);
+ let best={score:sum,label:'Summe '+sum};
+ let run=0;
  for(let pip=1;pip<=6;pip++){
    const count=counts[pip];
-   if(count>=3)matches=Math.max(matches,100+(count-3)*10+pip);
    run=count?run+1:0;
-   if(run>=3)straight=Math.max(straight,60+(run-3)*10+pip);
+   if(run>=3){
+     const score=60+(run-3)*10+pip;
+     if(score>best.score)best={score,label:'Straße '+(pip-run+1)+'–'+pip};
+   }
+   if(count>=3){
+     const score=100+(count-3)*10+pip;
+     if(score>best.score)best={score,label:count+' gleiche '+pip+'er'};
+   }
  }
- return matches||straight||hand.reduce((sum,pip)=>sum+pip,0);
+ return best;
 }
 function openDiceCup(at){
  const names=cardGroup(at);
  if(!canOpenTableSide(at)||!names.length)return;
  const opponent=names.includes('Holger')?'Holger':names[0];
  const count=Number(diceCountSelect.value);
- tableSideGame={kind:'dice',at,opponent,count,rolls:0,hand:null,other:null,rollAt:null,showAt:null,result:null};
+ tableSidePanel.dataset.game='dice';
+ tableSideGame={kind:'dice',at,opponent,count,rolls:0,hand:null,other:null,rollAt:null,showAt:null,otherSound:false,result:null};
  tableSideTitle.textContent='Würfeln mit dem Lederbecher';
  tableSidePanel.hidden=false;
  diceCountField.hidden=false;
@@ -140,13 +151,15 @@ function drawDiceActions(){
  }else if(game.rollAt!==null){
    tableSideStatus.textContent='Der Lederbecher wird geschüttelt …';
  }else if(game.showAt!==null){
-   tableSideStatus.textContent=game.opponent==='Holger'?'Holger grinst und lässt den Becher kurz stehen …':game.opponent+' hebt gleich den Becher.';
+   tableSideStatus.textContent=diceHandValue(game.hand).label+' für dich. '+displayGuestName(game.opponent)+' würfelt …';
  }else{
-   tableSideStatus.textContent=game.hand?'Dein Wurf: '+game.hand.join(' · ')+' · noch '+(3-game.rolls)+' Versuche.':
+   tableSideStatus.textContent=game.hand?'Dein Wurf: '+game.hand.join(' · ')+' · '+diceHandValue(game.hand).label+'. Wurf '+game.rolls+' von 3.':
      game.count===3?'Bis zu drei Würfe. Drei gleiche schlagen eine Straße, sonst zählt die Summe.':
        'Bis zu drei Würfe. Größere Pasche schlagen kleinere und gehen vor Straßen. Sonst zählt die Summe.';
-   addButton(tableSideButtons,game.rolls?'Noch mal riskieren':'Mit dem Becher würfeln',()=>{
+   addButton(tableSideButtons,game.rolls?'Noch mal würfeln':'Becher schütteln',()=>{
      if(tableSideGame!==game||game.rollAt!==null||game.showAt!==null||game.rolls>=3)return;
+     prepareRoomAudio();
+     playRoomSound(diceCupSound,0,.92);
      game.hand=diceHand(game.count);
      game.rolls++;
      game.rollAt=performance.now()/1000;
@@ -160,22 +173,25 @@ diceCountSelect.addEventListener('change',()=>{
  tableSideGame.count=Number(diceCountSelect.value);
  drawDiceActions();
 });
-function standDice(t){
+function standDice(t,after=0){
  const game=tableSideGame;
  if(game?.kind!=='dice'||!game.hand||game.rollAt!==null||game.showAt!==null)return;
  let roll=diceHand(game.count);
- for(let tries=1;tries<3&&diceRank(roll)<game.count*5;tries++)roll=diceHand(game.count);
+ for(let tries=1;tries<3&&diceHandValue(roll).score<game.count*5;tries++)roll=diceHand(game.count);
  game.other=roll;
- game.showAt=t+diceOpponentDelay;
+ game.showAt=t+after+diceOpponentDelay;
  drawDiceActions();
 }
 function drawDiceCup(c,game,t){
  const wood=c.createLinearGradient(0,0,0,220);
- wood.addColorStop(0,'#422832');
- wood.addColorStop(.31,'#81553e');
+ wood.addColorStop(0,'#302229');
+ wood.addColorStop(.39,'#9b6749');
  wood.addColorStop(1,'#563231');
  c.fillStyle=wood;
  c.fillRect(0,0,400,220);
+ const glow=c.createRadialGradient(199,109,20,199,109,190);
+ glow.addColorStop(0,'#eec18f43');glow.addColorStop(1,'#eec18f00');
+ c.fillStyle=glow;c.fillRect(0,0,400,220);
  for(let i=0;i<18;i++){
    const y=30+i*10;
    c.beginPath();
@@ -185,20 +201,23 @@ function drawDiceCup(c,game,t){
    c.lineWidth=i%3?.7:1.6;
    c.stroke();
  }
- drawDiceArea(c,100,'Dein Wurf',game.hand,game.rollAt,diceRollDuration,t,game.rolls>1);
- drawDiceArea(c,300,displayGuestName(game.opponent),game.result?game.other:null,
-   game.showAt===null?null:game.showAt-diceOpponentDelay,diceOpponentDelay,t);
+ c.fillStyle='#322122';
+ c.fillRect(0,0,400,34);c.fillRect(0,207,400,13);
+ c.fillStyle='#6c4537';c.fillRect(0,33,400,2);c.fillRect(0,207,400,2);
+ const otherStart=game.showAt===null?null:game.showAt-diceOpponentDelay;
+ drawDiceArea(c,100,'Du',game.hand,game.rollAt,diceRollDuration,t,game.rolls>1);
+ drawDiceArea(c,300,displayGuestName(game.opponent),game.other,otherStart,diceOpponentDelay,t);
 }
 
 function drawDiceArea(c,x,name,hand,start,duration,t,parked=false){
  const progress=start===null?1:limit((t-start)/duration);
- const moving=progress<1&&!diceCupMotion.matches;
+ const active=start!==null&&t>=start&&progress<1;
+ const moving=active&&!diceCupMotion.matches;
  const reveal=hand&&progress>=.76;
- c.fillStyle='#f6d29a';
- c.font='700 14px sans-serif';
+ c.fillStyle='#ffe2ab';
+ c.font='700 15px sans-serif';
  c.textAlign='center';
- c.fillText(name,x,25);
-
+ c.fillText(name,x,23);
  c.beginPath();
  c.roundRect(x-86,116,172,90,9);
  c.fillStyle='#334740';
@@ -214,25 +233,26 @@ function drawDiceArea(c,x,name,hand,start,duration,t,parked=false){
  c.stroke();
  c.setLineDash([]);
 
- const turn=moving?smooth(progress/.22):1;
- const slide=moving?smooth((progress-.58)/.42):1;
- const tilted=moving?turn*(1-slide):0;
  const sign=x<200?-1:1;
- const offCenter=hand||start!==null?sign*29:0;
- const shaking=Math.sin(progress*36)*tilted;
- const park=parked&&moving?1-turn:0;
- const cupX=x+offCenter*(slide+park)+shaking*9;
- const cupY=88+tilted*43;
- const angle=sign*.24-sign*(Math.PI+.24)*tilted+shaking*.15;
+ const turning=moving?smooth(progress/.48):active?1:0;
+ const lifting=moving?smooth((progress-.64)/.36):reveal?1:0;
+ const inverted=turning*(1-lifting);
+ const corked=moving?smooth((progress-.34)/.22)*(1-lifting):active&&!reveal?1:0;
+ const rattle=moving?Math.sin(progress*55)*Math.max(0,1-progress/.50):0;
+ const offset=active?sign*43*(lifting+(parked?1-turning:0)):reveal?sign*43:0;
+ const cupX=x+offset+rattle*10;
+ const cupY=83+corked*30-rattle*4;
+ const angle=sign*.15-sign*(Math.PI+.15)*inverted+rattle*.26;
  if(reveal){
-   const fan=moving?Math.max(.25,limit((progress-.72)/.28)):1;
+   const fan=moving?Math.max(.12,smooth((progress-.76)/.24)):1;
    const rows=hand.length>4?2:1,columns=rows===2?3:hand.length;
    for(const [index,value] of hand.entries()){
      const row=Math.floor(index/columns),column=index%columns;
      const rowLength=Math.min(columns,hand.length-row*columns);
      const side=column-(rowLength-1)/2;
      const dieX=x+side*(columns===4?34:39)*fan;
-     const dieY=(rows===2?146+row*35:163)-(1-fan)*10;
+     const targetY=rows===2?146+row*35:163;
+     const dieY=157+(targetY-157)*fan;
      drawCupDie(c,dieX,dieY,value,side*.075,rows===2?.79:.86);
    }
  }
@@ -246,7 +266,7 @@ function drawDiceArea(c,x,name,hand,start,duration,t,parked=false){
  c.rotate(angle);
  if(diceCupArt.naturalWidth){
    c.imageSmoothingEnabled=false;
-   c.drawImage(diceCupArt,-33,-43,66,86);
+   c.drawImage(diceCupArt,-31,-43,62,86);
  }else{
    const leather=c.createLinearGradient(-30,0,30,0);
    leather.addColorStop(0,'#25161a');leather.addColorStop(.4,'#613c31');leather.addColorStop(1,'#2d1c20');
@@ -297,15 +317,20 @@ function paintTableSideGame(t){
  if(!readyAt(game.at)||state.seat!==game.at){closeTableSideGame();return;}
  if(game.kind==='dice'&&game.rollAt!==null&&t>=game.rollAt+diceRollDuration){
    game.rollAt=null;
-   if(game.rolls===3)standDice(t);
+   if(game.rolls===3)standDice(t,.47);
    else drawDiceActions();
  }
+ if(game.kind==='dice'&&game.showAt!==null&&!game.otherSound&&t>=game.showAt-diceOpponentDelay){
+   game.otherSound=true;
+   playRoomSound(diceCupSound,0,.72,.95);
+ }
  if(game.kind==='dice'&&game.showAt!==null&&t>=game.showAt&&!game.result){
-   const diff=diceRank(game.hand)-diceRank(game.other);
+   const yours=diceHandValue(game.hand),theirs=diceHandValue(game.other);
+   const diff=yours.score-theirs.score;
    if(diff>0)rankVictory('wuerfel');
-   game.result=game.opponent+': '+game.other.join(' · ')+'. '+(diff>0?
-     (game.opponent==='Holger'?'„Ich hab doch bloß gegrinst!“ Du gewinnst.':'Du gewinnst.'):
-     diff<0?game.opponent+' gewinnt.':'Gleichstand.');
+   const verdict=diff>0?(game.opponent==='Holger'?'„Ich hab doch bloß gegrinst!“ Du gewinnst.':'Du gewinnst.'):
+     diff<0?displayGuestName(game.opponent)+' gewinnt.':'Gleichstand.';
+   game.result='Du: '+yours.label+' · '+displayGuestName(game.opponent)+': '+theirs.label+'. '+verdict;
    drawDiceActions();
  }
  if(!tableSideCtx)return;

@@ -308,7 +308,7 @@ function kerbPlaybackLevel(){
  return evening.minutes<kerbDanceFrom?.80:1.04+.16*smooth((evening.minutes-kerbDanceFrom)/(closingTimeFor()-kerbDanceFrom));
 }
 function stereoInside(){
- return state.room==='ground'&&!['outside','bend','turn','outer','stairs'].includes(state.node);
+ return !minigameAudioHasFocus()&&state.room==='ground'&&!['outside','bend','turn','outer','stairs'].includes(state.node);
 }
 function advanceStereo(t){
  if(!stereo.on)return;

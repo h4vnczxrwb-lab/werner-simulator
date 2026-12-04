@@ -483,7 +483,7 @@ function drawStreetKerb(t){
    const dy=dx<x?194-((dx-207)/148)**2*23:166+(dx-x)*.25;
    box(dx,dy,3,3,['#f7bd66','#df805c','#9ec7bb'][i%3]);
  }
- drawKerbTree(x,y);
+ drawKerbTree(x,y,t);
  for(const [i,guest] of kerbGuests.entries()){
    if(hasGuestWcTrip(guest.name))continue;
    if(guest.name===kerbStarName){
@@ -499,18 +499,27 @@ const kerbTreeArt=new Image();
 kerbTreeArt.src='./kerbbaum.png';
 function kerbTreeTop(){return 151-Math.round((kerbTreeHeight()-8)*5);}
 function isKerbTreeHit(x,y){
- return kerb.active&&hitRegion([319,kerbTreeTop(),74,284-kerbTreeTop()],x,y);
+ if(!kerb.active)return false;
+ const spread=Math.round((284-kerbTreeTop())*Math.sin(kerbTreeAngle()));
+ return hitRegion([319,kerbTreeTop(),74+spread,284-kerbTreeTop()],x,y);
 }
-function drawKerbTree(x,y){
- const top=kerbTreeTop(),height=y-top;
+function drawKerbTree(x,y,t){
  oval(x,y,13,3,'#211d26a0');
+ drawKerbTreeArt(ctx,x,y,y-kerbTreeTop(),kerbTreeAngle(t));
+}
+function drawKerbTreeArt(c,x,y,height,angle){
+ c.save();
+ c.translate(x,y);
+ c.rotate(angle);
+ c.imageSmoothingEnabled=false;
  if(kerbTreeArt.complete&&kerbTreeArt.naturalWidth){
-   const width=Math.min(84,height*kerbTreeArt.naturalWidth/kerbTreeArt.naturalHeight);
-   ctx.drawImage(kerbTreeArt,x-width/2,top,width,height);
+   const width=height*kerbTreeArt.naturalWidth/kerbTreeArt.naturalHeight;
+   c.drawImage(kerbTreeArt,-width/2,-height,width,height);
  }else{
-   box(x-2,top,5,height,'#775735');
-   oval(x,top+55,17,5,'#305545');
+   c.fillStyle='#775735';c.fillRect(-2,-height,5,height);
+   c.fillStyle='#305545';c.fillRect(-17,-height*.72,34,8);
  }
+ c.restore();
 }
 function drawStreetSick(t){
  const age=t-streetSick;

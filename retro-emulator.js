@@ -3,7 +3,7 @@
 const retroScreen=document.querySelector('#retro-screen');
 const retroContext=retroScreen.getContext('2d',{alpha:false});
 const retroImage=retroContext.createImageData(256,192);
-const retroKeys={ArrowUp:1,ArrowDown:2,ArrowLeft:4,ArrowRight:8,KeyX:16,KeyZ:32};
+const retroKeys={ArrowUp:1,ArrowDown:2,ArrowLeft:4,ArrowRight:8,KeyX:16,KeyZ:32,Digit1:16,Digit2:32,Numpad1:16,Numpad2:32};
 const retroTouch=[...document.querySelectorAll('[data-bit]')];
 const directionPad=document.querySelector('.direction-pad');
 const heldKeys=new Set();
@@ -27,12 +27,17 @@ function RetroEmulatorUI(sms){
      }
    }
  };
- this.requestAnimationFrame=callback=>requestAnimationFrame(function tick(now){
-   if(!sms.isRunning)return;
-   if(now+.5<frameDue){requestAnimationFrame(tick);return;}
-   frameDue=Math.max(frameDue+1000/sms.fps,now-1000/sms.fps);
-   callback();
- });
+ this.requestAnimationFrame=callback=>{
+   // A sandboxed iframe can have its animation frames throttled independently of the visible game.
+   const delay=Math.max(0,frameDue-performance.now());
+   setTimeout(()=>{
+     if(!sms.isRunning)return;
+     const now=performance.now();
+     frameDue=Math.max(frameDue+1000/sms.fps,now-1000/sms.fps);
+     try{callback();}
+     catch(error){sms.stop();console.error(error);reportRetro('retro-error');}
+   },delay);
+ };
  this.writeAudio=buffer=>{
    const audio=sms.audioContext;
    if(audio.state!=='running')return;
@@ -60,6 +65,23 @@ function reflectRetroControls(){
  for(const button of retroTouch)button.setAttribute('aria-pressed',String(Boolean(active&Number(button.dataset.bit))));
 }
 
+function warmRetroEmulator(sms,frames=0){
+ try{
+   for(let i=0;i<8;i++)sms.nextStep();
+   const pixels=retroImage.data;
+   let picture=false;
+   for(let i=0;i<pixels.length&&!picture;i+=28){
+     picture=pixels[i]!==pixels[0]||pixels[i+1]!==pixels[1]||pixels[i+2]!==pixels[2];
+   }
+   if(picture){
+     reportRetro('retro-ready');
+     return;
+   }
+   if(frames+8>=160)throw Error('Kein Spielbild vom Emulator.');
+   setTimeout(()=>warmRetroEmulator(sms,frames+8),0);
+ }catch(error){console.error(error);reportRetro('retro-error');}
+}
+
 window.addEventListener('message',event=>{
  if(event.source!==window.parent)return;
  if(event.data?.type==='retro-prepare'&&event.data.rom instanceof ArrayBuffer&&!consoleEmulator){
@@ -73,15 +95,16 @@ window.addEventListener('message',event=>{
      cpu.getUint16=address=>cpu.getUint8(address&0xffff)|(cpu.getUint8((address+1)&0xffff)<<8);
      if(!sms.readRomDirectly(data,'cartridge.sms'))throw Error('ROM');
      sms.reset();
-     sms.nextStep();
      consoleEmulator=sms;
-     reportRetro('retro-ready');
+     warmRetroEmulator(sms);
    }catch(error){console.error(error);reportRetro('retro-error');}
  }
  if(event.data?.type==='retro-play'&&consoleEmulator&&!consoleEmulator.isRunning){
-   frameDue=performance.now();
-   consoleEmulator.start();
-   retroScreen.focus();
+   try{
+     frameDue=performance.now();
+     consoleEmulator.start();
+     retroScreen.focus();
+   }catch(error){console.error(error);reportRetro('retro-error');}
  }
 });
 
@@ -101,6 +124,7 @@ window.addEventListener('blur',()=>{
 });
 for(const button of retroTouch){
  button.addEventListener('pointerdown',event=>{
+   if(event.button!==0)return;
    button.setPointerCapture(event.pointerId);
    heldPointers.set(event.pointerId,button);
    const bit=Number(button.dataset.bit);
@@ -123,7 +147,7 @@ for(const button of retroTouch){
    actionFrames.set(Number(button.dataset.bit),8);
    reflectRetroControls();
  });
- button.addEventListener('lostpointercapture',event=>{
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(type,event=>{
    heldPointers.delete(event.pointerId);
    reflectRetroControls();
  });
@@ -131,7 +155,12 @@ for(const button of retroTouch){
 document.querySelector('#retro-sound').addEventListener('click',async event=>{
  if(!consoleEmulator?.isRunning)return;
  const button=event.currentTarget,audio=consoleEmulator.audioContext;
- if(audio.state==='running')await audio.suspend();
- else await audio.resume();
+ try{
+   if(audio.state==='running')await audio.suspend();
+   else await audio.resume();
+ }catch{
+   button.textContent='Ton erneut aktivieren';
+   return;
+ }
  button.textContent=audio.state==='running'?'Ton aus':'Ton an';
 });

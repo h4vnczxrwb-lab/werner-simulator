@@ -36,12 +36,26 @@ function renderKerbCup(){
  const pairs=cup?.pairs??cupEntrants();
  const rows=(pairs??[]).map((pair,index)=>{
    const winner=index===0?cup?.semifinal:cup?.other;
-   return ['Halbfinale '+(index+1),pair.join(' gegen ')+(winner?' · weiter: '+winner:'')];
+   return {stage:'Halbfinale '+(index+1),match:pair.join(' gegen '),result:winner?'Weiter: '+winner:''};
  });
- if(cup?.semifinal&&cup.other)rows.push(['Finale',cup.semifinal+' gegen '+cup.other+(cup.winner?' · Sieger: '+cup.winner:'')]);
- cupBracket.replaceChildren(...rows.map(([stage,pair])=>{
+ if(pairs)rows.push({
+   stage:'Finale',
+   match:(cup?.semifinal??'Sieger Halbfinale 1')+' gegen '+(cup?.other??'Sieger Halbfinale 2'),
+   result:cup?.winner?'Turniersieg: '+cup.winner:''
+ });
+ cupBracket.replaceChildren(...rows.map(({stage,match,result})=>{
    const item=document.createElement('li');
-   item.textContent=stage+' · '+pair;
+   const title=document.createElement('h3');
+   const names=document.createElement('p');
+   title.textContent=stage;
+   names.textContent=match;
+   item.append(title,names);
+   if(result){
+     const score=document.createElement('p');
+     score.className='cup-result';
+     score.textContent=result;
+     item.append(score);
+   }
    return item;
  }));
  cupPlay.disabled=!pairs||Boolean(cup?.winner)||Boolean(cup?.semifinal&&cup.semifinal!==playerName());
@@ -49,7 +63,7 @@ function renderKerbCup(){
  cupInfo.textContent=!pairs?'Vier Leute braucht ihr. Warte, bis noch ein paar ankommen.':cup?.winner?
    (cup.winner===playerName()?'Du gewinnst das Kerbturnier!':cup.winner+' gewinnt das Kerbturnier.'):
    cup?.semifinal&&cup.semifinal!==playerName()?'Du bist im Halbfinale ausgeschieden. Das Finale steht auf dem Zettel.':
-     'Je Partie eine Runde 201. Die 3D-Wurfansicht und der Promille-Effekt gelten auch hier.';
+     'Halbfinale und Finale spielt ihr jeweils auf 201 Punkte. Mit steigendem Pegel schwankt das Ziel.';
 }
 function cupAiWinner(pair,t){
  const scores=pair.map(name=>dartSkill(name)-personAlcohol(name,t)/650+Math.random()*.55);

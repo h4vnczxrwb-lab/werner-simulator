@@ -135,6 +135,7 @@ function finishThrow(game,t){
  const item=flight.result;
  recallDartOutage(game,item,t);
  game.throws.push(item);
+ game.lastHit=item;
  if(game.players[turn]==='Tim'&&item.points===60){
    const guest=clubAt('regulars').find(({name})=>name!==game.players[turn]);
    queuePubReaction(guest?.name??game.players[1],'Rahm dir den Pfeil ein, Tim.',t);
@@ -143,7 +144,7 @@ function finishThrow(game,t){
    const quips=['Der war wichtig.','Genau da wollt’ ich hin.','Die Wand hat jetzt auch einen Punkt.'];
    game.missComment=quips[(game.round+game.throws.length-2)%quips.length];
  }else game.missComment='';
- if(flight.boardHit&&Math.hypot(flight.boardHit.x,flight.boardHit.y)<=1.14)(game.boardDarts??=[]).push(flight.boardHit);
+ if(flight.boardHit&&Math.hypot(flight.boardHit.x,flight.boardHit.y)<=1.14)(game.boardDarts??=[]).push({...flight.boardHit,player:turn});
  const total=game.throws.reduce((sum,a)=>sum+a.points,0);
  const remaining=game.start-total;
  if(remaining>=0){

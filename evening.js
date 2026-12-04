@@ -233,6 +233,7 @@ function tabReminder(){
  speak('Werner','Hier, bezahl erst mal deinen Deckel, du Nabb.',actions);
 }
 function resetRoom(startOutside=true){
+ pendingCounterOrder=null;
  resetAsbachSupplierCall();
  progressPopups.length=0;
  sleepSeatStarts.clear();
@@ -368,7 +369,9 @@ function switchRole(role){
  eveningScenes.firstBeerOffer=false;
  resetLissyGreeting();
  if(activeRun==='legacy')saveWrite(oldRoleKey,role);
- const next=readLedger();
+ ledger=readLedger();
+ const next=ledger;
+ const completedBefore=completedQuestIds();
  ledger={...next,...shared,timGiftDay:roleBonus().cash?personalDay:0,
    cash:next.cash+Math.max(0,personalDay-next.day)*eveningBudget(next.progress),
    alcohol:Math.max(next.day===personalDay?next.alcohol:0,incomingAlcohol)};
@@ -379,6 +382,7 @@ function switchRole(role){
  showRoleBonus();
  Object.assign(ledger.stories,{gralleErrand,gralleBriefed,beerSupply,fireStationWallet});
  Object.assign(villageStories(),{houseQuests:sharedHouseQuests,questPhone,fireKey});
+ markInheritedQuestRewards(completedBefore);
  if(next.day!==personalDay){
    ledger.rankingBeer=0;
    ledger.bladder=0;
@@ -403,7 +407,7 @@ function switchRole(role){
  updateCamera(0,true);
  refresh();
  storeLedger();
- speak(role,'Jetzt spiele ich als '+displayGuestName(role)+'.',locationActions);
+ speak(role,'Du spielst jetzt als '+displayGuestName(role)+'. Aktiv ist der Fortschritt dieser Figur.',locationActions);
 }
 
 function roleSwitchPosition(role,t){
@@ -585,7 +589,7 @@ function counterActions(){
      eveningScenes.firstBeerOffer=false;
      speak('Werner','Alles klar. Sag Bescheid, wenn du was willst.',locationActions);
    }]);
- if(host()==='Werner')actions.push(...wernerSecretTrade());
+ if(host()==='Werner')actions.push(...wernerKerbTreeActions(counterActions),...wernerSecretTrade());
  if(keg?.phase==='empty'&&host()==='Werner')actions.unshift(['Beim Fasswechsel helfen',openKeg]);
  if(cdSkip)actions.unshift(['Nach der springenden CD schauen',cdSkipMenu]);
  if(canTellWernerStory()){
@@ -705,6 +709,7 @@ function mixPepperBeer(at){
  storeLedger();
  speak(playerName(),'Ah, viel besser!',locationActions);
 }
+let pendingCounterOrder=null;
 function choosePayment(key,at,call,fill='asbach'){
  const target=key==='eggs'?'regulars':at;
  const item=drinks[key];
@@ -715,24 +720,28 @@ function choosePayment(key,at,call,fill='asbach'){
    else foodMenu(at,call);
  };
  const pay=payment=>{
+   if(pendingCounterOrder){
+     speak(host(),'Eine Bestellung hab ich schon für dich vorgemerkt.',locationActions);
+     return;
+   }
    if(item.drink&&selfServiceOpen()){drinkMenu(at,call);return;}
-   if(!readyAt(at)||orderInProgressAt(target)||payment==='cash'&&ledger.cash<item.cost){
+   if(!readyAt(at)||orderPlaceBlocked(target)||payment==='cash'&&ledger.cash<item.cost){
      showOrderWait(at,target,()=>choosePayment(key,at,call,fill),back);
      return;
    }
-   if(!startOrder(key,target,payment,call,0,fill,null,false,null,null,at))return;
-   if(at!==target){
-     travel(target,()=>{
-       state.seat=target;
-       refresh();
-     });
+   const order={key,at,target,payment,call,fill,role:playerName(),day:ledger.day};
+   if(evening.order){
+     pendingCounterOrder=order;
+     speak(host(),'Deine Bestellung ist dran, sobald ich hier fertig bin.',locationActions);
+     return;
    }
+   submitCounterOrder(order);
  };
  if(!readyAt(at)){
    showOrderWait(at,target,()=>choosePayment(key,at,call,fill),back);
    return;
  }
- if(orderInProgressAt(target)){showOrderWait(at,target,()=>choosePayment(key,at,call,fill),back);return;}
+ if(orderPlaceBlocked(target)){showOrderWait(at,target,()=>choosePayment(key,at,call,fill),back);return;}
  if(item.cost===0){pay('cash');return;}
  const actions=[];
  if(ledger.cash>=item.cost)actions.push(['Bar zahlen · '+mark(item.cost),()=>pay('cash')]);
@@ -746,7 +755,30 @@ function choosePayment(key,at,call,fill='asbach'){
  actionsMenu.open=true;
 }
 function orderInProgressAt(at){
- return evening.order||ledger.servings[at]||mealInProgressAt(at)||at==='stools'&&ledger.selfTapPending;
+ return evening.order||orderPlaceBlocked(at);
+}
+function orderPlaceBlocked(at){
+ return ledger.servings[at]||mealInProgressAt(at)||at==='stools'&&ledger.selfTapPending;
+}
+function submitCounterOrder({key,at,target,payment,call,fill}){
+ if(!startOrder(key,target,payment,call,0,fill,null,false,null,null,at))return;
+ if(at!==target)travel(target,()=>{state.seat=target;refresh();});
+}
+function advancePendingCounterOrder(){
+ const order=pendingCounterOrder;
+ if(!order)return;
+ if(order.role!==playerName()||order.day!==ledger.day||!readyAt(order.at)||pubClosedForNight()){
+   pendingCounterOrder=null;
+   return;
+ }
+ if(evening.order||cleanupJob||tapGame||wernerStory||asbachSupplierCalling())return;
+ pendingCounterOrder=null;
+ if(orderPlaceBlocked(order.target)||order.payment==='cash'&&ledger.cash<drinks[order.key].cost){
+   showOrderWait(order.at,order.target,()=>choosePayment(order.key,order.at,order.call,order.fill),
+     ()=>drinks[order.key].drink?drinkMenu(order.at,order.call):foodMenu(order.at,order.call));
+   return;
+ }
+ runPlayerSpeech(()=>submitCounterOrder(order));
 }
 function showOrderWait(at,target,retry,back){
  const text=!readyAt(at)?'Geh erst wieder an deinen Platz.':ledger.servings[target]?
@@ -1295,6 +1327,7 @@ function finishWernerShift(t){
 function advanceEvening(t){
  advanceWernerDrinks(t);
  advanceClock(t);
+ advancePendingCounterOrder();
  advanceBarDuty(t);
  advanceWernerStory(t);
  advancePromille(t);

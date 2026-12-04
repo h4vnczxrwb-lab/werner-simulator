@@ -3,9 +3,12 @@
 const tapView=document.querySelector('#bar-tap-view');
 const tapScene=tapView.getContext('2d');
 const tapTulipArt=new Image(),tapAsbachArt=new Image(),tapCognacArt=new Image();
+const tapHimbiArt=new Image(),tapShotArt=new Image();
 tapTulipArt.src='./pils-glas-leer.png';
 tapAsbachArt.src='./asbach-wandspender.png';
 tapCognacArt.src='./asbach-glas-leer.png';
+tapHimbiArt.src='./himbi-flasche.png';
+tapShotArt.src='./himbi-glas-leer.png';
 
 function tapBlock(p,x,y,w,h,fill){
  p.fillStyle=fill;p.fillRect(x,y,w,h);
@@ -127,39 +130,90 @@ function drawTapBottle(p,pouring,cola){
  if(pouring)tapBlock(p,149,201,3,8,'#d0a878');
  drawTapCocaCola(p,cola);
 }
+function drawTapHimbi(p,level,lift){
+ const shotX=668,shotY=219,shotW=36,shotH=59;
+ const spareX=622,spareY=225;
+ tapOval(p,shotX+18,shotY+60,17,4,'#29232180');
+ tapOval(p,spareX+15,spareY+51,15,4,'#29232180');
+ if(tapShotArt.complete&&tapShotArt.naturalWidth){
+   p.drawImage(tapShotArt,spareX,spareY,31,51);
+   p.drawImage(tapShotArt,shotX,shotY,shotW,shotH);
+ }else{
+   for(const [x,y,w,h] of [[spareX,spareY,31,51],[shotX,shotY,shotW,shotH]]){
+     tapPolygon(p,[[x,y],[x+w,y],[x+w-6,y+14],[x+w-5,y+h],[x+5,y+h],[x+6,y+14]],'#bcc2c597');
+   }
+ }
+ if(level>0){
+   const surface=shotY+shotH*(.81-.35*level);
+   p.save();
+   p.beginPath();
+   p.moveTo(shotX+4,shotY+9);p.lineTo(shotX+31,shotY+9);
+   p.lineTo(shotX+27,shotY+48);p.lineTo(shotX+9,shotY+48);p.closePath();p.clip();
+   tapBlock(p,shotX+4,surface,28,shotY+49-surface,'#e3edef68');
+   tapOval(p,shotX+18,surface,12.5,2,'#eff7edab');
+   p.restore();
+ }
+ const markY=shotY+shotH*.46;
+ tapBlock(p,shotX+shotW+2,markY,8,1,'#efce9a');
+ p.font='bold 11px monospace';p.fillStyle='#ffddb8';p.textAlign='left';
+ p.fillText('2 cl',shotX+shotW+13,markY+4);
+ const x=744-4*lift,y=188+4*lift,angle=-1.42*lift;
+ const w=52,h=148,mouthY=lift>0?-56:-74;
+ p.save();
+ p.translate(x,y);
+ p.rotate(angle);
+ if(tapHimbiArt.complete&&tapHimbiArt.naturalWidth){
+   const crop=lift>0?62:0;
+   p.drawImage(tapHimbiArt,0,crop,181,512-crop,-w/2,mouthY,w,h-(mouthY+74));
+ }else{
+   tapPolygon(p,[[-8,mouthY],[8,mouthY],[8,-35],[26,-18],[26,68],[21,74],[-21,74],[-26,68],[-26,-18],[-8,-35]],'#a4aeb1');
+   tapBlock(p,-20,-7,40,52,'#d7c296');
+   p.font='bold 9px monospace';p.fillStyle='#5e3533';p.textAlign='center';p.fillText('HIMBI',0,17);
+ }
+ p.restore();
+ if(lift>=1){
+   const spoutX=x-mouthY*Math.sin(angle),spoutY=y+mouthY*Math.cos(angle);
+   p.beginPath();p.moveTo(spoutX,spoutY);
+   p.quadraticCurveTo(spoutX+15,spoutY+16,shotX+16,shotY+16);
+   p.strokeStyle='#e2f0e2b8';p.lineWidth=2;p.stroke();
+ }
+}
 function drawTapScene(game,t){
  const p=tapScene;
  const station=game.station??'beer';
  const asbach=station==='asbach';
+ const himbi=station==='himbi';
  const pouring=game.pourStart!==null;
  const cola=game.phase==='cola'&&game.colaAt!==null;
- tapBlock(p,0,0,640,322,tapMetal(p,0,0,0,310,['#28232b','#4d352e','#36262a']));
+ const width=p.canvas.width;
+ tapBlock(p,0,0,width,322,tapMetal(p,0,0,0,310,['#28232b','#4d352e','#36262a']));
  for(let row=0;row<6;row++){
    const y=43+row*34;
-   tapBlock(p,0,y,640,1,'#674940');
-   for(let x=row%2?34:0;x<640;x+=85)tapBlock(p,x,y,1,34,'#352932');
+   tapBlock(p,0,y,width,1,'#674940');
+   for(let x=row%2?34:0;x<width;x+=85)tapBlock(p,x,y,1,34,'#352932');
  }
- tapBlock(p,0,239,640,63,tapMetal(p,0,239,0,305,['#b1784d','#815337','#56382f']));
- tapBlock(p,0,240,640,3,'#d19e64');
- for(let y=251;y<302;y+=9)tapBlock(p,0,y,640,1,'#c38f5b62');
+ tapBlock(p,0,239,width,63,tapMetal(p,0,239,0,305,['#b1784d','#815337','#56382f']));
+ tapBlock(p,0,240,width,3,'#d19e64');
+ for(let y=251;y<302;y+=9)tapBlock(p,0,y,width,1,'#c38f5b62');
  const lifting=asbach&&pouring?limit((t-game.pourStart)/asbachGlassTravel):0;
  const lowering=asbach&&game.phase==='settling'?game.glassDownFrom*(1-limit((t-game.glassDownAt)/asbachGlassTravel)):0;
  const lift=Math.max(lifting,lowering);
  const dosing=asbach&&pouring&&lifting>=1;
  drawTapBottle(p,dosing,cola);
- drawTapMachine(p,!asbach&&pouring);
+ drawTapMachine(p,station==='beer'&&pouring);
  const dose=Math.min(1,game.level)*.22;
  let level=asbach?dose:game.level;
  if(cola)level=dose+(1-dose)*limit((t-game.colaAt)/.68);
  else if(asbach&&game.phase==='tab')level=1;
- drawTapGlass(p,station,level,(!asbach&&pouring)||dosing||cola,cola,t,asbach&&game.phase==='pour',lift);
- tapBlock(p,0,302,640,20,'#211d27');
- const selected=asbach?0:1;
- const labels=['ASBACH','ZAPFANLAGE'];
- for(const [i,label] of labels.entries()){
-   const x=i*320;
-   if(i===selected)tapBlock(p,x+34,302,252,2,'#efbd76');
-   p.font='bold 12px monospace';p.fillStyle=i===selected?'#f9d496':'#bca18d';p.textAlign='center';
-   p.fillText(label,x+160,317);
+ drawTapGlass(p,'asbach',asbach?level:0,dosing||cola,cola,t,asbach&&game.phase==='pour',lift);
+ drawTapGlass(p,'beer',station==='beer'?level:0,station==='beer'&&pouring,false,t,false,0);
+ const himbiLift=himbi&&pouring?limit((t-game.pourStart)/himbiBottleLift):0;
+ drawTapHimbi(p,himbi?level:0,himbiLift);
+ tapBlock(p,0,302,width,20,'#211d27');
+ for(const [key,label,x,span] of [['asbach','ASBACH-COLA',157,245],['beer','ZAPFANLAGE',451,255],['himbi','HIMBI',689,166]]){
+   const selected=station===key;
+   if(selected)tapBlock(p,x-span/2,302,span,2,'#efbd76');
+   p.font='bold 12px monospace';p.fillStyle=selected?'#f9d496':'#bca18d';p.textAlign='center';
+   p.fillText(label,x,317);
  }
 }

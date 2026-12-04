@@ -20,7 +20,7 @@ function animateHoganArms(run,t){
  const dt=Math.max(0,Math.min(.045,t-(run.armTime??t)));
  run.armTime=t;
  const previous=run.armLean??0;
- const pressure=.74*Math.max(-1,Math.min(1,(run.player-run.rival)/133));
+ const pressure=run.armPosition??0;
  const strain=reduced?0:Math.sin(t*16)*.023;
  const target=run.phase==='done'?(run.won?1:-1):pressure+strain;
  const lean=reduced||Math.abs(target-previous)<.002?target:

@@ -61,6 +61,11 @@ const treeOpen=document.querySelector('#kerb-guess-open');
 const treePanel=document.querySelector('#kerb-guess-panel');
 const treeForm=document.querySelector('#kerb-guess-form');
 const treeInput=document.querySelector('#kerb-guess-input');
+const treeStrengthLevel=2;
+const treeLean=.14;
+const treeLiftDuration=.9;
+const treeJobStatus=document.querySelector('#kerb-tree-job');
+const treeStraighten=document.querySelector('#kerb-tree-straighten');
 const treeStatus=document.querySelector('#kerb-guess-status');
 const danceOpen=document.querySelector('#kerb-dance-open');
 const dancePanel=document.querySelector('#kerb-dance');
@@ -73,6 +78,7 @@ const dancePattern=[0,1,2,1,0,2,1,0,0,2,1,2,0,1,2,1];
 const danceBeat=.53;
 const danceWindow=.19;
 let kerbDance=null;
+let kerbTreeLift=null;
 
 function readKerbActivities(saved,day){
  const current=saved?.day===day;
@@ -90,7 +96,8 @@ function readKerbActivities(saved,day){
  }
  const danceBest=current&&Number.isInteger(saved.danceBest)?Math.max(0,Math.min(16,saved.danceBest)):0;
  const challengeStep=current&&Number.isInteger(saved.challengeStep)?Math.max(0,Math.min(gruenewaldFinalStep,saved.challengeStep)):0;
- return {day,guess,talks,danceBest,challengeStep};
+ const treeStage=current&&['seen','asked','fixed'].includes(saved.treeStage)?saved.treeStage:null;
+ return {day,guess,talks,danceBest,challengeStep,treeStage};
 }
 function kerbActivityState(){
  if(ledger.stories.kerbActivities?.day!==ledger.day)ledger.stories.kerbActivities=readKerbActivities(null,ledger.day);
@@ -98,6 +105,7 @@ function kerbActivityState(){
 }
 function resetKerbActivities(){
  treePanel.hidden=true;
+ kerbTreeLift=null;
  dancePanel.hidden=true;
  kerbDance=null;
 }
@@ -106,16 +114,82 @@ function kerbTreeHeight(){
  return (170+seed%103)/10;
 }
 function kerbMetres(value){return value.toFixed(1).replace('.',',')+' m';}
-function openKerbGuess(){
+function openKerbGuess({closeup=false}={}){
  if(!kerb.active||state.room!=='street'||playerAsleep())return;
  dismissSceneActions();
+ const record=kerbActivityState();
+ if(!record.treeStage){
+   record.treeStage='seen';
+   storeLedger();
+ }
  treePanel.hidden=false;
  treeInput.value='';
  renderKerbGuess();
- if(!treeForm.hidden)treeInput.focus?.();
+ if(closeup)lookAtKerbTree();
 }
+function kerbTreeAngle(t){
+ if(t!==undefined&&kerbTreeLift)return treeLean*(1-smooth(limit((t-kerbTreeLift.begin)/treeLiftDuration)));
+ return kerbActivityState().treeStage==='fixed'?0:treeLean;
+}
+
+function wernerKerbTreeActions(next){
+ if(!kerb.active||state.room!=='ground'||kerbActivityState().treeStage!=='seen')return [];
+ return [['Werner auf den schiefen Kerbbaum ansprechen',()=>{
+   if(!kerb.active||state.room!=='ground'||kerbActivityState().treeStage!=='seen')return;
+   kerbActivityState().treeStage='asked';
+   storeLedger();
+   speak('Werner','Früher, als ich noch Boxer war, hab ich den Baum ganz allein gerade gerückt. Mit Hogan kannst du da nix anfangen. Wär schön, wenn einer von euch den Kerbbaum wieder gerade stellt.',next);
+ }]];
+}
+
+function canLiftKerbTree(){
+ return kerb.active&&state.room==='street'&&!playerAsleep()&&!mustUseWc()&&
+   kerbActivityState().treeStage==='asked'&&playerStrengthSkill()>=treeStrengthLevel;
+}
+
+function straightenKerbTree(){
+ if(!canLiftKerbTree()||kerbTreeLift)return;
+ treePanel.hidden=true;
+ walkOnFloor(337,294,'frontYard',()=>{
+   if(!canLiftKerbTree()||kerbTreeLift)return;
+   state.facing=1;
+   kerbTreeLift={begin:performance.now()/1000,day:ledger.day,role:playerName()};
+ });
+}
+
+function advanceKerbTreeLift(t){
+ if(!kerbTreeLift)return;
+ if(kerbTreeLift.day!==ledger.day||kerbTreeLift.role!==playerName()||!canLiftKerbTree()){
+   kerbTreeLift=null;
+   return;
+ }
+ if(t<kerbTreeLift.begin+treeLiftDuration)return;
+ kerbTreeLift=null;
+ kerbActivityState().treeStage='fixed';
+ storeLedger();
+ unlockSecret('kerbbaumgerade');
+ speakStreet(playerName(),'So. Jetzt steht der Kerbbaum wieder gerade.');
+}
+
+function kerbTreeCloseup(){
+ const art=document.createElement('canvas');
+ art.width=220;
+ art.height=290;
+ const c=art.getContext('2d');
+ c.fillStyle='#2d2b37';c.fillRect(0,0,220,290);
+ c.fillStyle='#87724d';c.fillRect(0,264,220,26);
+ c.fillStyle='#b39464';c.fillRect(0,264,220,2);
+ drawKerbTreeArt(c,104,265,239,kerbTreeAngle());
+ return art.toDataURL();
+}
+
 function renderKerbGuess(){
- const {guess}=kerbActivityState();
+ const {guess,treeStage}=kerbActivityState();
+ treeJobStatus.textContent=treeStage==='fixed'?'Der Kerbbaum steht wieder gerade.':treeStage==='asked'?
+   'Werner hat dich gebeten, den Kerbbaum gerade zu rücken. Dafür brauchst du Kraft auf Stufe 2.':
+   'Der Kerbbaum neigt sich nach rechts. Frag Werner, ob ihm das schon aufgefallen ist.';
+ treeStraighten.hidden=treeStage!=='asked';
+ treeStraighten.disabled=!canLiftKerbTree();
  const revealed=evening.minutes>=treeGuessReveal;
  treeForm.hidden=guess!==null||revealed;
  treeOpen.textContent=revealed?'Kerbbaum · Auflösung':'Kerbbaum schätzen';
@@ -134,9 +208,11 @@ function renderKerbGuess(){
    (guess===null?'':' Dein Tipp: '+kerbMetres(guess)+'.');
 }
 treeOpen.addEventListener('click',openKerbGuess);
-document.querySelector('#kerb-tree-look').addEventListener('click',()=>{
- if(kerb.active&&state.room==='street')openQuestItemDetail('kerbbaum.png','Kerbbaum');
-});
+function lookAtKerbTree(){
+ if(kerb.active&&state.room==='street')openQuestItemDetail(kerbTreeCloseup,'Kerbbaum',treeJobStatus.textContent);
+}
+document.querySelector('#kerb-tree-look').addEventListener('click',lookAtKerbTree);
+treeStraighten.addEventListener('click',straightenKerbTree);
 document.querySelector('#kerb-guess-close').addEventListener('click',()=>{treePanel.hidden=true;});
 treeForm.addEventListener('submit',event=>{
  event.preventDefault();
@@ -361,6 +437,8 @@ danceClose.addEventListener('click',()=>{
  closeKerbDance();
 });
 function advanceKerbActivities(t){
+ advanceKerbTreeLift(t);
+ if(!treePanel.hidden&&!treeStraighten.hidden)treeStraighten.disabled=!canLiftKerbTree();
  const street=state.room==='street';
  kerbActivityBar.hidden=!(kerbTalkAvailable()||street&&kerb.active&&!playerAsleep());
  meetButton.hidden=!kerbTalkAvailable();

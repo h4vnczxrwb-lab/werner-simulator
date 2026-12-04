@@ -177,7 +177,7 @@ const frontLipPixels=[[32,16],[32,17],[31,17],[32,20],[33,19],[33,21],[32,21],[3
 const bareLipPixels=[[32,17],[32,17],[31,17],[32,20],[34,20],[33,23]];
 const profileLipPixels={
  Tim:[16,12],Manu:[17,13],Idde:[18,13],Toady:[13,14],Patrick:[20,14],Holger:[20,18],
- GastBraun:[34,14],GastPflaume:[12,13],Elleg:[26,17],Werner:[24,10],Hogan:[36,14],
+ GastBraun:[34,14],GastPflaume:[12,13],Elleg:[26,17],Werner:[24,10],Hogan:[36,14],Haschert:[11,9],
 };
 
 function mouthForSip(art,cell,[left,top,width],name,height,face,bare){
@@ -249,6 +249,7 @@ function sipArmPose({key,age,spot,held,transfer=false},height,view,lips=null,ges
  return {side,propSide,...joints,shoulder:joint,raised,tilt,gripped,lean,inReach:pointDistance(joints.hand,target)<.05};
 }
 function armArtwork(art,cell,name,bare){
+ if(name==='Haschert')return {jointed:true,skin:['#985b44','#d89b70'],sleeve:['#24242a','#414047'],sleeveLength:.86,armScale:.077};
  if(name==='Hogan')return {art,points:[[51,37],[54,48],[55,59],[55,65]],width:2,skin:['#934c2f','#d57b4e'],armScale:.077,opaqueSkin:true};
  if(name==='Werner')return {
    art,points:[[8,21],[6,27],[7,34],[11,38]],width:3,opaqueSkin:true,

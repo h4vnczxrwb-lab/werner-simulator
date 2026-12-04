@@ -47,28 +47,86 @@ function paintSmokeGame(t){
    closeSmokeGame();
    return;
  }
- const c=smokeCtx;
- c.fillStyle='#2b2330';c.fillRect(0,0,400,220);
- c.strokeStyle='#ae9692';c.lineWidth=2;c.setLineDash([4,7]);
- c.beginPath();c.arc(...ringCenter,ringRadius,0,Math.PI*2);c.stroke();c.setLineDash([]);
- if(smokeSession.drawing){
-   c.strokeStyle='#f3e4d1';c.lineWidth=4;
-   c.beginPath();
-   for(const [i,[x,y]] of smokeSession.points.entries()){if(i===0)c.moveTo(x,y);else c.lineTo(x,y);}
-   c.stroke();
- }
+ drawSmokeTable(smokeCtx);
+ drawSmokeGuide(smokeCtx);
+ if(smokeSession.drawing)drawSmokeTrail(smokeCtx,smokeSession.points);
  if(smokeSession.ring){
    const {at,score}=smokeSession.ring;
-   const age=t-at,duration=.4+score*.04;
-   if(age<duration){
-     const rise=age*15;
-     c.globalAlpha=(1-age/duration)*.9;
-     c.strokeStyle='#e8dcca';c.lineWidth=4;
-     c.beginPath();c.ellipse(ringCenter[0],ringCenter[1]-rise,36+age*9,27+age*6,0,0,Math.PI*2);c.stroke();
-     c.globalAlpha=1;
+   drawSmokePuff(smokeCtx,Math.max(0,t-at),score);
+ }
+}
+function drawSmokeTable(c){
+ const fill=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h);};
+ const glow=c.createRadialGradient(84,46,5,84,46,220);
+ glow.addColorStop(0,'#805339');glow.addColorStop(.52,'#493031');glow.addColorStop(1,'#211d2a');
+ fill(0,0,400,220,glow);
+ for(let y=43;y<183;y+=30){
+   fill(0,y,400,2,'#241a25a0');
+   for(let x=y%2?34:0;x<400;x+=76)fill(x,y+2,1,28,'#211b25a0');
+ }
+ fill(56,0,4,22,'#1d1822');
+ fill(32,23,53,4,'#35242c');
+ fill(25,27,68,12,'#694136');
+ fill(20,39,78,4,'#b67c4e');
+ fill(27,43,64,3,'#e6b874');
+ fill(0,181,400,39,'#754a37');
+ fill(0,181,400,3,'#ab7350');
+ fill(0,203,400,1,'#4e302d');
+ fill(0,215,400,2,'#59352d');
+ for(let i=0;i<18;i++)fill((i*73+19)%370,187+i%6*5,12+(i*11)%23,1,i%3?'#946044':'#623b32');
+ fill(315,197,58,8,'#3f282b');
+ fill(322,185,45,14,'#55525a');
+ fill(320,184,49,9,'#817779');
+ fill(327,186,34,4,'#302b38');
+ fill(338,183,6,5,'#302b38');
+ fill(342,184,23,4,'#c7af91');
+ fill(357,184,8,4,'#a46342');
+ fill(342,184,2,4,'#b05942');
+ fill(343,184,1,2,'#ec945c');
+}
+function smokePixel(c,x,y,size,color){
+ const left=Math.round(x/2)*2,top=Math.round(y/2)*2;
+ c.fillStyle=color;c.fillRect(left-size/2,top-size/2,size,size);
+}
+function drawSmokeGuide(c){
+ for(let i=0;i<40;i++){
+   const angle=i*Math.PI/20;
+   smokePixel(c,ringCenter[0]+Math.cos(angle)*ringRadius,ringCenter[1]+Math.sin(angle)*ringRadius,2,
+     i%5?'#b9a2a3':'#efd0a7');
+ }
+}
+function drawSmokeTrail(c,points){
+ for(const [index,[x,y]] of points.entries()){
+   const [px,py]=points[index-1]??points[0];
+   const steps=Math.max(1,Math.ceil(Math.hypot(x-px,y-py)/3));
+   for(let i=1;i<=steps;i++){
+     const sx=px+(x-px)*i/steps,sy=py+(y-py)*i/steps;
+     smokePixel(c,sx,sy,7,'#bfb0c122');
+     smokePixel(c,sx,sy,3,'#eddccd');
    }
  }
 }
+function drawSmokePuff(c,age,score){
+ const duration=.4+score*.04;
+ if(age>=duration)return;
+ const [x,y]=ringCenter;
+ const rise=Math.min(64,age*18);
+ const radius=32+age*7;
+ const arc=Math.PI*2*Math.min(1,score/52);
+ c.save();
+ c.globalAlpha=(1-age/duration)*.86;
+ for(let i=0;i<48;i++){
+   const angle=-Math.PI*.2+arc*i/47;
+   const wave=Math.sin(i*1.7+age*2)*(1+age*1.2);
+   const cx=x+Math.cos(angle)*(radius+wave);
+   const cy=y-rise+Math.sin(angle)*(radius*.59+wave);
+   smokePixel(c,cx,cy,9+(i%3)*2,'#cab6c760');
+   smokePixel(c,cx,cy-2,5+(i%2)*2,'#e5d0c6');
+   if(i%3===0)smokePixel(c,cx-3,cy+4,3,'#a49dafbb');
+ }
+ c.restore();
+}
+
 function smokePoint(event){
  const rect=smokeView.getBoundingClientRect();
  return [(event.clientX-rect.left)*smokeView.width/rect.width,(event.clientY-rect.top)*smokeView.height/rect.height];

@@ -144,6 +144,7 @@ let stereoRoomGain=null;
 let stereoRoomFilter=null;
 let roomMixProfile=null;
 function stereoRoomProfile(){
+ if(minigameAudioHasFocus())return [0,740];
  if(state.room==='basement')return [.13,340];
  if(state.room==='street')return kerbDanceFloorOpen()?[.32,890]:[.21,620];
  if(hallwayVisible()||['outside','bend','turn','outer','stairs'].includes(state.node))return [.27,740];

@@ -3,6 +3,12 @@
 const selfServiceMinutes=18;
 const shiftSeconds=42;
 const asbachGlassTravel=.38;
+const himbiBottleLift=.18;
+const tapStations=[
+ ['asbach','← Asbach-Cola'],
+ ['beer','Zapfanlage'],
+ ['himbi','Himbi →'],
+];
 const tapPanel=document.querySelector('#bar-tap-game');
 const tapTitle=document.querySelector('#bar-tap-heading');
 const tapInfo=document.querySelector('#bar-tap-info');
@@ -73,10 +79,12 @@ function startBarDuty(t,withLissy=false){
  const rotated=[...others.slice(start%Math.max(1,others.length)),...others.slice(0,start%Math.max(1,others.length))];
  const lineup=[...featured,...rotated];
  const queue=Array.from({length:4},(_,i)=>lineup[i%lineup.length]);
- const sequence=queue[1]==='Toady'?['beer','beer','asbach','beer']:['beer','asbach','beer','asbach'];
+ const sequence=queue[1]==='Toady'?['himbi','beer','asbach','beer']:
+   queue[0]==='Toady'?['beer','himbi','beer','asbach']:['beer','asbach','himbi','beer'];
  let asbachInStock=asbachAvailable();
  const orders=sequence.map((key,i)=>{
-   if(key!=='asbach'||queue[i]==='Toady'||asbachInStock<asbachServing)return 'beer';
+   if(key!=='asbach')return key;
+   if(queue[i]==='Toady'||asbachInStock<asbachServing)return 'beer';
    asbachInStock-=asbachServing;
    return 'asbach';
  });
@@ -112,12 +120,13 @@ function renderTapGame(){
  const customer=game.queue?.[game.done];
  const order=game.orders?.[game.done]??'beer';
  const asbach=order==='asbach';
+ const himbi=order==='himbi';
  tapTitle.textContent=shift?(game.withLissy?'Für Lissy an der Theke':'Werners Theke'):'Bier selbst zapfen';
  tapTime.hidden=!shift;
  updateTapFill(game.level);
  tapButtons.replaceChildren();
  if(shift&&(game.phase==='order'||game.phase==='pour'&&game.pourStart===null)){
-   for(const [station,label] of [['asbach','← Zur Asbachflasche'],['beer','Zur Zapfanlage →']]){
+   for(const [station,label] of tapStations){
      const button=addButton(tapButtons,label,()=>{
        if(tapGame!==game||game.pourStart!==null||!['order','pour'].includes(game.phase))return;
        game.station=station;
@@ -129,6 +138,7 @@ function renderTapGame(){
  drawTapScene(game,performance.now()/1000);
  if(game.phase==='order'){
    const line=asbach?customer+': „En Schwazze für mich. Schreibst du’s auf den Deckel?“':
+     himbi?customer+': „Einen Himbi! Schreib ihn auf meinen Deckel.“':
      customer==='Holger'?'Holger ruft vom Tisch: „Ein Bier! Auf meinen Deckel!“':
      customer+': „Ein Bier für mich. Schreibst du’s auf den Deckel?“';
    tapInfo.textContent=(game.withLissy&&game.done===0?'Lissy: „Ich setz mich kurz an den Stammtisch.“ ':'')+
@@ -136,7 +146,7 @@ function renderTapGame(){
    addButton(tapButtons,'Bestellung von '+customer+' annehmen',()=>{
      if(tapGame!==game||game.phase!=='order')return;
      game.small=false;
-     game.phase=!asbach&&customer==='Toady'&&!game.toadyChanged?'change':'pour';
+     game.phase=order==='beer'&&customer==='Toady'&&!game.toadyChanged?'change':'pour';
      game.level=0;
      renderTapGame();
    });
@@ -154,11 +164,14 @@ function renderTapGame(){
    }
  }else if(game.phase==='pour'){
    const instruction=asbach?'Schwenker an den Spender drücken und bis zur 4-cl-Markierung füllen.':
+     himbi?'Schnapsglas bis zur 2-cl-Markierung füllen.':
      game.small?'Hahn ungefähr beim halben Glas wieder zu.':'Biertulpe zapfen. Bei knapp vollem Glas den Hahn schließen.';
    const correctStation=game.station===order;
    tapInfo.textContent=(shift?customer+' wartet. ':'')+(correctStation?instruction:
-     asbach?'Für den Asbach-Cola nach links zur Flasche wechseln.':'Für die Biertulpe nach rechts zur Zapfanlage wechseln.');
+     asbach?'Für Asbach-Cola zur linken Station wechseln.':
+     himbi?'Für Himbi zur Himbeerflasche rechts wechseln.':'Für die Biertulpe zur Zapfanlage wechseln.');
    if(correctStation)addButton(tapButtons,asbach?(game.pourStart===null?'Schwenker hochdrücken':'Schwenker absetzen'):
+     himbi?(game.pourStart===null?'Himbi einschenken':'Himbi absetzen'):
      (game.pourStart===null?'Zapfhahn auf':'Zapfhahn zu'),()=>useTap(performance.now()/1000));
  }else if(game.phase==='settling'){
    tapInfo.textContent='Der Schwenker wird für die Coca-Cola abgestellt.';
@@ -171,7 +184,7 @@ function renderTapGame(){
    });
  }else if(shift){
    tapInfo.textContent=(game.good?'Das Glas passt. ':'Die Füllmenge stimmt nicht. ')+
-     'Auf wessen Deckel kommt '+(asbach?'der Asbach-Cola?':'das Bier?');
+     'Auf wessen Deckel kommt '+(asbach?'der Asbach-Cola?':himbi?'der Himbi?':'das Bier?');
    for(const name of game.customers)addButton(tapButtons,'Strich auf '+name+'s Deckel',()=>bookShiftTap(name));
  }else if(!canUseTab()){
    tapInfo.textContent='Bier ist gezapft. Einen Deckel gibt’s ab Grallegänger.';
@@ -215,8 +228,10 @@ function useTap(t){
  renderTapGame();
 }
 function tapPourLevel(game,t){
- const asbach=game.orders?.[game.done]==='asbach';
- return Math.max(0,Math.min(1.2,(t-game.pourStart-(asbach?asbachGlassTravel:0))/(asbach?1.12:1.65)));
+ const order=game.orders?.[game.done]??'beer';
+ const lift=order==='asbach'?asbachGlassTravel:order==='himbi'?himbiBottleLift:0;
+ const fillSeconds=order==='asbach'?1.12:order==='himbi'?.92:1.65;
+ return Math.max(0,Math.min(1.2,(t-game.pourStart-lift)/fillSeconds));
 }
 function bookShiftTap(name){
  const game=tapGame;

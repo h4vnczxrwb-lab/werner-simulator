@@ -201,7 +201,7 @@ function advanceGuestActivities(t,dt){
      const result=1+Math.floor(Math.random()*3);
      recordHouseScore('waldlicht',role,heimwegScore(result));
    }
-   scene.words=won?'Tor auf! Alle drei Funken.':'Mist, kurz vorm Tor erwischt.';
+   scene.words=won?'Noch en Level geschafft!':'Mist, schon alle fünf Leben weg.';
    scene.doneAt=t+3;
  }
 }

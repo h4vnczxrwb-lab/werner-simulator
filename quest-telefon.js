@@ -61,10 +61,21 @@ function questRewardXp(id){
 function checkedQuestRewards(saved){
  return Array.isArray(saved)?[...new Set(saved.filter(id=>typeof id==='string'&&(Object.hasOwn(questCalls,id)||id==='kerbpuppe')))]:undefined;
 }
+function completedQuestIds(){
+ return Object.keys(questCalls).filter(id=>questProgress(id)==='done');
+}
+
+function markInheritedQuestRewards(completedBefore){
+ const inherited=completedQuestIds().filter(id=>!completedBefore.includes(id));
+ if(!inherited.length)return;
+ const progress=eveningProgress();
+ progress.inheritedQuestRewards=[...new Set([...(progress.inheritedQuestRewards??[]),...inherited])];
+}
+
 function syncQuestRewards(progress){
  const legacy=!progress.questRewards;
  const claimed=progress.questRewards??=[];
- const completed=Object.keys(questCalls).filter(id=>questProgress(id)==='done'&&!claimed.includes(id));
+ const completed=completedQuestIds().filter(id=>!claimed.includes(id)&&!progress.inheritedQuestRewards?.includes(id));
  const puppetWon=['safe','returned'].includes(ledger.stories.kerbPuppet?.outcome);
  const newPuppet=puppetWon&&!claimed.includes('kerbpuppe');
  if(!completed.length&&!newPuppet)return;

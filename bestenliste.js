@@ -41,6 +41,7 @@ const secretAchievements={
  ellegkarte:{title:'Ellegs letzte Karte',description:'Das Herz-Ass unter Ellegs Stammhocker gefunden.'},
  feuerwehrgeldbeutel:{title:'Der verlorene Geldbeutel',description:'Den Geldbeutel nach dem Jugendfeuerwehrabend aus dem Feuerwehrhaus geholt.'},
  ellegkrone:{title:'Der schlafende König',description:'Elleg mit allen sechs Teilen dekoriert, ohne ihn zu wecken.'},
+ kerbbaumgerade:{title:'Der Kerbbaum steht wieder gerade',description:'Werners schiefen Kerbbaum mit Kraft auf Stufe 2 gerade gerückt.'},
  puppenwache:{title:'Auf der Kerbwache',description:'Den Diebstahl der Kerbpuppe verhindert.'},
  puppenrettung:{title:'Wieder auf dem Stuhl',description:'Die gestohlene Kerbpuppe zurückgeholt.'},
  thekeperfekt:{title:'Jeder Strich sitzt',description:'Bei Werners Thekenschicht alle Biere richtig gezapft und angeschrieben.'},
@@ -159,7 +160,7 @@ async function syncRanking(){
 }
 
 function isCurrentRank(category,score){
- return category!=='waldlicht'||score>heimwegScoreBase&&score<=heimwegScore(heimwegLevels.length);
+ return category!=='waldlicht'||Number.isSafeInteger(score)&&score>heimwegScoreBase;
 }
 function formattedRankingValue(category,score){
  if(category==='waldlicht')return 'Level '+(score-heimwegScoreBase)+' geschafft';
