@@ -215,27 +215,23 @@ const retellingNames={1:'Die Geschichte von der Simone',2:'Elke und die zweite D
 let skillRetelling=null;
 function storySkillActions(at){
  if(!skillLevel('storyteller')||at!=='regulars'||!readyAt(at)||skillRetelling)return [];
- const heard=ledger.stories.heardWernerStories??[];
+ const heard=(ledger.stories.heardWernerStories??[]).filter(id=>id!==1||canAskAboutSimone());
  if(!heard.length||!cardGroup(at).length)return [];
  return [['Eine gehörte Geschichte erzählen',()=>{
    speak(playerName(),'Welche Geschichte soll ich erzählen?',heard.flatMap(id=>{
      const title=retellingNames[id];
      if(!title)return [];
-     const options=[[title,()=>startSkillRetelling(id,false)]];
-     if(id===1&&skillLevel('storyteller')>=2&&foundSecrets().found.includes('simone'))
-       options.push([title+' · mit der Fliese',()=>startSkillRetelling(id,true)]);
-     return options;
+     return [[title,()=>startSkillRetelling(id)]];
    }));
    actionsMenu.open=true;
  }]];
 }
-function startSkillRetelling(id,withDetail){
+function startSkillRetelling(id){
+ if(id===1&&!canAskAboutSimone())return;
  if(!storySkillActions('regulars').length||!ledger.stories.heardWernerStories.includes(id)||!wernerStories[id])return;
  const level=skillLevel('storyteller'),t=performance.now()/1000;
  const listeners=cardGroup('regulars');
  const lines=wernerStories[id].lines.map(([,line])=>[playerName(),line]);
- if(withDetail&&id===1&&level>=2&&foundSecrets().found.includes('simone'))
-   lines.push([playerName(),'Und unten im Damenklo steht’s immer noch auf der Fliese. „simone was here“.']);
  const replies={Holger:'Ich kann mir genau vorstellen, wie das aussah.',Idde:'Die Geschichte wird immer besser.',Toady:'Warte, das Detail kannte ich noch gar nicht.',Michael:'Wie im Film. Genau so hätte die Szene anfangen müssen.'};
  lines.push([listeners[0],replies[listeners[0]]??'Hahaha, das glaub ich dir sofort.']);
  if(level>=3&&!state.late)lines.unshift(['Werner','Ei, hört mal alle her. '+playerName()+' kennt die Geschichte!']);

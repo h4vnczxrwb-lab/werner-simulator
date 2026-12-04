@@ -107,11 +107,9 @@ function playDoorKnock(){
 function playServingSound(){
  playRoomSound('./werner-servieren.wav');
 }
-function playTableLaughter(count=2){
+function playTableLaughter(count=2,delay=0){
  prepareRoomAudio();
- playRoomSound('./werner-lachen.wav',0,.40,1.25);
- playRoomSound('./werner-lachen.wav',.15,.35,1.08);
- if(count>2)playRoomSound('./werner-lachen.wav',.28,.27,.95);
+ playRoomSound('./werner-dann-stammtisch.wav',delay,count>2?1:.82);
 }
 function reactionPanel(){
  return document.querySelector('#room-reaction');

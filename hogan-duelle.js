@@ -127,8 +127,6 @@ function finishHoganDuel(won,forfeit,t){
  speak('Hogan','Du Labbing!',hoganTalkActions());
  if(!won){
    hoganDuelLaughUntil=t+6;
-   playRoomSound('./werner-lachen.wav',0,1.15);
-   playRoomSound('./lissy-kichern.wav',.5,.9);
    playTableLaughter(6);
  }
  hoganDuelBack.focus();

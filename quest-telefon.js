@@ -21,6 +21,9 @@ const questCalls={
  feuerschluessel:{caller:'Jugendwart',title:'Der alte Geräteschrankschlüssel',item:'Schlüssel mit Feuerwehranhänger',
    line:'Der alte Schlüssel vom Geräteschrank fehlt. Werner hatte ihn zuletzt. Vielleicht ist er ihm hinten am Fernseher aus der Tasche gefallen.'},
  gruenewald:{direct:true,title:'Grünewald-Challenge',line:'Frag Grünewald auf der Kerb nach einem Tipp für Sandra.'},
+ taubenlissy:{direct:true,title:'Eine Taube namens Lissy',line:'Erzähl Lissy vom Namensschild in Gerds Taubenschlag.'},
+ fassrabatt:{direct:true,title:'Elkes Fassrechnung',line:'Erzähl Werner von Elkes Vorräten, sobald du das Fass bei ihr abgeholt hast.'},
+ marcofoto:{direct:true,title:'Wie Marco zu seinem Namen kam',line:'Frag Werner nach den Fußnägeln auf dem Mallorca-Foto.'},
  ...villageErrands,
 };
 
@@ -40,6 +43,8 @@ function questProgress(id){
    return ['erledigt','kopie'].includes(stage)?'done':stage?'active':'new';
  }
  switch(id){
+   case 'marcofoto':case 'taubenlissy':case 'fassrabatt':
+     return id==='fassrabatt'&&s.gralleInvoiceDiscount?'done':s.photoClues[id]??'new';
    case 'gruenewald':return s.gruenewaldComplete?'done':gruenewaldStep()?'active':'new';
    case 'kassette':return h.breakfast.told?'done':h.cassette?'active':'new';
    case 'karten':return ['elleg','erledigt'].includes(h.ace?.outcome)?'done':h.cards?'active':'new';
@@ -274,6 +279,13 @@ function renderQuestJournal(){
    blocks.push(item,reward);
  }
  blocks.push(hint);
+ for(const id of ['taubenlissy','fassrabatt','marcofoto']){
+   if(questProgress(id)!=='active')continue;
+   const title=document.createElement('h3'),clue=document.createElement('p');
+   title.textContent=questCalls[id].title;
+   clue.textContent=questJournalHint(id);
+   blocks.push(title,clue);
+ }
  if(hasGralleErrand){
    const title=document.createElement('h3'),item=document.createElement('p'),gralleHint=document.createElement('p');
    title.textContent=questCalls.gralle.title;

@@ -118,6 +118,10 @@ function checkedEveningStories(source,day){
      ?{day:lost.day,at:lost.at,item:lost.item,cigarettes:lost.item==='cigarettes'&&Number.isSafeInteger(lost.cigarettes)&&lost.cigarettes>0?lost.cigarettes:0}:null,
    lissyParents:Object.fromEntries(Object.keys(lissyParentNames).filter(person=>validDay(source?.lissyParents?.[person]))
      .map(person=>[person,source.lissyParents[person]])),
+   photoClues:Object.fromEntries(['taubenlissy','fassrabatt','marcofoto'].filter(id=>
+     ['active','done'].includes(source?.photoClues?.[id])).map(id=>[id,source.photoClues[id]])),
+   gralleInvoiceDiscount:source?.gralleInvoiceDiscount===500?500:0,
+   gralleBeerDue:source?.gralleBeerDue===true,
    pubFinds:checkedPubFinds(source?.pubFinds,day),
    holgerEscortedDay:source?.holgerEscortedDay===day?day:0,
    fireStationWallet:source?.fireStationWallet===true,

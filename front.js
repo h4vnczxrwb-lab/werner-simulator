@@ -129,17 +129,23 @@ function outdoorChatters(t){
 }
 function pubClosedForNight(){return evening.minutes>=closingTimeFor();}
 function homeDayAction(){return [homeDayLabel,finishDayHome];}
+const peekWindowAction=['Vorsichtig durchs Fenster schauen',peekThroughPubWindow];
+function peekThroughPubWindow(){
+ if(state.room!=='street'||playerAsleep()||mustUseWc()||eveningScenes.homeward)return;
+ openQuestItemDetail('fenster-stammgaeste.webp','Ein Blick durchs Kneipenfenster',
+   'Du siehst Alec, Hogan, Werner und andere bekannte Stammgäste.');
+}
 function streetOptions(){
  if(pubClosedForNight()){
    const knock=closedDoorLabel();
-   return [...haschertStreetAction(),['Urquell-Plakat ansehen',openUrquellPoster],...(canKnockAfterClosing()&&closedDoorStep?[[knock,knockAfterClosing]]:[]),homeDayAction()];
+   return [peekWindowAction,...haschertStreetAction(),['Urquell-Plakat ansehen',openUrquellPoster],...(canKnockAfterClosing()&&closedDoorStep?[[knock,knockAfterClosing]]:[]),homeDayAction()];
  }
  const chitChat=outdoorChatters(performance.now()/1000).map(guest=>['Mit '+(displayGuestName(guest.name))+' quatschen',()=>talkOutside(guest.name)]);
  if(kerbPuppetAvailable())chitChat.unshift(['Zur Kerbpuppe',openKerbPuppet]);
  const rumor=kerbRumorStreetAction();
  if(rumor)chitChat.unshift(rumor);
  if(ledger.cigarettes)chitChat.unshift(['Zigarette rauchen · '+ledger.cigarettes,startSmoke]);
- chitChat.push(['Urquell-Plakat ansehen',openUrquellPoster],...villageRouteActions());
+ chitChat.push(peekWindowAction,['Urquell-Plakat ansehen',openUrquellPoster],...villageRouteActions());
  return [...marioOutsideActions(),...outsideSoilActions(),...haschertStreetAction(),...chitChat];
 }
 function finishDayHome(){

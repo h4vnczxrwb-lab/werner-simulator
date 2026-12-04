@@ -83,12 +83,16 @@ function advanceKneipenAnekdoten(t){
    }
    return;
  }
- if(t<scene.next||dialogueIsPending(t))return;
+ if(t<scene.next)return;
  const [x,y]=nodes[scene.at];
- if(Math.hypot(state.x-x,state.y-y)>130||dartFocus()||mustUseWc()||playerAsleep()){
+ // If another conversation keeps the floor, let visiting friends go back to their seats.
+ const waitingForSpeech=dialogueIsPending(t);
+ if(Math.hypot(state.x-x,state.y-y)>130||dartFocus()||mustUseWc()||playerAsleep()||
+   (waitingForSpeech&&t-scene.next>12)){
    scene.returnAt=t;
    return;
  }
+ if(waitingForSpeech)return;
  const line=scene.lines[scene.index++];
  if(line){
    const seconds=lineTime(line[1]);

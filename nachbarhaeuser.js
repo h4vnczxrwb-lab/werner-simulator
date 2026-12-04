@@ -10,8 +10,67 @@ const iddeDoorPath=[[73,83],[72.4,78],[71.4,69.5],[70.7,66.1]];
 const toadyDoorPath=[[33.8,83],[33.7,78],[33.2,68.4],[33.2,66.7]];
 let neighborPosition=neighborSidewalk,neighborFrame=null,neighborTimer=null,neighborFacing=1;
 let petraCallTimer=null;
+const gardenGate=document.querySelector('#gerd-garden');
+const gardenPigeon=document.querySelector('#gerd-pigeon');
+const pigeonPlate=document.querySelector('#gerd-nameplate');
+const pigeonHeads=new Image();
+// Each row holds six poses of one bird, aligned to its perch in the photograph.
+const perchPositions=[[501,603],[571,602],[978,444],[1035,453],[1119,423],[1116,482],[959,508],[1032,515],[1114,544],[954,577],[1035,579],[1115,610],[968,649],[1047,650],[1057,653],[1104,668],[978,716],[1061,741],[1038,741],[1001,748],[970,748],[951,756],[798,773],[778,776],[743,767],[707,742],[672,754],[631,750],[614,754],[485,751],[385,758],[604,823],[1214,763]];
+let pigeonTimer=null,pigeonFrame=null;
+function animatePigeons(now){
+ if(gardenPigeon.hidden)return;
+ const c=gardenPigeon.getContext('2d');
+ c.clearRect(0,0,1536,1024);
+ if(pigeonHeads.naturalWidth)perchPositions.forEach(([x,y],i)=>{
+   const cycle=3100+(i*419)%6200;
+   const beat=((now+i*997)%cycle)/700;
+   if(beat>=1)return;
+   const frame=Math.round(5*Math.sin(Math.PI*beat)**2);
+   if(frame)c.drawImage(pigeonHeads,frame*40,i*48,40,48,x,y,40,48);
+ });
+ pigeonFrame=setTimeout(()=>animatePigeons(performance.now()),90);
+}
+function loftCoo(){
+ if(pigeonPlate.hidden)return;
+ playRoomSound('./taube-gurren.wav',0,.23+Math.random()*.12,.91+Math.random()*.16);
+ if(Math.random()<.30)playRoomSound('./taube-gurren.wav',.5,.14,1.08);
+ pigeonTimer=setTimeout(loftCoo,4700+Math.random()*4900);
+}
+pigeonPlate.addEventListener('click',()=>{
+ if(pigeonPlate.hidden)return;
+ notePhotoClue('taubenlissy');
+ openQuestItemDetail('gerds-taubenschlag.webp','Lissy','Unter dem Sitzfach hängt ein kleines Schild. Gerd hat seine weiße Taube tatsächlich „Lissy“ genannt.');
+});
+
+function enterGerdsGarden(){
+ prepareRoomAudio();
+ setNeighborDoors(false);
+ walkAtNeighborHouses([[46,80],[47,73],[47,68]],()=>{
+   resetNeighborHouses();
+   villageTitle.textContent='Gerds Taubenschlag';
+   villageArt.src='./gerds-taubenschlag.webp';
+   villageArt.alt='Gerds Taubenschlag vor den Obstgärten am Hang.';
+   pigeonHeads.src='./gerds-taubenschar.webp';
+   pigeonPlate.hidden=false;
+   gardenPigeon.hidden=neighborReducedMotion.matches;
+   setVillageScene('','Unten rechts pickt eine Taube nach Körnern.','Zurück vor Toadys Haus',()=>{
+     resetNeighborHouses();
+     villageArt.src='./'+villagePlaces.neighbors.path;
+     villageArt.alt=villagePlaces.neighbors.image;
+     villageTitle.textContent=villagePlaces.neighbors.title;
+     visitNeighborHouses();
+   });
+   animatePigeons(performance.now());
+   loftCoo();
+ });
+}
+gardenGate.addEventListener('click',enterGerdsGarden);
 
 function resetNeighborHouses(){
+ clearTimeout(pigeonTimer);
+ clearTimeout(pigeonFrame);
+ pigeonPlate.hidden=true;
+ gardenPigeon.hidden=true;
  clearTimeout(neighborTimer);
  clearTimeout(petraCallTimer);
  petraCallTimer=null;
@@ -74,7 +133,7 @@ function petraCallsMarkus(){
  });
 }
 function setNeighborDoors(enabled){
- iddeHomeDoor.hidden=toadyHomeDoor.hidden=!enabled;
+ gardenGate.hidden=iddeHomeDoor.hidden=toadyHomeDoor.hidden=!enabled;
  if(!enabled){
    clearTimeout(petraCallTimer);
    petraCallTimer=null;

@@ -80,8 +80,8 @@ function answerMarioRumor(){
  addEveningXp(3,{story:true});
  storeLedger();
  villagePubScene('Lissy',marioVersions[rumor.version].reply);
- playRoomSound('./lissy-kichern.wav',.5,.65);
  if(storyAtStammtisch())playTableLaughter(2);
+ else playRoomSound('./lissy-kichern.wav',.5,.65);
 }
 function localGuestStoryActions(name){
  const story=villageStories();

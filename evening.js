@@ -366,7 +366,7 @@ function switchRole(role){
    jarFills:ledger.jarFills,dirty:ledger.dirty,dirtyGlassSeats:ledger.dirtyGlassSeats,holgerSpent:ledger.holgerSpent,
    kerbMorningDay:ledger.kerbMorningDay,selfTapPending:ledger.selfTapPending,blowRounds:ledger.blowRounds};
  const {houseQuests:sharedHouseQuests,questPhone,fireKey}=villageStories();
- const {gralleErrand,gralleBriefed,beerSupply,fireStationWallet}=ledger.stories;
+ const {gralleErrand,gralleBriefed,beerSupply,fireStationWallet,gralleInvoiceDiscount}=ledger.stories;
  const previous=selectedRole;
  const wasClosed=pubClosedForNight();
  evening.sip=null;
@@ -381,6 +381,11 @@ function switchRole(role){
  dismissSceneActions();
  storeLedger();
  selectedRole=role;
+ if(previous==='Toady'&&phoneCall.phase==='await')ringToady(t);
+ // A return walk prepared for the player has no NPC route yet.
+ if(previous==='Toady'&&phoneCall.phase==='toady-back'&&!phoneCall.plan){
+   phoneCall.plan=phonePath('phone',phoneCall.table,nodes.phone,phoneCall.seat);
+ }
  eveningScenes.firstBeerOffer=false;
  resetLissyGreeting();
  if(activeRun==='legacy')saveWrite(oldRoleKey,role);
@@ -395,7 +400,7 @@ function switchRole(role){
    nightProgress.lastCall=evening.minutes>=lastCallFor();
  }
  showRoleBonus();
- Object.assign(ledger.stories,{gralleErrand,gralleBriefed,beerSupply,fireStationWallet});
+ Object.assign(ledger.stories,{gralleErrand,gralleBriefed,beerSupply,fireStationWallet,gralleInvoiceDiscount});
  Object.assign(villageStories(),{houseQuests:sharedHouseQuests,questPhone,fireKey});
  markInheritedQuestRewards(completedBefore);
  if(next.day!==personalDay){
@@ -593,9 +598,10 @@ function actionList(at,call){
 }
 function counterActions(){
  const actions=actionList('stools',false);
+ if(ledger.stories.gralleBeerDue)actions.unshift(['Werners Freibier einlösen',claimGralleBeer]);
  actions.push(...lampSpoonAction());
  actions.push(fernetBottleAction(),himbiBottleAction(),...ellegFernetActions(),...glaserActions('stools'),...foundItemQuestions('Werner'),...pubFindAction('ellegkarte'),
-   ...pubFindTalkOptions('Werner'),...pubFindTalkOptions('Elleg'),...breakfastFollowupActions(host()),...keepsakePubActions('Lissy'),...gralleErrandActions(),...asbachCounterActions(),...youthFireStationHint(),...localCounterStoryActions(),...pubEveningCounterActions(),...pubRequestActions());
+   ...pubFindTalkOptions('Werner'),...pubFindTalkOptions('Lissy'),...pubFindTalkOptions('Elleg'),...breakfastFollowupActions(host()),...keepsakePubActions('Lissy'),...gralleErrandActions(),...asbachCounterActions(),...youthFireStationHint(),...localCounterStoryActions(),...pubEveningCounterActions(),...pubRequestActions());
  if(canRedistributeSkills())actions.push(['Skillpunkte neu verteilen',offerSkillRedistribution]);
  if(firstVisitPending()&&!state.late)actions.unshift(['Bei Werner und Lissy vorstellen',firstVisitAtCounter]);
  if(eveningScenes.firstBeerOffer&&!ledger.servings.stools&&!evening.order)actions.unshift(
@@ -608,7 +614,7 @@ function counterActions(){
  if(keg?.phase==='empty'&&host()==='Werner')actions.unshift(['Beim Fasswechsel helfen',openKeg]);
  if(cdSkip)actions.unshift(['Nach der springenden CD schauen',cdSkipMenu]);
  if(canTellWernerStory()){
-   actions.push([storyForToday().option,()=>askForWernerStory(performance.now()/1000)]);
+   actions.push(...wernerStoryActionsAtCounter());
    if(ledger.day!==5&&haschert?.phase==='inside'&&!ledger.stories.heardWernerStories.includes(5))
      actions.push([wernerStories[5].option,()=>askForWernerStory(performance.now()/1000,5)]);
    if(ledger.day>4&&storyNight('mario')&&!canHearMario())actions.push([wernerStories[4].option,()=>askForWernerStory(performance.now()/1000,4)]);
@@ -628,6 +634,7 @@ function tableActions(at){
  const actions=actionList(at,true);
  actions.push(...glaserActions(at),...storySkillActions(at),...(at==='regulars'?[...marioTableActions(),...houseQuestTableActions(),...kaiReportTableActions(),...anonymousGiftActions(),...ellegClosingActions(),...finalCutletActions()]:[]));
  if(at==='regulars'){
+   actions.push(['Mallorca-Foto an der Wand betrachten',inspectMallorcaPhoto]);
    if(canTellBreakfastStory())actions.unshift(['Vom verschobenen Frühschoppen erzählen',tellBreakfastStory]);
    actions.push(...aceClueActions(playerName()),...keepsakePubActions(playerName()),...villageErrandTalkActions(playerName()));
  }

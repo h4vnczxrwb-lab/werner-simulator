@@ -26,7 +26,9 @@ function recordHouseScore(category,role,score){
  saveWrite(houseScoreKey,JSON.stringify(records));
 }
 
+const lastGuestOuting=new Map();
 function resetGuestActivities(){
+ lastGuestOuting.clear();
  guestActivity=null;
  guestActivityIndex=0;
  guestActivityDue=null;
@@ -58,7 +60,14 @@ function beginGuestActivity(kind,t){
  const guests=[];
  const michael=choices.findIndex(guest=>guest.name==='Michael');
  if(kind==='retro'&&michael>=0&&Math.random()<.72)guests.push(choices.splice(michael,1)[0]);
- while(guests.length<count)guests.push(choices.splice(Math.floor(Math.random()*choices.length),1)[0]);
+ // Draw among the guests who have waited longest for a turn.
+ while(guests.length<count){
+   const oldest=Math.min(...choices.map(guest=>lastGuestOuting.get(guest.name)??-Infinity));
+   const candidates=choices.filter(guest=>(lastGuestOuting.get(guest.name)??-Infinity)===oldest);
+   const next=candidates[Math.floor(Math.random()*candidates.length)];
+   guests.push(choices.splice(choices.indexOf(next),1)[0]);
+ }
+ for(const guest of guests)lastGuestOuting.set(guest.name,t);
  const [x,y]=nodes[kind];
  const spots=kind==='dart'?[nodes.dart,opponentSpot]:[[x-3,y],[x+14,y+7],[x-19,y+6]];
  const actors=guests.map(({name,start,seat},i)=>{
@@ -155,15 +164,17 @@ function advanceGuestActivities(t,dt){
    if(state.room!=='ground'||evening.minutes>=24*60+45)return;
    guestActivityDue??=evening.guestStart+38;
    if(t<guestActivityDue)return;
-   const kind=guestActivities[guestActivityIndex%guestActivities.length];
-   if(beginGuestActivity(kind,t))guestActivityIndex++;
-   else guestActivityDue=t+7;
+   for(let i=0;i<guestActivities.length;i++){
+     const kind=guestActivities[guestActivityIndex++%guestActivities.length];
+     if(beginGuestActivity(kind,t))return;
+   }
+   guestActivityDue=t+5;
    return;
  }
  if(scene.returnAt!==null){
    if(t-scene.returnAt>Math.max(...scene.actors.map(actor=>actor.back.duration))){
      guestActivity=null;
-     guestActivityDue=t+32+Math.random()*26;
+     guestActivityDue=t+16+Math.random()*14;
    }
    return;
  }

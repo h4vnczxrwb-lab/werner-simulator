@@ -18,6 +18,7 @@ const villageAlternative=document.querySelector('#village-place-alternative');
 const villageExtra=document.querySelector('#village-place-extra');
 const villageErrandButtons=document.querySelector('#village-errand-actions');
 let villageExtraAct=null;
+const gralleWindow=document.querySelector('#gralle-window');
 const gralleDoor=document.querySelector('#gralle-door');
 const gralleScenery=document.querySelector('#gralle-scenery');
 const gralleDoorLeaf=document.querySelector('#gralle-door-leaf');
@@ -272,6 +273,8 @@ function setVillageScene(speaker,words,action='',next=null,alternative=null,extr
  villageAction.textContent=action;
  villageAction.hidden=!action;
  gralleDoor.hidden=next!==knockAtGralle;
+ gralleWindow.hidden=gralleDoor.hidden;
+ if(next===knockAtGralle)alternative=['Vorsichtig durchs Fenster schauen',peekIntoGralle];
  fireStationBell.hidden=next!==ringAtFireStation;
  villageAct=next;
  villageAlternative.textContent=alternative?.[0]??'';
@@ -293,6 +296,7 @@ villageAlternative.addEventListener('click',()=>performVillageAction(villageOthe
 villageExtra.addEventListener('click',()=>performVillageAction(villageExtraAct));
 villageContinue.addEventListener('click',()=>openVillageRoute());
 villageClose.addEventListener('click',goToWernerFromVillage);
+gralleWindow.addEventListener('click',()=>performVillageAction(peekIntoGralle));
 gralleDoor.addEventListener('click',()=>villageAction.click());
 fireStationBell.addEventListener('click',()=>villageAction.click());
 villageDialog.addEventListener('close',()=>{
@@ -341,6 +345,12 @@ function waitAtGralle(delay,next){
    gralleTimeout=null;
    if(villageDialog.open&&!gralleScenery.hidden)next();
  },delay);
+}
+function peekIntoGralle(){
+ if(currentVillagePlace!==villagePlaces.gralle||gralleWindow.hidden)return;
+ notePhotoClue('fassrabatt');
+ openQuestItemDetail('gralle-vorrat.webp','Ein Blick in die Gralle',
+   'Auf dem Schrank stehen eine staubige Kiste Bier und eine Tüte Pommes. Auf dem Karton steht: „Haltbar bis August 1994“.');
 }
 function visitGralle(){
  gralleDoorLeaf.style.backgroundImage='url("'+villageArt.src+'")';

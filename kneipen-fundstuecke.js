@@ -24,7 +24,22 @@ function collectPubFind(id){
  unlockSecret(id,false);
  progressAchievement(secretAchievements[id].title,8,true);
 }
+const mallorcaPhotoSpot=[112,198,23,17];
+const mallorcaPhoto=new Image();
+mallorcaPhoto.src='./mallorca-1993-v367.webp';
+function inspectMallorcaPhoto(){
+ const asset='mallorca-1993-v367.webp',title='Mallorca 1993';
+ openQuestItemDetail(asset,title,'Werner, Elleg und die anderen vor der Windmühle. Rechts steht Schuhbeddsches im verschwitzten Hemd. Er schaut gerade in die andere Richtung.',
+   ['Weiterlesen',()=>{
+     notePhotoClue('marcofoto');
+     openQuestItemDetail(asset,title,'Unter dem Foto steht mit Kuli „Fußnäschels Marco“. Warum ausgerechnet Fußnägel? Das weiß bestimmt Werner.');
+   }]);
+}
 function drawPubFindSpots(){
+ const [mx,my,mw,mh]=mallorcaPhotoSpot;
+ box(mx,my,mw,mh,'#583824');
+ box(mx+1,my+1,mw-2,mh-2,'#d4b68b');
+ if(mallorcaPhoto.naturalWidth)ctx.drawImage(mallorcaPhoto,mx+2,my+2,mw-4,mh-4);
  const {hit:[x,y]}=pubFindSpots.kerbfoto;
  box(x,y,24,16,'#4e3438');
  box(x+1,y+1,22,14,'#c7a982');
@@ -44,6 +59,11 @@ function drawPubFindSpots(){
 }
 function clickPubFind(x,y){
  if(state.room!=='ground'||hallwayVisible()||dartFocus()||playerAsleep()||mustUseWc())return false;
+ if(hitRegion(mallorcaPhotoSpot,x,y)){
+   if(readyAt('regulars'))inspectMallorcaPhoto();
+   else travel('regulars',inspectMallorcaPhoto);
+   return true;
+ }
  const id=Object.keys(pubFindSpots).find(key=>hitRegion(pubFindSpots[key].hit,x,y)&&
    (key==='kerbfoto'||!pubFinds()[key]));
  if(!id)return false;
@@ -106,10 +126,14 @@ function pubFindTalkOptions(name){
    speak('Hogan','Falsch aufgeschrieben! Des zählt net, du Labbing.',hoganTalkActions());
    showSceneSpeech('Lissy','Zwanzig Punkte Rest hattest du. Einmal Doppel-Zehn, und das Finale war meins.',6,{defer:true});
  }]];
- if(name==='Werner'&&pubFinds().kerbfoto)return [['Werner nach dem Kerbfoto fragen',()=>{
+ if(name==='Lissy'||name==='Werner'){
+   const options=photoTalkActions(name);
+   if(name==='Werner'&&pubFinds().kerbfoto)options.push(['Werner nach dem Kerbfoto fragen',()=>{
    if(!readyAt('stools')&&!readyAt('chair')){travel(state.late?'chair':'stools',()=>showWernerPubPhoto());return;}
    showWernerPubPhoto();
- }]];
+   }]);
+   return options;
+ }
  if(name==='Elleg'){
    const actions=[...ellegAceActions(),...keepsakePubActions('Elleg')];
    if(canReturnEllegCard())actions.push(['Elleg sein Herz-Ass zurückgeben',()=>travel('stools',returnEllegCard)]);
@@ -198,6 +222,8 @@ function openInventory(){
  if(ledger.asbach.phase==='schluessel')add('🔑','Garagenschlüssel','sportheim-garagenschluessel.png');
  if(ledger.asbach.phase==='flasche')add('🍾','Drei-Liter-Flasche Asbach','asbach-drei-liter.png');
  if(ledger.stories.gralleErrand==='fass')add('🛢️','Elkes Bierfass','elkes-bierfass.png');
+ if(kegCollected())add('🧾','Elkes Fassrechnung',kegReceipt);
+ if(ledger.stories.gralleBeerDue)add('🍺','Freibier bei Werner am Tresen');
  if(ledger.cigarettes>0)add('🚬','Zigaretten','zigarettenschachtel.png');
  if(ledger.condomPack?.day===ledger.day)add('📦','Kondompackung','kondompackung.png');
  document.querySelector('#inventory-empty').hidden=items.length>0;

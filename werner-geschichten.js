@@ -2,12 +2,11 @@
 
 const wernerStories={
  1:{
-   simone:true,
-   option:'Werner nach der Geschichte vom Porno-Wilhelm fragen',
-   question:'Werner, wie war das damals noch mal mit’m Porno-Wilhelm, als er die Simone geeselt hat?',
+   option:'Werner nach „Simone was here“ fragen',
+   question:'Werner, unten im Damenklo steht mit Lippenstift „Simone was here“. Wer war denn die Simone?',
    lines:[
-    ['Werner','Wir standen am Fenster. Auf einmal hörst du unten so ein lautes Rumoren. Das war die Frau vom Porno-Wilhelm. Die hat ihn auf’m Damenklo erwischt, wie er grad die Simone eselt.'],
-    ['Werner','Und der Wilhelm guckt seine Frau an und sagt: „Lass dir doch erklären!“'],
+    ['Werner','Mir standen bei de Lissy am Küchenfenster. Unne im Hof, links beim Klo, hörste auf einmal so ein Rumoren. Das war die Frau vom Porno-Wilhelm. Die hat ihn auf’m Damenklo erwischt, wie er grad die Simone eselt.'],
+    ['Werner','Un aus dem Klo ruft der Wilhelm: „Lass dir doch erklären!“'],
     ['Lissy','Ja, und während er noch mit seiner Frau redet, eselt er die Simone einfach weiter!'],
     ['Lissy','Und seine Frau schreit die ganze Zeit weiter: „Du Sau! Du Sau! Du Sau!“'],
    ],
@@ -49,7 +48,13 @@ const wernerStories={
    ],
  },
 };
-function storyForToday(){return wernerStories[ledger.day]??wernerStories[1];}
+function canAskAboutSimone(){return foundSecrets().found.includes('simone');}
+function wernerStoryActionsAtCounter(){
+ const keys=[];
+ if(canAskAboutSimone())keys.push(1);
+ if(ledger.day>1&&wernerStories[ledger.day])keys.push(ledger.day);
+ return keys.map(key=>[wernerStories[key].option,()=>askForWernerStory(performance.now()/1000,key)]);
+}
 let wernerStory=null;
 const wernerStoryLissySpot=[138,120];
 
@@ -58,43 +63,24 @@ function canTellWernerStory(){
    !phoneActor('Lissy')&&!sockScene&&!wernerCopyScene&&nightProgress.beerStart===null&&
    currentTill(performance.now()/1000)===null&&!wernerStory;
 }
-function askForWernerStory(t,key=wernerStories[ledger.day]?ledger.day:1){
- if(!canTellWernerStory())return;
+function askForWernerStory(t,key){
+ if(!wernerStories[key]||!canTellWernerStory()||(key===1&&!canAskAboutSimone()))return;
  const path=walkPlan([[80,130],nodes.kitchen,...route('kitchen','server').map(id=>nodes[id]),wernerStoryLissySpot],82);
  const today=wernerStories[key];
- wernerStory={key,lines:today.lines,simone:today.simone,index:-1,next:t+Math.max(1.7,path.duration),start:t,path,laughAt:null};
+ wernerStory={key,lines:today.lines,index:-1,next:t+Math.max(1.7,path.duration),start:t,path,laughAt:null};
  prepareRoomAudio();
- playRoomSound('./werner-lachen.wav',0,.43,1.08,.88);
  speak(playerName(),today.question,wernerStoryActions);
  actionsMenu.open=true;
 }
-function canMentionSimone(story){
- return story?.simone&&story.laughAt!==null&&!story.simoneMentioned&&foundSecrets().found.includes('simone');
-}
 function wernerStoryActions(){
- const options=[];
- if(canMentionSimone(wernerStory))options.push(['Erzählen, was auf der Fliese steht',mentionSimone]);
- options.push([wernerStory?.laughAt===null?'Weiter erzählen':'Geschichte beenden',()=>tellWernerStoryLine(performance.now()/1000)],
-   ['Zurück zum Tresen',()=>{wernerStory=null;bar();}]);
- return options;
-}
-function mentionSimone(){
- const story=wernerStory;
- if(!canMentionSimone(story))return;
- const t=performance.now()/1000;
- story.simoneMentioned=true;
- story.laughAt=t+1.6;
- story.next=t+7;
- speak(playerName(),'Unten im Damenklo steht’s immer noch auf der Fliese. „simone was here“.',wernerStoryActions);
- queuePubReaction('Lissy','Hahaha! Mit Lippenstift? Un die Fliese hab ich die ganze Zeit geputzt!',t,1.6);
- playWernerStoryLaughter(t,1.6,true);
+ return [[wernerStory?.laughAt===null?'Weiter erzählen':'Geschichte beenden',()=>tellWernerStoryLine(performance.now()/1000)],
+   ['Zurück zum Tresen',()=>{wernerStory=null;bar();}]];
 }
 function playWernerStoryLaughter(t,delay=0,crowd=false){
- playRoomSound('./werner-lachen.wav',delay,.87);
- playRoomSound('./lissy-kichern.wav',delay+.5,.80);
- if(crowd||wernerStoryListeners(t).length){
-   playRoomSound('./werner-lachen.wav',delay+.83,.24,1.24);
-   playRoomSound('./werner-lachen.wav',delay+1.22,.25,.96);
+ if(crowd||wernerStoryListeners(t).length)playTableLaughter(4,delay);
+ else{
+   playRoomSound('./werner-lachen.wav',delay,.87);
+   playRoomSound('./lissy-kichern.wav',delay+3.3,.80);
  }
 }
 function tellWernerStoryLine(t){
@@ -115,12 +101,49 @@ function tellWernerStoryLine(t){
    addEveningXp(3,{story:true});
    storeLedger();
  }
- story.next=t+(canMentionSimone(story)?14:5.25);
+ story.next=t+5.25;
  playWernerStoryLaughter(t);
  speak('Werner',wernerStoryListeners(t).length?'Werner und Lissy lachen los. Die Gäste in Hörweite lachen mit.':
    'Werner und Lissy lachen sich am Tresen schlapp.',wernerStoryActions);
 }
+const simoneView=document.querySelector('#simone-hofblick');
+const simoneCourtyard=new Image();
+function drawSimoneCourtyard(shift){
+ const c=simoneView.getContext('2d');
+ c.drawImage(simoneCourtyard,0,0);
+ if(!shift)return;
+ c.save();
+ c.beginPath();
+ c.moveTo(251,105);c.lineTo(352,76);c.lineTo(357,245);c.lineTo(270,276);c.closePath();
+ c.clip();c.drawImage(simoneCourtyard,shift,0);c.restore();
+}
+function advanceSimoneCourtyard(t){
+ const story=wernerStory;
+ if(story?.key!==1||story.laughAt!==null||story.index<0||story.index===1||!readyAt('stools')||state.late){
+   simoneView.hidden=true;
+   return;
+ }
+ if(!simoneCourtyard.src)simoneCourtyard.src='./simone-kuechenfenster.webp';
+ if(!simoneCourtyard.naturalWidth)return;
+ const fresh=simoneView.hidden||story.courtyardLine!==story.index;
+ if(fresh){
+   simoneView.hidden=false;
+   story.courtyardLine=story.index;
+   story.rattleAt=t+1.25;
+   story.rattled=false;
+ }
+ const phase=t-story.rattleAt;
+ if(phase>=0&&!story.rattled){
+   story.rattled=true;
+   playRoomSound('./simone-wc-riegel.wav',0,.78);
+ }
+ const shift=phase>=0&&phase<.7&&!villageReducedMotion.matches?
+   Math.round(4*Math.sin(phase*80)*(1-phase/.7)):0;
+ if(fresh||shift!==story.doorShift)drawSimoneCourtyard(shift);
+ story.doorShift=shift;
+}
 function advanceWernerStory(t){
+ advanceSimoneCourtyard(t);
  if(!wernerStory)return;
  if(!readyAt('stools')||state.late){wernerStory=null;return;}
  if(t>=wernerStory.next&&!dialogueIsPending(t))tellWernerStoryLine(t);
@@ -145,6 +168,6 @@ function drawWernerStoryLaughter(t){
  label('Ha! Ha! Ha!',x-8,y-48,'#ffd294',8);
  label('Hihi!',wernerStoryLissySpot[0]+5,wernerStoryLissySpot[1]-42,'#eebbc0',7);
  for(const [i,{pos}] of wernerStoryListeners(t).entries()){
-   if(t-start>=.46+i*.1)label('Ha! Ha!',pos[0]+(i%2?7:-7),pos[1]-42-2*Math.sin((t-start)*13+i),'#ffd294',7);
+   if(t-start>=1.95+i*.1)label('Ha! Ha!',pos[0]+(i%2?7:-7),pos[1]-42-2*Math.sin((t-start)*13+i),'#ffd294',7);
  }
 }
