@@ -59,9 +59,11 @@ function canAskAboutSimone(){return foundSecrets().found.includes('simone');}
 function wernerStoryActionsAtCounter(){
  const keys=[];
  if(canAskAboutSimone())keys.push(1);
- if(ledger.day>1&&ledger.day!==4&&wernerStories[ledger.day])keys.push(ledger.day);
+ for(const day of [2,3,5])if(ledger.day>=day)keys.push(day);
  if(ledger.stories.marioShirtRead)keys.push(4);
- return keys.map(key=>[wernerStories[key].option,()=>askForWernerStory(performance.now()/1000,key)]);
+ const heard=ledger.stories.heardWernerStories??[];
+ const titles={1:'Simone',2:'Elke',3:'Grünewald auf der Kerb',4:'Marios Heimfahrt',5:'Haschert und der Puma'};
+ return [...new Set([...keys,...heard])].map(key=>[heard.includes(key)?'Geschichte nochmal erzählen lassen · '+titles[key]:wernerStories[key].option,()=>askForWernerStory(performance.now()/1000,key)]);
 }
 let wernerStory=null;
 const wernerStoryLissySpot=[138,120];
@@ -72,7 +74,7 @@ function canTellWernerStory(){
    currentTill(performance.now()/1000)===null&&!wernerStory;
 }
 function askForWernerStory(t,key,read=false){
- if(!wernerStories[key]||!canTellWernerStory()||(key===4&&!ledger.stories.marioShirtRead)||(key===1&&!canAskAboutSimone()))return;
+ if(!wernerStories[key]||!canTellWernerStory()||(!ledger.stories.heardWernerStories?.includes(key)&&((key===4&&!ledger.stories.marioShirtRead)||(key===1&&!canAskAboutSimone()))))return;
  if(key===4&&!read){openMarioFilm();return;}
  const path=walkPlan([[80,130],nodes.kitchen,...route('kitchen','server').map(id=>nodes[id]),wernerStoryLissySpot],82);
  const today=wernerStories[key];
