@@ -144,15 +144,30 @@ function paintLampShade(target,shade,x,y,width,height){
    for(const [index,count] of shade.dents.entries()){
      if(!count)continue;
      const [cx,cy]=lampDentCenters[index].map((v,i)=>v*(i?image.height:image.width));
-     const depth=1-Math.exp(-count*.35),rx=17+15*depth,ry=8+6*depth;
+     const depth=1-Math.exp(-count*.42),rx=19+16*depth,ry=9+7*depth;
+     // Keep the broad bend and accumulate smaller hammer marks in the struck area.
+     const marks=Array.from({length:Math.min(count,48)},(_,hit)=>{
+       const angle=hit*2.39996+index*.8;
+       const radius=hit?Math.sqrt((hit%9)/9):0;
+       const repeats=Math.floor((count-1-hit)/48);
+       return [Math.cos(angle)*radius*.72,Math.sin(angle)*radius*.62,.25+.07*(hit%3),1+.45*Math.log1p(repeats)];
+     });
      for(let py=Math.floor(cy-ry);py<=cy+ry;py++)for(let px=Math.floor(cx-rx);px<=cx+rx;px++){
        const u=(px-cx)/rx,v=(py-cy)/ry;
        const weight=Math.max(0,1-u*u-v*v);
        if(!weight)continue;
        const bend=weight*weight*depth;
-       const sy=Math.round(py+5*bend),sx=Math.round(px+2*u*bend);
+       let indent=0,slope=0;
+       for(const [mx,my,size,strength] of marks){
+         const dx=(u-mx)/size,dy=(v-my)/(size*1.25);
+         const falloff=Math.max(0,1-dx*dx-dy*dy);
+         indent+=falloff*falloff*strength;
+         slope+=falloff*(dy*.23-dx*.09)*strength;
+       }
+       const sy=Math.min(image.height-1,Math.round(py+8*bend+2.7*indent));
+       const sx=Math.max(0,Math.min(image.width-1,Math.round(px+3*u*bend+indent*.8)));
        const src=(sy*image.width+sx)*4,dst=(py*image.width+px)*4;
-       const light=1+bend*(.49*v-.19*u-.10);
+       const light=1+bend*(.72*v-.25*u-.13)+slope-.065*indent;
        for(let channel=0;channel<3;channel++)pixels.data[dst+channel]=originalLampPixels.data[src+channel]*light;
        pixels.data[dst+3]=originalLampPixels.data[src+3];
      }

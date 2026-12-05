@@ -95,39 +95,16 @@ function lockCornerSip(t,points){
    race.feedback=mariacronReaction+' '+race.feedback;
  }
 }
-function cornerEvening(){
- if(ledger.stories.cornerEvening?.day!==ledger.day)ledger.stories.cornerEvening={day:ledger.day,done:false,GastBraun:0,GastPflaume:0};
- return ledger.stories.cornerEvening;
-}
-function countCornerDrink(name,won=false){
- const visit=cornerEvening();
- if(!visit.done)visit[name]=Math.min(2,visit[name]+(won?2:1));
-}
-function cornerInvitationReady(name){
- const visit=ledger.stories.cornerEvening;
- return visit?.day===ledger.day&&!visit.done&&visit[name]>=2;
-}
-function offerCornerInvitation(name,line='Komm, wir gehen kurz nach unten. Da können wir in Ruhe schwätzen.'){
- focusCornerFlirt(name,performance.now()/1000);
- villagePubScene(cornerNames[name],line,[
-   ['Mit '+cornerNames[name]+' nach unten gehen',()=>walkToWcCutaway(name)],
-   ['Später',endCornerFlirt],
- ]);
-}
 function finishCornerRace(){
  const {name,player,opponent}=cornerRace;
  cornerRace=null;
  racePanel.hidden=true;
- const total=' ('+player+' : '+opponent+')';
- const won=player>opponent;
- if(won)rankVictory('exen','cornerRace');
- if(player>0){countCornerDrink(name,won);storeLedger();}
- if(cornerInvitationReady(name)){
-   offerCornerInvitation(name,(won?'Gewonnen!':'Diesmal geht der Sieg an mich.')+total+' Kommst du mit nach unten?');
- }else{
-   speak(cornerNames[name],(won?'Gut gespielt!':player>0?'Den hol ich mir! Bleib noch auf ein Glas bei uns.':'Den hol ich mir!')+total,locationActions);
+ if(player<=opponent){
+   speak(cornerNames[name],'Die Runde geht an mich! ('+player+' : '+opponent+')',locationActions);
+   return;
  }
-
+ rankVictory('exen','cornerRace');
+ walkToWcCutaway(name);
 }
 function paintCornerRace(t){
  const race=cornerRace;
@@ -179,13 +156,13 @@ document.querySelector('#race-back').addEventListener('click',()=>{
  endCornerFlirt();
 });
 function walkToWcCutaway(name){
- if(wcEscort||!cornerInvitationReady(name)||!cornerGuestReachable())return;
+ if(wcEscort||!cornerGuestReachable())return;
  const t=performance.now()/1000;
  const index=cornerGuests.findIndex(guest=>guest.name===name);
  if(index<0)return;
  const origin=cornerGuestPose(cornerGuests[index],index,t).pos;
  wcEscort={name};
- speak(cornerNames[name],'Ja, komm mit. Aber sag Werner nichts.');
+ speak(cornerNames[name],'Gewonnen! Komm, wir gehen kurz nach unten.');
  moveWcEscort(origin,'stairs',[25,157],()=>{
    const escort=wcEscort;
    wcEscort=null;
@@ -230,7 +207,6 @@ function drawWcEscort(t){
  sprite(x,y,name,t,position<1,null,Math.sign(nextX-x)||state.facing);
 }
 function showWcCutaway(name){
- cornerEvening().done=true;storeLedger();
  progressMajorAchievement('cornerInvite');
  wcCutawayOpen=true;
  wcCutaway.hidden=false;

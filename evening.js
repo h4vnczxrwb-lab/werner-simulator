@@ -387,7 +387,6 @@ function switchRole(role){
  if(previous==='Toady'&&phoneCall.phase==='toady-back'&&!phoneCall.plan){
    phoneCall.plan=phonePath('phone',phoneCall.table,nodes.phone,phoneCall.seat);
  }
- eveningScenes.firstBeerOffer=false;
  resetLissyGreeting();
  if(activeRun==='legacy')saveWrite(oldRoleKey,role);
  ledger=readLedger();
@@ -643,12 +642,6 @@ function counterActions(){
    ...pubFindTalkOptions('Werner'),...pubFindTalkOptions('Lissy'),...pubFindTalkOptions('Elleg'),...breakfastFollowupActions(host()),...keepsakePubActions('Lissy'),...gralleErrandActions(),...asbachCounterActions(),...youthFireStationHint(),...localCounterStoryActions(),...pubEveningCounterActions(),...pubRequestActions());
  if(canRedistributeSkills())actions.push(['Skillpunkte neu verteilen',offerSkillRedistribution]);
  if(firstVisitPending()&&!state.late)actions.unshift(['Bei Werner und Lissy vorstellen',firstVisitAtCounter]);
- if(eveningScenes.firstBeerOffer&&!ledger.servings.stools&&!evening.order)actions.unshift(
-   ['Ja, ein Bier bitte',()=>{eveningScenes.firstBeerOffer=false;choosePayment('beer','stools',false);}],
-   ['Heute erst mal nicht',()=>{
-     eveningScenes.firstBeerOffer=false;
-     speak('Werner','Alles klar. Sag Bescheid, wenn du was willst.',locationActions);
-   }]);
  if(host()==='Werner')actions.push(...wernerKerbTreeActions(counterActions),...wernerSecretTrade());
  if(keg?.phase==='empty'&&host()==='Werner')actions.unshift(['Beim Fasswechsel helfen',openKeg]);
  if(cdSkip)actions.unshift(['Nach der springenden CD schauen',cdSkipMenu]);
@@ -1101,13 +1094,7 @@ function consume(at){
    recordPlayerFluid(item.ml);
    if(key==='beer'||key==='pepperbeer'||item.weizen||item.mass)recordRankingBeer(item.ml);
    if(item.alcohol)recordPlayerDrink(item.alcohol);
-   if(at==='table5'&&corner.seated){
-     const t=performance.now()/1000;
-     for(const [i,guest] of cornerGuests.entries()){
-       if(cornerGuestPose(guest,i,t).seated&&!hasGuestWcTrip(guest.name)&&!personAsleep(guest.name,t))
-         countCornerDrink(guest.name);
-     }
-   }
+
  }
  evening.smoke=null;
  evening.sip={key,at,glassSeat,begin:performance.now()/1000};
@@ -1452,10 +1439,7 @@ function advanceEvening(t){
  if(evening.sip&&t-evening.sip.begin>=servingDuration(evening.sip.key)){
    const {at,key}=evening.sip;
    evening.sip=null;
-   const invite=at==='table5'&&drinks[key].drink&&cornerGuestReachable()&&!document.querySelector('dialog[open]')&&
-     cornerGuests.find(guest=>cornerInvitationReady(guest.name)&&!hasGuestWcTrip(guest.name)&&!personAsleep(guest.name,t));
-   if(invite)offerCornerInvitation(invite.name);
-   else if(key==='mariacron')refreshLocationMenu();
+   if(key==='mariacron')refreshLocationMenu();
    else if(readyAt(at)&&ledger.alcohol<playerSleepThreshold()&&!evening.order&&actionMenuSource===locationActions)speak(playerName(),'Das war gut.',locationActions);
  }
  advanceRoundGlasses(t);

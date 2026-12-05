@@ -71,36 +71,27 @@ function firstVisitOpening(){
      'Deine Eltern haben dich gebeten, nicht so viel zu trinken.');
 }
 function firstVisitAtCounter(){
- const role=playerName();
- speak('Lissy','Ei, hallo! Dich hab ich hier noch net gesehen. Wie heißt du?',[
-   ['Mich vorstellen',introduceAtCounter],...locationActions(),
- ],{defer:true,nearby:()=>playerName()===role&&firstVisitPending()&&readyAt('stools')});
- actionsMenu.open=true;
-}
-function introduceAtCounter(){
- const role=playerName();
- const atIntroduction=()=>playerName()===role&&firstVisitPending()&&readyAt('stools');
- if(!atIntroduction())return;
+ if(!firstVisitPending()||!storyChoiceAvailable())return;
+ const role=playerName(),name=displayGuestName(role);
  const family=lissyParentNames[role]?.slice(3);
- const name=displayGuestName(role);
  const relation=role==='Idde'||role==='Raymundo'?'von de ':'vom ';
- const introduction='Gude, ich bin de '+name+(family?', '+relation+family:'')+'. Meine Freunde haben mich eingeladen.';
- const welcome=family?'Ei, '+name+'! Ach, '+family+'! Dann weiß ich, zu wem du gehörst.':'Ei, gude, '+name+'! Schön, dass du da bist.';
- speak(role,introduction,locationActions,{
-   defer:true,
-   nearby:atIntroduction,
-   onComplete:()=>showSceneSpeech('Werner',welcome+' Willkommen beim Werner. Willste ein Bier?',5,{
-     defer:true,
-     nearby:atIntroduction,
-     onStart:()=>{
-       ledger.stories.introduced=true;
-       eveningScenes.firstBeerOffer=true;
-       storeLedger();
-       setActionMenu(locationActions);
-       actionsMenu.open=true;
-     },
-   }),
- });
+ const introduction='Gude, ich bin de '+name+(family?', '+relation+family:'')+'. Die Jungs kenn ich schon.';
+ openStoryChoice('Lissy','Ei, gude! Die anderen kenn ich alle. Wie heißt du denn?',[
+   ['Bei Lissy und Werner vorstellen',()=>{
+     placeTim('stools');state.seat='stools';updateCamera(0,true);refresh();
+     openStoryChoice(role,introduction,[['Weiter',()=>{
+       openStoryChoice('Werner','Gude, '+name+'! Schön, dass du da bist. Was magste trinken?',[
+         ['Getränk auswählen',()=>finishIntroduction(true)],['Erst mal nichts, danke',()=>finishIntroduction(false)],
+       ]);
+     }]]);
+   }],
+ ]);
+}
+function finishIntroduction(order){
+ ledger.stories.introduced=true;
+ storeLedger();
+ if(order)drinkMenu('stools',false);
+ else bar();
 }
 function checkedEveningStories(source,day){
  const name=value=>roles.includes(value);
@@ -175,8 +166,6 @@ function checkedEveningStories(source,day){
    coldReturnDay:validDay(source?.coldReturnDay)?source.coldReturnDay:0,
    chestnutStep:['baum','werner','rinne','korken','glanz','fund','griff','montiert','fertig'].includes(source?.chestnutStep)?source.chestnutStep:null,
    chestnutDay:validDay(source?.chestnutDay)?source.chestnutDay:0,
-   cornerEvening:source?.cornerEvening?.day===day?{day,done:source.cornerEvening.done===true,
-     ...Object.fromEntries(['GastBraun','GastPflaume'].map(name=>[name,Math.max(0,Math.min(2,Number(source.cornerEvening[name])||0))]))}:null,
    marioShirtRead:source?.marioShirtRead===true,
    wageUntil:Number.isFinite(source?.wageUntil)?source.wageUntil:0,
    fireBoardRead:source?.fireBoardRead===true,
@@ -196,7 +185,7 @@ function checkedEveningStories(source,day){
  };
 }
 function resetEveningScenes(){
- Object.assign(eveningScenes,{company:new Map(),last:null,lastSeat:null,closingTalk:0,homeward:false,tvSeated:false,tvSnoozed:false,roundAnnounced:null,firstBeerOffer:false});
+ Object.assign(eveningScenes,{company:new Map(),last:null,lastSeat:null,closingTalk:0,homeward:false,tvSeated:false,tvSnoozed:false,roundAnnounced:null});
  eveningStoryNote.hidden=true;
  wrongCoaster.hidden=true;
  closeCoasterFlip();

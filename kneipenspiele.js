@@ -185,7 +185,6 @@ function startCornerFlirt(name){
  const joke=jokes[cornerFlirtCount++%jokes.length];
  if(state.late)showPubRemark('Lissy','Guck mal an, die haben Besuch.',t,5);
  else showPubRemark('Werner',joke,t,7);
- if(cornerInvitationReady(name)){offerCornerInvitation(name);return;}
  playCornerFlirt(name,0,0,'Na? Was führt dich an unseren Tisch?');
 }
 function playCornerFlirt(name,stage,score,line){
