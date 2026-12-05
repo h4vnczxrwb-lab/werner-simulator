@@ -10,7 +10,7 @@ const openVillageErrands={
      {place:'Lissy',label:'Lissy nach dem rätselhaften Bierdeckel fragen',
       line:'Auf dem alten Deckel steht „einer ohne“. Mehr net. Die Elke hat den geschrieben. Frag sie mal, bevor ich dem Falschen was hinstell.'},
      {place:'Elke',label:'Elke den Spruch vom Bierdeckel vorlesen',
-      line:'Ach, das war meine Bestellung. Wenn mir einer en Schwazze angeboten hat, hab ich gesagt: „Ja, aber nur ohne Cola. Ich bin im Dienst.“ Die Idee war vom Werner. Der hat gemeint, wenn ich die Cola weglass, trink ich insgesamt weniger und bin am nächsten Morgen fitter. Seitdem trink ich meinen Asbach pur.'},
+      line:'Ach, das war meine Bestellung. Wenn mir jemand einen Schwarzen angeboten hat, habe ich gesagt: „Ja, aber nur ohne Cola. Ich bin im Dienst.“ Werner hat mir das damals eingeredet. Frag ihn nach dem Bierdeckel, wenn du wieder bei ihm bist.'},
      {place:'Lissy',label:'Lissy die Bestellung vom Bierdeckel erklären',
       question:'Na, was hat die Elke denn bestellt?',
       answer:'En Schwazze ohne Cola · Asbach pur',other:'En Schwazze ohne Eis',

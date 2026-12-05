@@ -72,10 +72,11 @@ function wernerMemoryActions(){
    if(wernerClueUnlocked(key))actions.push([heard.includes(key)?repeatConversationLabel(title,'Schon erzählt'):wernerStories[key].option,
      ()=>askForWernerStory(performance.now()/1000,key)]);
  }
- if(villageErrandState('pokalschild').step>=2){
-   const title='Werners Trinkolympiade';
-   const label=ledger.stories.rewardedFilms.includes('trinkolympiade')?repeatConversationLabel(title,'Schon erzählt'):title+' ansehen';
-   actions.push([label,()=>openStoryFilm('trinkolympiade')]);
+ for(const [quest,key] of [['pokalschild','trinkolympiade'],['deckelbestellung','einerohne']]){
+   if(villageErrandState(quest).step<2)continue;
+   const {title}=filmInfo[key];
+   const label=ledger.stories.rewardedFilms.includes(key)?repeatConversationLabel(title,'Schon erzählt'):title+' ansehen';
+   actions.push([label,()=>openStoryFilm(key)]);
  }
  return [...actions,...wernerStoryActionsAtCounter()];
 }
@@ -212,6 +213,7 @@ function rewardWernerStory(key){
 const marioFilm=document.querySelector('#mario-film'),marioVideo=marioFilm.querySelector('video');
 const wernerFilmKeys={1:'simone',2:'elke',3:'kerb',4:'mario',5:'puma'};
 const filmInfo={
+ einerohne:{file:'elke-einer-ohne.mp4',title:'Elke – Einer ohne'},
  trinkolympiade:{file:'werners-trinkolympiade.mp4',title:'Werners Trinkolympiade',
    finish:()=>moveVillageErrand('pokalschild',1,2)},
  simone:{file:'simone-erinnerung.mp4',title:'Simone was here',finish:()=>rewardWernerStory(1)},
@@ -268,7 +270,7 @@ marioVideo.onplay=()=>{filmNext.textContent='Pause';};
 marioVideo.addEventListener('playing',()=>{
  if(marioFilm.open)rewardStoryFilm(marioFilm.dataset.story);
 });
-marioVideo.addEventListener('ended',()=>{filmInfo[marioFilm.dataset.story]?.finish();filmNext.textContent='Nochmal abspielen';});
+marioVideo.addEventListener('ended',()=>{filmInfo[marioFilm.dataset.story]?.finish?.();filmNext.textContent='Nochmal abspielen';});
 marioVideo.addEventListener('error',()=>{document.querySelector('#mario-film-status').hidden=false;});
 marioFilm.addEventListener('close',()=>{
  if(marioFilm.open)return;
