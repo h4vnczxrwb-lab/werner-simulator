@@ -173,30 +173,70 @@ function rearStandingTorso(model,name,bare){
  const frame=paint.createImageData(width,torsoEnd);
  frame.data.set(torsoPixels.subarray(0,frame.data.length));
  const headEnd=Math.floor(armTop*.90);
- const hairRow=Math.round(height*.06);
+ const hairBottom=Math.round(headEnd*.84);
  const span=y=>{
    let left=0,right=width-1;
    while(left<width&&torsoPixels[(y*width+left)*4+3]<120)left++;
    while(right>=left&&torsoPixels[(y*width+right)*4+3]<120)right--;
    return [left,right];
  };
- // Keep the original outline and sample the person's existing hair and side of the shirt.
- for(let y=hairRow+1;y<hip;y++){
+ const crown=[];
+ const silverHair=name==='Erwin'||name==='Edwin';
+ for(let y=0;y<Math.round(height*.085);y++){
    const [left,right]=span(y);
-   const hair=y<headEnd;
-   if(!hair&&y<armTop+2)continue;
-   const sourceY=hair?Math.max(1,hairRow-y%3):y;
-   const [start,end]=span(sourceY);
-   if(end<=start||right-left<2)continue;
+   const samples=[];
+   for(let x=left;x<=right;x++){
+     const i=(y*width+x)*4;
+     if(torsoPixels[i+3]>=120&&(!silverHair||torsoPixels[i]-torsoPixels[i+2]<40))samples.push(i);
+   }
+   if(samples.length>=4)crown.push(samples);
+ }
+ const neckY=Math.min(headEnd,armTop-1);
+ const [neckLeft,neckRight]=span(neckY);
+ const neck=[];
+ for(let x=neckLeft;x<=neckRight;x++){
+   const i=(neckY*width+x)*4;
+   if(torsoPixels[i+3]>=120&&torsoPixels[i]-torsoPixels[i+2]>22)neck.push(i);
+ }
+ // The silhouette and hairstyle come from the source sprite. Facial detail
+ // never contributes to its rear head; ears and nape use skin tones only.
+ for(let y=0;y<headEnd;y++){
+   const [left,right]=span(y);
+   if(right<=left)continue;
    for(let x=left;x<=right;x++){
      const to=(y*width+x)*4;
      if(!frame.data[to+3])continue;
      const u=(x-left)/(right-left);
-     if(!hair&&(u<.18||u>.82))continue;
-     const sample=hair?u:.21+Math.abs(u-.5)*.49;
-     const from=(sourceY*width+Math.round(start+(end-start)*sample))*4;
-     if(torsoPixels[from+3]<120)continue;
-     frame.data.set(torsoPixels.subarray(from,from+3),to);
+     const ear=y>headEnd*.48&&y<hairBottom&&(u<.07||u>.93);
+     const skin=neck.length>0&&(ear||y>=hairBottom);
+     if(skin){
+       const sample=neck[Math.floor(u*(neck.length-1))];
+       frame.data.set(torsoPixels.subarray(sample,sample+3),to);
+       continue;
+     }
+     if(!crown.length){
+       frame.data.set([80,68,66],to);
+       continue;
+     }
+     const row=crown[Math.min(crown.length-1,Math.floor(y*crown.length/Math.max(1,hairBottom)))];
+     const from=row[Math.round((row.length-1)*(.10+u*.80))];
+     const shade=1-Math.max(0,y/hairBottom-.45)*.26;
+     if(silverHair){
+       const light=Math.round((torsoPixels[from]+torsoPixels[from+1]+torsoPixels[from+2])/3*shade);
+       frame.data.set([light+4,light+1,light],to);
+     }else for(let c=0;c<3;c++)frame.data[to+c]=Math.round(torsoPixels[from+c]*shade);
+   }
+ }
+ // Preserve the neck and shoulders and remove front-facing shirt detail.
+ for(let y=armTop+2;y<hip;y++){
+   const [left,right]=span(y);
+   if(right-left<2)continue;
+   for(let x=left;x<=right;x++){
+     const to=(y*width+x)*4;
+     const u=(x-left)/(right-left);
+     if(!frame.data[to+3]||u<.18||u>.82)continue;
+     const from=(y*width+Math.round(left+(right-left)*(.21+Math.abs(u-.5)*.49)))*4;
+     if(torsoPixels[from+3]>=120)frame.data.set(torsoPixels.subarray(from,from+3),to);
    }
  }
  paint.putImageData(frame,0,0);
