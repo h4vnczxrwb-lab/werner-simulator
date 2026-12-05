@@ -337,6 +337,11 @@ function drawPubYard(now){
    const sway=pubYardMotion.matches?0:Math.sin(elapsed*.9+k);
    return {art:kerbGuestArt,cell:[(i%4)*24,Math.floor(i/4)*48,24,48],x:x+sway*(k%3===0?7:2),y,h,face};
  }):[];
+ if(motion?.escortName){
+   const art=characterArt[motion.escortName];
+   const [ex,ey]=along(motion.plan,Math.min(1,walk+.065));
+   people.push({art,cell:[0,0,art.naturalWidth,art.naturalHeight],x:ex+6,y:ey,h:35+(ey-227)*.34,face:nextX<x?-1:1,walking:true});
+ }
  const player=outdoorPlayerArt();
  if(!challenge)people.push({art:player,cell:[0,0,player.naturalWidth??player.width,player.naturalHeight??player.height],x,
    y:y-(motion&&!pubYardMotion.matches?Math.abs(Math.sin(now*.023))*1.4:0),
@@ -396,13 +401,17 @@ function enterPubFromYard(){
  storeLedger();
  actionsMenu.open=true;
 }
-function showPubYardFromInside(position,afterWc=null){
+function showPubYardFromInside(position,afterWc=null,escortName=null){
  state.room='street';
  placeTim('frontYard');
  refresh();
  storeLedger();
  speakStreet(playerName(),'Wieder im Hof.');
  showVillagePlace(villagePlaces.pubYard,()=>visitPubYard(position,afterWc));
+ if(escortName){
+   walkToPubYardWomen();
+   if(pubYardWalk)pubYardWalk.escortName=escortName;
+ }
 }
 function returnToPubYard(){
  if(state.room!=='basement'||playerAsleep()||mustUseWc())return;

@@ -1101,6 +1101,13 @@ function consume(at){
    recordPlayerFluid(item.ml);
    if(key==='beer'||key==='pepperbeer'||item.weizen||item.mass)recordRankingBeer(item.ml);
    if(item.alcohol)recordPlayerDrink(item.alcohol);
+   if(at==='table5'&&corner.seated){
+     const t=performance.now()/1000;
+     for(const [i,guest] of cornerGuests.entries()){
+       if(cornerGuestPose(guest,i,t).seated&&!hasGuestWcTrip(guest.name)&&!personAsleep(guest.name,t))
+         countCornerDrink(guest.name);
+     }
+   }
  }
  evening.smoke=null;
  evening.sip={key,at,glassSeat,begin:performance.now()/1000};
@@ -1445,7 +1452,10 @@ function advanceEvening(t){
  if(evening.sip&&t-evening.sip.begin>=servingDuration(evening.sip.key)){
    const {at,key}=evening.sip;
    evening.sip=null;
-   if(key==='mariacron')refreshLocationMenu();
+   const invite=at==='table5'&&drinks[key].drink&&cornerGuestReachable()&&!document.querySelector('dialog[open]')&&
+     cornerGuests.find(guest=>cornerInvitationReady(guest.name)&&!hasGuestWcTrip(guest.name)&&!personAsleep(guest.name,t));
+   if(invite)offerCornerInvitation(invite.name);
+   else if(key==='mariacron')refreshLocationMenu();
    else if(readyAt(at)&&ledger.alcohol<playerSleepThreshold()&&!evening.order&&actionMenuSource===locationActions)speak(playerName(),'Das war gut.',locationActions);
  }
  advanceRoundGlasses(t);

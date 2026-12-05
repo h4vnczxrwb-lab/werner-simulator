@@ -175,6 +175,8 @@ function checkedEveningStories(source,day){
    coldReturnDay:validDay(source?.coldReturnDay)?source.coldReturnDay:0,
    chestnutStep:['baum','werner','rinne','korken','glanz','fund','griff','montiert','fertig'].includes(source?.chestnutStep)?source.chestnutStep:null,
    chestnutDay:validDay(source?.chestnutDay)?source.chestnutDay:0,
+   cornerEvening:source?.cornerEvening?.day===day?{day,done:source.cornerEvening.done===true,
+     ...Object.fromEntries(['GastBraun','GastPflaume'].map(name=>[name,Math.max(0,Math.min(2,Number(source.cornerEvening[name])||0))]))}:null,
    marioShirtRead:source?.marioShirtRead===true,
    wageUntil:Number.isFinite(source?.wageUntil)?source.wageUntil:0,
    fireBoardRead:source?.fireBoardRead===true,
