@@ -10,32 +10,47 @@ body{margin:0;height:100dvh;display:grid;grid-template-rows:minmax(0,1fr) auto;b
 .screen-bezel{min-height:0;padding:4px;background:#423038;border:2px solid #806047;box-shadow:inset 0 0 0 2px #241d29}
 canvas{width:100%;height:100%;object-fit:contain;display:block;background:#0d1017;image-rendering:pixelated;outline:none}
 canvas:focus-visible{outline:2px solid #ffd58c;outline-offset:-2px}
-.controls{display:grid;grid-template-columns:3fr 2fr;align-items:end;gap:10px;padding:7px;max-width:440px;width:100%;margin:auto}
-.direction-pad,.action-pad{display:grid;gap:4px}
-.direction-pad{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:". up ." "left down right"}
-.direction-pad [data-bit="1"]{grid-area:up}.direction-pad [data-bit="2"]{grid-area:down}.direction-pad [data-bit="4"]{grid-area:left}.direction-pad [data-bit="8"]{grid-area:right}
-.action-pad{grid-template-columns:repeat(2,minmax(0,1fr))}
-button{font:inherit;min-height:clamp(44px,15vw,56px);padding:0 2px;background:#3e374a;color:#ffe4aa;border:1px solid #bd9757;border-radius:5px;user-select:none;-webkit-user-select:none}
-button[data-bit]{font-size:clamp(17px,5vw,25px);font-weight:bold;touch-action:none}
+.controls{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:clamp(10px,4vw,36px);padding:6px 9px;max-width:470px;width:100%;margin:auto}
+.joystick{position:relative;display:grid;place-items:center;width:clamp(76px,24vw,110px);aspect-ratio:1;border:2px solid #a87d59;border-radius:50%;
+ background:radial-gradient(circle,#211e29 0 46%,#332a3a 47% 60%,#483545 61%);box-shadow:inset 0 0 0 4px #27202d;touch-action:none;user-select:none;-webkit-user-select:none}
+.joystick-knob{width:37%;aspect-ratio:1;border:2px solid #d5ab73;border-radius:50%;pointer-events:none;
+ background:radial-gradient(circle at 38% 30%,#f2cd96,#ac6749 70%);box-shadow:0 2px 6px #17131b}
+.action-pad{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+button{font:inherit;min-height:64px;padding:4px 2px;background:#73433e;color:#ffe4aa;border:1px solid #bd9757;border-radius:8px;user-select:none;-webkit-user-select:none}
+button[data-bit]{font-size:clamp(13px,3.8vw,20px);font-weight:bold;touch-action:none}
 button:focus-visible{outline:2px solid #ffe4ae;outline-offset:1px}
-.action-pad button[data-bit]{background:#73433e}
 .action-pad kbd{display:block;font:normal 11px/1 monospace;padding-top:2px}
-button[aria-pressed=true],.action-pad button[aria-pressed=true]{background:#d9a061;color:#241d29}
-@media(max-height:265px){
- .controls{grid-template-columns:3fr 3fr;gap:8px;padding:4px 7px}
+button[aria-pressed=true]{background:#d9a061;color:#241d29}
+body[data-expanded] .joystick{width:clamp(92px,28vw,136px)}
+body[data-expanded] button{min-height:72px}
+@media(orientation:portrait){
+ body[data-expanded]{
+   grid-template-rows:minmax(0,min(calc(75vw + 12px),calc(100dvh - clamp(104px,28vw + 12px,148px)))) auto;
+   align-content:center
+ }
+}
+@media(orientation:landscape) and (max-height:520px){
+ body[data-expanded]{grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr);gap:8px;padding:4px}
+ body[data-expanded] .controls{display:contents}
+ body[data-expanded] .screen-bezel{grid-area:1/2}
+ body[data-expanded] .joystick{grid-area:1/1;align-self:end;width:clamp(78px,17vw,120px)}
+ body[data-expanded] .action-pad{grid-area:1/3;align-self:end;grid-template-columns:minmax(73px,1fr)}
+ body[data-expanded] button{min-height:60px}
+}
+@media(max-height:250px){
+ body:not([data-expanded]) .joystick{width:64px}
+ body:not([data-expanded]) button{min-height:48px}
 }
 </style>
 <div class="screen-bezel">
-<canvas id="retro-screen" width="256" height="192" tabindex="0" aria-label="Master-System-Bildschirm. Pfeiltasten steuern. Taste X oder 1 und Taste Z oder 2 sind die Spieltasten."></canvas>
+<canvas id="retro-screen" width="256" height="192" tabindex="0" aria-label="Master-System-Bildschirm. Pfeiltasten steuern. Z oder 2 springt. X oder 1 startet und führt das Schwert."></canvas>
 </div>
 <div class="controls" role="group" aria-label="Spielsteuerung">
-<div class="direction-pad" role="group" aria-label="Steuerkreuz">
-<button type="button" data-bit="1" aria-label="Oben">↑</button><button type="button" data-bit="4" aria-label="Links">←</button><button type="button" data-bit="2" aria-label="Unten">↓</button><button type="button" data-bit="8" aria-label="Rechts">→</button>
-</div>
+<div class="joystick" role="group" aria-label="Joystick"><span class="joystick-knob" aria-hidden="true"></span></div>
 <div class="action-pad" role="group" aria-label="Spieltasten">
-<button type="button" data-bit="16" aria-label="Spieltaste 1, X">1<kbd>X</kbd></button><button type="button" data-bit="32" aria-label="Spieltaste 2, Z">2<kbd>Z</kbd></button>
+<button type="button" data-bit="32" aria-label="Sprung, Z oder 2">Sprung<kbd>Z</kbd></button><button type="button" data-bit="16" aria-label="Schwert oder Start, X oder 1">Schwert<kbd>X</kbd></button>
 </div>
 </div>
 <script src="https://cdn.jsdelivr.net/gh/gmarty/jsSMS@5a85c08296ae404ef472158d43a5be5a421b95c0/min/jssms.concat.js" integrity="sha384-matYUxzAJRI8AsT/vPNjw3fO2VxXqYFUTx9xHGlQlEj7Q7nMvVhQmO46EELrj3+S" crossorigin="anonymous"></script>
-<script src="./retro-emulator.js?v=409"></script>
+<script src="./retro-emulator.js?v=423"></script>
 </html>

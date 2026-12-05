@@ -8,7 +8,20 @@ const retroRetry=document.querySelector('#retro-retry');
 const retroStatus=document.querySelector('#retro-status');
 const retroHouseRecords=document.querySelector('#retro-house-records');
 const retroAudioButton=document.querySelector('#retro-audio');
+const retroExpandButton=document.querySelector('#retro-expand');
 let retroSession=null;
+
+function setRetroExpanded(expanded){
+ retroPanel.toggleAttribute('data-expanded',expanded);
+ retroExpandButton.textContent=expanded?'Normale Ansicht':'Vollansicht';
+ retroExpandButton.setAttribute('aria-expanded',String(expanded));
+ retroSession?.frame?.contentWindow?.postMessage({type:'retro-layout',expanded},'*');
+}
+function retroBack(){
+ if(retroPanel.hasAttribute('data-expanded'))setRetroExpanded(false);
+ else closeRetroCabinet();
+}
+retroExpandButton.addEventListener('click',()=>setRetroExpanded(!retroPanel.hasAttribute('data-expanded')));
 
 function setRetroSound(token,enabled){
  token.output?.disconnect();
@@ -85,6 +98,8 @@ function failRetroLoad(token,message){
  if(retroSession!==token)return;
  stopRetroLoading(token);
  token.ready=false;
+ setRetroExpanded(false);
+ retroExpandButton.hidden=true;
  retroStart.disabled=true;
  retroRetry.hidden=false;
  retroStart.hidden=true;
@@ -94,6 +109,8 @@ function failRetroLoad(token,message){
 
 async function loadRetroCabinet(paid=false){
  stopRetroLoading(retroSession);
+ setRetroExpanded(false);
+ retroExpandButton.hidden=true;
  const token={controller:new AbortController(),ready:false,paid,started:false};
  retroSession=token;
  retroView.replaceChildren();
@@ -121,7 +138,7 @@ async function loadRetroCabinet(paid=false){
    frame.title='Master-System-Spiel';
    frame.hidden=true;
    frame.sandbox='allow-scripts';
-   frame.src=retroResource('./retro-emulator.html?v=409');
+   frame.src=retroResource('./retro-emulator.html?v=423');
    frame.addEventListener('load',()=>{
      if(retroSession!==token||token.controller.signal.aborted||!token.rom)return;
      frame.contentWindow.postMessage({type:'retro-prepare',rom:token.rom},'*',[token.rom]);
@@ -135,6 +152,8 @@ async function loadRetroCabinet(paid=false){
 
 function closeRetroCabinet(){
  stopRetroLoading(retroSession);
+ setRetroExpanded(false);
+ retroExpandButton.hidden=true;
  retroSession=null;
  retroView.replaceChildren();
  if(retroPanel.open)retroPanel.close();
@@ -151,7 +170,7 @@ window.addEventListener('message',event=>{
    retroStatus.textContent=retroSession.paid?'Dein Spiel ist schon bezahlt.':'1 DM Spielgeld pro Start.';
  }
  if(event.data?.type==='retro-error')failRetroLoad(retroSession,'Der Emulator konnte das Spiel nicht starten.');
- if(event.data?.type==='retro-close')closeRetroCabinet();
+ if(event.data?.type==='retro-close')retroBack();
 });
 retroStart.addEventListener('click',()=>{
  if(!retroSession?.ready||retroSession.started)return;
@@ -160,9 +179,10 @@ retroStart.addEventListener('click',()=>{
  retroSession.started=true;
  setRetroSound(retroSession,true);
  retroAudioButton.hidden=false;
+ retroExpandButton.hidden=false;
  retroStart.hidden=true;
  retroPanel.setAttribute('data-playing','');
- retroStatus.textContent='Am Titelbild mit 1 oder X starten. Steuern mit den Pfeiltasten oder dem Steuerkreuz.';
+ retroStatus.textContent='Am Titelbild mit 1 oder X starten. Steuern mit dem Joystick oder den Pfeiltasten.';
  retroPreview.hidden=true;
  retroSession.frame.hidden=false;
  retroSession.frame.contentWindow.postMessage({type:'retro-play'},'*');
@@ -172,4 +192,4 @@ retroRetry.addEventListener('click',()=>{
  if(retroPanel.open&&retroSession?.controller.signal.aborted)loadRetroCabinet(retroSession.paid);
 });
 document.querySelector('#retro-close').addEventListener('click',closeRetroCabinet);
-retroPanel.addEventListener('cancel',event=>{event.preventDefault();closeRetroCabinet();});
+retroPanel.addEventListener('cancel',event=>{event.preventDefault();retroBack();});
