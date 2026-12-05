@@ -1,5 +1,13 @@
 'use strict';
 
+const thomasPokal='thomas-trinkolympiade.webp';
+const thomasPokalStory=[
+ ['Werner','Des W steht für Werners Trinkolympiade. Der Pokal war für den besten Trinker der Mannschaft. Gewonnen hat der Thomas.'],
+ ['Werner','Der hat den Hogan, den Elleg und die ganze Mannschaft unter den Tisch gesoffen. Einer nach dem andern war weg, und der Thomas hat einfach weitergetrunken.'],
+ ['Werner','„Atomleber“ haben sie immer gesagt. Am Schluss hat er die halbe Mannschaft sogar noch heimgefahren.'],
+ ['Lissy','Ja, im Handwagen! Fürs Heimfahren hätte der Handwagen auch einen Pokal verdient.'],
+];
+
 const openVillageErrands={
  deckelbestellung:{
    direct:true,xp:70,caller:'Lissy',title:'Die Bestellung auf dem Deckel',
@@ -17,18 +25,18 @@ const openVillageErrands={
    ],
  },
  pokalschild:{
-   direct:true,xp:70,caller:'Stanges Klaus',title:'Das falsche Pokalschild',
+   direct:true,xp:70,caller:'Stanges Klaus',title:'Der Pokal mit dem W',
    line:'Frag Stanges Klaus am Sportplatz nach dem alten Pokal.',
-   hints:['Frag Werner nach dem alten Pokal und dem eingeritzten W.','Sag Stanges Klaus am Sportplatz, wofür das W steht.'],
+   hints:['Frag Werner nach dem alten Pokal und dem eingeritzten W.','Sag Stanges Klaus am Sportplatz, wofür das W steht und wer den Pokal gewonnen hat.'],
    steps:[
      {place:'Stanges Klaus',label:'Stanges Klaus nach dem alten Pokal fragen',
-      line:'Der alte Pokal soll wieder ins Regal. Das Schild fehlt. Unten steht bloß ein W eingeritzt. Frag mal den Werner, ob wir den bei ihm gewonnen haben.'},
-     {place:'Werner',label:'Werner nach dem W unter dem Pokal fragen',
-      line:'W wie Wanderpokal. Den habt ihr nach dem Elfmeterschießen jedes Jahr weitergegeben. An den Sieger oder an den, der am nächsten Morgen noch wusste, wo er stand.'},
+      line:'Ich hab beim Aufräumen den alten Pokal gefunden. Das Schild fehlt und unten ist ein W eingeritzt. Meinst du, der gehört dem Werner?',
+      preview:[thomasPokal,'Alter Pokal mit eingeritztem W']},
+     {place:'Werner',label:'Werner nach dem W unter dem Pokal fragen',story:thomasPokalStory},
      {place:'Stanges Klaus',label:'Stanges Klaus vom eingeritzten W erzählen',
-      question:'Also, was muss auf das neue Schild?',
-      answer:'Wanderpokal fürs Elfmeterschießen',other:'Werner hat gewonnen',
-      line:'Wanderpokal. Gut. Ich stell ihn oben ins Regal. Wandern kann er wieder, wenn mir einer schriftlich gibt, wo er hingeht.'},
+      question:'Was schreib ich aufs neue Schild?',
+      answer:'Werners Trinkolympiade · Sieger Thomas',other:'Werners Pokal · Sieger Werner',
+      line:'Gut. „Werners Trinkolympiade – Sieger Thomas“. So kommt er wieder ins Regal.'},
    ],
  },
  uebungseimer:{
@@ -212,11 +220,16 @@ function openVillageErrandActions(place){
      else{
        setVillageScene(place,visit.line);
        showVillageErrandActions(openVillageErrandActions(place));
+       if(visit.preview)showVillageItem(...visit.preview);
      }
    };
    const perform=()=>{
      if(villageErrandState(id).step!==step)return;
      if(!inPub&&place==='Stanges Klaus')dismissSportShout();
+     if(visit.story){
+       playThomasPokalStory(()=>moveVillageErrand(id,step,step+1));
+       return;
+     }
      if(!visit.question){finish();return;}
      const retry=()=>{
        const words='Das passt noch nicht. Geh die Hinweise im Questbuch noch mal durch.';
@@ -229,4 +242,17 @@ function openVillageErrandActions(place){
    };
    return [[visit.label,perform]];
  });
+}
+
+function playThomasPokalStory(complete,index=0){
+ const [speaker,line]=thomasPokalStory[index];
+ if(index<thomasPokalStory.length-1){
+   villagePubScene(speaker,line,[['Weiter',()=>playThomasPokalStory(complete,index+1)]]);
+   return;
+ }
+ if(!complete())return;
+ villagePubScene(speaker,line);
+ const delay=speechReadTime(line,0);
+ playRoomSound('./werner-lachen.wav',delay);
+ playTableLaughter(4,delay+.85);
 }

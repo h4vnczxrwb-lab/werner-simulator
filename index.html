@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="440">
+<meta name="werner-build" content="441">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -634,12 +634,14 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 #finale-credits{position:absolute;inset:0;display:grid;grid-template-rows:minmax(0,1fr) auto auto;gap:clamp(6px,1.8dvh,18px);overflow:hidden;background:radial-gradient(ellipse at 50% 20%,#2d2028,#0c0a12 72%);text-align:center;padding:clamp(10px,3dvh,28px) 16px calc(54px + env(safe-area-inset-bottom))}
 #finale-credits[hidden]{display:none}
 #finale-credit-window{overflow:hidden;container-type:size;mask-image:linear-gradient(transparent,#000 7%,#000 93%,transparent)}
-#finale-credit-roll{position:relative;width:min(100%,36rem);margin:auto;padding-top:24cqh;box-sizing:border-box;font:clamp(16px,2.4vw,21px)/1.6 Georgia,serif;animation:finale-roll 110s linear both}
+#finale-credit-roll{position:relative;width:min(100%,36rem);margin:auto;padding-top:24cqh;box-sizing:border-box;font:clamp(16px,2.4vw,21px)/1.6 Georgia,serif;animation:finale-roll 128s linear both}
 @keyframes finale-roll{from{transform:translateY(0)}52%,55%{transform:translateY(calc(50cqh - var(--myself-center)))}to{transform:translateY(calc(100cqh - 100%))}}
 #finale-credit-roll h2{color:#f6ce84;margin:0 0 .8em;font:700 clamp(25px,4vw,46px)/1.15 Georgia,serif}
 #finale-credit-roll h3{margin:0 0 1em;color:#eac48b;font-size:1.04em}
 #finale-credit-roll ul{list-style:none;padding:0;margin:0}
 #finale-credit-roll li{padding:.12em 0}
+#finale-credit-roll .guest-credits-title{margin:1.55em 0 .45em}
+#finale-credit-roll .guest-credits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 .7em;max-width:22em;margin:0 auto}
 #finale-credit-roll p{margin:1.65em auto;text-wrap:pretty}
 #finale-credit-roll .credit-myself{font-size:1.45em;font-weight:bold;color:#f6ce84;margin:2.4em auto}
 #finale-credit-roll footer p:last-child{font-size:1.3em;font-style:italic}
@@ -1540,8 +1542,29 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 <li>Grünewald</li>
 <li>Haschert</li>
 <li>Die Flintenweiber</li>
-<li>Die erwähnten Eltern</li>
 <li>Und alle Gäste beim Werner</li>
+</ul>
+<h3 id="guest-credits-title" class="guest-credits-title">Guest Appearance</h3>
+<ul class="guest-credits" role="list" aria-labelledby="guest-credits-title">
+<li>Edwin</li>
+<li>Erwin</li>
+<li>Thomas</li>
+<li>Elke</li>
+<li>Stanges Klaus</li>
+<li>Jugendwart</li>
+<li>Leo</li>
+<li>On</li>
+<li>Petra</li>
+<li>Gerd</li>
+<li>Seppel</li>
+<li>Merle</li>
+<li>Ronny</li>
+<li>Lotte</li>
+<li>Pedi</li>
+<li>Lupita</li>
+<li>Anke</li>
+<li>Andreas</li>
+<li>Kais Oma</li>
 </ul>
 <p>Musik im Abspann · Tim Hallstein</p>
 <p class="credit-myself">And myself.</p>
@@ -3099,7 +3122,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./hausgeschichten.js?v=429"></script>
 <script src="./dorf-questketten.js?v=425"></script>
 <script src="./weitere-hausquests.js?v=434"></script>
-<script src="./weitere-dorfauftraege.js?v=440"></script>
+<script src="./weitere-dorfauftraege.js?v=441"></script>
 <script src="./foto-geschichten.js?v=430"></script>
 <script src="./quest-telefon.js?v=439"></script>
 <script src="./maehmesser.js?v=431"></script>
