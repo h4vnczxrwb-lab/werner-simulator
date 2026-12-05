@@ -101,6 +101,7 @@ function checkedEveningStories(source,day){
  const lastDart=source?.lastDart;
  return {
    edwin:checkedEdwinQuest(source?.edwin,day),
+   lissyAdvice:checkedLissyAdvice(source?.lissyAdvice),
    plan:plan&&name(plan.name)&&validDay(plan.day)&&Number.isInteger(plan.kind)&&Object.hasOwn(plansForTomorrow,plan.kind)
      ?{name:plan.name,day:plan.day,kind:plan.kind,asked:plan.asked===true}:null,
    deck:deck&&validDay(deck.day)&&['corrected','called','gift'].includes(deck.answer)

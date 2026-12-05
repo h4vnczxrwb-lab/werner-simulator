@@ -163,7 +163,8 @@ function pubFindTalkOptions(name){
  }]];
  if(name==='Lissy'||name==='Werner'){
    const options=photoTalkActions(name);
-   if(name==='Werner'&&pubFinds().kerbfoto)options.push(['Werner nach dem Kerbfoto fragen',()=>{
+   if(name==='Werner'&&pubFinds().kerbfoto)options.push([pubFinds().kerbfotoGezeigt?
+     repeatConversationLabel('Kerbfoto am Zapfhahn','Schon erzählt'):'Werner nach dem Kerbfoto fragen',()=>{
    if(!readyAt('stools')&&!readyAt('chair')){travel(state.late?'chair':'stools',()=>showWernerPubPhoto());return;}
    showWernerPubPhoto();
    }]);
@@ -308,8 +309,10 @@ function lissyInventoryAdvice(){
 function showLissyInventoryAdvice(){
  if(!pubEveningOpen()||personAsleep('Lissy'))return;
  const back=['Zurück',()=>setActionMenu(locationActions)];
- const options=inventoryItems().filter(item=>item[3]).map(([,name,,hint])=>[name,()=>{
+ const options=inventoryItems().filter(item=>item[3]).map(([,name,,hint])=>[
+   ledger.stories.lissyAdvice.finds.includes(name)?repeatConversationLabel(name):name,()=>{
    if(!pubEveningOpen()||personAsleep('Lissy')||!inventoryItems().some(item=>item[1]===name&&item[3]))return;
+   rememberLissyAdvice('finds',name);
    speak('Lissy',hint,[['Noch einen Fund zeigen',showLissyInventoryAdvice],back]);
  }]);
  speak('Lissy','Was hast du denn da gefunden?',[...options,back]);

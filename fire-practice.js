@@ -314,19 +314,20 @@ function drawFirePracticeEdwin(elapsed){
  const c=firePracticePaint;
  const art=characterArt.Edwin;
  const progress=limit(elapsed/1450);
- const x=Math.round(mix(664,554,progress));
- const feet=Math.round(mix(391,406,progress));
+ const x=Math.round(mix(678,571,progress));
+ // His soles line up with the table's front feet. The tabletop sits near his waist.
+ const feet=Math.round(mix(433,445,progress));
  if(art.naturalWidth){
    c.save();
    c.fillStyle='#2c22228c';
    c.beginPath();
-   c.ellipse(x,feet,21,5,0,0,Math.PI*2);
+   c.ellipse(x,feet,29,6,0,0,Math.PI*2);
    c.fill();
    c.translate(x,feet);
    // Edwin's profile looks right in the original sprite. He enters from the right.
    c.scale(-1,1);
    const strideAmount=1-smooth((progress-.84)/.16);
-   paintEveningVisitorWalk(art,'Edwin',121,elapsed/1000,c,strideAmount);
+   paintEveningVisitorWalk(art,'Edwin',205,elapsed/1000,c,strideAmount);
    c.restore();
  }
  if(progress<1)return false;
@@ -335,22 +336,22 @@ function drawFirePracticeEdwin(elapsed){
  c.strokeStyle='#6a4538';
  c.lineWidth=2;
  c.beginPath();
- c.moveTo(425,211);
- c.lineTo(629,211);
- c.lineTo(629,279);
- c.lineTo(559,279);
- c.lineTo(551,291);
- c.lineTo(548,279);
- c.lineTo(425,279);
+ c.moveTo(425,163);
+ c.lineTo(629,163);
+ c.lineTo(629,231);
+ c.lineTo(580,231);
+ c.lineTo(568,245);
+ c.lineTo(567,231);
+ c.lineTo(425,231);
  c.closePath();
  c.fill();
  c.stroke();
  c.fillStyle='#734322';
  c.font='bold 17px monospace';
- c.fillText('Edwin',437,230);
+ c.fillText('Edwin',437,182);
  c.fillStyle='#2d1f24';
  c.font='17px monospace';
- firePracticeEdwinLine.forEach((line,index)=>c.fillText(line,437,251+index*20));
+ firePracticeEdwinLine.forEach((line,index)=>c.fillText(line,437,203+index*20));
  c.restore();
  return true;
 }

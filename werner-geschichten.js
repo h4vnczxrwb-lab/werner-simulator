@@ -59,14 +59,17 @@ function canAskAboutSimone(){return foundSecrets().found.includes('simone')||led
 function canAskWernerAboutFilms(){
  return state.room==='ground'&&!personAsleep('Werner');
 }
+function repeatConversationLabel(topic,status='Schon besprochen'){
+ return status+' · Noch mal: '+topic;
+}
 function wernerMemoryActions(){
  if(!canAskWernerAboutFilms())return [];
  const heard=ledger.stories.heardWernerStories;
  const actions=[];
- if(ledger.stories.marioShirtRead||heard.includes(4))actions.push([heard.includes(4)?'Marios Geschichte nochmal erzählen lassen':'Marios Geschichte erzählen lassen',()=>askForWernerStory(performance.now()/1000,4)]);
- if(canAskAboutSimone())actions.push([heard.includes(1)?'Simones Geschichte nochmal erzählen lassen':'Simones Geschichte erzählen lassen',()=>askForWernerStory(performance.now()/1000,1)]);
+ if(ledger.stories.marioShirtRead||heard.includes(4))actions.push([heard.includes(4)?repeatConversationLabel('Marios Schubkarrenfahrt','Schon erzählt'):'Marios Geschichte erzählen lassen',()=>askForWernerStory(performance.now()/1000,4)]);
+ if(canAskAboutSimone())actions.push([heard.includes(1)?repeatConversationLabel('Simone was here','Schon erzählt'):'Simones Geschichte erzählen lassen',()=>askForWernerStory(performance.now()/1000,1)]);
  for(const [key,title] of [[2,'Elke'],[5,'Haschert und der Puma']]){
-   if(wernerClueUnlocked(key))actions.push([heard.includes(key)?'Geschichte nochmal erzählen lassen · '+title:wernerStories[key].option,
+   if(wernerClueUnlocked(key))actions.push([heard.includes(key)?repeatConversationLabel(title,'Schon erzählt'):wernerStories[key].option,
      ()=>askForWernerStory(performance.now()/1000,key)]);
  }
  return [...actions,...wernerStoryActionsAtCounter()];
@@ -79,7 +82,7 @@ function wernerStoryActionsAtCounter(){
  if(!canAskWernerAboutFilms())return [];
  const heard=ledger.stories.heardWernerStories.includes(3);
  if(!heard&&!ledger.stories.yardCarvingSeen)return [];
- return [[heard?'Geschichte nochmal erzählen lassen · Grünewald auf der Kerb':wernerStories[3].option,
+ return [[heard?repeatConversationLabel('Grünewald auf der Kerb','Schon erzählt'):wernerStories[3].option,
    ()=>askForWernerStory(performance.now()/1000,3)]];
 }
 let wernerStory=null;
@@ -207,7 +210,7 @@ const filmInfo={
  simone:{file:'simone-erinnerung.mp4',title:'Simone was here',finish:()=>rewardWernerStory(1)},
  elke:{file:'elke-erinnerung.mp4',title:'Elke und die zweite Dorfkneipe',finish:()=>rewardWernerStory(2)},
  kerb:{file:'kerb-erinnerung.mp4?v=420',title:'Grünewald auf der Kerb',finish:()=>rewardWernerStory(3)},
- puma:{file:'puma-erinnerung.mp4?v=420',title:'Haschert und der Puma',finish:()=>rewardWernerStory(5)},
+ puma:{file:'puma-erinnerung.mp4?v=430',title:'Haschert und der Puma',finish:()=>rewardWernerStory(5)},
  furth:{file:'furth-erinnerung.mp4?v=420',title:'Die Furthstraße',finish:()=>toldAnecdotes.add(kneipenAnekdoten.find(s=>s.narrator==='Manu'))},
  schnee:{file:'elleg-im-schnee.mp4?v=420',title:'Elleg im Schnee',finish:()=>toldAnecdotes.add(kneipenAnekdoten.find(s=>s.narrator==='Raymundo'))},
  mario:{file:'marios-schubkarrenfahrt.mp4',title:'Marios Schubkarrenfahrt',finish:()=>rewardWernerStory(4)},

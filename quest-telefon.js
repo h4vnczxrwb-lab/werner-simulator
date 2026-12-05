@@ -319,10 +319,34 @@ function lissyQuestAdvice(){
  return pubEveningOpen()&&!personAsleep('Lissy')?[['Lissy nach offenen Aufträgen fragen',showLissyQuestAdvice]]:[];
 }
 
+function checkedLissyAdvice(source){
+ const read=items=>Array.isArray(items)?[...new Set(items.filter(id=>typeof id==='string'&&id.length<=120))].slice(-60):[];
+ return {quests:read(source?.quests),finds:read(source?.finds)};
+}
+function rememberLissyAdvice(kind,id){
+ const seen=ledger.stories.lissyAdvice[kind];
+ if(seen.includes(id))return;
+ seen.push(id);
+ if(seen.length>60)seen.shift();
+ storeLedger();
+}
+
 function showLissyQuestAdvice(selected){
  if(!pubEveningOpen()||personAsleep('Lissy'))return;
  const open=lissyOpenQuests();
- const quest=open.find(item=>item.id===selected)??open[0];
+ const seen=ledger.stories.lissyAdvice.quests;
+ const completed=seen.flatMap(id=>{
+   const quest=Object.hasOwn(questCalls,id)?questCalls[id]:null;
+   const discovery=Object.hasOwn(discoveryQuests,id)?discoveryQuests[id]:null;
+   const done=(quest&&questProgress(id)==='done')||discovery?.done()||
+     id==='edwin'&&ledger.stories.edwin.stage==='member'||
+     id==='feuerwehruebung'&&ledger.stories.edwin.practice==='done';
+   if(!done)return [];
+   return [{id,title:quest?.title??discovery?.title??(id==='edwin'?'Edwins Zielprobe':'Die erste Feuerwehrübung'),
+     hint:'Den Auftrag hast du schon erledigt.',done:true}];
+ });
+ const topics=[...open,...completed];
+ const quest=topics.find(item=>item.id===selected)??open.find(item=>!seen.includes(item.id))??open[0]??completed[0];
  if(!quest){
    const line=ringingQuest?'Das Wandtelefon klingelt. Geh hin und heb ab.':
      phoneCall.phase==='await'?'Tobi, der Anruf für dich wartet noch. Geh kurz ans Wandtelefon.':
@@ -336,8 +360,15 @@ function showLissyQuestAdvice(selected){
  const phone=activePhoneQuest();
  const phoneHint=quest.id===phone&&quest.id==='kassette'?
    ' Lupitas Auftrag ist noch offen. Erst danach kommt der nächste Telefonauftrag.':'';
- const options=open.filter(item=>item!==quest).map(item=>['Zu „'+item.title+'“ fragen',()=>showLissyQuestAdvice(item.id)]);
- speak('Lissy',quest.hint+phoneHint,[...options,['Zurück',()=>setActionMenu(locationActions)]]);
+ rememberLissyAdvice('quests',quest.id);
+ const options=topics.filter(item=>item!==quest).map(item=>[
+   item.done?repeatConversationLabel(item.title,'Erledigt'):
+     seen.includes(item.id)?repeatConversationLabel(item.title):'Zu „'+item.title+'“ fragen',
+   ()=>showLissyQuestAdvice(item.id),
+ ]);
+ const review=quest.done?'Erledigt · ':'';
+ options.unshift([repeatConversationLabel(quest.title,quest.done?'Erledigt':'Schon besprochen'),()=>showLissyQuestAdvice(quest.id)]);
+ speak('Lissy',review+quest.hint+phoneHint,[...options,['Zurück',()=>setActionMenu(locationActions)]]);
 }
 
 const questJournal=document.querySelector('#quest-journal');
