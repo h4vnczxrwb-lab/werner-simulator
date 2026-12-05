@@ -24,7 +24,7 @@ function collectPubFind(id){
  unlockSecret(id,false);
  progressAchievement(secretAchievements[id].title,8,true);
 }
-const mallorcaPhotoSpot=[112,198,23,17];
+const mallorcaPhotoSpot=[106,208,5,12];
 const mallorcaPhoto=new Image();
 mallorcaPhoto.src='./mallorca-1993-v367.webp';
 function inspectMallorcaPhoto(){
@@ -39,7 +39,7 @@ function drawPubFindSpots(){
  const [mx,my,mw,mh]=mallorcaPhotoSpot;
  box(mx,my,mw,mh,'#583824');
  box(mx+1,my+1,mw-2,mh-2,'#d4b68b');
- if(mallorcaPhoto.naturalWidth)ctx.drawImage(mallorcaPhoto,mx+2,my+2,mw-4,mh-4);
+ if(mallorcaPhoto.naturalWidth)ctx.drawImage(mallorcaPhoto,mx+1,my+1,mw-2,mh-2);
  const {hit:[x,y]}=pubFindSpots.kerbfoto;
  box(x,y,24,16,'#4e3438');
  box(x+1,y+1,22,14,'#c7a982');
@@ -59,7 +59,7 @@ function drawPubFindSpots(){
 }
 function clickPubFind(x,y){
  if(state.room!=='ground'||hallwayVisible()||dartFocus()||playerAsleep()||mustUseWc())return false;
- if(hitRegion(mallorcaPhotoSpot,x,y)){
+ if(hitRegion([mallorcaPhotoSpot[0]-3,mallorcaPhotoSpot[1]-2,mallorcaPhotoSpot[2]+6,mallorcaPhotoSpot[3]+4],x,y)){
    if(readyAt('regulars'))inspectMallorcaPhoto();
    else travel('regulars',inspectMallorcaPhoto);
    return true;

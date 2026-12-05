@@ -17,6 +17,9 @@ function externalAudioCanMix(){
  try{return navigator.audioSession?.type==='ambient';}catch{return false;}
 }
 const roomSounds=new Map();
+document.addEventListener('click',()=>{
+ if(!externalGameMusic&&roomAudio?.state!=='running')prepareRoomAudio();
+},true);
 
 function configureAudioMixing(){
  try{
