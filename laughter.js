@@ -33,6 +33,23 @@ function prepareRoomAudio(){
  configureAudioMixing();
  if(!Audio||externalGameMusic&&!externalAudioCanMix())return;
  try{
+   if(roomAudio?.state==='closed'){
+     roomAudio=null;
+     stereoRoomGain=null;
+     stereoRoomFilter=null;
+     roomMixProfile=null;
+     stereo.beatAt=0;
+     if(stereoInput){
+       const oldPlayer=player;
+       player=new Audio();
+       player.src=oldPlayer.currentSrc||oldPlayer.src;
+       player.onended=oldPlayer.onended;
+       player.onerror=oldPlayer.onerror;
+       oldPlayer.onended=oldPlayer.onerror=null;
+       oldPlayer.pause();
+       stereoInput=null;
+     }
+   }
    if(!roomAudio){
      roomAudio=new Audio();
      effectsOutput=roomAudio.createGain();

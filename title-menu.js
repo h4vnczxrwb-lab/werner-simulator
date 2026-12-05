@@ -286,6 +286,8 @@ function initTitleMenu(){
  };
  document.addEventListener('click',resumeGameAudio,true);
  document.addEventListener('keydown',resumeGameAudio,true);
+ document.addEventListener('pointerup',resumeGameAudio,true);
+ window.addEventListener('pageshow',resumeGameAudio);
  document.addEventListener('visibilitychange',event=>{if(!document.hidden)resumeGameAudio(event);});
  if(musicWanted)startTitleMusic();
  window.addEventListener('pagehide',()=>{if(gameStarted)storeLedger();});

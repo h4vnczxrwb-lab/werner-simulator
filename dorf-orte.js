@@ -181,6 +181,7 @@ function returnToWernerStreet(){
  if(!villageDialog.open)return;
  villageDialog.close();
  placeTim('frontSteps');
+ restorePubAudio();
  refresh();
  setActionMenu(streetOptions);
 }

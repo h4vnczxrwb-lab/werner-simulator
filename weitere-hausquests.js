@@ -66,8 +66,9 @@ function meetKeepsakeHost(id){
  const finish=stage=>{
    setKeepsakeStage(id,stage);
    if(id==='wimpel')refreshTimHomePennant();
+   if(id==='taubenring'){showRingFarewell();return;}
    const line=stage==='kopie'?'Hier, nimm die Abschrift. '+quest.thanks:
-     id==='taubenring'?quest.thanks+' '+gerdFarewell():quest.thanks;
+     quest.thanks;
    finishKeepsakeVisit(id,line,id==='controller'?'Pedi · aus dem Haus':quest.host);
  };
  const options=[['Zurückgeben',()=>finish('erledigt')]];
@@ -77,7 +78,7 @@ function meetKeepsakeHost(id){
 
 function finishKeepsakeVisit(id,line,speaker){
  setVillageScene(speaker,line);
- const neighborPath=id==='taubenring'?toadyDoorPath:id==='brotdose'?iddeDoorPath:null;
+ const neighborPath=id==='brotdose'?iddeDoorPath:null;
  if(neighborPath)waitAtNeighborHouses(3800,()=>returnFromNeighborDoor(neighborPath));
  else finishVillageDoorVisit(3800);
 }

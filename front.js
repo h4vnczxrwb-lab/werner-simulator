@@ -80,7 +80,7 @@ function enterPub(after){
    else inspectClosedPubDoor();
    return;
  }
- if(gameMusicWanted&&!externalGameMusic&&!stereo.on&&!pubClosedForNight())startStereo(performance.now()/1000,0);
+ restorePubAudio();
  frontEntry.disabled=true;
  frontDoorFollowup=typeof after==='function'?after:null;
  travel('frontDoor',()=>{frontDoorAt=performance.now()/1000;});
@@ -362,6 +362,7 @@ function advanceFront(t){
  resetStreetCold();
  state.room='ground';
  placeTim('foyer');
+ restorePubAudio();
  evening.smoke=null;
  if(!streetReturn&&!onlineSession&&!kerb.active){
    evening.guestStart=t;
@@ -380,7 +381,10 @@ function advanceFront(t){
 }
 function enterTaproom(){
  if(playerAsleep())return;
+ restorePubAudio();
  travel('entry',()=>{
+   restorePubAudio();
+   playRoomSound('./glas-abstellen.wav',0,.35);
    if(isAfterKerbMorning())greetAfterKerb();
    else if(oldTab())tabReminder();
    else if(firstVisitPending()){

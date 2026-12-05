@@ -170,11 +170,12 @@ function walkToIddesDoor(){
    }
  });
 }
-function returnFromNeighborDoor(path){
+function returnFromNeighborDoor(path,callOnWalk=false){
  clearVillageDoorFocus();
+ if(callOnWalk)petraCallsMarkus();
  walkAtNeighborHouses([...path.slice(0,-1).reverse(),neighborSidewalk],()=>{
    setNeighborDoors(true);
-   petraCallsMarkus();
+   if(!callOnWalk)petraCallsMarkus();
  });
 }
 function ringAtToadysDoor(){
@@ -185,12 +186,20 @@ function ringAtToadysDoor(){
    stepAsideAtNeighborDoor(toadyDoorPath,1);
    setVillageScene('','Ding Dong!');
    waitAtNeighborHouses(1500,()=>{
-     const ring=keepsakeDoorAction('taubenring');
+     const ring=keepsakeDoorAction('taubenring')??(keepsakeStage('taubenring')==='erledigt'?['Gerd noch mal nach dem Ring fragen',showRingFarewell]:null);
      if(showOwnHomeReply('Toady',...(ring??[]))){
        if(!ring)waitAtNeighborHouses(3400,()=>returnFromNeighborDoor(toadyDoorPath));
      }else setVillageScene('Gerd · Sprechanlage','Ja??','Nach Sascha fragen',askGerdForSascha,ring);
    });
  });
+}
+function showRingFarewell(){
+ houseDoorChoice(houseKeepsakes.taubenring.host,houseKeepsakes.taubenring.thanks,[['Weiter',showGerdFarewell]]);
+}
+function showGerdFarewell(){
+ houseDoorChoice(houseKeepsakes.taubenring.host,gerdFarewell(),[
+   ['Zurück zur Straße',()=>returnFromNeighborDoor(toadyDoorPath,true)],
+ ]);
 }
 function askGerdForSascha(){
  setVillageScene(playerName(),'Ist der Sascha da?');
@@ -199,10 +208,7 @@ function askGerdForSascha(){
 }
 function answerGerd(){
  setVillageScene(playerName(),'Ok.');
- waitAtNeighborHouses(1350,()=>{
-   setVillageScene('Gerd · Sprechanlage',gerdFarewell());
-   waitAtNeighborHouses(3500,()=>returnFromNeighborDoor(toadyDoorPath));
- });
+ waitAtNeighborHouses(1350,showGerdFarewell);
 }
 iddeHomeDoor.addEventListener('click',walkToIddesDoor);
 toadyHomeDoor.addEventListener('click',ringAtToadysDoor);

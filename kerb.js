@@ -13,7 +13,7 @@ const songRequest=document.querySelector('#stereo-request');
 const stereoPanel=document.querySelector('#stereo-track');
 const barbieNow=document.querySelector('#barbie-now');
 const ownMusic=document.querySelector('#stereo-files');
-const player=new Audio();
+let player=new Audio();
 let stereoInput=null,lateStereoAt=null,lateStereoStarted=false;
 let kerbMusicMuted=false;
 const danceFloorSpots=[[218,81],[245,79],[270,87],[217,112],[247,115],[272,119]];
@@ -221,6 +221,29 @@ function showSpotifyPlaylist(){
  syncSpotifySelection();
 }
 
+function connectStereoPlayer(){
+ if(!stereoInput&&roomAudio?.createMediaElementSource){
+   try{
+     stereoInput=roomAudio.createMediaElementSource(player);
+     stereoInput.connect(stereoOutput());
+   }catch{/* The element can play directly in browsers without media routing. */}
+ }
+}
+function restorePubAudio(){
+ const audio=prepareRoomAudio();
+ if(!audio||externalGameMusic||!gameMusicWanted||pubClosedForNight())return;
+ if(!stereo.on){
+   startStereo(performance.now()/1000,0);
+   return;
+ }
+ stereoOutput();
+ roomMixProfile=null;
+ updateStereoRoom();
+ if(stereo.source==='files'){
+   connectStereoPlayer();
+   if(player.paused&&!player.ended)player.play().catch(()=>{});
+ }
+}
 function startStereo(t,number,fileIndex=null,spotifyUrl=null){
  if(evening.minutes>=closingTimeFor())return;
  cdSkip=null;
@@ -263,12 +286,7 @@ function startStereo(t,number,fileIndex=null,spotifyUrl=null){
  updateStereoVolumeControl();
  prepareRoomAudio();
  stereoPanel.textContent='Auf der Anlage: '+custom.name;
- if(!stereoInput&&roomAudio?.createMediaElementSource){
-   try{
-     stereoInput=roomAudio.createMediaElementSource(player);
-     stereoInput.connect(stereoOutput());
-   }catch{/* The element can play directly in browsers without media routing. */}
- }
+ connectStereoPlayer();
  const next=()=>{
    if(stereo.generation===generation)startStereo(performance.now()/1000,number,(index+1)%uploadedTracks.length);
  };
