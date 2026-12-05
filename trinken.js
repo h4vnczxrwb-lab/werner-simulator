@@ -136,7 +136,7 @@ function fitElbow(shoulder,hand,preferred,upper,lower){
  const sign=(preferred[0]-middle[0])*-dy+(preferred[1]-middle[1])*dx<0?-1:1;
  return [middle[0]-dy*offset*sign,middle[1]+dx*offset*sign];
 }
-// Keep both bones the same length across the entire seated motion.
+// Keep upper-arm and forearm length fixed across every pose; targets outside reach are clamped.
 function fixedArmJoints(shoulder,target,height,side){
  const upper=height*upperArmRatio,lower=height*forearmRatio;
  const dx=target[0]-shoulder[0],dy=target[1]-shoulder[1];
@@ -149,6 +149,26 @@ function fixedArmJoints(shoulder,target,height,side){
    hand:[shoulder[0]+x*reach,shoulder[1]+y*reach],
    elbow:[shoulder[0]+x*along-side*y*bend,shoulder[1]+y*along+side*x*bend],
  };
+}
+// Use a single elbow hinge for authored motion. The sign is fixed for the shot
+// and defines the projection of flexion, not the anatomical side of the arm.
+function anatomicalArmJoints(shoulder, lengths, shoulderAngle, elbowFlex, projectedFlexDirection){
+ if(projectedFlexDirection!==1&&projectedFlexDirection!==-1)throw new RangeError('Armprojektion fehlt');
+ if(!Number.isFinite(shoulderAngle)||!Number.isFinite(elbowFlex)||elbowFlex<0||elbowFlex>Math.PI*5/6){
+   throw new RangeError('Ungültige Armbeugung');
+ }
+ const advance=(point,length,angle)=>[point[0]+length*Math.sin(angle),point[1]+length*Math.cos(angle)];
+ const elbow=advance(shoulder,lengths[0],shoulderAngle);
+ const hand=advance(elbow,lengths[1],shoulderAngle+projectedFlexDirection*elbowFlex);
+ return {elbow,hand};
+}
+function rearPocketArmJoints(shoulder,target,height,projectedFlexDirection){
+ const lengths=[height*upperArmRatio,height*forearmRatio];
+ const {elbow,hand}=fixedArmJoints(shoulder,target,height,projectedFlexDirection);
+ const upper=Math.atan2(elbow[0]-shoulder[0],elbow[1]-shoulder[1]);
+ const lower=Math.atan2(hand[0]-elbow[0],hand[1]-elbow[1]);
+ const flex=Math.min(Math.PI*5/6,Math.acos(Math.max(-1,Math.min(1,Math.cos(lower-upper)))));
+ return anatomicalArmJoints(shoulder,lengths,upper,flex,projectedFlexDirection);
 }
 const frontUpperArmRatio=.17;
 const frontForearmRatio=.19;
@@ -230,7 +250,8 @@ function sipArmPose({key,age,spot,held,transfer=false},height,view,lips=null,ges
  const gripped=held||glassIsHeld(age);
  const low=held?rest:grip;
  const frontHandSide=view.active===0?-1:1;
- const endpoint=gesture?.target==='head'?[(front?frontHandSide:armSide)*height*.11,-height*.955]:
+ const endpoint=gesture?.target==='rearPocket'?[-side*height*.105,-height*.405]:
+   gesture?.target==='head'?[(front?frontHandSide:armSide)*height*.11,-height*.955]:
    gesture?.target==='lap'?front?[frontHandSide*height*.13,-height*.34]:[side*height*.056,-height*.405]:
    gesture?.target==='out'?[side*height*.27,-height*.57]:
    front?[mouth[0]+2.5*frontHandSide,mouth[1]+2.4]:[mouth[0]+(face==='profile'?-1:side)*1.6,mouth[1]+1.5];
@@ -240,10 +261,11 @@ function sipArmPose({key,age,spot,held,transfer=false},height,view,lips=null,ges
  const target=gesture?gestureRest.map((point,i)=>mix(point,endpoint[i],gesture.lift)):transfer?grip:gripped?[mix(low[0],mouthGrip[0],raised),mix(low[1],mouthGrip[1],raised)]:
    [mix(rest[0],grip[0],reach),mix(rest[1],grip[1],reach)];
  const armLength=height*(front?frontUpperArmRatio+frontForearmRatio:upperArmRatio+forearmRatio);
- const lean=gesture?.target==='smoke'?reachTransform(height,face,0,0):leanToReach(shoulder,target,height,face,armLength*.96);
+ const lean=['smoke','rearPocket'].includes(gesture?.target)?reachTransform(height,face,0,0):leanToReach(shoulder,target,height,face,armLength*.96);
  const joint=transformReachPoint(shoulder,lean);
  const hand=withinReach(joint,target,armLength);
- const joints=front?frontArmJoints(joint,target,height,frontHandSide):
+ const joints=gesture?.target==='rearPocket'?rearPocketArmJoints(joint,target,height,armSide):
+   front?frontArmJoints(joint,target,height,frontHandSide):
    view.fixedJoints?fixedArmJoints(joint,target,height,armSide):{hand,elbow:boundedElbow(joint,hand,height,armSide,werner)};
  const propSide=front&&gesture?.target==='smoke'?-frontHandSide:side;
  return {side,propSide,...joints,shoulder:joint,raised,tilt,gripped,lean,inReach:pointDistance(joints.hand,target)<.05};

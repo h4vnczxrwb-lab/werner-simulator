@@ -1,6 +1,7 @@
 'use strict';
 
 const pubFindSpots={
+ pumafigur:{hit:[112,84,12,8],at:'stools',action:'Puma-Figur im Glasregal ansehen'},
  scheinwerfer:{hit:[147,161,13,9],at:'dart',action:'Alten Autoscheinwerfer neben dem Dartautomaten ansehen'},
  schneepackung:{hit:[159,231,13,9],at:'regulars',action:'Päckchen hinter dem Aschenbecher ansehen'},
  dartzettel:{hit:[142,145,10,19],at:'dart',action:'Hinter den Dartautomaten schauen'},
@@ -14,7 +15,7 @@ const photoFlip=document.querySelector('#pub-photo-flip');
 const photoBack=document.querySelector('#pub-photo-back');
 
 function checkedPubFinds(source,day){
- return Object.fromEntries([...Object.keys(pubFindSpots),'ellegkarteZurueck'].flatMap(id=>{
+ return Object.fromEntries([...Object.keys(pubFindSpots),'ellegkarteZurueck','elkedeckel'].flatMap(id=>{
    const value=source?.[id];
    return Number.isSafeInteger(value)&&value>=1&&value<=day?[[id,value]]:[];
  }));
@@ -70,7 +71,7 @@ function clickPubFind(x,y){
    return true;
  }
  const id=Object.keys(pubFindSpots).find(key=>hitRegion(pubFindSpots[key].hit,x,y)&&
-   (key==='kerbfoto'||!pubFinds()[key]));
+   (key==='kerbfoto'||key==='pumafigur'||!pubFinds()[key]));
  if(!id)return false;
  if(id==='kerbfoto'){openPubPhoto();return true;}
  const {at}=pubFindSpots[id];
@@ -79,7 +80,7 @@ function clickPubFind(x,y){
  return true;
 }
 function pubFindAction(id){
- return pubFinds()[id]&&id!=='kerbfoto'?[]:[[pubFindSpots[id].action,()=>{
+ return pubFinds()[id]&&!['kerbfoto','pumafigur'].includes(id)?[]:[[pubFindSpots[id].action,()=>{
    const {at}=pubFindSpots[id];
    if(readyAt(at))inspectPubFind(id);
    else travel(at,()=>inspectPubFind(id));
@@ -91,6 +92,12 @@ function ellegsSchneenotiz(){
 function inspectPubFind(id){
  if(!readyAt(pubFindSpots[id].at)||dartFocus()||playerAsleep())return;
  if(id==='kerbfoto'){openPubPhoto();return;}
+ if(id==='pumafigur'){
+   if(!pubFinds()[id]){collectPubFind(id);storeLedger();}
+   openQuestItemDetail('puma-figur.png','Puma-Figur aus dem Glasregal',
+     'Auf der Unterseite steht: „Für Werner, weil du über die Geschichte vom Haschert immer noch lachen musst. – Lissy“. Frag Werner nach dem Puma.');
+   return;
+ }
  if(pubFinds()[id])return;
  if(id==='scheinwerfer'){
    collectPubFind(id);
@@ -143,7 +150,7 @@ photoFlip.addEventListener('click',()=>{
 });
 function pubFindTalkOptions(name){
  if(state.room!=='ground')return [];
- if(personAsleep(name))return name==='Werner'?photoTalkActions(name).filter(([,action])=>action===startMarcoStory):[];
+ if(personAsleep(name))return [];
  if(name==='Hogan'&&pubFinds().dartzettel)return [['Hogan den Turnierzettel zeigen',()=>{
    speak('Hogan','Falsch aufgeschrieben! Des zählt net, du Labbing.',hoganTalkActions());
    showSceneSpeech('Lissy','Zwanzig Punkte Rest hattest du. Einmal Doppel-Zehn, und das Finale war meins.',6,{defer:true});

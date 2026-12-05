@@ -107,7 +107,7 @@ function inspectFireBoard(){
  });
 }
 function inspectBenchCarving(){
- openDorfDetail('gravur','Die Rückseite der Hofbank','Im schrägen Licht lassen sich die eingeritzten Buchstaben lesen: „Grünewald war hier“.');
+ openDorfDetail('gravur','Die Rückseite der Hofbank','Im schrägen Licht lassen sich die eingeritzten Buchstaben lesen: „Grünewald war hier“. Frag Werner nach der Geschichte von der Bank.');
  ledger.stories.yardCarvingSeen=true;storeLedger();
 }
 function inspectKitchenHatch(){

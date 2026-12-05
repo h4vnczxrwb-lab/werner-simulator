@@ -22,8 +22,8 @@ function photoTalkActions(name){
    options.push(['Lissy von ihrer Namensvetterin erzählen',tellLissyAboutPigeon]);
  }
  if(name==='Werner'){
-   if(questProgress('marcofoto')==='active')options.push(['Werner nach dem Fußnagel auf dem Foto fragen',startMarcoStory]);
-   if(questProgress('marcofoto')==='done')options.push(['Mallorca-Geschichte nochmal erzählen lassen',startMarcoStory]);
+   if(canAskWernerAboutFilms()&&questProgress('marcofoto')==='active')options.push(['Werner nach dem Fußnagel auf dem Foto fragen',startMarcoStory]);
+   if(canAskWernerAboutFilms()&&questProgress('marcofoto')==='done')options.push(['Mallorca-Geschichte nochmal erzählen lassen',startMarcoStory]);
    if(kegCollected()&&questProgress('fassrabatt')==='active')options.push(['Werner von Elkes abgelaufenen Vorräten erzählen',()=>atWerner(negotiateKegInvoice)]);
  }
  return options;
@@ -84,7 +84,7 @@ function claimGralleBeer(){
  speak(host(),'Ein frisch gezapftes Pils auf Werners Rechnung. Prost!',counterActions);
 }
 function startMarcoStory(){
- if(!['active','done'].includes(questProgress('marcofoto')))return;
+ if(!canAskWernerAboutFilms()||!['active','done'].includes(questProgress('marcofoto')))return;
  openStoryFilm('marco');
 }
 function completeMarcoStory(){

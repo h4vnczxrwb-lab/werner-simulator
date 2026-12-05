@@ -174,7 +174,7 @@ function advanceGuestOrders(t){
      if(t-begin>=servingDuration(key))finishGuestServing(t);
    }
  }
- if(guestServing||evening.order||pendingCounterOrder||evening.group||tapGame||cleanupJob||state.room!=='ground'||hallwayVisible()||
+ if(guestServing||evening.order||pendingCounterOrder||roundServiceCall||evening.group||tapGame||cleanupJob||state.room!=='ground'||hallwayVisible()||
    dartFocus()||onlineSession||selfServiceOpen()||evening.minutes>=lastCallFor()||
    t-evening.guestStart<24||t<nextGuestOrder)return;
  const choice=chooseGuestOrder(t);

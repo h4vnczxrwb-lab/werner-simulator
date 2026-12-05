@@ -114,6 +114,7 @@ function checkedEveningStories(source,day){
    gralleInvoiceDiscount:source?.gralleInvoiceDiscount===500?500:0,
    gralleBeerDue:source?.gralleBeerDue===true,
    pubFinds:checkedPubFinds(source?.pubFinds,day),
+   rewardedFilms:checkedRewardedFilms(source?.rewardedFilms),
    holgerEscortedDay:source?.holgerEscortedDay===day?day:0,
    fireStationWallet:source?.fireStationWallet===true,
    beerSupply:checkedBeerSupply(source?.beerSupply,day,source?.gralleErrand),
@@ -398,7 +399,7 @@ function tvActions(){
      speak(wernerSleepAtTv(performance.now()/1000)?playerName():'Werner',
        wernerSleepAtTv(performance.now()/1000)?'Das Bild grisselt weiter. Werner schnarcht.':'Vorsicht, ich guck doch gerade!',tvActions);
    }]);
-   if(!wernerSleepAtTv(t))options.push(['Mit Werner unterhalten',talkToWerner],...wernerKerbTreeActions(tvActions),...wernerVolumeActions(tvActions),...wernerSecretTrade(tvActions),...pubFindTalkOptions('Werner'),
+   if(!wernerSleepAtTv(t))options.push(['Mit Werner unterhalten',talkToWerner],...wernerMemoryActions(),...wernerKerbTreeActions(tvActions),...wernerVolumeActions(tvActions),...wernerSecretTrade(tvActions),...pubFindTalkOptions('Werner'),
      ...gralleErrandActions().filter(([,action])=>action===deliverGralleKeg),
      ...asbachCounterActions('Werner').slice(0,-1));
  }

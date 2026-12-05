@@ -299,8 +299,25 @@ function walkAcrossPubYard(key,words,arrive){
  setVillageScene(playerName(),words);
 }
 function inspectPubYardBench(){
- if(!kerb.active||pubYardWalk||pubYardScene.hidden||!villageDialog.open)return;
+ if(pubYardWalk||gruenewaldFinale||pubYardScene.hidden||!villageDialog.open)return;
  inspectBenchCarving();
+}
+function drawFoldedPubYardBench(){
+ const c=pubYardPaint;
+ const polygon=(points,color)=>{
+   c.beginPath();c.moveTo(...points[0]);
+   for(const point of points.slice(1))c.lineTo(...point);
+   c.closePath();c.fillStyle=color;c.fill();
+ };
+ // Folded steel legs sit behind the slat, whose bottom rests on the paving.
+ polygon([[245,202],[259,200],[271,203],[257,207],[243,206]],'#211a2277');
+ polygon([[244,165],[248,164],[258,196],[255,198],[246,178]],'#26392e');
+ polygon([[249,174],[253,173],[261,198],[259,201],[253,190]],'#475642');
+ polygon([[243,162],[249,160],[264,200],[258,203]],'#382822');
+ polygon([[244,163],[248,162],[262,199],[258,201]],'#b27439');
+ polygon([[244,163],[246,162],[260,199],[258,200]],'#dfaa61');
+ c.strokeStyle='#73512d';c.lineWidth=1;
+ c.beginPath();c.moveTo(247,167);c.lineTo(259,199);c.stroke();
 }
 function drawPubYardBench(){
  const {x,y,w,h}=pubYardBench;
@@ -331,8 +348,10 @@ function drawPubYard(now){
  chestnutSpot.hidden=chestnutYardButton.hidden=pubYardBarrow.hidden||!['rinne','korken','glanz','fund'].includes(chestnut);
  const yardArt=ledger.stories.chestnutDay||chestnut==='montiert'?wateredYard:dryYard;
  if(yardArt.naturalWidth)pubYardPaint.drawImage(yardArt,0,0,320,240);
- const benchHidden=!kerb.active||Boolean(motion)||Boolean(challenge);
+ const benchHidden=Boolean(motion||challenge)||mustUseWc();
  if(pubYardBenchButton.hidden!==benchHidden)pubYardBenchButton.hidden=benchHidden;
+ pubYardBenchButton.toggleAttribute('data-folded',!kerb.active);
+ if(!kerb.active)drawFoldedPubYardBench();
  const people=challenge?drawGruenewaldYardPeople(now):kerb.active?pubYardGuests.map(([i,x,y,h,face],k)=>{
    const sway=pubYardMotion.matches?0:Math.sin(elapsed*.9+k);
    return {art:kerbGuestArt,cell:[(i%4)*24,Math.floor(i/4)*48,24,48],x:x+sway*(k%3===0?7:2),y,h,face};

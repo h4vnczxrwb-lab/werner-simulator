@@ -56,7 +56,7 @@ function showSceneActions(title,x,y,options){
  dismissSceneActions();
  const titleNode=document.createElement('strong');
  titleNode.textContent=title;
- sceneActions.replaceChildren(titleNode,...options.map(([text,act])=>sceneActionButton(text,()=>{dismissSceneActions();act();})));
+ sceneActions.replaceChildren(titleNode,...options.map(([text,act])=>sceneActionButton(text,()=>{dismissSceneActions();runMenuAction(text,act);})));
  sceneActions.style.left=Math.max(4,Math.min(96,x/canvas.width*100))+'%';
  sceneActions.style.top=Math.max(10,Math.min(93,y/canvas.height*100))+'%';
  sceneActions.style.setProperty('--tip-offset',y>canvas.height*.67?'-92%':y<canvas.height*.28?'-18%':'-55%');
@@ -64,21 +64,32 @@ function showSceneActions(title,x,y,options){
  sceneActions.hidden=false;
 }
 function renderFigureActions(selection,options,overview=false){
- const scroll=selection.list.scrollTop;
- const buttons=options.map(([text,act,settings])=>{
-   const button=sceneActionButton(text,()=>runFigureAction(selection,act));
-   button.disabled=Boolean(settings?.disabled);
-   return button;
- });
+ const rows=[...options];
  if(overview&&!options.some(([text])=>/^Zurück(?:$| )/.test(text))){
-   buttons.push(sceneActionButton('Zurück',()=>{
+   rows.push(['Zurück',()=>{
      const parent=selection.parents.pop()??null;
      selection.source=parent;
-     const rows=typeof parent==='function'?parent():parent??personOptions(selection.name);
-     renderFigureActions(selection,rows,parent!==null);
-   }));
+     const options=typeof parent==='function'?parent():parent??personOptions(selection.name);
+     renderFigureActions(selection,options,parent!==null);
+   },{figureBack:true}]);
  }
- selection.list.replaceChildren(...(selection.profile?[selection.profile]:[]),...buttons);
+ const previous=selection.buttons??[];
+ const current=rows.map(([text,action,settings])=>{
+   const index=previous.findIndex(row=>row.text===text);
+   const row=index<0?{text}:previous.splice(index,1)[0];
+   Object.assign(row,{action,settings});
+   row.button??=sceneActionButton(text,()=>{
+     if(row.settings?.figureBack){row.action();return;}
+     runMenuAction(text,row.action,selection);
+   });
+   row.button.disabled=Boolean(settings?.disabled);
+   return row;
+ });
+ selection.buttons=current;
+ const children=[...(selection.profile?[selection.profile]:[]),...current.map(row=>row.button)];
+ if(children.length===selection.list.children.length&&children.every((child,i)=>child===selection.list.children[i]))return;
+ const scroll=selection.list.scrollTop;
+ selection.list.replaceChildren(...children);
  selection.list.scrollTop=scroll;
 }
 function showFigureActions(name,x){
@@ -173,6 +184,7 @@ function updateFigurePromille(t){
  if(relation.textContent!==scoreText)relation.textContent=scoreText;
 }
 function personOptions(name){
+ if(name==='Werner'&&personAsleep(name))return [];
  const options=[['Ansprechen',()=>clickPerson(name)]];
  if(state.room==='basement')return options;
  if(name==='Werner')options.push(...wernerMemoryActions());

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="419">
+<meta name="werner-build" content="420">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -442,6 +442,7 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 #village-place .pub-yard-wc{position:absolute;top:64%;width:5%;height:12%;min-height:0;background:transparent;border:0;padding:0}
 #pub-yard-men{left:47%} #pub-yard-women{left:52%}
 #village-place #pub-yard-bench{position:absolute;left:47.8%;top:79.17%;width:21.6%;height:10.4%;min-height:0;border:0;background:transparent;padding:0;cursor:zoom-in}
+#village-place #pub-yard-bench[data-folded]{left:74.5%;top:65%;width:11%;height:21%;min-width:30px}
 #village-place #pub-yard-car{position:absolute;left:58%;top:65.5%;width:13.6%;height:12%;min-height:0;border:0;background:transparent;padding:0;cursor:zoom-in}
 #village-place #pub-yard-car:focus-visible,#village-place #pub-yard-bench:focus-visible{outline:2px solid #e5b572;outline-offset:2px}
 #village-place #pub-yard-up{position:absolute;left:40%;top:71%;transform:translate(-50%,-50%);width:44px;padding:0;background:#30252d;color:#ffe0a2;border:1px solid #ce9e63;font-size:1.55rem}
@@ -2561,18 +2562,19 @@ function startSceneSpeech(entry,t){
 function showSceneSpeech(name,words,duration=5,options={}){
  if(!name||!words)return;
  const t=performance.now()/1000;
- const {ambient=false,onStart=null,onComplete=null,nearby=null,defer=false,x,y}=options;
- const player=speechFromClick&&!ambient&&!defer;
+ const {ambient=false,onStart=null,onComplete=null,nearby=null,defer=false,immediate=false,x,y}=options;
+ const player=immediate||speechFromClick&&!ambient&&!defer;
  const entry={name,words,room:state.room,duration:speechReadTime(words,duration),
    ambient,player,onStart,onComplete,nearby,x,y,expires:t+(ambient?11:35)};
- if((speechIsActive(t)&&timedSpeech.name===name&&timedSpeech.words===words)||
-   pendingSpeech.some(line=>line.name===name&&line.words===words&&line.room===entry.room))return;
+ if(!player&&((speechIsActive(t)&&timedSpeech.name===name&&timedSpeech.words===words)||
+   pendingSpeech.some(line=>line.name===name&&line.words===words&&line.room===entry.room)))return;
  if(player){
-   if(speechIsActive(t)&&!timedSpeech.ambient&&timedSpeech.name===name&&!timedSpeech.player){
-     pendingSpeech.unshift(entry);
-     return;
+   for(let i=pendingSpeech.length-1;i>=0;i--){
+     const line=pendingSpeech[i];
+     if(line.name===name&&line.words===words&&line.room===entry.room)pendingSpeech.splice(i,1);
    }
-   if(speechIsActive(t)&&timedSpeech.name!==playerName()&&!timedSpeech.player){
+   if(speechIsActive(t)&&timedSpeech.name!==playerName()&&!timedSpeech.player&&
+      (timedSpeech.name!==name||timedSpeech.words!==words)){
      const {until,...interrupted}=timedSpeech;
      pendingSpeech.unshift({...interrupted,duration:until-t,resumed:true,expires:t+35});
    }
@@ -2680,11 +2682,30 @@ function locationMenuRows(options,context){
  locationActionContext=context;
  return current;
 }
+let actionMenuUpdate=0,actionMenuHasChoices=false;
+function runMenuAction(label,action,selection=null){
+ const update=actionMenuUpdate;
+ const source=selection?.source;
+ dismissActionMenu();
+ runPlayerSpeech(()=>selection?runFigureAction(selection,action):action());
+ const hasChoices=update!==actionMenuUpdate&&actionMenuHasChoices;
+ if(selection&&inspectedFigure===selection){
+   if(hasChoices&&selection.source!==source||/^Zurück(?:$| )/.test(label))return;
+   dismissSceneActions();
+ }
+ if((hasChoices||/^Zurück(?:$| )/.test(label))&&!actionsMenu.hidden&&
+    !actionsMenu.hasAttribute('data-mirrored')&&!placesMenu.open&&!document.querySelector('dialog[open]')){
+   actionsMenu.open=true;
+   if(compactMenus?.matches)showMobilePanel(mobileActionsPanel.id);
+ }
+}
 function setActionMenu(source){
  actionMenuSource=typeof source==='function'?source:null;
  const options=mustUseWc()?(state.room==='basement'?urgentRestroomActions():[]):
    state.room==='ground'&&pubClosedForNight()?[homeDayAction()]:
    actionMenuSource?actionMenuSource():source;
+ actionMenuUpdate++;
+ actionMenuHasChoices=options.length>0&&![locationActions,counterActions,streetOptions,restroomActions,foyerActions].includes(source);
  const holder=document.querySelector('#actions');
  const stable=[locationActions,counterActions,streetOptions,restroomActions].includes(actionMenuSource)&&!mustUseWc();
  const context=stable?[actionMenuSource.name,state.room,state.node,state.seat,playerName()].join('/'):null;
@@ -2693,13 +2714,7 @@ function setActionMenu(source){
  const buttons=rows.map(row=>{
    row.button??=addButton(holder,row.label,()=>{
      if(row.disabledAt!=null)return;
-     if(row.settings?.keepOpen){row.action();return;}
-     const wasOpen=actionsMenu.open;
-     row.action();
-     if(wasOpen&&!actionsMenu.hidden&&!actionsMenu.hasAttribute('data-mirrored')&&!placesMenu.open){
-       actionsMenu.open=true;
-       if(compactMenus?.matches)showMobilePanel(mobileActionsPanel.id);
-     }
+     runMenuAction(row.label,row.action);
    });
    row.button.disabled=row.disabledAt!=null||Boolean(row.settings?.disabled);
    return row.button;
@@ -2804,6 +2819,7 @@ function clickPerson(name){
  if(state.room==='street'){if(!frontEntry.disabled)talkOutside(name);return;}
  if(dartFocus()||state.room!=='ground')return;
  if(name==='Werner'){
+   if(personAsleep(name)){speak(playerName(),'Werner schläft vorm Fernseher.',locationActions);return;}
    if(readyAt('stools'))talkToWerner();
    else travel(state.late?'hall':'stools',state.late?hall:bar);
    return;
@@ -2978,18 +2994,18 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./dart-3d.js?v=406"></script>
 <script src="./gestures.js?v=317"></script>
 <script src="./seating.js?v=361"></script>
-<script src="./trinken.js?v=347"></script>
+<script src="./trinken.js?v=420"></script>
 <script src="./seated-figures.js?v=415"></script>
 <script src="./tablett.js?v=406"></script>
 <script src="./laughter.js?v=410"></script>
 <script src="./table-scenes.js?v=414"></script>
-<script src="./geschirr.js?v=406"></script>
+<script src="./geschirr.js?v=420"></script>
 <script src="./abräumrunde.js?v=172"></script>
 <script src="./phone.js?v=379"></script>
 <script src="./pub-details.js?v=414"></script>
-<script src="./corner-table.js?v=281"></script>
+<script src="./corner-table.js?v=420"></script>
 <script src="./stammtisch-95.js?v=203"></script>
-<script src="./kerb.js?v=411"></script>
+<script src="./kerb.js?v=420"></script>
 <script src="./kerb-puppe.js?v=378"></script>
 <script src="./title-menu.js?v=410"></script>
 <script src="./rimhorn-intro.js?v=353"></script>
@@ -3005,26 +3021,26 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./trinkduell-nahaufnahme.js?v=314"></script>
 <script src="./ecktisch-wetttrinken.js?v=418"></script>
 <script src="./zigarettenautomat.js?v=294"></script>
-<script src="./kneipen-ausstattung.js?v=408"></script>
+<script src="./kneipen-ausstattung.js?v=420"></script>
 <script src="./urinal-game.js?v=408"></script>
 <script src="./toiletten.js?v=412"></script>
-<script src="./bildaktionen.js?v=419"></script>
+<script src="./bildaktionen.js?v=420"></script>
 <script src="./nachtverlauf.js?v=312"></script>
 <script src="./abendlauf.js?v=250"></script>
 <script src="./hausgeschichten.js?v=411"></script>
 <script src="./dorf-questketten.js?v=272"></script>
 <script src="./weitere-hausquests.js?v=410"></script>
 <script src="./weitere-dorfauftraege.js?v=312"></script>
-<script src="./foto-geschichten.js?v=413"></script>
-<script src="./quest-telefon.js?v=419"></script>
+<script src="./foto-geschichten.js?v=420"></script>
+<script src="./quest-telefon.js?v=420"></script>
 <script src="./dorfgeschichten.js?v=373"></script>
 <script src="./kneipenabende.js?v=246"></script>
 <script src="./kneipen-szenen.js?v=407"></script>
-<script src="./abendgeschichten.js?v=418"></script>
+<script src="./abendgeschichten.js?v=420"></script>
 <script src="./kerb-dartturnier.js?v=332"></script>
 <script src="./zapfanlage-nahaufnahme.js?v=347"></script>
 <script src="./thekendienst.js?v=347"></script>
-<script src="./werner-geschichten.js?v=419"></script>
+<script src="./werner-geschichten.js?v=420"></script>
 <script src="./spaet-in-der-kneipe.js?v=246"></script>
 <script src="./kleine-alltagsszenen.js?v=285"></script>
 <script src="./wuerfel-und-muenze.js?v=409"></script>
@@ -3049,7 +3065,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./flipper.js?v=343"></script>
 <script src="./waldlicht.js?v=338"></script>
 <script src="./retro-automat.js?v=409"></script>
-<script src="./kneipen-abend.js?v=414"></script>
+<script src="./kneipen-abend.js?v=420"></script>
 <script src="./urquell-werbespot.js?v=329"></script>
 <script src="./werner-fernseher.js?v=348"></script>
 <script src="./lampentakt.js?v=418"></script>
@@ -3057,7 +3073,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kneipenbetrieb.js?v=365"></script>
 <script src="./michael.js?v=415"></script>
 <script src="./kneipen-anekdoten.js?v=419"></script>
-<script src="./bestenliste.js?v=419"></script>
+<script src="./bestenliste.js?v=420"></script>
 <script src="./verstecke.js?v=407"></script>
 <script src="./kondomautomat.js?v=266"></script>
 <script src="./abendbilanz.js?v=348"></script>
@@ -3065,20 +3081,20 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kneipenskills.js?v=419"></script>
 <script src="./rigel-finale.js?v=359"></script>
 <script src="./heimtraum.js?v=351"></script>
-<script src="./kneipen-geheimnisse.js?v=376"></script>
+<script src="./kneipen-geheimnisse.js?v=420"></script>
 <script src="./tuerklopfen.js?v=361"></script>
 <script src="./elleg-dekorieren.js?v=295"></script>
-<script src="./kneipen-fundstuecke.js?v=419"></script>
+<script src="./kneipen-fundstuecke.js?v=420"></script>
 <script src="./asbach-vorrat.js?v=407"></script>
-<script src="./dorf-nahansichten.js?v=407"></script>
+<script src="./dorf-nahansichten.js?v=420"></script>
 <script src="./sportheim.js?v=407"></script>
 <script src="./holger-heimweg.js?v=252"></script>
-<script src="./werner-hof.js?v=417"></script>
+<script src="./werner-hof.js?v=420"></script>
 <script src="./nachbarhaeuser.js?v=410"></script>
 <script src="./elternhaeuser.js?v=411"></script>
-<script src="./dorf-orte.js?v=410"></script>
+<script src="./dorf-orte.js?v=420"></script>
 <script src="./minigame-audio.js?v=343"></script>
-<script src="./evening.js?v=418"></script>
+<script src="./evening.js?v=420"></script>
 <script src="./update-check.js?v=236"></script>
 </body>
 </html>

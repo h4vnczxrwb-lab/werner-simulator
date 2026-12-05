@@ -27,7 +27,7 @@ const wernerStories={
    question:'Werner, weißt du noch, was mit dem Grünewald auf der Kerb vor zwei Jahren war?',
    lines:[
      ['Werner','Wisst ihr noch, auf der Kerb vor zwei Jahren? Da hat der Grünewald draußen im Hof die alte Bank zum Wippen gebracht. Wir haben aus’m Fenster geguckt. Auf einmal guckt der hoch, und da stehen die ganzen Leute außenrum.'],
-     ['Lissy','Ja! Und er hat gesagt: „Macht euch fort! Macht euch fort!“ Und die Bank hat immer weitergewippt!'],
+     ['Lissy','Die Jungs ham hinterher behauptet, er hätt sie geeselt bis zum Gehtnichtmehr. Und er ruft bloß: „Macht euch fort! Macht euch fort!“'],
    ],
  },
  4:{
@@ -56,31 +56,39 @@ const wernerStories={
  },
 };
 function canAskAboutSimone(){return foundSecrets().found.includes('simone')||ledger.stories.heardWernerStories.includes(1);}
+function canAskWernerAboutFilms(){
+ return state.room==='ground'&&!personAsleep('Werner');
+}
 function wernerMemoryActions(){
+ if(!canAskWernerAboutFilms())return [];
  const heard=ledger.stories.heardWernerStories;
  const actions=[];
- if(ledger.stories.marioShirtRead||heard.includes(4))actions.push([heard.includes(4)?'Marios Geschichte nochmal erzählen lassen':'Marios Geschichte erzählen lassen',()=>openStoryFilm('mario')]);
- if(canAskAboutSimone())actions.push([heard.includes(1)?'Simones Geschichte nochmal erzählen lassen':'Simones Geschichte erzählen lassen',()=>openStoryFilm('simone')]);
- return actions;
+ if(ledger.stories.marioShirtRead||heard.includes(4))actions.push([heard.includes(4)?'Marios Geschichte nochmal erzählen lassen':'Marios Geschichte erzählen lassen',()=>askForWernerStory(performance.now()/1000,4)]);
+ if(canAskAboutSimone())actions.push([heard.includes(1)?'Simones Geschichte nochmal erzählen lassen':'Simones Geschichte erzählen lassen',()=>askForWernerStory(performance.now()/1000,1)]);
+ for(const [key,title] of [[2,'Elke'],[5,'Haschert und der Puma']]){
+   if(wernerClueUnlocked(key))actions.push([heard.includes(key)?'Geschichte nochmal erzählen lassen · '+title:wernerStories[key].option,
+     ()=>askForWernerStory(performance.now()/1000,key)]);
+ }
+ return [...actions,...wernerStoryActionsAtCounter()];
+}
+const wernerStoryClues={2:'elkedeckel',5:'pumafigur'};
+function wernerClueUnlocked(key){
+ return ledger.stories.heardWernerStories.includes(key)||Boolean(pubFinds()[wernerStoryClues[key]]);
 }
 function wernerStoryActionsAtCounter(){
- const keys=[];
-
- for(const day of [2,3,5])if(ledger.day>=day)keys.push(day);
-
- const heard=ledger.stories.heardWernerStories??[];
- const titles={1:'Simone',2:'Elke',3:'Grünewald auf der Kerb',4:'Marios Heimfahrt',5:'Haschert und der Puma'};
- return [...new Set([...keys,...heard.filter(key=>key!==1&&key!==4)])].map(key=>[heard.includes(key)?'Geschichte nochmal erzählen lassen · '+titles[key]:wernerStories[key].option,()=>askForWernerStory(performance.now()/1000,key)]);
+ if(!canAskWernerAboutFilms())return [];
+ const heard=ledger.stories.heardWernerStories.includes(3);
+ if(!heard&&!ledger.stories.yardCarvingSeen)return [];
+ return [[heard?'Geschichte nochmal erzählen lassen · Grünewald auf der Kerb':wernerStories[3].option,
+   ()=>askForWernerStory(performance.now()/1000,3)]];
 }
 let wernerStory=null;
 const wernerStoryLissySpot=[138,120];
 
-function canTellWernerStory(){
- return readyAt('stools')&&!state.late&&!evening.order&&!cleanupJob&&!corner.delivery&&!tapGame&&
-   !phoneActor('Lissy')&&!sockScene&&!wernerCopyScene&&nightProgress.beerStart===null&&
-   currentTill(performance.now()/1000)===null&&!wernerStory;
-}
 function askForWernerStory(t,key,read=false){
+ if(!canAskWernerAboutFilms())return;
+ if(key===3&&!ledger.stories.yardCarvingSeen&&!ledger.stories.heardWernerStories.includes(3))return;
+ if(Object.hasOwn(wernerStoryClues,key)&&!wernerClueUnlocked(key))return;
  if(!wernerStories[key]||(!ledger.stories.heardWernerStories?.includes(key)&&((key===4&&!ledger.stories.marioShirtRead)||(key===1&&!canAskAboutSimone()))))return;
  openStoryFilm(wernerFilmKeys[key]);
 }
@@ -189,7 +197,6 @@ function rewardWernerStory(key){
  const heard=ledger.stories.heardWernerStories??=[];
  if(!heard.includes(key)){
    heard.push(key);
-   addEveningXp(3,{story:true});
    storeLedger();
  }
 }
@@ -199,15 +206,25 @@ const wernerFilmKeys={1:'simone',2:'elke',3:'kerb',4:'mario',5:'puma'};
 const filmInfo={
  simone:{file:'simone-erinnerung.mp4',title:'Simone was here',finish:()=>rewardWernerStory(1)},
  elke:{file:'elke-erinnerung.mp4',title:'Elke und die zweite Dorfkneipe',finish:()=>rewardWernerStory(2)},
- kerb:{file:'kerb-erinnerung.mp4',title:'Grünewald auf der Kerb',finish:()=>rewardWernerStory(3)},
- puma:{file:'puma-erinnerung.mp4',title:'Haschert und der Puma',finish:()=>rewardWernerStory(5)},
- furth:{file:'furth-erinnerung.mp4',title:'Die Furthstraße',finish:()=>toldAnecdotes.add(kneipenAnekdoten.find(s=>s.narrator==='Manu'))},
- schnee:{file:'elleg-im-schnee.mp4',title:'Elleg im Schnee',finish:()=>toldAnecdotes.add(kneipenAnekdoten.find(s=>s.narrator==='Raymundo'))},
+ kerb:{file:'kerb-erinnerung.mp4?v=420',title:'Grünewald auf der Kerb',finish:()=>rewardWernerStory(3)},
+ puma:{file:'puma-erinnerung.mp4?v=420',title:'Haschert und der Puma',finish:()=>rewardWernerStory(5)},
+ furth:{file:'furth-erinnerung.mp4?v=420',title:'Die Furthstraße',finish:()=>toldAnecdotes.add(kneipenAnekdoten.find(s=>s.narrator==='Manu'))},
+ schnee:{file:'elleg-im-schnee.mp4?v=420',title:'Elleg im Schnee',finish:()=>toldAnecdotes.add(kneipenAnekdoten.find(s=>s.narrator==='Raymundo'))},
  mario:{file:'marios-schubkarrenfahrt.mp4',title:'Marios Schubkarrenfahrt',finish:()=>rewardWernerStory(4)},
  marco:{file:'fussnaeschels-marco-stammtisch.mp4',title:'Fußnäschels Marco · Mallorca 1993',finish:completeMarcoStory},
 };
 const filmNext=marioFilm.querySelector('[data-next]');
 let filmPauseAt=null;
+function checkedRewardedFilms(source){
+ return Array.isArray(source)?[...new Set(source.filter(key=>typeof key==='string'&&Object.hasOwn(filmInfo,key)))]:[];
+}
+function rewardStoryFilm(key){
+ if(!Object.hasOwn(filmInfo,key)||ledger.stories.rewardedFilms.includes(key))return;
+ ledger.stories.rewardedFilms.push(key);
+ addEveningXp(50,{workBonus:false});
+ storeLedger();
+}
+
 function positionStoryFilm(){
  if(!marioFilm.open)return;
  const box=document.querySelector('#world').getBoundingClientRect();
@@ -238,6 +255,9 @@ filmNext.onclick=()=>{
 };
 marioVideo.onpause=()=>{if(!marioVideo.ended)filmNext.textContent='Abspielen';};
 marioVideo.onplay=()=>{filmNext.textContent='Pause';};
+marioVideo.addEventListener('playing',()=>{
+ if(marioFilm.open)rewardStoryFilm(marioFilm.dataset.story);
+});
 marioVideo.addEventListener('ended',()=>{filmInfo[marioFilm.dataset.story]?.finish();filmNext.textContent='Nochmal abspielen';});
 marioVideo.addEventListener('error',()=>{document.querySelector('#mario-film-status').hidden=false;});
 marioFilm.addEventListener('close',()=>{

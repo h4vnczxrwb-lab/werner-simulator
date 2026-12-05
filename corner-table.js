@@ -47,7 +47,7 @@ function selectCornerOrder(round){
  return round%3===2?['beer',asbachSoldOut()?'mariacron':'asbach']:['beer','beer'];
 }
 function cornerCanServe(t){
- return !asbachSupplierCalling(t)&&!selfServiceOpen()&&!tapGame&&!wernerStory&&!evening.order&&!cleanupJob&&!wernerCopyScene&&!sockScene&&nightProgress.beerStart===null&&currentTill(t)===null&&!dartFocus()&&state.room==='ground'&&!(host()==='Lissy'&&phoneActor('Lissy'));
+ return (!roundServiceCall||Boolean(corner.delivery))&&!asbachSupplierCalling(t)&&!selfServiceOpen()&&!tapGame&&!wernerStory&&!evening.order&&!cleanupJob&&!wernerCopyScene&&!sockScene&&nightProgress.beerStart===null&&currentTill(t)===null&&!dartFocus()&&state.room==='ground'&&!(host()==='Lissy'&&phoneActor('Lissy'));
 }
 function advanceCornerTable(t){
  const elapsed=t-evening.guestStart;

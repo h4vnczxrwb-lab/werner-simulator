@@ -338,6 +338,9 @@ function renderQuestJournal(){
  const otherHints=[];
  const finds=pubFinds();
  if(finds.schneepackung)otherHints.push('Ellegs Nachricht im Zigarettenpäckchen · Frag Raymundo nach „Elleg im Schnee“.');
+ if(ledger.stories.yardCarvingSeen&&!ledger.stories.heardWernerStories.includes(3))otherHints.push('Grünewald war hier · Frag Werner nach der Hofbank.');
+ if(finds.pumafigur&&!ledger.stories.heardWernerStories.includes(5))otherHints.push('Puma-Figur im Glasregal · Frag Werner nach Haschert.');
+ if(finds.elkedeckel&&!ledger.stories.heardWernerStories.includes(2))otherHints.push('Alter Deckel am Grallefenster · Frag Werner nach Elkes Kneipe.');
  if(finds.scheinwerfer)otherHints.push('Alter Autoscheinwerfer · Frag Manu nach der Furthstraße.');
  if(finds.dartzettel)otherHints.push('Alter Turnierzettel · Zeig ihn Hogan.');
  if(finds.ellegkarte&&!finds.ellegkarteZurueck)

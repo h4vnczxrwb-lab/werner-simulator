@@ -18,7 +18,9 @@ function playKerbCassette(){
  playRoomSound('./werner-lachen.wav',0,.36,.83,.31);
  playRoomSound('./werner-lachen.wav',.35,.35,1.05,.34);
  playRoomSound('./werner-lachen.wav',.75,.31,.89,.38);
- speak('Kassette','La la la … Kerb ’95, jetzt alle mit!',locationActions);
+ dismissSceneActions();
+ dismissActionMenu();
+ speak('Kassette','Klack. Seite B läuft. La la la … Kerb ’95, jetzt alle mit!',locationActions,{immediate:true});
  showSceneSpeech('Lissy','Werner, das bist doch du. Das hör ich bis in die Küche!',5,{defer:true});
  showSceneSpeech('Werner','Ich? Das war der Hogan!',5,{defer:true});
 }

@@ -352,13 +352,18 @@ function peekIntoGralle(){
  if(currentVillagePlace!==villagePlaces.gralle||gralleWindow.hidden)return;
  notePhotoClue('fassrabatt');
  openQuestItemDetail('gralle-vorrat.webp','Ein Blick in die Gralle',
-   'Auf dem Schrank stehen eine staubige Kiste Bier und eine Tüte Pommes. Auf dem Karton steht: „Haltbar bis August 1994“.');
+   'Auf dem Schrank stehen eine staubige Kiste Bier und eine Tüte Pommes. Auf dem Karton steht: „Haltbar bis August 1994“. Am Fensterrahmen klemmt ein alter Bierdeckel.',
+   ['Den alten Bierdeckel lesen',()=>{
+     if(!pubFinds().elkedeckel){collectPubFind('elkedeckel');storeLedger();}
+     openQuestItemDetail(()=>questNoteImage('Elkes Gralle',['Die zweite Kneipe im Dorf','Für Werner: En Schwazze wie immer!']),
+       'Elkes alter Bierdeckel','Frag Werner, was er noch über Elke und ihre Kneipe weiß.');
+   }]);
 }
 function visitGralle(){
  gralleDoorLeaf.style.backgroundImage='url("'+villageArt.src+'")';
  gralleElke.src='./elke-gralle.webp';
  gralleScenery.hidden=false;
- setVillageScene(playerName(),'Bei der Elke brennt noch Licht. Ich klopf mal an.','An der Tür klopfen',knockAtGralle);
+ setVillageScene(playerName(),'Bei der Elke brennt noch Licht. Neben der Tür ist ein Fenster.','An der Tür klopfen',knockAtGralle);
 }
 function knockAtGralle(){
  playDoorKnock();

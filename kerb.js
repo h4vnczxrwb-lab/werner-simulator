@@ -786,14 +786,23 @@ document.querySelector('#game-sound-test').addEventListener('click',async()=>{
  const played=await playRoomSoundDirect('./werner-lachen.wav',0,1.1,1) || await playRoomSound('./werner-lachen.wav',0,1.1);
  gameAudioStatus.textContent=played?'Tonprobe läuft.':'Ton vom Browser blockiert. Tippe erneut auf „Ton testen“.';
 });
-songRequest.addEventListener('click',()=>{
- if(evening.minutes>=closingTimeFor())return;
+function requestBarbieGirl(){
+ dismissSceneActions();
+ dismissActionMenu();
+ if(evening.minutes>=closingTimeFor()){
+   speak(host(),'Die Anlage ist für heute aus.',locationActions,{immediate:true});
+   return;
+ }
  setExternalGameMusic(false);
  setGameMusicPreference(true);
- speak(host(),host()==='Werner'?'Jawohl, ich mache alles. Die Anlage läuft.':'Ich leg Musik auf.',locationActions);
- startStereo(performance.now()/1000,4);
+ kerbMusicMuted=false;
+ const track=danceTracks.findIndex(({title})=>title==='Barbie Girl');
+ const fileIndex=uploadedTracks.findIndex(file=>file.name.toLowerCase().includes('barbie girl'));
+ startStereo(performance.now()/1000,track,fileIndex);
  barbieNow.hidden=false;
-});
+ speak(host(),'Jawohl. Barbie Girl läuft!',locationActions,{immediate:true});
+}
+songRequest.addEventListener('click',requestBarbieGirl);
 function showExternalSpotifyStatus(){
  gameMusicButton.textContent='Musik im Spiel';
  gameAudioStatus.textContent='Externe Musik · Wiedergabe in Spotify steuern';

@@ -159,6 +159,8 @@ const chipsDisplayArt=new Image();
 chipsDisplayArt.src='./chio-paprikachips.png';
 const brezelDisplayArt=new Image();
 brezelDisplayArt.src='./huober-brezeln.png';
+const pumaFigurArt=new Image();
+pumaFigurArt.src='./puma-figur.png';
 const backBarShelfRegion=[110,64,22,66];
 const backBarBottles=[
  {hit:[113,65,6,9],art:fernetBottleArt,inspect:inspectFernetBottle,color:'#355041'},
@@ -250,6 +252,7 @@ function drawBackBarShelf(){
    box(x+3,bottom-7,15,7,'#71595a');
    box(x+4,bottom-7,13,1,'#9c7862');
    for(let col=0;row>=2&&col<5;col++){
+     if(row===2&&col<3)continue;
      const left=x+3+col*3;
      if(row===5&&col>=2+cleanShelfGlasses)continue;
      const stem=row===4;
@@ -261,6 +264,7 @@ function drawBackBarShelf(){
    box(x+2,bottom,18,2,'#ab7752');
    box(x+2,bottom+1,18,1,'#774c3a');
  }
+ if(pumaFigurArt.naturalWidth)ctx.drawImage(pumaFigurArt,x+3,y+21,10,7);
  box(x+2,y+57,17,6,'#5f4032');
  box(x+3,y+58,15,1,'#936044');
  box(x+10,y+60,3,1,'#c7a179');
