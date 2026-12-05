@@ -23,12 +23,12 @@ let waldlichtMusicWanted=null;
 const waldlichtStart=document.querySelector('#waldlicht-start');
 const waldlichtControls=[...waldlichtPanel.querySelectorAll('[data-waldlicht]')];
 const heimwegLevels=[
- {name:'Beim Werner',sign:'WERNER',dogs:[[286,389]],stations:[28,248,494],lamps:[735],goal:836,
+ {name:'Beim Werner',sign:'WERNER',dogs:[[286,389]],stations:[28,248,494],lamps:[735],goal:836,elleg:117,
    calls:[[174,'Merle','Hooolger …'],[684,'Petra','Maaaarkuuuuuss …']],pits:[[550,582]]},
  {name:'Die dunkle Dorfstraße',sign:'RIMHORN',dogs:[[262,393],[744,862]],stations:[28,245,518],lamps:[727],goal:895,
    calls:[[159,'Kais Oma','Kaiiiiiii …'],[690,'Lupita','Raymuuuuuuundoooo …']],humps:[593],car:430},
  {name:'Hinter den Gärten',sign:'GÄRTEN',dogs:[[259,339],[498,621],[754,862]],stations:[28,245,709,985],lamps:[480],goal:1060,
-   calls:[[160,'Lotte','Michaeeeeeeel …'],[922,'Leo','Tim? …']],boars:[428],elleg:690},
+   calls:[[160,'Lotte','Michaeeeeeeel …'],[922,'Leo','Tim? …']],boars:[428]},
  {name:'Am Ortsrand',sign:'ORTSRAND',dogs:[[234,326],[496,605],[737,822],[1032,1118]],stations:[28,212,665,1003],lamps:[477,900],goal:1128,
    calls:[[163,'Ronny','Paddrigg? Manuel? …']],boars:[900],pits:[[391,425]]},
  {name:'Bis zur Haustür',sign:'ZU HAUSE',dogs:[[260,365],[512,602],[750,869],[1017,1118],[1289,1358]],
@@ -372,6 +372,25 @@ function drawHeimwegLift(rect,x,y,face,rider){
  rect(x+face*2,y-15,5,2,'#c89b68');
  rect(x+face*6-1,y-16,3,3,'#f7cd79');
 }
+function drawHeimwegElleg(g,rect,x){
+ pinballPath(g,[[x-46,190],[x-36,177],[x-28,175],[x-20,168],[x-9,169],[x+2,163],
+   [x+17,165],[x+23,171],[x+34,173],[x+47,187],[x+41,192],[x-35,194]],'#9aaac7');
+ pinballPath(g,[[x-39,185],[x-28,177],[x-19,171],[x-7,173],[x+2,166],
+   [x+16,168],[x+22,174],[x+34,176],[x+40,185]],'#d6deed');
+ if(heimwegElleg.naturalWidth){
+   g.save();
+   g.imageSmoothingEnabled=false;
+   g.translate(x,177);
+   g.rotate(-Math.PI*.40);
+   g.drawImage(heimwegElleg,-12,-23,24,45);
+   g.restore();
+ }
+ pinballPath(g,[[x-40,188],[x-28,182],[x-18,186],[x-8,181],[x+2,184],[x+12,177],
+   [x+24,175],[x+35,180],[x+44,187],[x+37,192],[x-33,193]],'#c3cfe4');
+ rect(x-33,187,13,1,'#e1e9f4');
+ rect(x+16,181,13,1,'#e1e9f4');
+ rect(x-6,191,18,1,'#a8b8d2');
+}
 
 function drawHeimwegHouse(g,rect,x,active){
  const glow=g.createRadialGradient(x,112,3,x,112,24);
@@ -536,14 +555,6 @@ function paintWaldlicht(){
    drawHeimwegCar(g,rect,stage.car);
    drawHeimwegManu(g,rect,stage.car-66,(game?.clock??0)-(game?.manuLaughAt??Infinity));
  }
- if(stage.elleg&&Math.abs(stage.elleg-camera-180)<225){
-   const x=stage.elleg;
-   pinballPath(g,[[x-24,174],[x-19,164],[x-5,158],[x+10,156],[x+21,165],[x+27,174]],'#a3acc3');
-   if(heimwegElleg.complete&&heimwegElleg.naturalWidth)g.drawImage(heimwegElleg,x-10,134,20,37);
-   else{rect(x-5,141,8,8,'#d3a68d');rect(x-7,149,14,13,'#51475a');}
-   pinballPath(g,[[x-25,174],[x-15,166],[x-4,163],[x+6,166],[x+17,160],[x+27,173]],'#c5c6d6');
-   rect(x-15,170,11,1,'#ecdfda');rect(x+7,168,11,1,'#ecdfda');
- }
  for(const x of [...stage.stations,...stage.lamps]){
    if(x<camera-45||x>camera+405)continue;
    const glow=g.createRadialGradient(x,135,2,x,135,53);
@@ -591,6 +602,7 @@ function paintWaldlicht(){
    rect(right,heimwegRailHeight(stage,right),3,5,'#d49a66');
  }
  drawHeimwegRail(rect,stage,railStart,stage.goal+24,camera);
+ if(stage.elleg&&Math.abs(stage.elleg-camera-180)<230)drawHeimwegElleg(g,rect,stage.elleg);
  for(const left of stage.humps??[]){
    if(!game?.push||Math.abs(left-game.x)>55)continue;
    rect(left-1,123,44,5,'#282334');rect(left,124,42*game.push,3,'#efbd76');
