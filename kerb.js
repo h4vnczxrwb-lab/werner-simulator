@@ -705,13 +705,13 @@ function toggleGameMusic(){
 stereoButton.addEventListener('click',toggleGameMusic);
 gameMusicButton.addEventListener('click',toggleGameMusic);
 document.querySelector('#game-sound-test').addEventListener('click',async()=>{
- if(externalGameMusic&&!externalAudioCanMix()){
-   gameAudioStatus.textContent='Spotify bleibt im Vordergrund. Für die Tonprobe kannst du Musik im Spiel wählen.';
-   return;
+ if(externalGameMusic){
+   setExternalGameMusic(false);
+   gameMusicButton.textContent=stereo.on?'Musik aus':'Musik an';
  }
  prepareRoomAudio();
  gameAudioStatus.textContent='Spiele Werners Lachen ab …';
- const played=await playRoomSound('./werner-lachen.wav',0,1.1);
+ const played=await playRoomSoundDirect('./werner-lachen.wav',0,1.1,1) || await playRoomSound('./werner-lachen.wav',0,1.1);
  gameAudioStatus.textContent=played?'Tonprobe läuft.':'Ton vom Browser blockiert. Tippe erneut auf „Ton testen“.';
 });
 songRequest.addEventListener('click',()=>{
