@@ -68,16 +68,7 @@ function startKneipenAnekdote(story,t){
 function advanceKneipenAnekdoten(t){
  if(state.room!=='ground')return;
  const scene=kneipenAnekdote;
- if(!scene){
-   if(t<Math.max(anecdoteDue,evening.guestStart+65)||state.trail.length||state.freeTarget||
-     tableTalk.active&&nearTableTalk(tableTalk.active.table)||document.querySelector('dialog[open]'))return;
-   const available=kneipenAnekdoten.filter(story=>story.narrator!=='Raymundo'&&!toldAnecdotes.has(story));
-   for(const story of available){
-     if(startKneipenAnekdote(story,t))return;
-   }
-   anecdoteDue=t+7+Math.random()*7;
-   return;
- }
+ if(!scene)return;
  if(scene.returnAt!==null){
    if(t-scene.returnAt>Math.max(0,...scene.actors.map(actor=>actor.back.duration))){
      kneipenAnekdote=null;
@@ -152,7 +143,7 @@ function anecdoteOption(narrator){
      if(kneipenAnekdote?.story===story)kneipenAnekdote=null;
      openStoryFilm('schnee');return;
    }
-   readAnecdote(story);
+   if(pubFinds().scheinwerfer)openStoryFilm('furth');
  }];
 }
 function readAnecdote(story){
@@ -280,7 +271,7 @@ function talkAtTable(name,greeting=null,extraOptions=[]){
      more,end,
    ]);
  }]);
- if(name==='Manu')options.push(anecdoteOption(name));
+ if(name==='Manu'&&pubFinds().scheinwerfer)options.push(anecdoteOption(name));
  if(personAsleep(name))speak(name,'Mmh … ja …', [end]);
  else speak(name,withName(score<=-2?'Ei, {name}. Was gibt’s? Ich hab grad wenig Zeit.':
    greeting??(score>=2?'Ach, {name}! Hock dich zu uns, hier ist noch frei.':open[visit%open.length])),

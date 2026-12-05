@@ -1,6 +1,7 @@
 'use strict';
 
 const pubFindSpots={
+ scheinwerfer:{hit:[147,161,13,9],at:'dart',action:'Alten Autoscheinwerfer neben dem Dartautomaten ansehen'},
  schneepackung:{hit:[159,231,13,9],at:'regulars',action:'Päckchen hinter dem Aschenbecher ansehen'},
  dartzettel:{hit:[142,145,10,19],at:'dart',action:'Hinter den Dartautomaten schauen'},
  kerbfoto:{hit:[278,1,16,10],at:'hall',action:'Kerbfoto ansehen'},
@@ -49,6 +50,9 @@ function drawPubFindSpots(){
  ctx.imageSmoothingEnabled=false;
  ctx.drawImage(photoCanvas,x+2,y+2,w-4,h-4);
  ctx.restore();
+ if(!pubFinds().scheinwerfer){
+   box(148,164,11,5,'#443e39');box(149,164,9,3,'#ccc6a4');box(150,165,1,2,'#aaa596');box(155,164,1,3,'#aaa596');
+ }
  if(!pubFinds().dartzettel){
    box(143,153,5,7,'#c6af83');
    box(143,155,4,1,'#755845');
@@ -82,12 +86,18 @@ function pubFindAction(id){
  }]];
 }
 function ellegsSchneenotiz(){
- return questNoteImage('Innen auf der Packung',['Mundi, beim nächsten Schnee','weckste mich vorm Heimtragen.','– Elleg']);
+ return './ellegs-schneenotiz.webp';
 }
 function inspectPubFind(id){
  if(!readyAt(pubFindSpots[id].at)||dartFocus()||playerAsleep())return;
  if(id==='kerbfoto'){openPubPhoto();return;}
  if(pubFinds()[id])return;
+ if(id==='scheinwerfer'){
+   collectPubFind(id);
+   storeLedger();
+   openQuestItemDetail('furth-scheinwerfer.webp','Ein alter Autoscheinwerfer','Auf dem Klebestreifen steht „Furthstraße. Manu.“ Frag Manu, wie der hierherkommt.');
+   return;
+ }
  if(id==='schneepackung'){
    openQuestItemDetail('zigarettenschachtel.png','Zerdrücktes Zigarettenpäckchen','Leer. Innen auf der Pappe steht etwas in blauem Kuli.',[
      'Päckchen auffalten und lesen',()=>{
@@ -229,6 +239,7 @@ function openInventory(){
    if(id==='kastanie'?(ledger.stories.chestnutStep==='griff'||(ledger.stories.chestnutStep!=='montiert'&&!ledger.stories.chestnutDay&&hasSecretItem(id))):found.includes(id))add(icon,title,asset);
  }
  if(ledger.progress?.skillPointFound)add('📜','Werners alter Zapfschein',()=>questNoteImage('Zapfschein',['Werner','Rückseite: Werners Zapftricks']));
+ if(finds.scheinwerfer)add('💡','Manus Autoscheinwerfer','furth-scheinwerfer.webp');
  if(finds.dartzettel)add('🧾','Hogans Turnierzettel',dartResultNote);
  if(finds.schneepackung)add('✉️','Ellegs Nachricht an Mundi',ellegsSchneenotiz);
  if(finds.kerbfoto)add('🖼️','Falsches Kerbfoto',()=>{renderPubPhoto();return photoCanvas.toDataURL();});

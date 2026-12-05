@@ -36,6 +36,7 @@ const secretAchievements={
  heftchen:{title:'Diskrete Fundsache',description:'Werners Heftchen unter dem Sessel gefunden.'},
  gewuerz:{title:'Lissys geheimes Hähnchengewürz',description:'Das Gewürz von der Metro im Küchenschrank entdeckt.'},
  zapfschein:{title:'Werners alter Zapfschein',description:'Unter dem Schrankboden gefunden. Der Fund bringt einen Skillpunkt.'},
+ scheinwerfer:{title:'Ein Licht für Manu',description:'Den Scheinwerfer aus der Furthstraße entdeckt.'},
  dartzettel:{title:'Hogans Angstgegner',description:'Lissys Sieg auf dem Turnierzettel hinter dem Dartautomaten entdeckt.'},
  schneepackung:{title:'Post auf der Kippenschachtel',description:'Ellegs Nachricht an Mundi gelesen.'},
  kerbfoto:{title:'Das falsche Kerbfoto',description:'Das Foto der Kerbpuppe am Zapfhahn umgedreht.'},

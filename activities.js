@@ -105,7 +105,7 @@ function darts(){
    if(onlineSession&&kerb.active)options.unshift(['Dart-Dorfduell · Doppel 301',()=>startOnlineGame('doubles')]);
    if(doubleSceneAvailable())options.unshift(['Toadys Doppel-16 ansehen',openDartDouble]);
    if(kerb.active)options.unshift(['Kerb-Dartturnier · Turnierbaum',openKerbCup]);
-   options.push(...pubFindAction('dartzettel'),['Dart-Rangliste ansehen',openStatistics]);
+   options.push(...pubFindAction('dartzettel'),...pubFindAction('scheinwerfer'),['Dart-Rangliste ansehen',openStatistics]);
    options.push([state.shirtOn?'T-Shirt ausziehen':'T-Shirt anziehen',()=>{toggleShirt();darts();}]);
    speak(playerName(),game?.winner?dartLine(game)+(game.cupRound?' Schau auf den Turnierbaum.':' Neue Partie: 1 DM.'):'Abwurflinie bei den Hockern. 301 zu zweit, drei Würfe pro Runde. Eine Partie kostet 1 DM.'+(available?'':' Gerade ist keiner der Jungs frei.'),options);
    return;
