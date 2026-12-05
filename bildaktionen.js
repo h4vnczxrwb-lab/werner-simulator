@@ -190,6 +190,7 @@ function personOptions(name){
  const options=[['Ansprechen',()=>clickPerson(name)]];
  if(state.room==='basement')return options;
  if(name==='Werner')options.push(...wernerMemoryActions(),...erwinWernerActions());
+ if(name==='Werner'||name==='Lissy')options.push(...openVillageErrandActions(name));
  if(name==='Manu'&&pubFinds().scheinwerfer)options.push(anecdoteOption(name));
  if(name==='Raymundo'&&pubFinds().schneepackung)options.push(anecdoteOption(name));
  if(name==='Werner'||name==='Lissy'){

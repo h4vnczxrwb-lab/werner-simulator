@@ -704,6 +704,7 @@ function actionList(at,call){
 function counterActions(){
  const actions=actionList('stools',false);
  if(host()==='Lissy')actions.push(...lissyQuestAdvice(),...mowerLissyActions());
+ actions.push(...openVillageErrandActions(host()));
  actions.push(['Bravo-Hits-CDs an der Anlage ansehen',openBravoHits]);
  if(ledger.stories.gralleBeerDue)actions.unshift(['Werners Freibier einlösen',claimGralleBeer]);
  actions.push(...lampSpoonAction());

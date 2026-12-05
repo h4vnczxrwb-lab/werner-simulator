@@ -78,6 +78,7 @@ function questRewardXp(id){
  if(id==='gruenewald')return 100;
  if(id==='maehmesser')return 50;
  if(id==='erwinflaschenoeffner')return 20;
+ if(questCalls[id]?.xp)return questCalls[id].xp;
  return (existingQuestXp[id]??8)+(questCalls[id]?.story?(roleBonus().storyXp??0):0);
 }
 function checkedQuestRewards(saved){
@@ -112,7 +113,7 @@ function syncQuestRewards(progress){
    if(legacy&&Object.hasOwn(existingQuestXp,id))continue;
    const title='Auftrag gelöst · '+questCalls[id].title;
    progress.stats.events[title]=(progress.stats.events[title]??0)+1;
-   if(['gruenewald','maehmesser','erwinflaschenoeffner'].includes(id))addEveningXp(questRewardXp(id),{workBonus:false});
+   if(questCalls[id].xp||['gruenewald','maehmesser','erwinflaschenoeffner'].includes(id))addEveningXp(questRewardXp(id),{workBonus:false});
    else xp+=questRewardXp(id);
  }
  // The Kerbpuppe already awards XP through its own outcome.
@@ -427,13 +428,14 @@ function renderQuestJournal(){
    clue.textContent=lowStock?'Sprich Werner oder Lissy auf den fast leeren Asbach-Spender an.':questJournalHint(id);
    blocks.push(title,clue);
  }
- for(const id of ['maehmesser','erwinflaschenoeffner']){
+ for(const id of ['maehmesser','erwinflaschenoeffner',...Object.keys(openVillageErrands)]){
    const progress=questProgress(id);
    if(progress==='new')continue;
    const title=document.createElement('h3'),clue=document.createElement('p'),reward=document.createElement('p');
    const done=progress==='done';
    title.textContent=questCalls[id].title;
-   clue.textContent=id==='erwinflaschenoeffner'&&done?'Der Flaschenöffner ist wieder bei Erwin.':questJournalHint(id);
+   clue.textContent=done&&openVillageErrands[id]?'Auftrag erledigt.':
+     id==='erwinflaschenoeffner'&&done?'Der Flaschenöffner ist wieder bei Erwin.':questJournalHint(id);
    reward.textContent=(done?'Erhalten':'Belohnung')+' · '+questRewardXp(id)+' XP · 1 Skillpunkt';
    blocks.push(title,clue,reward);
  }

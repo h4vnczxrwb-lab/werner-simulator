@@ -1,6 +1,57 @@
 'use strict';
 
+const openVillageErrands={
+ deckelbestellung:{
+   direct:true,xp:70,caller:'Lissy',title:'Die Bestellung auf dem Deckel',
+   line:'Frag Lissy beim Werner nach dem rätselhaften Bierdeckel.',
+   hints:['Frag Elke in der Gralle, was mit „einer ohne“ gemeint war.','Sag Lissy, was auf dem Deckel bestellt wurde.'],
+   steps:[
+     {place:'Lissy',label:'Lissy nach dem rätselhaften Bierdeckel fragen',
+      line:'Auf dem alten Deckel steht „einer ohne“. Mehr net. Die Elke hat den geschrieben. Frag sie mal, bevor ich dem Falschen was hinstell.'},
+     {place:'Elke',label:'Elke den Spruch vom Bierdeckel vorlesen',
+      line:'Ach, der Deckel war für den Werner. Ein Schwarzer ohne Eis. Er hat damals gesagt, das Eis nimmt ihm nur Platz fürs Getränk weg.'},
+     {place:'Lissy',label:'Lissy die Bestellung vom Bierdeckel erklären',
+      question:'Na, was kriegt der Werner denn jetzt?',
+      answer:'Einen Schwarzen ohne Eis',other:'Einen Schwarzen ohne Cola',
+      line:'Einen Schwarzen ohne Eis. Dann weiß ich auch, warum er den Deckel aufgehoben hat. Den hat er bestimmt schon als Dauerbestellung gemeint.'},
+   ],
+ },
+ pokalschild:{
+   direct:true,xp:70,caller:'Stanges Klaus',title:'Das falsche Pokalschild',
+   line:'Frag Stanges Klaus am Sportplatz nach dem alten Pokal.',
+   hints:['Frag Werner nach dem alten Pokal und dem eingeritzten W.','Sag Stanges Klaus am Sportplatz, wofür das W steht.'],
+   steps:[
+     {place:'Stanges Klaus',label:'Stanges Klaus nach dem alten Pokal fragen',
+      line:'Der alte Pokal soll wieder ins Regal. Das Schild fehlt. Unten steht bloß ein W eingeritzt. Frag mal den Werner, ob wir den bei ihm gewonnen haben.'},
+     {place:'Werner',label:'Werner nach dem W unter dem Pokal fragen',
+      line:'W wie Wanderpokal. Den habt ihr nach dem Elfmeterschießen jedes Jahr weitergegeben. An den Sieger oder an den, der am nächsten Morgen noch wusste, wo er stand.'},
+     {place:'Stanges Klaus',label:'Stanges Klaus vom eingeritzten W erzählen',
+      question:'Also, was muss auf das neue Schild?',
+      answer:'Wanderpokal fürs Elfmeterschießen',other:'Werner hat gewonnen',
+      line:'Wanderpokal. Gut. Ich stell ihn oben ins Regal. Wandern kann er wieder, wenn mir einer schriftlich gibt, wo er hingeht.'},
+   ],
+ },
+ uebungseimer:{
+   direct:true,xp:80,caller:'Jugendwart',title:'Der Eimer mit dem weißen Strich',
+   line:'Klingel am Feuerwehrhaus und frag den Jugendwart nach dem Übungseimer.',
+   hints:['Frag Stanges Klaus am Sportplatz, wer den Eimer beim Abbau mitgenommen hat.','Frag Elke in der Gralle nach dem Eimer mit dem weißen Strich.','Sag dem Jugendwart, wo der Eimer steht.'],
+   steps:[
+     {place:'Jugendwart',label:'Den Jugendwart nach dem Übungseimer fragen',
+      line:'Uns fehlt der Eimer mit dem weißen Strich. Der stand zuletzt beim Sportheim, als wir da geübt haben. Frag den Klaus, der hat hinterher zugesperrt.'},
+     {place:'Stanges Klaus',label:'Stanges Klaus nach dem Übungseimer fragen',
+      line:'Die Elke hat den mitgenommen. Sie hat gedacht, der gehört zu ihren Putzsachen vom Fest. Frag mal in der Gralle.'},
+     {place:'Elke',label:'Elke nach dem Eimer mit dem weißen Strich fragen',
+      line:'Der steht ausgespült im Hof neben den leeren Kästen. Sag dem Jugendwart, er kann ihn holen. Aber diesmal soll er seinen Namen draufschreiben. Einen weißen Strich krieg ich beim Putzen selber hin.'},
+     {place:'Jugendwart',label:'Dem Jugendwart sagen, wo der Übungseimer steht',
+      question:'Wo soll ich ihn einsammeln?',
+      answer:'Im Hof der Gralle bei den leeren Kästen',other:'In der Garage am Sportheim',
+      line:'Gut, den hol ich gleich. Und der Edwin darf seinen Namen draufschreiben. Der hat den weißen Strich ja schließlich für eindeutig gehalten.'},
+   ],
+ },
+};
+
 const villageErrands={
+ ...openVillageErrands,
  fotoetui:{
    story:true,caller:'Elke',title:'Das Kerb-Negativ',item:'Fotonegativ in der Hülle mit rotem Gummiband',icon:'🎞️',asset:'kerb-fotonegativ.png',
    line:'Ich hab beim Aufräumen ein Filmetui mit rotem Gummiband gefunden. Klopf bei mir an. Der Michael kennt sich doch mit sowas aus.',
@@ -43,6 +94,7 @@ function moveVillageErrand(id,from,to,result=null){
 }
 function villageErrandItems(){
  return Object.entries(villageErrands).flatMap(([id,quest])=>{
+   if(!quest.asset)return [];
    const {step}=villageErrandState(id);
    const item=id==='fotoetui'?step===2||step===3:step===3;
    return item?[[quest.icon,quest.item+(id==='fotoetui'&&step===3?' · beschriftet':''),quest.asset,baseQuestJournalHint(id)]]:[];
@@ -144,4 +196,37 @@ function identifyNegative(result){
    villagePubScene(playerName(),'Wisster noch den roten Bollerwagen? Die Elke hat das Negativ wiedergefunden.');
    queuePubReaction('Lissy','Der Wagen war rot? Unter den Jacken hab ich den gar nicht mehr gesehen!',performance.now()/1000,3);
  }else villagePubScene(playerName(),'Ich schreib’s aufs Etui und bring’s der Elke zurück.');
+}
+
+function openVillageErrandActions(place){
+ const inPub=place==='Werner'||place==='Lissy';
+ if(inPub&&(!pubEveningOpen()||personAsleep(place)))return [];
+ return Object.entries(openVillageErrands).flatMap(([id,quest])=>{
+   const {step}=villageErrandState(id);
+   const visit=quest.steps[step];
+   if(visit?.place!==place)return [];
+   const finish=()=>{
+     const next=step===quest.steps.length-1?villageErrandFinished:step+1;
+     if(!moveVillageErrand(id,step,next))return;
+     if(inPub)villagePubScene(place,visit.line);
+     else{
+       setVillageScene(place,visit.line);
+       showVillageErrandActions(openVillageErrandActions(place));
+     }
+   };
+   const perform=()=>{
+     if(villageErrandState(id).step!==step)return;
+     if(!inPub&&place==='Stanges Klaus')dismissSportShout();
+     if(!visit.question){finish();return;}
+     const retry=()=>{
+       const words='Das passt noch nicht. Geh die Hinweise im Questbuch noch mal durch.';
+       if(inPub)villagePubScene(place,words,[[visit.label,perform]]);
+       else setVillageScene(place,words,visit.label,perform);
+     };
+     const choices=[[visit.other,retry],[visit.answer,finish]];
+     if(inPub)villagePubScene(place,visit.question,choices);
+     else houseDoorChoice(place,visit.question,choices);
+   };
+   return [[visit.label,perform]];
+ });
 }

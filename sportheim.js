@@ -48,7 +48,7 @@ function visitFootballPitch(announce=true){
    setVillageScene(playerName(),hinted?'Die Garage ist links. Der Schlüssel soll unten am linken Torpfosten liegen.':
      'Der Sportplatz vom FC Rimhorn.',poster?.[0],poster?.[1],bench);
  }
- showVillageErrandActions([mowerPitchAction(),...sportBellActions(),['Stanges Klaus beim Mähen zusehen',inspectMower]]);
+ showVillageErrandActions([mowerPitchAction(),...sportBellActions(),...openVillageErrandActions('Stanges Klaus'),['Stanges Klaus beim Mähen zusehen',inspectMower]]);
 }
 function sportGarageQuestOpen(){
  return questAccess('asbach')||['suchen','hinweis','offen'].includes(keepsakeStage('wimpel'));

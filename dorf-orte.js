@@ -307,7 +307,7 @@ villageDialog.addEventListener('close',()=>{
 });
 function visitFireStation(){
  const wallet=ledger.stories.fireStationWallet;
- const canRing=!wallet||hasFireKey()||keepsakeFireStationAction()||fireBellActions().length>0;
+ const canRing=!wallet||hasFireKey()||keepsakeFireStationAction()||fireBellActions().length>0||openVillageErrandActions('Jugendwart').length>0;
  const practice=ledger.stories.edwin.practice;
  setVillageScene(playerName(),wallet?'Hier hab ich meinen Geldbeutel wiederbekommen.':'Im Feuerwehrhaus brennt noch Licht. Vielleicht ist jemand da.',
    canRing?'Am Feuerwehrhaus klingeln':'',canRing?ringAtFireStation:null,['Schaukasten ansehen',inspectFireBoard],
@@ -320,7 +320,7 @@ function ringAtFireStation(){
  const key=hasFireKey()?['Nach dem alten Schlüssel fragen',askFireStationAboutKey]:null;
  setVillageScene('Jugendwart',wallet?'Ei, guck mal bei den Jugendhelmen im Flur. Da lag nach der Übung was.':'Ei, was gibt’s?',
    wallet?'Am Helmregal nachsehen':key?.[0],wallet?inspectYouthHelmets:key?.[1],wallet?key:null,keepsakeFireStationAction());
- showVillageErrandActions(fireBellActions());
+ showVillageErrandActions([...fireBellActions(),...openVillageErrandActions('Jugendwart')]);
 }
 function collectFireStationWallet(){
  if((!questAccess('geldbeutel')&&!ledger.stories.fireBoardRead)||ledger.stories.fireStationWallet)return;
@@ -386,7 +386,7 @@ function knockAtGralle(){
    const greeting=phase==='fass'?'Du hast das Fass schon. Bestell dem Werner einen Gruß!':
      phase==='erledigt'?'Hat der Werner das Fass gut angeschlossen? Sag ihm, das Leergut kann er mir später bringen.':'Ja …?';
    setVillageScene('Elke',greeting,purchase,askElkeForKeg,ace);
-   showVillageErrandActions(gralleVillageErrandActions());
+   showVillageErrandActions([...gralleVillageErrandActions(),...openVillageErrandActions('Elke')]);
  });
 }
 function canPickUpGralleKeg(){
