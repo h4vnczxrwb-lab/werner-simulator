@@ -52,6 +52,8 @@ const mealPlates={
 const drinkMenuItems=['beer','colaweizen','bananenweizen','asbach','himbi','pepperwater','machine'];
 const foodMenuItems=['schnitzel','chicken','fries','odenwaldpizza','pepper','sausage','chips','brezel','eggs'];
 const schnitzelChoices=['jagerschnitzel','zigeunerschnitzel','rahmschnitzel','kochkaesschnitzel'];
+const schnitzelKnockSound='./schnitzel-klopfen.mp3';
+function isSchnitzel(key){return key==='schnitzel'||schnitzelChoices.includes(key);}
 const startingCash=2000;
 const apprenticePay=20000;
 const tvTime=23*60;
@@ -822,7 +824,7 @@ function choosePayment(key,at,call,fill='asbach'){
  const target=key==='eggs'?'regulars':at;
  const item=drinks[key];
  const back=()=>{
-   if(key==='schnitzel'||schnitzelChoices.includes(key))selectMenuItem('schnitzel',at,call);
+   if(isSchnitzel(key))selectMenuItem('schnitzel',at,call);
    else if(key==='machine')selectMenuItem(key,at,call);
    else if(item.drink)drinkMenu(at,call);
    else foodMenu(at,call);
@@ -918,7 +920,7 @@ function along(plan,progress){
  return previous.pos;
 }
 function kerbSpecial(key){return key==='hering'||key==='bratwurst';}
-function kitchenOrder(key){return kerbSpecial(key)||key==='schnitzel'||schnitzelChoices.includes(key)||key==='chicken'||key==='eggs'||key==='fries'||key==='odenwaldpizza';}
+function kitchenOrder(key){return kerbSpecial(key)||isSchnitzel(key)||key==='chicken'||key==='eggs'||key==='fries'||key==='odenwaldpizza';}
 const chickenSecret='Die Gewürzmischung ist aus der Metro.';
 function showChickenRecipe(){
  if(!ledger.chickenRecipe){
@@ -993,6 +995,7 @@ function startOrder(key,at,payment,call,round=0,fill='asbach',roundBy=null,kitch
    Math.max(t,sockScene?.end??0);
  const dispensesAsbach=whisperItems?whisperItems.includes('asbach'):key==='asbach';
  evening.order={key,at,payment,name,cost,round,roundBy,fill,glassSeat,begin,kitchenFinale,guest:guest?.name,phase:'call',waitingForCleanup:Boolean(cleanupJob),prep:kitchenOrder(key)?3.1:2.2,dispensesAsbach,asbachMl,plan:planFor(at,key,dispensesAsbach?asbachStaffPosition(name):null)};
+ if(isSchnitzel(key)&&roomAudio)loadRoomSound(schnitzelKnockSound);
  if(round){
    evening.order.roundDrinks=planRoundGlasses(at,round,t);
    raymundoRoundRemark(t);
@@ -1519,8 +1522,9 @@ function advanceEvening(t){
  const drop=carry+order.plan.duration;
  if(order.phase==='call'&&elapsed>=.62){
    order.phase='prep';
+   if(isSchnitzel(order.key)&&state.room==='ground'&&elapsed<carry)playRoomSound(schnitzelKnockSound,0,.72);
    if(!order.guest&&order.key!=='eggs'&&!(order.payment==='gift'&&order.roundBy&&!order.round)&&readyAt(order.at)&&actionMenuSource===locationActions)speak(order.name,order.name==='Werner'?'Jawohl, ich mache alles.':'Kommt gleich.',locationActions);
-   status(nameOf(order.at)+' · '+order.name+(order.key==='beer'?' zapft das Bier.':' macht die Bestellung fertig.'));
+   status(nameOf(order.at)+' · '+order.name+(isSchnitzel(order.key)?' klopft in der Küche Schnitzel.':order.key==='beer'?' zapft das Bier.':' macht die Bestellung fertig.'));
  }
  if(order.phase==='prep'&&elapsed>=carry){
    if(order.playerTray){
@@ -1646,7 +1650,7 @@ function drinkSprite(item,x,y,level=1,activeStraws=false,fillType='asbach'){
    oval(x+4,y+3,6.6,4.2,'#c7af9b');
    oval(x+4,y+3,5.5,3.2,'#e1cbb1');
    const chicken=item==='chicken';
-   const schnitzel=item==='schnitzel'||schnitzelChoices.includes(item);
+   const schnitzel=isSchnitzel(item);
    if(item==='pepper'){
      for(const [dx,dy,bend] of pepperPieces.slice(0,Math.round(level*pepperPieces.length)))drawPepper(x+dx,y+dy,bend);
    }else if(level>0&&(chicken||schnitzel)){
