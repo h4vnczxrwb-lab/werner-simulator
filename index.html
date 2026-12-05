@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="432">
+<meta name="werner-build" content="433">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -765,7 +765,7 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 #retro-automat button{min-height:44px;touch-action:manipulation}
 #retro-status{font-size:.85rem;margin:.5rem 0;color:#ead0a5}
 #retro-automat .retro-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:8px}
-#retro-start,#retro-retry{background:#c99056;color:#261f29;font-weight:bold}
+#retro-start,#retro-retry,#retro-cheats[aria-pressed=true]{background:#c99056;color:#261f29;font-weight:bold}
 #retro-start:disabled{opacity:.55}
 #retro-automat[data-playing] #retro-house-records{display:none}
 #retro-automat[open][data-expanded]{
@@ -1076,6 +1076,7 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 <button type="button" id="retro-start">1 DM einwerfen</button>
 <button type="button" id="retro-expand" aria-controls="retro-view" hidden>Vollansicht</button>
 <button type="button" id="retro-audio" hidden>Ton aus</button>
+<button type="button" id="retro-cheats" aria-pressed="false" title="Einmal 500 Gold und unbegrenzt Wiederbelebungen" hidden>Cheats aus</button>
 <button type="button" id="retro-retry" hidden>Erneut laden</button>
 <button type="button" id="retro-close">Zurück in den Gang</button>
 </div>
@@ -3042,11 +3043,11 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./seating.js?v=429"></script>
 <script src="./trinken.js?v=420"></script>
 <script src="./seated-figures.js?v=429"></script>
-<script src="./tablett.js?v=432"></script>
+<script src="./tablett.js?v=433"></script>
 <script src="./laughter.js?v=432"></script>
 <script src="./table-scenes.js?v=421"></script>
-<script src="./geschirr.js?v=432"></script>
-<script src="./abräumrunde.js?v=172"></script>
+<script src="./geschirr.js?v=433"></script>
+<script src="./abräumrunde.js?v=433"></script>
 <script src="./phone.js?v=379"></script>
 <script src="./pub-details.js?v=414"></script>
 <script src="./corner-table.js?v=420"></script>
@@ -3111,11 +3112,11 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./stille-post.js?v=223"></script>
 <script src="./deckelstrich.js?v=172"></script>
 <script src="./raymundo.js?v=416"></script>
-<script src="./kai.js?v=432"></script>
+<script src="./kai.js?v=433"></script>
 <script src="./flipper.js?v=343"></script>
 <script src="./waldlicht.js?v=422"></script>
-<script src="./retro-automat.js?v=432"></script>
-<script src="./kneipen-abend.js?v=420"></script>
+<script src="./retro-automat.js?v=433"></script>
+<script src="./kneipen-abend.js?v=433"></script>
 <script src="./urquell-werbespot.js?v=329"></script>
 <script src="./werner-fernseher.js?v=348"></script>
 <script src="./lampentakt.js?v=418"></script>
@@ -3128,7 +3129,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kondomautomat.js?v=266"></script>
 <script src="./abendbilanz.js?v=348"></script>
 <script src="./skilltree.js?v=412"></script>
-<script src="./kneipenskills.js?v=421"></script>
+<script src="./kneipenskills.js?v=433"></script>
 <script src="./rigel-finale.js?v=359"></script>
 <script src="./heimtraum.js?v=351"></script>
 <script src="./kneipen-geheimnisse.js?v=425"></script>
@@ -3145,7 +3146,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./dorf-orte.js?v=431"></script>
 <script src="./dorf-jahreszeiten.js?v=426"></script>
 <script src="./minigame-audio.js?v=343"></script>
-<script src="./evening.js?v=432"></script>
+<script src="./evening.js?v=433"></script>
 <script src="./update-check.js?v=236"></script>
 </body>
 </html>

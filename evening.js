@@ -1550,16 +1550,21 @@ function advanceEvening(t){
      status(nameOf(order.at)+' · '+order.name+' bringt die Bestellung.');
    }
  }
- if(order.phase==='carry'&&order.plateService&&elapsed>=drop){
-   if(order.plateExchange===undefined){
-     const [first]=servicePlatesAt(order);
-     order.plateExchange=first?{spot:first.spot}:null;
+ if(order.phase==='carry'&&usesTray(order)&&elapsed>=drop){
+   if(!order.dishPickups){
+     order.dishPickups=serviceDishesAt(order,t);
+     order.returnDishes=[];
    }
-   if(order.plateExchange&&!order.returnPlates&&elapsed>=drop+plateContactTime){
-     order.returnPlates=takeServicePlates(order);
-     if(!kitchenOrder(order.key)&&order.returnPlates.length)
-       order.returnPlan=walkPlan([order.plan.points.at(-1).pos,nodes[order.at],...route(order.at,'kitchen').map(id=>nodes[id])],75);
+   for(const [i,pickup] of order.dishPickups.entries()){
+     if(pickup.index==null||elapsed<drop+i*clearDishTime+clearDishContact)continue;
+     const taken=removeDirtyDishes(order.at,[pickup.index]);
+     if(!taken.length)continue;
+     order.returnDishes.push(taken[0]);
+     if(drinks[taken[0]].drink&&state.room==='ground')playGlassClink(...pickup.spot);
      storeLedger();
+   }
+   if(order.returnDishes.length&&!kitchenOrder(order.key)&&order.name==='Lissy'&&!order.returnPlan){
+     order.returnPlan=walkPlan([order.plan.points.at(-1).pos,nodes[order.at],...route(order.at,'kitchen').map(id=>nodes[id])],75);
    }
  }
  const release=drop+serviceSetDownTime(order);
@@ -1907,15 +1912,16 @@ function drawStaff(t){
  const [x,y]=along(plan,progress);
  const [ahead]=along(plan,Math.min(1,progress+.015));
  const [behind]=along(plan,Math.max(0,progress-.015));
- const orientation=elapsed>=drop&&!returning?(order.plateService?order.serviceFace:seats[order.at][2]>=x?1:-1):
+ const orientation=elapsed>=drop&&!returning?(order.dishPickups?.length||order.plateService?order.serviceFace:seats[order.at][2]>=x?1:-1):
    Math.abs(ahead-behind)<.1?1:Math.sign(ahead-behind)*(returning&&!returnPlan?-1:1);
  const walking=progress>0&&progress<1;
- if(!returning&&elapsed>=drop&&order.plateExchange&&elapsed<drop+platePickupTime){
-   drawServicePlatePickup(order,x,y,t,orientation,elapsed-drop);
+ const pickupDuration=(order.dishPickups?.length??0)*clearDishTime;
+ if(!returning&&elapsed>=drop&&elapsed<drop+pickupDuration){
+   drawServiceDishPickup(order,x,y,t,orientation,elapsed-drop);
    return;
  }
- if(returning&&order.returnPlates?.length){
-   drawServiceTray({name:order.name,at:order.at,x,y,t,walking,face:orientation,items:[],spots:[],returnPlates:order.returnPlates});
+ if(returning&&order.returnDishes?.length){
+   drawServiceTray({name:order.name,at:order.at,x,y,t,walking,face:orientation,items:[],spots:[],returnDishes:order.returnDishes});
    return;
  }
  if(!returning&&usesTray(order)){
@@ -1924,7 +1930,7 @@ function drawStaff(t){
      order.whisperItems?items.map((key,i)=>serviceItemSpot(order.at,key,i)):
      [drinks[order.key].drink?servingGlassSpot(order.at,order.glassSeat):foodServingSpot(order.at,order.key,order.glassSeat)];
    drawServiceTray({name:order.name,at:order.at,x,y,t,walking,face:orientation,items,spots,fill:order.fill,
-     unloading:elapsed>=drop?elapsed-drop-(order.plateExchange?platePickupTime:0):null,returnPlates:order.returnPlates});
+     unloading:elapsed>=drop?elapsed-drop-pickupDuration:null,returnDishes:order.returnDishes});
  }else{
    sprite(x,y,order.name,t,walking,null,orientation);
  }

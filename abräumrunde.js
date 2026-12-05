@@ -10,19 +10,23 @@ const glassesShelfSpot=[124,117];
 function planGlassRound(t,firstTable){
  const batch=[],walks=[];
  let from='server',pos=serviceShop,clock=t;
- for(const [at,keys] of Object.entries(ledger.dirty)){
-   for(let i=0;i<keys.length&&batch.length<3&&drinks[keys[i]].drink;i++){
-     const key=keys[i];
-     const [glassX,glassY]=dishOffset(at,Number(Boolean(ledger.servings[at]))+i,i);
+ const tables=[firstTable,...Object.keys(ledger.dirty).filter(at=>at!==firstTable)];
+ for(const at of tables){
+   const keys=ledger.dirty[at];
+   const layout=dirtyDishLayout(at,t);
+   for(const [index,spot] of layout.entries()){
+     if(!spot||!drinks[keys[index]].drink)continue;
+     const key=keys[index];
      const face=at==='regulars'||at==='stools'?-1:1;
-     const stop=trayFootFor([glassX,glassY-3],face);
+     const stop=trayFootFor(spot,face);
      const path=walkPlan(from===at?[pos,stop]:[pos,nodes[from],...route(from,at).map(id=>nodes[id]),stop],83);
      walks.push({path,start:clock});
      clock+=path.duration;
-     batch.push({at,key,stop,face,reach:clock,pickup:clock+.32});
+     batch.push({at,key,index,spot,stop,face,reach:clock,pickup:clock+.32});
      clock+=.32;
      from=at;
      pos=stop;
+     if(batch.length>=3)break;
    }
    if(batch.length>=3)break;
  }

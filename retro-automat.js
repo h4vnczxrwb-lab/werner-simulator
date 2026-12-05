@@ -9,6 +9,7 @@ const retroStatus=document.querySelector('#retro-status');
 const retroHouseRecords=document.querySelector('#retro-house-records');
 const retroAudioButton=document.querySelector('#retro-audio');
 const retroExpandButton=document.querySelector('#retro-expand');
+const retroCheatButton=document.querySelector('#retro-cheats');
 let retroSession=null;
 
 function setRetroExpanded(expanded){
@@ -119,6 +120,9 @@ function stopRetroLoading(token){
  if(token.audio?.state==='running'&&externalGameMusic&&!externalAudioCanMix())token.audio.suspend().catch(()=>{});
  token.output=null;
  retroAudioButton.hidden=true;
+ retroCheatButton.hidden=true;
+ retroCheatButton.setAttribute('aria-pressed','false');
+ retroCheatButton.textContent='Cheats aus';
 }
 
 function failRetroLoad(token,message){
@@ -165,7 +169,7 @@ async function loadRetroCabinet(paid=false){
    frame.title='Master-System-Spiel';
    frame.hidden=true;
    frame.sandbox='allow-scripts';
-   frame.src=retroResource('./retro-emulator.html?v=423');
+   frame.src=retroResource('./retro-emulator.html?v=433');
    frame.addEventListener('load',()=>{
      if(retroSession!==token||token.controller.signal.aborted||!token.rom)return;
      frame.contentWindow.postMessage({type:'retro-prepare',rom:token.rom},'*',[token.rom]);
@@ -193,6 +197,7 @@ window.addEventListener('message',event=>{
    if(retroSession.controller.signal.aborted)return;
    clearTimeout(retroSession.timer);
    retroSession.ready=true;
+   retroSession.cheatsAvailable=event.data.cheatsAvailable===true;
    retroStart.disabled=false;
    retroStatus.textContent=retroSession.paid?'Dein Spiel ist schon bezahlt.':'1 DM Spielgeld pro Start.';
  }
@@ -207,6 +212,7 @@ retroStart.addEventListener('click',()=>{
  setRetroSound(retroSession,true);
  retroAudioButton.hidden=false;
  retroExpandButton.hidden=false;
+ retroCheatButton.hidden=!retroSession.cheatsAvailable;
  retroStart.hidden=true;
  retroPanel.setAttribute('data-playing','');
  retroStatus.textContent='Am Titelbild mit 1 oder X starten. Steuern mit dem Joystick oder den Pfeiltasten.';
@@ -214,6 +220,13 @@ retroStart.addEventListener('click',()=>{
  retroSession.frame.hidden=false;
  retroSession.frame.contentWindow.postMessage({type:'retro-play'},'*');
  retroSession.frame.focus();
+});
+retroCheatButton.addEventListener('click',()=>{
+ if(!retroSession?.started||!retroSession.cheatsAvailable)return;
+ retroSession.cheats=!retroSession.cheats;
+ retroCheatButton.setAttribute('aria-pressed',String(retroSession.cheats));
+ retroCheatButton.textContent=retroSession.cheats?'Cheats an':'Cheats aus';
+ retroSession.frame.contentWindow.postMessage({type:'retro-cheats',enabled:retroSession.cheats},'*');
 });
 retroRetry.addEventListener('click',()=>{
  if(retroPanel.open&&retroSession?.controller.signal.aborted)loadRetroCabinet(retroSession.paid);

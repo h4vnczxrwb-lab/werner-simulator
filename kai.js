@@ -122,9 +122,9 @@ function drawKaiRefill(t){
    if(visit.phase==='toTable'||visit.phase==='return')
      gesture=glassSip('beer',0,[0,0],kai.beerLevel,kai.beerLevel,true);
  }else if(visit.phase==='setdown'){
-   const [gx,gy]=servingGlassSpot('regulars',kaiGlassSeat);
-   gesture=glassSip('beer',0,[gx-x,gy-y],0,0,true);
-   gesture.drink.transfer=smooth(age/.55);
+   const spot=nextDirtyDishSpot('regulars','beer',kaiGlassSeat);
+   gesture=glassSip('beer',0,spot?[spot[0]-x,spot[1]-y]:[0,0],0,0,true);
+   if(spot)gesture.drink.transfer=smooth(age/.55);
  }else if(visit.phase==='smoke')gesture=friendSmokeMotion(age);
  else if(visit.phase==='pickup'){
    const [gx,gy]=kaiBarGlass;

@@ -29,18 +29,16 @@ function offerSkillRedistribution(){
 }
 
 function twoEmptyGlasses(at){
- if(!skillLevel('glasses')||!readyAt(at)||cleanupJob||evening.sip||evening.group)return [];
- return (ledger.dirty[at]??[]).map((key,i)=>drinks[key]?.drink?i:-1).filter(i=>i>=0).slice(0,2);
+ if(!skillLevel('glasses')||!readyAt(at)||cleanupJob||evening.sip||evening.group||
+   evening.order?.at===at&&evening.order.dishPickups)return [];
+ const layout=dirtyDishLayout(at);
+ return (ledger.dirty[at]??[]).flatMap((key,i)=>drinks[key]?.drink&&layout[i]?[i]:[]).slice(0,2);
 }
 function clearTwoGlasses(at){
  const glasses=twoEmptyGlasses(at);
  if(glasses.length<2)return;
- const [x,y]=dishOffset(at,0,glasses[0]);
- for(const index of glasses.reverse()){
-   ledger.dirty[at].splice(index,1);
-   ledger.dirtyGlassSeats[at]?.splice(index,1);
- }
- if(!ledger.dirty[at].length){delete ledger.dirty[at];delete ledger.dirtyGlassSeats[at];}
+ const [x,y]=dirtyDishLayout(at)[glasses[0]];
+ removeDirtyDishes(at,glasses);
  playGlassClink(x,y);
  storeLedger();
  speak(playerName(),'Zwei leere Gläser abgeräumt.',locationActions);

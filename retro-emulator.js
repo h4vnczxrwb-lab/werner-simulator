@@ -11,9 +11,37 @@ const heldKeys=new Set();
 const heldPointers=new Map();
 const actionFrames=new Map();
 let consoleEmulator=null;
-let stickPointer=null,stickBits=0;
+let stickContact=null,stickBits=0,stickFrames=0;
+const directionTaps=[];
 
 let frameDue=0;
+let cheatsAvailable=false,cheatsEnabled=false,bonusGranted=false;
+
+// RAM layout of the Western Master System cartridge only.
+const wonderBoyRam={round:0xc094,goldDirty:0xc0b8,goldLow:0xc0b9,goldHigh:0xc0ba,
+ health:0xc0bc,revivalPotion:0xc1ab};
+function wonderBoyCartridge(bytes){
+ let crc=0xffffffff;
+ for(const byte of bytes){
+   crc^=byte;
+   for(let bit=0;bit<8;bit++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);
+ }
+ return ((~crc)>>>0)===0x8cbef0c1;
+}
+function applyRetroCheats(cpu){
+ if(!cheatsEnabled||!cpu.getUint8(wonderBoyRam.round))return;
+ if(!cpu.getUint8(wonderBoyRam.revivalPotion))cpu.setUint8(wonderBoyRam.revivalPotion,1);
+ if(bonusGranted||!cpu.getUint8(wonderBoyRam.health))return;
+ const encoded=cpu.getUint8(wonderBoyRam.goldHigh)*256+cpu.getUint8(wonderBoyRam.goldLow);
+ const gold=Number(encoded.toString(16));
+ if(!Number.isFinite(gold))return;
+ const amount=Math.max(gold,Math.min(8999,gold+500));
+ const updated=parseInt(String(amount),16);
+ cpu.setUint8(wonderBoyRam.goldLow,updated&255);
+ cpu.setUint8(wonderBoyRam.goldHigh,updated>>>8);
+ cpu.setUint8(wonderBoyRam.goldDirty,1);
+ bonusGranted=true;
+}
 
 function RetroEmulatorUI(sms){
  this.canvasImageData=retroImage;
@@ -21,6 +49,10 @@ function RetroEmulatorUI(sms){
  this.reset=()=>{};
  this.writeFrame=()=>{
    retroContext.putImageData(retroImage,0,0);
+   if(directionTaps.length){
+     if(--directionTaps[0].frames===0)directionTaps.shift();
+     reflectRetroControls();
+   }else if(stickBits)stickFrames++;
    for(const [bit,remaining] of actionFrames){
      if(remaining>1)actionFrames.set(bit,remaining-1);
      else{
@@ -36,7 +68,7 @@ function RetroEmulatorUI(sms){
      if(!sms.isRunning)return;
      const now=performance.now();
      frameDue=Math.max(frameDue+1000/sms.fps,now-1000/sms.fps);
-     try{callback();}
+     try{applyRetroCheats(sms.cpu);callback();}
      catch(error){sms.stop();console.error(error);reportRetro('retro-error');}
    },delay);
  };
@@ -47,11 +79,11 @@ function RetroEmulatorUI(sms){
  };
 }
 
-function reportRetro(type){window.parent.postMessage({type},'*');}
+function reportRetro(type,details){window.parent.postMessage({type,...details},'*');}
 
 function reflectRetroControls(){
  if(!consoleEmulator)return;
- let active=stickBits;
+ let active=directionTaps[0]?.bit??stickBits;
  for(const code of heldKeys)active|=retroKeys[code];
  for(const bit of heldPointers.values())active|=bit;
  for(const bit of actionFrames.keys())active|=bit;
@@ -68,7 +100,7 @@ function warmRetroEmulator(sms,frames=0){
      picture=pixels[i]!==pixels[0]||pixels[i+1]!==pixels[1]||pixels[i+2]!==pixels[2];
    }
    if(picture){
-     reportRetro('retro-ready');
+     reportRetro('retro-ready',{cheatsAvailable});
      return;
    }
    if(frames+8>=160)throw Error('Kein Spielbild vom Emulator.');
@@ -79,13 +111,21 @@ function warmRetroEmulator(sms,frames=0){
 window.addEventListener('message',event=>{
  if(event.source!==window.parent)return;
  if(event.data?.type==='retro-layout'){
-   document.body.toggleAttribute('data-expanded',event.data.expanded===true);
+   if(document.body.hasAttribute('data-expanded')!==(event.data.expanded===true)){
+     releaseRetroControls();
+     document.body.toggleAttribute('data-expanded',event.data.expanded===true);
+   }
+   return;
+ }
+ if(event.data?.type==='retro-cheats'&&consoleEmulator?.isRunning){
+   cheatsEnabled=cheatsAvailable&&event.data.enabled===true;
    return;
  }
  if(event.data?.type==='retro-prepare'&&event.data.rom instanceof ArrayBuffer&&!consoleEmulator){
    try{
      let data='';
      const bytes=new Uint8Array(event.data.rom);
+     cheatsAvailable=wonderBoyCartridge(bytes);
      for(let i=0;i<bytes.length;i+=8192)data+=String.fromCharCode(...bytes.subarray(i,i+8192));
      const sms=new JSSMS({ui:RetroEmulatorUI,ENABLE_COMPILER:false});
      // A Z80 word can straddle two independently mapped cartridge pages.
@@ -122,64 +162,109 @@ for(const type of ['keydown','keyup'])window.addEventListener(type,event=>{
  reflectRetroControls();
 });
 function resetRetroStick(){
- stickPointer=null;
+ stickContact=null;
  stickBits=0;
+ stickFrames=0;
  joystickKnob.style.transform='';
 }
 function releaseRetroControls(){
  heldKeys.clear();
  heldPointers.clear();
  actionFrames.clear();
+ directionTaps.length=0;
  resetRetroStick();
  reflectRetroControls();
 }
 window.addEventListener('blur',releaseRetroControls);
+window.addEventListener('pagehide',releaseRetroControls);
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden)releaseRetroControls();
 });
-function moveRetroStick(event){
- if(event.pointerId!==stickPointer)return;
+
+function moveRetroStick(point){
  const {left,top,width,height}=joystick.getBoundingClientRect();
- const x=event.clientX-left-width/2,y=event.clientY-top-height/2;
+ const x=point.clientX-left-width/2,y=point.clientY-top-height/2;
  const distance=Math.hypot(x,y);
  const limit=width*.28;
  const scale=distance>limit?limit/distance:1;
  joystickKnob.style.transform='translate('+x*scale+'px,'+y*scale+'px)';
- stickBits=0;
- if(distance>width*.13){
-   if(Math.abs(x)>distance*.43)stickBits|=x<0?4:8;
-   if(Math.abs(y)>distance*.43)stickBits|=y<0?1:2;
+ let bits=0;
+ const horizontal=Math.abs(x),vertical=Math.abs(y);
+ if(distance>width*.09){
+   if(horizontal>vertical*.66)bits|=x<0?4:8;
+   if(vertical>horizontal*.78)bits|=y<0?1:2;
  }
+ if(bits!==stickBits)stickFrames=0;
+ stickBits=bits;
  reflectRetroControls();
 }
-joystick.addEventListener('pointerdown',event=>{
- if(event.button!==0||stickPointer!==null)return;
- joystick.setPointerCapture(event.pointerId);
- stickPointer=event.pointerId;
- moveRetroStick(event);
+function beginRetroContact(target,point,id){
+ if(target===joystick){
+   if(stickContact!==null)return;
+   stickContact=id;
+   moveRetroStick(point);
+   return;
+ }
+ const bit=Number(target.dataset.bit);
+ heldPointers.set(id,bit);
+ actionFrames.set(bit,8);
+ reflectRetroControls();
+}
+function endRetroContact(id,tap){
+ if(stickContact===id){
+   if(tap&&(stickBits===4||stickBits===8)&&stickFrames<2&&directionTaps.length<4){
+     directionTaps.push({bit:stickBits,frames:2-stickFrames});
+   }
+   resetRetroStick();
+ }
+ heldPointers.delete(id);
+ reflectRetroControls();
+}
+
+// Track iOS touches independently of pointer capture and reconcile with the browser's live touch list.
+function syncRetroTouches(touches){
+ const live=new Set(Array.from(touches,touch=>'touch:'+touch.identifier));
+ if(stickContact?.startsWith('touch:')&&!live.has(stickContact))endRetroContact(stickContact,false);
+ for(const id of heldPointers.keys()){
+   if(id.startsWith('touch:')&&!live.has(id))endRetroContact(id,false);
+ }
+}
+for(const type of ['touchstart','touchmove','touchend','touchcancel'])window.addEventListener(type,event=>{
+ if(type==='touchstart')syncRetroTouches(event.touches);
+ for(const touch of event.changedTouches){
+   const id='touch:'+touch.identifier;
+   if(type==='touchstart'){
+     const target=touch.target.closest('.joystick,button[data-bit]');
+     if(!target)continue;
+     event.preventDefault();
+     endRetroContact(id,false);
+     beginRetroContact(target,touch,id);
+   }else if(stickContact===id||heldPointers.has(id)){
+     if(event.cancelable)event.preventDefault();
+     if(type==='touchmove'){
+       if(stickContact===id)moveRetroStick(touch);
+     }else endRetroContact(id,type==='touchend');
+   }
+ }
+ syncRetroTouches(event.touches);
+},{capture:true,passive:false});
+
+for(const control of [joystick,...retroTouch])control.addEventListener('pointerdown',event=>{
+ if(event.pointerType==='touch'||event.button!==0)return;
+ control.setPointerCapture(event.pointerId);
+ beginRetroContact(control,event,'pointer:'+event.pointerId);
 });
-joystick.addEventListener('pointermove',moveRetroStick);
-for(const type of ['pointerup','pointercancel','lostpointercapture'])joystick.addEventListener(type,event=>{
- if(event.pointerId!==stickPointer)return;
- resetRetroStick();
+window.addEventListener('pointermove',event=>{
+ if(event.pointerType==='touch')return;
+ const id='pointer:'+event.pointerId;
+ if(event.buttons===0&&(id===stickContact||heldPointers.has(id)))endRetroContact(id,false);
+ else if(id===stickContact)moveRetroStick(event);
+},true);
+for(const type of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(type,event=>{
+ if(event.pointerType!=='touch')endRetroContact('pointer:'+event.pointerId,type==='pointerup');
+},true);
+for(const button of retroTouch)button.addEventListener('click',event=>{
+ if(event.detail!==0)return;
+ actionFrames.set(Number(button.dataset.bit),8);
  reflectRetroControls();
 });
-for(const button of retroTouch){
- const bit=Number(button.dataset.bit);
- button.addEventListener('pointerdown',event=>{
-   if(event.button!==0)return;
-   button.setPointerCapture(event.pointerId);
-   heldPointers.set(event.pointerId,bit);
-   actionFrames.set(bit,8);
-   reflectRetroControls();
- });
- button.addEventListener('click',event=>{
-   if(event.detail!==0)return;
-   actionFrames.set(bit,8);
-   reflectRetroControls();
- });
- for(const type of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(type,event=>{
-   heldPointers.delete(event.pointerId);
-   reflectRetroControls();
- });
-}
