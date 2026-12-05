@@ -19,6 +19,7 @@ function personAlcohol(name,t=performance.now()/1000){
  if(name==='Raymundo')return raymundoAlcohol();
  if(name==='Kai')return kaiAlcohol();
  if(name==='Haschert')return haschertAlcohol();
+ if(name==='Erwin')return erwinAlcohol(t);
  const fest=kerbGuests.find(guest=>guest.name===name);
  const arrival=guestRoutes.find(guest=>guest.name===name);
  const since=Math.max(0,t-(fest?kerb.begin+fest.delay:evening.guestStart+(arrival?arrivalDelay(arrival)+arrival.plan.duration:0)));
@@ -102,6 +103,7 @@ function refreshGuestPromille(t){
    if(hoganVisible())names.push('Hogan');
    if(raymundoVisible())names.push('Raymundo');
    if(kaiVisible())names.push('Kai');
+   if(erwinSeat())names.push('Erwin');
  }
  if(holgerAtTable(t))names.push('Holger');
  if(kaiStairActive())names.push('Kai');

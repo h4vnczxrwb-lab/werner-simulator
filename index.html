@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="431">
+<meta name="werner-build" content="432">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -1651,11 +1651,13 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 <button type="button" id="table-talk-next">Nächstes Gespräch</button>
 </section>
 <div id="stereo-track" class="order-status" role="status" hidden></div>
+<button type="button" class="game-button" id="spotify-start" hidden>Spotify-Player öffnen</button>
 <details class="game-fold" id="stereo-embed" hidden>
 <summary>90er-Playlist</summary>
-<button type="button" id="stereo-use-spotify">Spotify in der Anlage abspielen</button>
 <div id="spotify-player"></div>
-<p id="spotify-status" class="hint" role="status">Falls Spotify stumm bleibt, tippe im Player auf Play.</p>
+<p class="hint">Falls die Musik stumm bleibt, tippe im Spotify-Player auf Play.</p>
+<button type="button" id="stereo-use-spotify">Spotify in der Anlage abspielen</button>
+<p id="spotify-status" class="hint" role="status" hidden></p>
 <a class="game-button" id="spotify-open" href="https://open.spotify.com/playlist/4hCvYwf3wBBBJlKqnPCtiw" target="_blank" rel="noopener noreferrer" data-external-music>Ganze Titel in Spotify öffnen</a>
 </details>
 <a id="barbie-now" class="game-button" data-external-music href="https://open.spotify.com/track/5ZrDlcxIDZyjOzHdYW1ydr" target="_blank" rel="noopener noreferrer" hidden>Barbie Girl auf Spotify hören</a>
@@ -3040,25 +3042,25 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./seating.js?v=429"></script>
 <script src="./trinken.js?v=420"></script>
 <script src="./seated-figures.js?v=429"></script>
-<script src="./tablett.js?v=406"></script>
-<script src="./laughter.js?v=429"></script>
+<script src="./tablett.js?v=432"></script>
+<script src="./laughter.js?v=432"></script>
 <script src="./table-scenes.js?v=421"></script>
-<script src="./geschirr.js?v=420"></script>
+<script src="./geschirr.js?v=432"></script>
 <script src="./abräumrunde.js?v=172"></script>
 <script src="./phone.js?v=379"></script>
 <script src="./pub-details.js?v=414"></script>
 <script src="./corner-table.js?v=420"></script>
 <script src="./stammtisch-95.js?v=427"></script>
-<script src="./kerb.js?v=420"></script>
+<script src="./kerb.js?v=432"></script>
 <script src="./kerb-puppe.js?v=378"></script>
-<script src="./title-menu.js?v=410"></script>
+<script src="./title-menu.js?v=432"></script>
 <script src="./rimhorn-intro.js?v=353"></script>
 <script src="./save-transfer.js?v=320"></script>
 <script src="./front.js?v=426"></script>
 <script src="./haschert.js?v=375"></script>
 <script src="./kneipensprueche.js?v=184"></script>
 <script src="./statistik.js?v=218"></script>
-<script src="./promille.js?v=279"></script>
+<script src="./promille.js?v=432"></script>
 <script src="./werner-outfit.js?v=172"></script>
 <script src="./saufmaschine.js?v=318"></script>
 <script src="./kneipenspiele.js?v=418"></script>
@@ -3067,7 +3069,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./zigarettenautomat.js?v=294"></script>
 <script src="./kneipen-ausstattung.js?v=420"></script>
 <script src="./edwin.js?v=429"></script>
-<script src="./erwin.js?v=429"></script>
+<script src="./erwin.js?v=432"></script>
 <script src="./fire-practice.js?v=430"></script>
 <script src="./urinal-game.js?v=427"></script>
 <script src="./toiletten.js?v=412"></script>
@@ -3109,15 +3111,15 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./stille-post.js?v=223"></script>
 <script src="./deckelstrich.js?v=172"></script>
 <script src="./raymundo.js?v=416"></script>
-<script src="./kai.js?v=237"></script>
+<script src="./kai.js?v=432"></script>
 <script src="./flipper.js?v=343"></script>
 <script src="./waldlicht.js?v=422"></script>
-<script src="./retro-automat.js?v=423"></script>
+<script src="./retro-automat.js?v=432"></script>
 <script src="./kneipen-abend.js?v=420"></script>
 <script src="./urquell-werbespot.js?v=329"></script>
 <script src="./werner-fernseher.js?v=348"></script>
 <script src="./lampentakt.js?v=418"></script>
-<script src="./freunde-bewegung.js?v=172"></script>
+<script src="./freunde-bewegung.js?v=432"></script>
 <script src="./kneipenbetrieb.js?v=365"></script>
 <script src="./michael.js?v=415"></script>
 <script src="./kneipen-anekdoten.js?v=419"></script>
@@ -3143,7 +3145,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./dorf-orte.js?v=431"></script>
 <script src="./dorf-jahreszeiten.js?v=426"></script>
 <script src="./minigame-audio.js?v=343"></script>
-<script src="./evening.js?v=431"></script>
+<script src="./evening.js?v=432"></script>
 <script src="./update-check.js?v=236"></script>
 </body>
 </html>

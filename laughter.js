@@ -28,10 +28,10 @@ function configureAudioMixing(){
    if(session&&session.type!==type)session.type=type;
  }catch{/* AudioSession is optional. */}
 }
-function prepareRoomAudio(){
+function prepareRoomAudio({allowExclusive=false}={}){
  const Audio=window.AudioContext||window.webkitAudioContext;
  configureAudioMixing();
- if(!Audio||externalGameMusic&&!externalAudioCanMix())return;
+ if(!Audio||externalGameMusic&&!externalAudioCanMix()&&!allowExclusive)return;
  try{
    if(roomAudio?.state==='closed'){
      roomAudio=null;

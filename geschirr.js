@@ -26,6 +26,30 @@ function collectedGlassCount(at,t){
  return Number(cleanupJob?.at===at&&!cleanupJob.sweep&&t>=cleanupJob.pickup);
 }
 function dishIsGlass(key){return drinks[key].drink||key==='machine';}
+function servicePlatesAt(order){
+ const {at,key,glassSeat}=order;
+ const seat=seating[at]?.[glassSeat];
+ const [x,y]=foodServingSpot(at,key,glassSeat);
+ return (ledger.dirty[at]??[]).flatMap((dish,index)=>{
+   if(!Object.hasOwn(mealPlates,dish)||evening.sip?.at===at&&evening.sip.dishIndex===index)return [];
+   const oldSeat=seating[at]?.[ledger.dirtyGlassSeats[at]?.[index]];
+   if(seat&&oldSeat&&seat!==oldSeat)return [];
+   const [px,py]=dishOffset(at,index,index);
+   return seat&&seat===oldSeat||Math.abs(px-x)<(key==='eggs'?16:10)&&Math.abs(py-3-y)<6?
+     [{key:dish,index,spot:[px,py-3]}]:[];
+ });
+}
+function takeServicePlates(order){
+ const {at}=order;
+ const plates=servicePlatesAt(order);
+ for(const {index} of plates.slice().reverse()){
+   ledger.dirty[at].splice(index,1);
+   ledger.dirtyGlassSeats[at]?.splice(index,1);
+   if(evening.sip?.at===at&&evening.sip.dishIndex>index)evening.sip.dishIndex--;
+ }
+ if(!ledger.dirty[at]?.length){delete ledger.dirty[at];delete ledger.dirtyGlassSeats[at];}
+ return plates.map(plate=>plate.key);
+}
 function dishOffset(at,index,dishIndex){
  const key=ledger.dirty[at]?.[dishIndex];
  const glassSeat=ledger.dirtyGlassSeats[at]?.[dishIndex];

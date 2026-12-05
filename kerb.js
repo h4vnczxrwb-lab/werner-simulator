@@ -24,9 +24,10 @@ const stereoVolumeHint=document.querySelector('#stereo-volume-hint');
 let stereoMaster=60;
 const spotifyPanel=document.querySelector('#stereo-embed');
 const spotifyStatus=document.querySelector('#spotify-status');
+const spotifyStartButton=document.querySelector('#spotify-start');
 const spotifyPlaylist=document.querySelector('#spotify-open').href;
 let spotifyController=null,spotifyLoading=false,spotifyReady=false,spotifyTarget=null,spotifyRoom=false,spotifyPlayPending=false;
-let spotifyPlaying=false,spotifyResumeOnEntry=false;
+let spotifyPlaying=false,spotifyResumeOnEntry=false,spotifyStartTimeout=null;
 
 const stereo={volume:.62,on:false,source:null,track:0,step:0,beatAt:0,songUntil:0,generation:0,voices:new Set()};
 const danceTracks=[
@@ -124,7 +125,7 @@ function startKerb(withMusic,t=performance.now()/1000,begin=t){
  document.querySelector('#evening-year').textContent='Kerb · 1995';
  kerbButton.setAttribute('aria-pressed','true');
  kerbButton.textContent='Kerb beenden';
- if(withMusic&&!stereo.on&&gameMusicWanted&&!externalGameMusic)startStereo(t,0);
+ if(withMusic&&!stereo.on&&gameMusicWanted&&!externalGameMusic)startPubPlaylist(t);
 }
 
 function scheduleTone(frequency,start,length,gain,type){
@@ -167,6 +168,17 @@ function syncSpotifySelection(){
  }
  spotifyController.play();
 }
+function resetSpotifyPrompt(){
+ clearTimeout(spotifyStartTimeout);
+ spotifyStartButton.hidden=true;
+}
+function waitForSpotifyPlayback(){
+ resetSpotifyPrompt();
+ if(spotifyPlaying)return;
+ spotifyStartTimeout=setTimeout(()=>{
+   if(stereo.source==='spotify'&&stereoInside()&&!spotifyPlaying)spotifyStartButton.hidden=false;
+ },2400);
+}
 
 function loadSpotifyPlayer(){
  if(spotifyLoading||spotifyController)return;
@@ -195,7 +207,7 @@ function loadSpotifyPlayer(){
          return;
        }
        spotifyPlaying=true;
-       spotifyStatus.hidden=true;
+       resetSpotifyPrompt();
      });
    });
  };
@@ -205,7 +217,7 @@ function loadSpotifyPlayer(){
  script.onerror=()=>{
    spotifyLoading=false;
    script.remove();
-   spotifyStatus.textContent='Der Spotify-Player konnte nicht geladen werden. Öffne die Playlist über den Link.';
+   spotifyStatus.textContent='Der Spotify-Player konnte nicht geladen werden. Die Playlist lässt sich über den Link öffnen.';
    spotifyStatus.hidden=false;
  };
  document.head.append(script);
@@ -214,11 +226,9 @@ function loadSpotifyPlayer(){
 function showSpotifyPlaylist(){
  spotifyRoom=true;
  spotifyPanel.hidden=false;
- if(!compactMenus?.matches)spotifyPanel.open=true;
- spotifyStatus.textContent='Falls Spotify stumm bleibt, tippe im Player auf Play.';
- spotifyStatus.hidden=false;
  loadSpotifyPlayer();
  syncSpotifySelection();
+ waitForSpotifyPlayback();
 }
 
 function connectStereoPlayer(){
@@ -229,13 +239,21 @@ function connectStereoPlayer(){
    }catch{/* The element can play directly in browsers without media routing. */}
  }
 }
+function startPubPlaylist(t=performance.now()/1000){
+ return startStereo(t,0,null,uploadedTracks.length?null:spotifyPlaylist);
+}
 function restorePubAudio(){
  const audio=prepareRoomAudio();
- if(!audio||externalGameMusic||!gameMusicWanted||pubClosedForNight())return;
+ if(externalGameMusic||!gameMusicWanted||pubClosedForNight())return;
  if(!stereo.on){
-   startStereo(performance.now()/1000,0);
+   startPubPlaylist();
    return;
  }
+ if(stereo.source==='spotify'){
+   if(!spotifyRoom&&stereoInside())advanceStereo(performance.now()/1000);
+   return;
+ }
+ if(!audio)return;
  stereoOutput();
  roomMixProfile=null;
  updateStereoRoom();
@@ -259,7 +277,10 @@ function startStereo(t,number,fileIndex=null,spotifyUrl=null){
  gameMusicButton.setAttribute('aria-pressed','true');
  barbieNow.hidden=true;
  if(stereo.source==='kneipe'){
+   resetSpotifyPrompt();
    spotifyController?.pause();
+   spotifyPlaying=false;
+   spotifyRoom=false;
    spotifyPlayPending=false;
    spotifyPanel.hidden=false;
    spotifyStatus.hidden=true;
@@ -275,11 +296,15 @@ function startStereo(t,number,fileIndex=null,spotifyUrl=null){
  if(!custom){
    spotifyPlayPending=true;
    spotifyResumeOnEntry=false;
+   spotifyStatus.hidden=true;
    updateStereoVolumeControl();
    if(stereoInside())showSpotifyPlaylist();
+   else loadSpotifyPlayer();
    return;
  }
+ resetSpotifyPrompt();
  spotifyController?.pause();
+ spotifyPlaying=false;
  spotifyPanel.hidden=true;
  spotifyRoom=false;
  spotifyResumeOnEntry=false;
@@ -314,7 +339,7 @@ function maybeStartEveningStereo(t){
  if(stereo.on)return;
  lateStereoAt=t;
  stereo.volume=kerb.active?kerbPlaybackLevel():.08;
- startStereo(t,4);
+ startPubPlaylist(t);
 }
 function stopStereo(){
  cdSkip=null;
@@ -322,6 +347,7 @@ function stopStereo(){
  clearStereoPlayback();
  stereo.on=false;
  stereo.source=null;
+ resetSpotifyPrompt();
  spotifyPlayPending=false;
  spotifyController?.pause();
  spotifyPlaying=false;
@@ -369,7 +395,9 @@ function advanceStereo(t){
    if(!inRoom&&spotifyRoom){
      spotifyResumeOnEntry=spotifyPlaying;
      if(spotifyPlaying)spotifyController?.pause();
+     else spotifyPlayPending=true;
      spotifyPlaying=false;
+     resetSpotifyPrompt();
      spotifyPanel.hidden=true;
      spotifyPanel.open=false;
    }
@@ -715,15 +743,14 @@ function turnOnGameMusic(){
  setGameMusicPreference(true);
  gameAudioStatus.textContent='';
  if(stereo.on){
-   if(stereo.source==='spotify'&&stereoInside()){
-     stereo.spotifyUrl=spotifyPlaylist;
+   if(stereo.source==='spotify'&&stereoInside()&&!spotifyPlaying){
      spotifyPlayPending=true;
      showSpotifyPlaylist();
-   }else prepareRoomAudio();
+   }
    return;
  }
  stereo.volume=.62;
- startStereo(performance.now()/1000,0);
+ startPubPlaylist();
 }
 function updateStereoVolumeControl(){
  stereoVolumeControl.value=String(stereoMaster);
@@ -773,6 +800,12 @@ document.querySelector('#stereo-use-spotify').addEventListener('click',()=>{
  setExternalGameMusic(false);
  setGameMusicPreference(true);
  startStereo(performance.now()/1000,0,null,spotifyPlaylist);
+});
+spotifyStartButton.addEventListener('click',()=>{
+ spotifyPanel.open=true;
+ spotifyPlayPending=true;
+ showSpotifyPlaylist();
+ (spotifyPanel.querySelector('iframe')??spotifyPanel).scrollIntoView({block:'nearest'});
 });
 stereoButton.addEventListener('click',toggleGameMusic);
 gameMusicButton.addEventListener('click',toggleGameMusic);

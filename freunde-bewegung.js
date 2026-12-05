@@ -241,14 +241,16 @@ function paintFriendMotion(art,bounds,name,pose,bare,seat,facing){
  let target=rig.rest,tilt=0,glass=null;
  if(drink){
    glass=friendGlass(drink.key);
-   const raised=smooth((drink.age-glassGripAt)/(glassAtMouth-glassGripAt))*
-     (1-smooth((drink.age-glassLowerAt)/(glassOnTable-glassLowerAt)));
+   const raised=drink.transfer===undefined?smooth((drink.age-glassGripAt)/(glassAtMouth-glassGripAt))*
+     (1-smooth((drink.age-glassLowerAt)/(glassOnTable-glassLowerAt))):0;
    const reach=drink.held?0:smooth(drink.age/glassGripAt)*(1-smooth((drink.age-glassOnTable)/.30));
    const [dx,dy]=drink.spot;
    const feet=seat?seatedFootOffset(height):0;
    const gripX=((dx+2)*facing-left)/sx;
    const gripY=((dy+3-feet)/(seat?seatedScale:1)-top)/sy;
-   const low=drink.held?[rig.rest[0]+5,rig.rest[1]-8]:[mix(rig.rest[0],gripX,reach),mix(rig.rest[1],gripY,reach)];
+   const carry=[rig.rest[0]+5,rig.rest[1]-8];
+   const low=drink.transfer!==undefined?[mix(carry[0],gripX,drink.transfer),mix(carry[1],gripY,drink.transfer)]:
+     drink.held?carry:[mix(rig.rest[0],gripX,reach),mix(rig.rest[1],gripY,reach)];
    // The open end of the glass tilts toward the actor. The near rim meets the lips.
    tilt=-.86*smooth((raised-.42)/.58);
    const sipGrip=friendPropGrip(rig.mouth,glass.rim,tilt,sx,sy);

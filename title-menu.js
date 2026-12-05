@@ -164,6 +164,7 @@ function enterGame(game,roomSession=null,kerbDay=false){
 }
 function startGame(game,roomSession,kerbDay){
  stopTitleMusic();
+ setExternalGameMusic(false);
  prepareRoomAudio();
  if(titleAudio.readyState){
    try{titleAudio.currentTime=0;}catch{/* Some embedded browsers cannot seek title music. */}
@@ -191,8 +192,7 @@ function startGame(game,roomSession,kerbDay){
    startOnlineEvening(performance.now()/1000);
  }
  syncEveningSpeedPicker();
- if(externalGameMusic)showExternalSpotifyStatus();
- else if(gameMusicWanted&&!stereo.on)startStereo(performance.now()/1000,0);
+ if(gameMusicWanted&&!stereo.on)startPubPlaylist();
  refresh();
  storeLedger();
  if(game&&state.room==='street'&&ledger.stories.home?.day===ledger.day){

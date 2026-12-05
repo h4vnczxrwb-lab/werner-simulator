@@ -10,11 +10,14 @@ function traySlot(index){
  return traySlots[index]??[index%2?-6:6,-9-Math.floor((index-5)/2)*3];
 }
 const trayStep=.33;
+const platePickupTime=.62;
+const plateContactTime=.29;
 function usesTray(order){
  return order.name==='Werner'||order.name==='Lissy';
 }
 function serviceSetDownTime(order){
- return usesTray(order)?trayStep*(order.whisperItems?.length??(order.round||1))+.13:.32;
+ const pickup=order.plateExchange?platePickupTime:0;
+ return usesTray(order)?pickup+trayStep*(order.whisperItems?.length??(order.round||1))+.13:.32;
 }
 function roundGlassSpot(at,index){
  const [,,x,y]=seats[at];
@@ -93,7 +96,25 @@ function drawStaffServicePose(art,[left,top,width,height],name,gesture){
  gesture.prop?.(...hand);
 }
 
-function drawServiceTray({name='Werner',at,x,y,t,walking,face,items,spots,fill,unloading=null}){
+function drawReturnedPlates(plates,x,y){
+ plates.forEach((key,index)=>drawUsedDish(key,x-3,y-2-index));
+}
+function drawServicePlatePickup(order,x,y,t,face,elapsed){
+ const reaching=elapsed<plateContactTime;
+ const phase=reaching?smooth(elapsed/plateContactTime):1-smooth((elapsed-plateContactTime)/(platePickupTime-plateContactTime));
+ const pose=servicePose(order.name,t,false,true,phase);
+ const spot=order.plateExchange.spot;
+ const [px,py]=trayFootFor(spot,face,order.name);
+ pose.prop=(hx,hy)=>{
+   const [cx,cy]=serviceCradle(order.name,pose);
+   oval(cx,cy-1,12,3,'#372730');
+   oval(cx,cy-2,11,2,'#817979');
+   drinkSprite(order.key,cx-7,cy-6,1,false,order.fill);
+   drawReturnedPlates(order.returnPlates??[],mix(cx+5,hx,phase),mix(cy-2,hy,phase));
+ };
+ sprite(mix(x,px,phase),mix(y,py,phase),order.name,t,false,null,face,pose);
+}
+function drawServiceTray({name='Werner',at,x,y,t,walking,face,items,spots,fill,unloading=null,returnPlates=[]}){
  const unload=unloading!==null;
  const elapsed=unloading??0;
  const index=unload?Math.floor(elapsed/trayStep):0;
@@ -112,10 +133,11 @@ function drawServiceTray({name='Werner',at,x,y,t,walking,face,items,spots,fill,u
    const [cx,cy]=serviceCradle(name,gesture);
    const hasPlate=items.some(key=>!drinks[key].drink&&key!=='machine');
    const radius=hasPlate?10:items.length>4?10:items.length>2?8:items.length>1?6:5;
-   if(placed<items.length&&!reaching||placed+1<items.length){
+   if(returnPlates.length||placed<items.length&&!reaching||placed+1<items.length){
      oval(cx+1,cy-1,radius,3,'#372730');
      oval(cx+1,cy-2,radius-1,2,'#817979');
    }
+   drawReturnedPlates(returnPlates,cx+(placed<items.length?5:0),cy-2);
    for(let i=placed;i<items.length;i++){
      if(i===index&&reaching){
        const slide=smooth((elapsed%trayStep)/.15);

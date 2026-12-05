@@ -17,6 +17,17 @@ function erwinSeat(){
  return visit&&!visit.exit&&evening.minutes>=erwinArrival&&evening.minutes<erwinDeparture?visit.seat:null;
 }
 
+function erwinAlcohol(t){
+ const visit=currentErwinVisit();
+ if(!visit||visit.arrivedAt===null)return 0;
+ const elapsed=Math.min(t,visit.exit?.begin??t)-visit.arrivedAt;
+ return erwinDrinks.reduce((alcohol,{key,start})=>{
+   const count=drinkSips[key]??1;
+   const swallowed=Math.max(0,Math.min(count,Math.floor((elapsed-start-glassLowerAt)/sipDuration)+1));
+   return alcohol+Math.round(drinks[key].alcohol*swallowed/count);
+ },0);
+}
+
 function advanceErwin(t){
  if(!currentErwinVisit()||evening.minutes<erwinArrival)erwinVisit=null;
  if(!erwinVisit){

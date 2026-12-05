@@ -23,30 +23,55 @@ function retroBack(){
 }
 retroExpandButton.addEventListener('click',()=>setRetroExpanded(!retroPanel.hasAttribute('data-expanded')));
 
+function updateRetroAudioButton(token){
+ if(retroSession!==token)return;
+ retroAudioButton.textContent=!token.soundWanted?'Ton an':
+   token.audio?.state==='running'&&token.output?'Ton aus':'Ton aktivieren';
+}
 function setRetroSound(token,enabled){
- token.output?.disconnect();
- token.output=null;
- token.nextSample=0;
- if(enabled){
-   const audio=prepareRoomAudio();
-   if(audio){
-     token.output=audio.createGain();
-     token.output.connect(effectsOutput);
-     audio.resume().then(()=>{if(retroSession===token&&token.output)retroAudioButton.textContent=audio.state==='running'?'Ton aus':'Ton aktivieren';}).catch(()=>{if(retroSession===token)retroAudioButton.textContent='Ton aktivieren';});
-   }
+ token.soundWanted=enabled;
+ if(!enabled){
+   token.output?.disconnect();
+   token.output=null;
+   token.nextSample=0;
+   updateRetroAudioButton(token);
+   return;
  }
- retroAudioButton.textContent=token.output?'Ton aus':'Ton an';
+ const audio=prepareRoomAudio({allowExclusive:true});
+ if(audio&&(!token.output||token.audio!==audio)){
+   token.output?.disconnect();
+   token.audio?.removeEventListener('statechange',token.onAudioState);
+   token.audio=audio;
+   token.onAudioState=()=>updateRetroAudioButton(token);
+   audio.addEventListener('statechange',token.onAudioState);
+   token.output=audio.createGain();
+   token.output.connect(effectsOutput);
+   token.nextSample=0;
+ }
+ updateRetroAudioButton(token);
 }
 retroAudioButton.addEventListener('click',()=>{
- if(retroSession?.started)setRetroSound(retroSession,!retroSession.output||roomAudio?.state!=='running');
+ if(retroSession?.started)setRetroSound(retroSession,!retroSession.output||retroSession.audio?.state!=='running');
+});
+function resumeRetroSound(){
+ if(retroSession?.started&&retroSession.soundWanted&&retroSession.audio?.state!=='running'){
+   setRetroSound(retroSession,true);
+ }
+}
+retroPanel.addEventListener('click',event=>{
+ if(event.target!==retroAudioButton)resumeRetroSound();
+});
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden)resumeRetroSound();
 });
 function playRetroSamples(token,data){
- if(!token.output||roomAudio.state!=='running'||!(data.samples instanceof Float32Array)||data.samples.length>2048||data.rate!==44100)return;
- const time=roomAudio.currentTime;
+ const audio=token.audio;
+ if(!token.output||audio.state!=='running'||!(data.samples instanceof Float32Array)||!data.samples.length||data.samples.length>2048||data.rate!==44100)return;
+ const time=audio.currentTime;
  if(token.nextSample>time+.22)return;
- const buffer=roomAudio.createBuffer(1,data.samples.length,data.rate);
+ const buffer=audio.createBuffer(1,data.samples.length,data.rate);
  buffer.getChannelData(0).set(data.samples);
- const source=roomAudio.createBufferSource();
+ const source=audio.createBufferSource();
  source.buffer=buffer;
  source.connect(token.output);
  source.onended=()=>source.disconnect();
@@ -89,7 +114,9 @@ function stopRetroLoading(token){
  if(!token)return;
  clearTimeout(token.timer);
  token.controller.abort();
+ token.audio?.removeEventListener('statechange',token.onAudioState);
  token.output?.disconnect();
+ if(token.audio?.state==='running'&&externalGameMusic&&!externalAudioCanMix())token.audio.suspend().catch(()=>{});
  token.output=null;
  retroAudioButton.hidden=true;
 }
