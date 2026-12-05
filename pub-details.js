@@ -186,9 +186,10 @@ function startHolgerRound(at,paid,playerTray=false,key='beer'){
    evening.order.roundGuests=evening.order.roundDrinks.map(({name})=>name).filter(Boolean);
    if(playerTray)evening.order.playerTray=true;
  }else nextHolgerRound=performance.now()/1000-evening.guestStart+56;
+ return true;
 }
 function roundDrinkers(at,t){
- return guestOrderDiners(at,t);
+ return guestOrderDiners(at,t,false,true);
 }
 function planRoundGlasses(at,count,t){
  const guests=roundDrinkers(at,t);

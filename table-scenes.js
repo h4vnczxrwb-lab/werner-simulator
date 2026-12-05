@@ -91,7 +91,7 @@ function seatsForParty(at,t,members){
 function inviteFriends(at,purpose='machine'){
  if(!readyAt(at)||(purpose==='machine'&&ledger.servings[at]!=='machine'))return;
  const now=performance.now()/1000;
- const after=purpose==='cards'?[['Zur Kartenauswahl',()=>cards(at)]]:locationActions;
+ const after=purpose==='cards'?[['Zur Kartenauswahl',()=>cards(at)]]:purpose==='round'?[['Runde ausgeben',()=>openTableRound(at)],['Zurück',()=>backFromOrderMenu(at)]]:locationActions;
  const previous=invitedParty;
  let available=guestRoutes.filter(guest=>canJoinTable(guest.name)&&(purpose!=='stammplatz'||conversationScore(guest.name)>=2)).sort((a,b)=>
    Number(guestTable(b.name,b.start)===at)-Number(guestTable(a.name,a.start)===at)

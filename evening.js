@@ -506,7 +506,7 @@ function orderingActions(at){
    if(readyAt(at))show();
    else travel(at,show);
  };
- return [['Getränkekarte',open(drinkMenu)],['Speisekarte',open(foodMenu)]];
+ return [['Getränkekarte',open(drinkMenu)],['Speisekarte',open(foodMenu)],...(call?[['Runde ausgeben',open(openTableRound)]]:[])];
 }
 function locationActions(){
  if(hallwayVisible())return foyerActions();
@@ -577,17 +577,27 @@ function bar(){
  }
 }
 function openTableRound(at){
- const count=holgerRoundSize(at);
- const options=['asbach','beer','weizen'].map(key=>{
-   const cost=count*drinks[key].cost;
-   return [drinks[key].name+' · '+count+' × '+mark(drinks[key].cost)+' = '+mark(cost),()=>{
-     if(count!==holgerRoundSize(at)){openTableRound(at);return;}
-     startHolgerRound(at,true,false,key);
-   },{disabled:count<2||cost>ledger.cash||key==='asbach'&&asbachAvailable()<count*asbachServing}];
- });
- const busy=evening.order||ledger.servings[at]||mealInProgressAt(at)||selfServiceOpen()||wernerStory||tapGame||asbachSupplierCalling();
- if(busy)for(const option of options)option[2].disabled=true;
- speak(playerName(),busy?'Erst die laufende Bedienung oder Bestellung abschließen.':count<2?'Ich sitze gerade allein am Tisch.':'Eine Runde für uns '+count+' am Tisch.',[...options,['Zurück',()=>setActionMenu(locationActions)]]);
+ const guests=roundDrinkers(at,performance.now()/1000);
+ const count=guests.length+1;
+ const back=['Zurück',()=>backFromOrderMenu(at)];
+ const choices=[];
+ const again=['Runde erneut ansehen',()=>openTableRound(at)];
+ if(!guests.length){
+   choices.push(['Freunde an den Tisch rufen',()=>inviteFriends(at,'round')],again,back);
+   speak(playerName(),'Wer sitzt bereit für eine Runde? Im Moment keiner. Ich kann die anderen an den Tisch rufen.',choices);
+ }else{
+   const blocked=evening.order?'Die Bedienung bringt gerade eine Bestellung.':ledger.servings[at]?'Am Tisch steht noch deine Bestellung.':mealInProgressAt(at)?'Am Tisch wird noch gegessen.':selfServiceOpen()?'Zurzeit ist Selbstbedienung.':wernerStory?'Werner erzählt gerade.':tapGame?'Der Zapfhahn ist gerade belegt.':asbachSupplierCalling()?'Die Asbach-Lieferung wird gerade besprochen.':'';
+   for(const key of ['asbach','beer','weizen']){
+     const cost=count*drinks[key].cost;
+     const reason=blocked||(cost>ledger.cash?'Dafür fehlt mir Bargeld.':key==='asbach'&&asbachAvailable()<count*asbachServing?'Der Asbach reicht nicht für alle.':'');
+     choices.push([drinks[key].name+' · '+count+' × '+mark(drinks[key].cost)+' = '+mark(cost)+(reason?' · '+reason:''),()=>{
+       if(count!==holgerRoundSize(at)||!startHolgerRound(at,true,false,key))openTableRound(at);
+     },{disabled:Boolean(reason)}]);
+   }
+   if(blocked)choices.push(again);
+   choices.push(back);
+   speak(playerName(),'Eine Runde für '+[...guests.map(g=>displayGuestName(g.name)),'mich'].join(', ')+'.',choices);
+ }
  actionsMenu.open=true;
 }
 function actionList(at,call){
@@ -617,7 +627,7 @@ function actionList(at,call){
  if(item==='beer'&&!evening.sip)actions.push(['Peperonibrühe ins Bier kippen',()=>mixPepperBeer(at)]);
  if(item==='pepperbeer')actions.push(['Peperoni-Bier ansehen',()=>openQuestItemDetail(drinks.pepperbeer.art,drinks.pepperbeer.name)]);
  if(glassToDrop(at))actions.push(['Glas herunterwerfen',()=>dropGlass(at)]);
- if(call)actions.push(['Runde ausgeben',()=>openTableRound(at)]);
+
  if(selfServiceOpen()&&!evening.order&&!ledger.servings.regulars&&!kitchenIsClosed()){
    actions.push(['Eierpfanne für alle · '+mark(drinks.eggs.cost),()=>choosePayment('eggs',at,call)]);
  }

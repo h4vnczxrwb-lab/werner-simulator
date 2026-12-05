@@ -45,15 +45,15 @@ function advancePepperJoke(t){
  else pepperJoke.next=t+4;
 }
 
-function guestOrderDiners(at,t,forMachine=false){
+function guestOrderDiners(at,t,forMachine=false,round=false){
  const guests=[];
  const add=(name,seat)=>{
    if(seat&&name!==playerName()&&name!==onlineGuest()?.role&&!personAsleep(name,t)&&
      !hasGuestWcTrip(name)&&!eggGuestPosition(name,t))guests.push({name,seat});
  };
  for(const guest of guestRoutes){
-   if(!canJoinTable(guest.name)||guestTable(guest.name,guest.start)!==at||anecdoteUses(guest.name)||
-     guest.name==='Toady'&&toadyStory.active)continue;
+   if(!canJoinTable(guest.name)||guestTable(guest.name,guest.start)!==at||(round?anecdoteVisitor(guest.name):anecdoteUses(guest.name))||
+     !round&&guest.name==='Toady'&&toadyStory.active)continue;
    const {pos,walking}=guestSeat(guest.name,guest.seat,t);
    if(!walking)add(guest.name,seatAt(at,...pos));
  }

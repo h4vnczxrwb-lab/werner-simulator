@@ -130,14 +130,14 @@ function paintMichaelRearHead(paint,width){
  const hairSpans=[[-3,3],[-5,4],[-6,5],[-6,6],[-7,6],[-7,6],[-7,6],[-7,6],
    [-7,6],[-7,6],[-6,6],[-6,5],[-5,5],[-4,4],[-3,3]];
  for(const [row,[left,right]] of hairSpans.entries()){
-   paint.fillStyle='#69412e';
+   paint.fillStyle='#493021';
    paint.fillRect(center+left,row,right-left+1,1);
    if(row>0){
-     paint.fillStyle=row<5?'#906048':'#805438';
+     paint.fillStyle=row<5?'#865b43':'#694731';
      paint.fillRect(center+left+1,row,right-left-2,1);
      if(row<11){
-       paint.fillStyle='#9b6b50';
-       paint.fillRect(center+left+2,row,2+row%2,1);
+       paint.fillStyle='#906349';
+       paint.fillRect(center+left+2,row,row<6?4:2,1);
      }
    }
  }
@@ -149,7 +149,18 @@ function paintMichaelRearHead(paint,width){
  paint.fillRect(center-2,16,4,3);
 }
 
-function rearStandingTorso(model,name){
+function paintMichaelBareBack(paint){
+ // The neck meets the shoulders at row 20. The waist meets the original trousers at row 46.
+ paint.clearRect(0,18,36,28);
+ const shape=(points,color)=>figurePath(points,color,paint);
+ shape([[15,17],[21,17],[21,20],[26,21],[29,23],[29,26],[26,31],[25,37],[26,46],[10,46],[11,37],[10,31],[7,27],[7,24],[10,22],[15,20]],'#be805e');
+ shape([[8,25],[11,22],[15,21],[17,22],[13,24],[10,27]],'#d09470');
+ shape([[20,22],[24,22],[28,24],[27,26],[24,24]],'#ca8a66');
+ shape([[11,27],[14,28],[16,31],[13,30]],'#b77a59');
+ shape([[24,27],[22,30],[20,31],[21,29]],'#b77a59');
+ shape([[26,28],[25,37],[26,45],[23,45],[24,38],[23,33]],'#aa6d50');
+}
+function rearStandingTorso(model,name,bare){
  if(model.rearTorso)return model.rearTorso;
  const {width,height,torsoPixels,armTop,torsoEnd,hip}=model;
  const layer=document.createElement('canvas');
@@ -186,7 +197,10 @@ function rearStandingTorso(model,name){
    }
  }
  paint.putImageData(frame,0,0);
- if(name==='Michael')paintMichaelRearHead(paint,width);
+ if(name==='Michael'){
+   if(bare&&width===36&&height===108)paintMichaelBareBack(paint);
+   paintMichaelRearHead(paint,width);
+ }
  model.rearTorso=layer;
  return layer;
 }
@@ -297,7 +311,7 @@ function paintSeatedFigure(art,cell,name,height,seat,arm,t,facing,slump,bare,mas
  const restArm=i=>{
    if(posing&&i===active)return;
    const shoulder=shoulders[i],side=i===0?-1:1;
-   const pose=face==='front'?frontArmJoints(shoulder,wrists[i],height,side):
+   const pose=face==='front'||rear&&name==='Michael'?frontArmJoints(shoulder,wrists[i],height,side):
      fixedArmJoints(shoulder,wrists[i],height,profile?1:side);
    paintSeatedArm(model.arms[i],model,shoulder,pose.elbow,pose.hand,sx);
  };
@@ -307,7 +321,7 @@ function paintSeatedFigure(art,cell,name,height,seat,arm,t,facing,slump,bare,mas
    if(posing)ctx.transform(...posing.lean);
    if(rear||profile)restArm(1);
    if(rear)restArm(0);
-   paintSeatedUpperBody(model,bounds,name,rear);
+   paintSeatedUpperBody(model,bounds,name,rear,bare);
    if(shirt)drawKerbShirtPrint(0,-height*.64,Math.min(height*.26,bounds[2]*.55),profile?facing:1);
    if(uniform==='leader')drawKerbHat(0,-height+1,height*.28);
    if(masked&&!rear)drawWernerMask(art,cell,[bounds[0],bounds[1],bounds[2],model.height*sy]);
@@ -323,12 +337,12 @@ function paintSeatedFigure(art,cell,name,height,seat,arm,t,facing,slump,bare,mas
  else upper();
 }
 
-function paintSeatedUpperBody(model,[x,y,w,h],name,rear){
+function paintSeatedUpperBody(model,[x,y,w,h],name,rear,bare){
  const column=rear?seatedRoles.indexOf(name):-1;
  const rearHead=column>=0&&verticalSeatArt.complete&&verticalSeatArt.naturalWidth;
  const cut=rearHead?Math.floor(model.armTop*.92):0;
  const sy=h/model.torsoEnd;
- const torso=rear?rearStandingTorso(model,name):model.torso;
+ const torso=rear?rearStandingTorso(model,name,bare):model.torso;
  ctx.drawImage(torso,0,cut,model.width,model.torsoEnd-cut,x,y+cut*sy,w,h-cut*sy);
  if(rear&&name===kerbStarName&&gruenewaldBackArt.complete&&gruenewaldBackArt.naturalWidth){
    const printWidth=w*11/model.width;
