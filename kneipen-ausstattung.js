@@ -439,7 +439,11 @@ function basement(){
  drawUrinal(107,108);drawUrinal(127,108);
  drawBathroomSink(158,113);drawRestroomBin();drawCubicle(186,112);
  drawBathroomSink(238,113);drawCubicle(300,112);
- if(ledger.alcohol>=300)drawRestroomCat(ctx,state.node==='wc2'||state.node==='wcDoor2'?305:135,128,performance.now()/1000);
+ if(restroomCatVisible()){
+   const [x,y]=restroomCatSpot();
+   drawRestroomCat(ctx,x,y,performance.now()/1000);
+   registerPerson('Katze',x+8,y+10,17,10);
+ }
  door(155,147);door(286,147);
  door(220,268);
  drawCondomMachine();

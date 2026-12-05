@@ -11,6 +11,8 @@ const wcRecordSlip=document.querySelector('#wc-record-slip');
 const urinalRecords=document.querySelector('#urinal-records');
 const urinalRecordBody=urinalRecords.querySelector('tbody');
 const urinalPhotoButton=document.querySelector('#urinal-photo');
+const urinalCatButton=document.querySelector('#urinal-cat');
+urinalCatButton.addEventListener('click',()=>inspectRestroomCat());
 const minUrinalDuration=6;
 const maxUrinalDuration=24;
 let urinalGame=null;
@@ -52,15 +54,18 @@ function showUrinalRecords(){
  });
  urinalRecordBody.replaceChildren(...rows);
  urinalPhotoButton.hidden=Boolean(urinalGame)||!edwinPhotoReady();
- if(urinalGame?.start!=null&&urinalGame.pausedAt==null)urinalGame.pausedAt=performance.now()/1000;
+ pauseUrinalGame();
  urinalRecords.showModal();
 }
 wcRecordSlip.addEventListener('click',showUrinalRecords);
 urinalPhotoButton.addEventListener('click',takeEdwinScorePhoto);
 document.querySelector('#urinal-record-slip').addEventListener('click',showUrinalRecords);
-urinalRecords.addEventListener('close',()=>{
+function pauseUrinalGame(){
+ if(urinalGame?.start!=null&&urinalGame.pausedAt==null)urinalGame.pausedAt=performance.now()/1000;
+}
+function resumeUrinalGame(){
  const game=urinalGame;
- if(urinalRecords.open||game?.pausedAt==null)return;
+ if(urinalRecords.open||game?.catOpen||game?.pausedAt==null)return;
  const now=performance.now()/1000;
  const paused=now-game.pausedAt;
  game.start+=paused;
@@ -68,6 +73,12 @@ urinalRecords.addEventListener('close',()=>{
  game.bounceAt+=paused;
  game.lastFrame=now;
  game.pausedAt=null;
+}
+urinalRecords.addEventListener('close',resumeUrinalGame);
+document.querySelector('#quest-item-detail').addEventListener('close',()=>{
+ if(!urinalGame?.catOpen||questItemDetail.open)return;
+ urinalGame.catOpen=false;
+ resumeUrinalGame();
 });
 function saveUrinalRecord(score){
  // Online scores retain their original units so existing records stay comparable.
@@ -99,6 +110,7 @@ function openUrinalGame(words){
  const duration=urinalDurationForBladder(bladderPercent());
  urinalGame={duration,start:null,aim:[200,171],jet:[200,171],points:0,bounceAt:-Infinity,direction:1,lastHit:-Infinity,lastFrame:null};
  urinalPanel.hidden=false;
+ urinalCatButton.hidden=!restroomCatVisible();
  urinalScore.textContent='0 Punkte';
  urinalTime.max=duration;
  urinalTime.value=duration;
@@ -144,7 +156,7 @@ function scoreUrinalHit(game,t,ball){
 }
 function paintUrinalGame(t){
  const game=urinalGame;
- if(!game||urinalRecords.open||game.pausedAt!=null)return;
+ if(!game||urinalRecords.open||game.catOpen||game.pausedAt!=null)return;
  const elapsed=game.start===null?0:t-game.start;
  if(elapsed>=game.duration){
    finishUrinalGame();
@@ -245,7 +257,8 @@ function drawUrinalTarget(ball,game,t){
  c.drawImage(urinalBackground,0,0,400,300);
  c.save();
  c.scale(2,2);
- if(ledger.alcohol>=300)drawRestroomCat(c,12,116,t);
+ urinalCatButton.hidden=!restroomCatVisible();
+ if(!urinalCatButton.hidden)drawRestroomCat(c,12,116,t);
  const {rect,shape}=urinalPixelTools(c);
  const x=Math.round(ball.x/2),y=Math.round(ball.y/2);
  c.strokeStyle='#504548';c.lineWidth=.75;

@@ -34,6 +34,7 @@ let wasWcLocked=false;
 let nextGuestWc=0;
 function resetRestroomActions(){
  closeUrinalGame();
+ restroomCatGreeting=null;
  guestFluids.clear();
  playerWcAction=playerWcPending=null;
  nextWcTicket=0;
@@ -93,6 +94,42 @@ function hasGuestWcTrip(name){return guestWcTrips.has(name);}
 function restroomFixtureAt(x,y){
  return Object.values(wcFixtures).find(({hit:[left,top,w,h]})=>x>=left&&x<=left+w&&y>=top&&y<=top+h);
 }
+const restroomCatLines=[
+ 'Na … wieder zu tief ins Glas geschaut?',
+ 'Du zählst die Gläser? Werner zählt was ganz anderes.',
+ 'Wenn Lissy sagt, du sollst die Hände waschen, hör auf sie. Sie sieht mehr, als du denkst.',
+ 'Du meinst, hier unten hört dich keiner? Süß.',
+ 'Frag ruhig Werner, warum manchmal das Licht flackert. Mal sehen, wie schnell er das Thema wechselt.',
+];
+let nextRestroomCatLine=0;
+let restroomCatGreeting=null;
+function restroomCatVisible(){return state.room==='basement'&&ledger.alcohol>=250&&!playerAsleep();}
+function nextRestroomCatRemark(){return restroomCatLines[nextRestroomCatLine++%restroomCatLines.length];}
+function advanceRestroomCat(){
+ if(!restroomCatVisible()){restroomCatGreeting=null;return;}
+ if(restroomCatGreeting!==null||urinalGame||state.trail.length||state.freeTarget||
+   !['wc1','wc2','wcDoor1','wcDoor2'].includes(state.node))return;
+ restroomCatGreeting=nextRestroomCatRemark();
+ showSceneSpeech('Katze',restroomCatGreeting,5,{defer:true});
+}
+function restroomCatSpot(){return [state.node==='wc2'||state.node==='wcDoor2'?305:135,128];}
+function inspectRestroomCat(){
+ if(!restroomCatVisible()||questItemDetail.open)return;
+ const line=restroomCatGreeting||nextRestroomCatRemark();
+ restroomCatGreeting=false;
+ openQuestItemDetail('wc-katze.webp','Die Katze im WC','„'+line+'“',null,'Graue Katze mit Turban und Laterne');
+ if(urinalGame&&questItemDetail.open){
+   urinalGame.catOpen=true;
+   pauseUrinalGame();
+ }
+}
+function clickRestroomCat(x,y){
+ if(!restroomCatVisible())return false;
+ const [left,top]=restroomCatSpot();
+ if(!hitRegion([left-3,top-4,23,20],x,y))return false;
+ inspectRestroomCat();
+ return true;
+}
 function restroomActions(room='wc1'){
  const action=room==='wc2'?[
    ['Toilette benutzen',()=>useWcFixture(wcFixtures.toiletWomen)],
@@ -103,6 +140,7 @@ function restroomActions(room='wc1'){
    ['Hände waschen',()=>useWcFixture(wcFixtures.sinkMen)],
    ['In den Mülleimer schauen',lookInRestroomBin],
  ];
+ if(restroomCatVisible())action.push(['Mit der Katze sprechen',inspectRestroomCat]);
  if(playerName()==='Kai')action.push(['Im Slip im WC-Vorraum grölen',kaiPlayerStairGag]);
  return [...action,['In den Hof',()=>travel('landing',returnToPubYard)]];
 }
@@ -184,6 +222,7 @@ function finishPlayerWcAction(summary=''){
 }
 function advanceRestroomActions(t){
  advancePlayerWcQueue(t);
+ advanceRestroomCat();
  if(playerWcAction){
    if(state.room!=='basement'||state.trail.length||state.freeTarget){
      playerWcAction=null;
@@ -366,17 +405,7 @@ function drawUsingWc(name,fixture,age,t=performance.now()/1000){
  }
  const h=spriteHeight(name);
  const rearColumn=seatedRoles.indexOf(name)*verticalSeatTileWidth;
- if(name==='Holger'&&holgerShirtless(t)){
-   drawHolgerAtWc(x,y,h,t,rearColumn);
- }else if(rearColumn>=0&&verticalSeatArt.complete&&verticalSeatArt.naturalWidth){
-   const art=characterArt[name],w=h*.49,upper=h*.63;
-   oval(x,y,8,2,'#33303788');
-   ctx.drawImage(verticalSeatArt,rearColumn,poseTileHeight,verticalSeatTileWidth,62,x-w/2,y-h,w,upper+1);
-   if(art?.complete&&art.naturalWidth){
-     const sh=Math.round(art.naturalHeight*.38);
-     ctx.drawImage(art,0,art.naturalHeight-sh,art.naturalWidth,sh,x-w*.38,y-h+upper,w*.76,h-upper);
-   }
- }else drawWcGuest(name,x,y,t);
+ drawWcStanding(name,x,y,h,t,rearColumn);
  if(fixture.kind==='urinal'&&age>.33){
    const edge=x+9;
    line([[edge,y-17],[x+8,y-20],[x+4,y-21]],'#dbb740');
@@ -385,6 +414,36 @@ function drawUsingWc(name,fixture,age,t=performance.now()/1000){
    line([[x+3,y-23],[x+3,y-17]],'#c0e0dd');
    box(x+3+Math.round(Math.sin(age*19)),y-16,1,1,'#e1f2e6');
  }
+}
+
+function drawWcStanding(name,x,y,h,t,rearColumn){
+ if(name==='Holger'&&holgerShirtless(t)){drawHolgerAtWc(x,y,h,t,rearColumn);return;}
+ const art=characterOutfitArt(name,t);
+ const boxers=wearsBoxers(name,t);
+ if(!art?.complete||!art.naturalWidth){drawWcGuest(name,x,y,t);return;}
+ if(art!==characterArt[name]||boxers){
+   const rows=art.naturalHeight;
+   const body=boxers&&art!==kaiBriefArt&&art!==mundiBriefArt?
+     briefSprite(art,Math.round(rows*.49),Math.round(rows*.65),rows,null,name):art;
+   const model=seatedStandingSprite(body,null,name);
+   const rear=rearStandingTorso(model,name,true);
+   const {width,height,hip}=model;
+   const scale=h/height, left=x-width*scale/2, top=y-h;
+   oval(x,y,8,2,'#33303788');
+   ctx.save();
+   ctx.imageSmoothingEnabled=false;
+   for(const arm of model.arms)ctx.drawImage(arm.layer,left,top,width*scale,h);
+   ctx.drawImage(rear,0,0,width,hip,left,top,width*scale,hip*scale);
+   ctx.drawImage(body,0,hip,width,height-hip,left,top+hip*scale,width*scale,(height-hip)*scale);
+   ctx.restore();
+   return;
+ }
+ if(rearColumn<0||!verticalSeatArt.complete||!verticalSeatArt.naturalWidth){drawWcGuest(name,x,y,t);return;}
+ const w=h*.49,upper=h*.63;
+ oval(x,y,8,2,'#33303788');
+ ctx.drawImage(verticalSeatArt,rearColumn,poseTileHeight,verticalSeatTileWidth,62,x-w/2,y-h,w,upper+1);
+ const sh=Math.round(art.naturalHeight*.38);
+ ctx.drawImage(art,0,art.naturalHeight-sh,art.naturalWidth,sh,x-w*.38,y-h+upper,w*.76,h-upper);
 }
 
 function drawHolgerAtWc(x,y,height,t,column){

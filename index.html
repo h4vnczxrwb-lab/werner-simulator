@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="437">
+<meta name="werner-build" content="438">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -146,6 +146,7 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 #wc-record-slip .record-paper{width:29px;height:33px;padding:6px 3px 3px;gap:2px;transform:rotate(-8deg) scale(var(--wc-paper-scale,.62))}
 #wc-record-slip .record-paper b{font-size:5px}
 #urinal-record-slip{top:5%;right:7%}
+#urinal-cat{left:10%;top:81%;transform:translate(-50%,-50%);cursor:pointer}
 #urinal-remark{margin:0 0 6px}
 #urinal-records{width:min(calc(100% - 32px),25rem);max-height:85dvh;padding:16px;background:#efdbab;color:#493528;border:3px double #967653;box-shadow:0 8px 26px #100b13}
 #urinal-records::backdrop{background:#17131caa}
@@ -1181,6 +1182,7 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 <div id="urinal-remark" class="speech-bubble" role="status"><strong></strong><span></span></div>
 <div id="urinal-alcove">
 <canvas id="urinal-view" width="400" height="300" tabindex="0" aria-label="Triff den Fußball im Becken. Leertaste zum Starten, Pfeiltasten zum Zielen. Mit der Maus kannst du direkt im Becken zielen."></canvas>
+<button type="button" class="urinal-record-slip" id="urinal-cat" aria-label="Mit der Katze sprechen" aria-haspopup="dialog" hidden></button>
 <button type="button" class="urinal-record-slip" id="urinal-record-slip" aria-label="Pissoir-Rekordzettel öffnen" aria-haspopup="dialog"><span class="record-paper" aria-hidden="true"><b>REKORDE</b><i></i><i></i><i></i></span></button>
 </div>
 <div id="urinal-controls">
@@ -2076,15 +2078,18 @@ function registerPerson(name,x,y,width,height){
  visiblePeople.push({name,left:center-radius,right:center+radius,top:feet-height*m.d-2,bottom:feet+5});
 }
 function spriteHeight(name){return Math.round((heightCm[name]??174)*43/168);}
-function sprite(x,y,name,t,walking=false,pose=null,face=null,arm=null,seat=null){
+function characterOutfitArt(name,t,motion=null,pose=null){
  const bare=name==='Holger'?holgerShirtless(t):(name===playerName()?!state.shirtOn:shirtlessArt[name]&&personAlcohol(name,t)>=shirtLevel);
  const kaiStripped=name==='Kai'&&wearsBoxers(name,t)&&kaiBriefArt.complete&&kaiBriefArt.naturalWidth;
- const motion=Object.hasOwn(friendRig,name)?friendMotionPose(name,t,walking,arm):null;
  const mundi=name==='Raymundo';
  const showBare=motion?.friendType==='shirt'?motion.phase>=.49:mundi&&name!==playerName()?raymundo.npcShirtOff:bare;
  const mundiBriefs=mundi&&wearsBoxers(name,t)&&mundiBriefArt.complete&&mundiBriefArt.naturalWidth;
  const alt=pose??(kaiStripped?kaiBriefArt:mundiBriefs?mundiBriefArt:showBare?shirtlessArt[name]:null);
- let art=alt?.complete&&alt.naturalWidth?alt:characterArt[name];
+ return alt?.complete&&alt.naturalWidth?alt:characterArt[name];
+}
+function sprite(x,y,name,t,walking=false,pose=null,face=null,arm=null,seat=null){
+ const motion=Object.hasOwn(friendRig,name)?friendMotionPose(name,t,walking,arm):null;
+ let art=characterOutfitArt(name,t,motion,pose);
  if(!art?.complete||!art.naturalWidth)return;
  if(name==='Michael'&&!pose){
    if(michaelJacketAt===null&&personAlcohol(name,t)>=shirtLevel)michaelJacketAt=t;
@@ -2967,6 +2972,7 @@ canvas.addEventListener('click',event=>{
    return;
  }
  if(state.room==='basement'){
+   if(clickRestroomCat(x,y))return;
    if(isWcYardExit(x,y)){if(!mustUseWc())travel('landing',returnToPubYard);return;}
    if(hitRegion(condomCabinet,x,y)){travel('condoms',inspectCondomMachine);return;}
    if(clickRestroomBin(x,y)||clickSimoneTile(x,y))return;
@@ -3081,12 +3087,12 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./trinkduell-nahaufnahme.js?v=314"></script>
 <script src="./ecktisch-wetttrinken.js?v=418"></script>
 <script src="./zigarettenautomat.js?v=294"></script>
-<script src="./kneipen-ausstattung.js?v=420"></script>
+<script src="./kneipen-ausstattung.js?v=438"></script>
 <script src="./edwin.js?v=437"></script>
 <script src="./erwin.js?v=434"></script>
 <script src="./fire-practice.js?v=430"></script>
-<script src="./urinal-game.js?v=427"></script>
-<script src="./toiletten.js?v=412"></script>
+<script src="./urinal-game.js?v=438"></script>
+<script src="./toiletten.js?v=438"></script>
 <script src="./bildaktionen.js?v=434"></script>
 <script src="./nachtverlauf.js?v=312"></script>
 <script src="./abendlauf.js?v=250"></script>
