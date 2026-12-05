@@ -39,24 +39,28 @@ function rollAwayCoin(at,payment){
  lostCoin={at:at==='stools'?'regulars':at,x:77+Math.random()*245,y:143+Math.random()*44};
  queuePubReaction(host(),'Das Fünfmarkstück! Das ist unterm Tisch weggerollt.',performance.now()/1000,1.35);
 }
-const coinSearchArt=Object.fromEntries(['alter-bierdeckel','zigarettenschachtel','fuenf-mark'].map(name=>{
- const img=new Image();img.src='./'+name+'.png';return [name,img];
-}));
-const coinHides=[
- {x:62,y:148,name:'Bierdeckel'},
- {x:153,y:183,name:'Serviette'},
- {x:243,y:144,name:'Zigarettenschachtel'},
- {x:331,y:182,name:'Kassenzettel'},
-];
+const coinFloor=new Image(),coinProps=new Image(),fiveMarkArt=new Image();
+coinFloor.src='./muenzsuche-boden.webp';
+coinProps.src='./muenzsuche-requisiten.webp';
+fiveMarkArt.src='./fuenf-mark.png';
+// Outlines in the approved illustration's original 1672 × 941 coordinates.
+const coasterOutline=[[324,742],[338,707],[392,673],[475,630],[579,601],[647,586],[700,596],[733,617],[743,648],[739,678],[720,709],[680,744],[608,779],[529,808],[453,821],[389,816],[351,800],[326,779]];
+const lighterOutline=[[1200,470],[1212,495],[1231,544],[1229,590],[1218,623],[1249,612],[1250,599],[1329,560],[1353,552],[1384,556],[1414,583],[1431,610],[1468,622],[1483,647],[1537,655],[1563,675],[1587,720],[1617,786],[1669,792],[1672,941],[1201,941],[1201,916],[1176,895],[1164,867],[1166,833],[1144,815],[1134,787],[1138,752],[1151,731],[1190,708],[1193,694],[1176,678],[1174,645],[1183,636],[1169,620],[1158,589],[1159,548],[1177,511]];
+function drawCoinProp(c,outline,x,y,scale,origin){
+ if(!coinProps.naturalWidth)return;
+ c.save();c.translate(x,y);c.scale(scale,scale);c.translate(-origin[0],-origin[1]);
+ c.beginPath();outline.forEach(([px,py],i)=>i?c.lineTo(px,py):c.moveTo(px,py));c.closePath();c.clip();
+ c.drawImage(coinProps,0,0,1672,941);c.restore();
+}
 function openCoinSearch(underChair=false){
  const coin=underChair?null:lostCoin;
  if(!underChair&&!coin)return;
  const at=underChair?'table3':coin.at;
  const open=()=>{
    if(!canOpenTableSide(at)||(!underChair&&lostCoin!==coin))return;
-   if(underChair&&foundSecrets().found.includes('stuhlmuenze'))return;
-   const target=underChair?(ledger.day+playerName().length)%4:Math.min(3,Math.floor((coin.x-77)/245*4));
-   tableSideGame={kind:'coin',at,underChair,target,aim:[200,105],moved:new Set(),found:false};
+   const rehearsal=underChair&&foundSecrets().found.includes('stuhlmuenze');
+   const cx=85+Math.floor(Math.random()*134),cy=157+Math.floor(Math.random()*34);
+   tableSideGame={kind:'coin',at,underChair,rehearsal,cx,cy,aim:[290,142],slide:0,opened:false,found:false};
    tableSideTitle.textContent='Fünf Mark unterm Tisch';
    tableSidePanel.hidden=false;
    tableSidePanel.dataset.game='coin';
@@ -72,9 +76,10 @@ function drawCoinActions(){
  const game=tableSideGame;
  tableSideButtons.replaceChildren();
  tableSideStatus.textContent=game.found?'Ein Fünfmarkstück!':game.message??
-   'Führe den Lichtkegel unter die Stühle. Tippe auf Fundstücke, um sie beiseitezuschieben.';
+   'Führe das Feuerzeug über den Boden. Wo blitzt etwas unter dem Bierdeckel?';
  if(game.found){
-   if(game.underChair)addButton(tableSideButtons,'Fünfer einstecken',()=>{closeTableSideGame();takeTableCoin();});
+   if(game.rehearsal)return;
+   else if(game.underChair)addButton(tableSideButtons,'Fünfer einstecken',()=>{closeTableSideGame();takeTableCoin();});
    else{
      addButton(tableSideButtons,'Werner das Geld zurückgeben',()=>finishCoinSearch(false));
      addButton(tableSideButtons,'Fragen, wem es gehört',()=>finishCoinSearch(true));
@@ -85,13 +90,12 @@ function touchCoin(x,y){
  const game=tableSideGame;
  if(game?.kind!=='coin'||game.found)return;
  game.aim=[x,y];
- const i=coinHides.findIndex(p=>Math.abs(p.x-x)<25&&Math.abs(p.y-y)<20);
- if(i<0){game.message='Nur Bodenfliesen. Leuchte neben die Schuhe.';}
- else if(!game.moved.has(i)){
-   game.moved.add(i);
-   game.message=coinHides[i].name+' beiseitegeschoben. '+(i===game.target?'Darunter glänzt etwas!':'Hier liegt nur Staub.');
- }else if(i===game.target){game.found=true;}
- else game.message='Hier hast du schon nachgesehen.';
+ if(!game.opened&&Math.abs(x-game.cx)<47&&Math.abs(y-game.cy)<24){
+   game.opened=true;
+   game.message='Ein Fünfer! Tippe auf die Münze, um sie aufzuheben.';
+ }else if(game.opened&&Math.abs(x-game.cx-18)<21&&Math.abs(y-game.cy-3)<15){
+   game.found=true;
+ }else game.message=game.opened?'Der Fünfer liegt neben dem Bierdeckel.':'Leuchte an den Rand des Bierdeckels.';
  drawCoinActions();
 }
 function finishCoinSearch(ask){
@@ -107,46 +111,28 @@ function finishCoinSearch(ask){
 }
 function drawCoinSearch(c,game,t){
  const [x,y]=game.aim;
- const block=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h);};
  c.imageSmoothingEnabled=false;
- block(0,0,400,220,'#5d403b');
- if(roomFinishArt.naturalWidth){
-   for(let row=0;row<4;row++)for(let col=-1;col<6;col++){
-     const px=col*82+(row%2)*41,py=78+row*36;
-     c.drawImage(roomFinishArt,128,64,64,64,px,py,81,35);
-   }
+ c.fillStyle='#513830';c.fillRect(0,0,400,220);
+ if(coinFloor.naturalWidth)c.drawImage(coinFloor,0,0,400,220);
+ const mx=game.cx+18,my=game.cy+3;
+ const near=Math.hypot(x-mx,y-my)<65;
+ if(!game.found&&(game.opened||near)){
+   c.fillStyle='#b9ac86';c.beginPath();c.ellipse(mx,my,17,9,0,0,Math.PI*2);c.fill();
+   if(fiveMarkArt.naturalWidth)c.drawImage(fiveMarkArt,mx-17,my-10,34,20);
  }
- for(const [leg,depth] of [[35,169],[112,180],[263,163],[360,198]]){
-   block(leg-3,35,13,depth-35,'#382528');block(leg,35,4,depth-35,'#865b3e');
-   block(leg-17,84,38,5,'#684335');
+ if(game.opened)game.slide=Math.min(1,game.slide+.1);
+ drawCoinProp(c,coasterOutline,game.cx-43*game.slide,game.cy-14*game.slide,.185,[529,707]);
+ const flicker=Math.sin(t*13)*2+Math.sin(t*21);
+ const glow=c.createRadialGradient(x,y,5,x,y,87+flicker);
+ glow.addColorStop(0,'rgba(255,162,63,.29)');glow.addColorStop(.46,'rgba(227,136,51,.10)');glow.addColorStop(1,'rgba(18,13,22,.58)');
+ c.fillStyle=glow;c.fillRect(0,0,400,220);
+ if(near&&!game.found){
+   const shine=.45+.45*Math.sin(t*5);
+   c.fillStyle='rgba(255,238,172,'+shine+')';
+   c.fillRect(mx+14,my-4,4,1);c.fillRect(mx+16,my-6,1,4);
  }
- for(const sx of [82,283]){
-   block(sx,35,19,77,'#394052');block(sx+4,42,3,62,'#596071');
-   block(sx-11,111,30,9,'#29212a');block(sx-12,119,32,3,'#81634d');
- }
- block(17,4,365,31,'#633c2f');block(17,29,365,5,'#bd8757');
- if(roomFinishArt.naturalWidth)c.drawImage(roomFinishArt,0,0,64,64,18,5,363,23);
- for(const [i,p] of coinHides.entries()){
-   const moved=game.moved.has(i);
-   if(moved&&i===game.target&&!game.found){
-     block(p.x-6,p.y-2,12,5,'#a5a4a8');block(p.x-4,p.y-4,8,2,'#eee4c6');
-     if(coinSearchArt['fuenf-mark'].naturalWidth)c.drawImage(coinSearchArt['fuenf-mark'],p.x-7,p.y-4,14,8);
-     block(p.x+5,p.y-6,1,5,'#fff2c8');block(p.x+3,p.y-4,5,1,'#fff2c8');
-   }
-   const px=p.x+(moved?25:0),py=p.y+(moved?-15:0);
-   const colors=['#be8955','#c6bdab','#973d32','#ded2b6'];
-   block(px-13,py-6,27,13,'#392b2c');block(px-12,py-7,25,12,colors[i]);
-   if(i===0){block(px-7,py-4,14,7,'#82432e');block(px-4,py-2,8,2,'#e1bd7b');}
-   if(i===1){for(let j=0;j<4;j++)block(px-9+j*5,py-5,2,9,'#a89b8c');}
-   if(i===2){block(px-12,py-7,25,4,'#e6d4ad');block(px-4,py,8,2,'#e4c284');}
-   if(i===3){for(let j=0;j<3;j++)block(px-8,py-5+j*3,15-j*2,1,'#897a70');}
-   const art=i===0?coinSearchArt['alter-bierdeckel']:i===2?coinSearchArt.zigarettenschachtel:null;
-   if(art?.naturalWidth)c.drawImage(art,px-13,py-9,26,17);
- }
- const shadow=c.createRadialGradient(x,y,20,x,y,86);
- shadow.addColorStop(0,'#130d1600');shadow.addColorStop(1,'#100d17cf');
- block(0,0,400,220,shadow);
-
+ // The wrist leaves the lower edge so the hand stays attached while searching.
+ drawCoinProp(c,lighterOutline,x+4,y+12,Math.max(.22,(220-y)/400),[1200,520]);
 }
 
 function diceHand(count){
@@ -389,15 +375,32 @@ tableSideView.addEventListener('keydown',event=>{
  else return;
  event.preventDefault();
 });
+function coinPoint(event){
+ const r=tableSideView.getBoundingClientRect();
+ return [Math.max(0,Math.min(400,(event.clientX-r.left)*400/r.width)),Math.max(0,Math.min(220,(event.clientY-r.top)*220/r.height))];
+}
+tableSideView.addEventListener('pointerdown',event=>{
+ const g=tableSideGame;
+ if(g?.kind!=='coin'||g.found||!event.isPrimary||event.button!==0)return;
+ g.aim=coinPoint(event);g.press=g.aim;g.dragged=false;
+ tableSideView.setPointerCapture(event.pointerId);
+});
 tableSideView.addEventListener('pointermove',event=>{
- if(tableSideGame?.kind!=='coin'||tableSideGame.found)return;
- const r=tableSideView.getBoundingClientRect();
- tableSideGame.aim=[(event.clientX-r.left)*400/r.width,(event.clientY-r.top)*220/r.height];
+ const g=tableSideGame;
+ if(g?.kind!=='coin'||g.found||!event.isPrimary)return;
+ g.aim=coinPoint(event);
+ if(g.press&&Math.hypot(g.aim[0]-g.press[0],g.aim[1]-g.press[1])>6)g.dragged=true;
 });
-tableSideView.addEventListener('click',event=>{
- const r=tableSideView.getBoundingClientRect();
- touchCoin((event.clientX-r.left)*400/r.width,(event.clientY-r.top)*220/r.height);
+tableSideView.addEventListener('pointerup',event=>{
+ const g=tableSideGame;
+ if(g?.kind!=='coin'||!event.isPrimary||!g.press)return;
+ const [x,y]=coinPoint(event);
+ const slide=!g.opened&&Math.abs(g.press[0]-g.cx)<42&&Math.abs(g.press[1]-g.cy)<23;
+ if(!g.dragged)touchCoin(x,y);
+ else if(slide)touchCoin(...g.press);
+ g.aim=[x,y];g.press=null;
 });
+tableSideView.addEventListener('pointercancel',()=>{if(tableSideGame?.kind==='coin')tableSideGame.press=null;});
 document.querySelector('#table-side-close').addEventListener('click',()=>{
  const at=tableSideGame?.at;
  closeTableSideGame();

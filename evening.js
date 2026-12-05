@@ -594,7 +594,7 @@ function actionList(at,call){
  const actions=[];
  if(currentKerbNote())actions.push(['Kerbzettel ansehen',openKerbNote]);
  if(lostCoin)actions.push(['Weggerollten Fünfer suchen',()=>openCoinSearch()]);
- if(at==='table3'&&!foundSecrets().found.includes('stuhlmuenze'))actions.push(['Unter den Stühlen suchen',()=>openCoinSearch(true)]);
+ if(at==='table3')actions.push([foundSecrets().found.includes('stuhlmuenze')?'Münzsuche wiederholen':'Unter den Stühlen suchen',()=>openCoinSearch(true)]);
  if(doorDraft)actions.push(['Tür zumachen',closeDraftDoor]);
  if(forgottenAt()===at){
    if(ledger.stories.lost.item==='jacket')actions.push(['Bomberjacke ansehen',inspectForgottenJacket]);

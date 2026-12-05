@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="408">
+<meta name="werner-build" content="409">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -47,6 +47,11 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 .title-actions button{font-size:1rem;min-height:44px;text-align:left}
 .title-actions button:disabled{opacity:.48;cursor:default}
 .title-actions #new-game{background:#e5b572;border-color:#f3d29a;color:#291924;font-weight:bold}
+.title-actions #new-run-options,.title-actions .title-extras{grid-column:1/-1}
+.title-extras summary{min-height:44px;padding:10px;border:1px solid #846053;cursor:pointer}
+.title-extras[open],#new-run-options{display:grid;gap:8px}
+#new-run-options h2,#kerb-start-hint{margin:0}
+.title-actions:has(#new-run-options:not([hidden])) > :not(#new-run-options):not(#start-status){display:none}
 #start-status:empty{display:none}
 .title-actions #new-game:hover,.title-actions #new-game:focus-visible{background:#ffda91}
 .saved-games{display:grid;gap:5px;max-height:160px;overflow:auto}
@@ -793,6 +798,10 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 <button id="load-game" type="button" aria-expanded="false" aria-controls="saved-games">Spiel laden</button>
 <div id="saved-games" class="saved-games" hidden></div>
 <button type="button" id="resume-game" disabled>Spiel fortsetzen</button>
+<button id="new-game" type="button" disabled>Neues Spiel</button>
+<button id="new-kerb" type="button" disabled>Rimmener Kerb starten</button>
+<section id="new-run-options" hidden aria-labelledby="new-run-heading">
+<h2 id="new-run-heading">Neues Spiel</h2>
 <div class="player-start">
 <label>Spielername <input id="player-alias" maxlength="24" autocomplete="nickname" aria-describedby="player-alias-hint"></label>
 <small id="player-alias-hint">Optional. Dein Name steht dann in der öffentlichen Bestenliste.</small>
@@ -803,13 +812,16 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 </div>
 <small id="start-role-progress">Jede Figur sammelt ihre eigenen Erfahrungspunkte (XP) und Skillpunkte. Du kannst im Spiel wechseln und jede Figur für sich weiterentwickeln.</small>
 </div>
-<button id="new-game" type="button" disabled>Neues Spiel</button>
-<button id="new-kerb" type="button" disabled>Rimmener Kerb starten</button>
-<small>Neuer Spielstand ab 10 Uhr am Kerbtag. XP und Fortschritt werden in diesem Spielstand gespeichert.</small>
+<p id="kerb-start-hint" hidden>Neuer Spielstand ab 10 Uhr am Kerbtag. XP und Fortschritt werden hier gespeichert.</p>
+<button type="button" id="begin-run">Spiel beginnen</button>
+<button type="button" id="cancel-run">Zurück</button>
+</section>
 <p id="start-status" class="hint" role="status">Spiel wird geladen …</p>
+<details class="title-extras"><summary>Bestenlisten und Rekorde</summary>
 <button type="button" data-ranking-mode="overall">Ewige Bestenliste</button>
 <button type="button" data-ranking-mode="personal">Meine Rekorde</button>
 
+</details>
 <details id="online-title" class="online-title">
 <summary>Zusammen spielen</summary>
 <label id="online-name-field">Spielername <input id="online-name" type="text" maxlength="24" autocomplete="nickname" required></label>
@@ -823,11 +835,13 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 <button type="button" id="online-new-room" hidden>Neue Runde öffnen</button>
 <p id="online-title-status" class="hint" role="status">Eröffne eine Runde zu zweit und verschicke den Einladungslink.</p>
 </details>
+<details class="title-extras"><summary>Ton, Spielinfos und Credits</summary>
 <button id="title-music" type="button" aria-pressed="false">Titelmusik an</button>
 <span id="title-audio-status" class="hint" role="status"></span>
 <a id="game-updates" class="game-button" aria-haspopup="dialog" aria-controls="updates-dialog" href="./updates.html?v=221">Datei und Updates</a>
 <button id="game-overview-open" type="button" aria-haspopup="dialog" aria-controls="game-overview">Übersicht über Spielinhalte</button>
 <button id="game-credits" type="button" aria-haspopup="dialog" aria-controls="credits-dialog">Credits</button>
+</details>
 <p id="game-version" class="hint" role="status" hidden></p>
 <button type="button" id="game-refresh">Spiel aktualisieren</button>
 <details class="save-transfer">
@@ -1027,6 +1041,7 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 </details>
 <div class="retro-actions">
 <button type="button" id="retro-start">1 DM einwerfen</button>
+<button type="button" id="retro-audio" hidden>Ton aus</button>
 <button type="button" id="retro-retry" hidden>Erneut laden</button>
 <button type="button" id="retro-close">Zurück in den Gang</button>
 </div>
@@ -2950,7 +2965,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./stammtisch-95.js?v=203"></script>
 <script src="./kerb.js?v=406"></script>
 <script src="./kerb-puppe.js?v=378"></script>
-<script src="./title-menu.js?v=408"></script>
+<script src="./title-menu.js?v=409"></script>
 <script src="./rimhorn-intro.js?v=353"></script>
 <script src="./save-transfer.js?v=320"></script>
 <script src="./front.js?v=407"></script>
@@ -2986,7 +3001,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./werner-geschichten.js?v=406"></script>
 <script src="./spaet-in-der-kneipe.js?v=246"></script>
 <script src="./kleine-alltagsszenen.js?v=285"></script>
-<script src="./wuerfel-und-muenze.js?v=407"></script>
+<script src="./wuerfel-und-muenze.js?v=409"></script>
 <script src="./regen-und-cds.js?v=184"></script>
 <script src="./stammtisch-andenken.js?v=359"></script>
 <script src="./fasswechsel.js?v=341"></script>
@@ -3007,7 +3022,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kai.js?v=237"></script>
 <script src="./flipper.js?v=343"></script>
 <script src="./waldlicht.js?v=338"></script>
-<script src="./retro-automat.js?v=333"></script>
+<script src="./retro-automat.js?v=409"></script>
 <script src="./kneipen-abend.js?v=407"></script>
 <script src="./urquell-werbespot.js?v=329"></script>
 <script src="./werner-fernseher.js?v=348"></script>
@@ -3037,7 +3052,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./elternhaeuser.js?v=387"></script>
 <script src="./dorf-orte.js?v=408"></script>
 <script src="./minigame-audio.js?v=343"></script>
-<script src="./evening.js?v=408"></script>
+<script src="./evening.js?v=409"></script>
 <script src="./update-check.js?v=236"></script>
 </body>
 </html>

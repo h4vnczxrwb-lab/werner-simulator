@@ -10,7 +10,7 @@ const heldKeys=new Set();
 const heldPointers=new Map();
 const actionFrames=new Map();
 let consoleEmulator=null;
-let nextAudioTime=0;
+
 let frameDue=0;
 
 function RetroEmulatorUI(sms){
@@ -39,17 +39,9 @@ function RetroEmulatorUI(sms){
    },delay);
  };
  this.writeAudio=buffer=>{
-   const audio=sms.audioContext;
-   if(audio.state!=='running')return;
-   const copy=audio.createBuffer(1,buffer.length,buffer.sampleRate);
-   copy.copyToChannel(buffer.getChannelData(0),0);
-   const source=audio.createBufferSource();
-   source.buffer=copy;
-   source.connect(audio.destination);
-   source.onended=()=>source.disconnect();
-   nextAudioTime=Math.max(audio.currentTime+.018,Math.min(nextAudioTime,audio.currentTime+.12));
-   source.start(nextAudioTime);
-   nextAudioTime+=copy.duration;
+   if(!sms.isRunning)return;
+   const samples=buffer.getChannelData(0).slice();
+   window.parent.postMessage({type:'retro-audio',rate:buffer.sampleRate,samples},'*',[samples.buffer]);
  };
 }
 
@@ -152,15 +144,3 @@ for(const button of retroTouch){
    reflectRetroControls();
  });
 }
-document.querySelector('#retro-sound').addEventListener('click',async event=>{
- if(!consoleEmulator?.isRunning)return;
- const button=event.currentTarget,audio=consoleEmulator.audioContext;
- try{
-   if(audio.state==='running')await audio.suspend();
-   else await audio.resume();
- }catch{
-   button.textContent='Ton erneut aktivieren';
-   return;
- }
- button.textContent=audio.state==='running'?'Ton aus':'Ton an';
-});

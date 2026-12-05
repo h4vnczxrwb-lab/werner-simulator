@@ -7,7 +7,40 @@ const retroStart=document.querySelector('#retro-start');
 const retroRetry=document.querySelector('#retro-retry');
 const retroStatus=document.querySelector('#retro-status');
 const retroHouseRecords=document.querySelector('#retro-house-records');
+const retroAudioButton=document.querySelector('#retro-audio');
 let retroSession=null;
+
+function setRetroSound(token,enabled){
+ token.output?.disconnect();
+ token.output=null;
+ token.nextSample=0;
+ if(enabled){
+   const audio=prepareRoomAudio();
+   if(audio){
+     token.output=audio.createGain();
+     token.output.connect(effectsOutput);
+     audio.resume().then(()=>{if(retroSession===token&&token.output)retroAudioButton.textContent=audio.state==='running'?'Ton aus':'Ton aktivieren';}).catch(()=>{if(retroSession===token)retroAudioButton.textContent='Ton aktivieren';});
+   }
+ }
+ retroAudioButton.textContent=token.output?'Ton aus':'Ton an';
+}
+retroAudioButton.addEventListener('click',()=>{
+ if(retroSession?.started)setRetroSound(retroSession,!retroSession.output||roomAudio?.state!=='running');
+});
+function playRetroSamples(token,data){
+ if(!token.output||roomAudio.state!=='running'||!(data.samples instanceof Float32Array)||data.samples.length>2048||data.rate!==44100)return;
+ const time=roomAudio.currentTime;
+ if(token.nextSample>time+.22)return;
+ const buffer=roomAudio.createBuffer(1,data.samples.length,data.rate);
+ buffer.getChannelData(0).set(data.samples);
+ const source=roomAudio.createBufferSource();
+ source.buffer=buffer;
+ source.connect(token.output);
+ source.onended=()=>source.disconnect();
+ const start=Math.max(time+.012,token.nextSample);
+ source.start(start);
+ token.nextSample=start+buffer.duration;
+}
 
 function drawRetroCabinet(t){
  const x=nodes.retro[0];
@@ -43,6 +76,9 @@ function stopRetroLoading(token){
  if(!token)return;
  clearTimeout(token.timer);
  token.controller.abort();
+ token.output?.disconnect();
+ token.output=null;
+ retroAudioButton.hidden=true;
 }
 
 function failRetroLoad(token,message){
@@ -85,7 +121,7 @@ async function loadRetroCabinet(paid=false){
    frame.title='Master-System-Spiel';
    frame.hidden=true;
    frame.sandbox='allow-scripts';
-   frame.src=retroResource('./retro-emulator.html?v=333');
+   frame.src=retroResource('./retro-emulator.html?v=409');
    frame.addEventListener('load',()=>{
      if(retroSession!==token||token.controller.signal.aborted||!token.rom)return;
      frame.contentWindow.postMessage({type:'retro-prepare',rom:token.rom},'*',[token.rom]);
@@ -106,6 +142,7 @@ function closeRetroCabinet(){
 
 window.addEventListener('message',event=>{
  if(!retroSession?.frame||event.source!==retroSession.frame.contentWindow)return;
+ if(event.data?.type==='retro-audio'&&retroSession.started){playRetroSamples(retroSession,event.data);return;}
  if(event.data?.type==='retro-ready'){
    if(retroSession.controller.signal.aborted)return;
    clearTimeout(retroSession.timer);
@@ -121,6 +158,8 @@ retroStart.addEventListener('click',()=>{
  if(!retroSession.paid&&!payArcadeCredit('retro')){retroStatus.textContent='Du brauchst 1 DM Bargeld.';return;}
  retroSession.paid=true;
  retroSession.started=true;
+ setRetroSound(retroSession,true);
+ retroAudioButton.hidden=false;
  retroStart.hidden=true;
  retroPanel.setAttribute('data-playing','');
  retroStatus.textContent='Am Titelbild mit 1 oder X starten. Steuern mit den Pfeiltasten oder dem Steuerkreuz.';

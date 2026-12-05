@@ -231,8 +231,28 @@ function initTitleMenu(){
    const game=gameCheckpoints()[0];
    if(game)enterGame(game);
  });
- newGameButton.addEventListener('click',openRimhornIntro);
- newKerbButton.addEventListener('click',()=>enterGame(null,null,true));
+ const options=document.querySelector('#new-run-options');
+ const begin=document.querySelector('#begin-run');
+ let kerbStart=false;
+ function showSetup(isKerb){
+   kerbStart=isKerb;
+   document.querySelector('#new-run-heading').textContent=isKerb?'Rimmener Kerb':'Neues Spiel';
+   document.querySelector('#kerb-start-hint').hidden=!isKerb;
+   begin.textContent=isKerb?'Kerb beginnen':'Spiel beginnen';
+   options.hidden=false;
+   begin.focus();
+ }
+ newGameButton.addEventListener('click',()=>showSetup(false));
+ newKerbButton.addEventListener('click',()=>showSetup(true));
+ document.querySelector('#cancel-run').addEventListener('click',()=>{
+   options.hidden=true;
+   (kerbStart?newKerbButton:newGameButton).focus();
+ });
+ begin.addEventListener('click',()=>{
+   options.hidden=true;
+   if(kerbStart)enterGame(null,null,true);
+   else openRimhornIntro();
+ });
  newGameButton.disabled=false;
  newKerbButton.disabled=false;
  if(startStatus)startStatus.textContent='';
