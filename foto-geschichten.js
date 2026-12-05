@@ -23,7 +23,7 @@ function photoTalkActions(name){
  }
  if(name==='Werner'){
    if(questProgress('marcofoto')==='active')options.push(['Werner nach dem Fußnagel auf dem Foto fragen',startMarcoStory]);
-   if(questProgress('marcofoto')==='done')options.push(['Geschichte nochmal erzählen lassen · Fußnäschels Marco',startMarcoStory]);
+   if(questProgress('marcofoto')==='done')options.push(['Mallorca-Geschichte nochmal erzählen lassen',startMarcoStory]);
    if(kegCollected()&&questProgress('fassrabatt')==='active')options.push(['Werner von Elkes abgelaufenen Vorräten erzählen',()=>atWerner(negotiateKegInvoice)]);
  }
  return options;

@@ -231,11 +231,11 @@ function startSkillRetelling(id){
  if(!storySkillActions('regulars').length||!ledger.stories.heardWernerStories.includes(id)||!wernerStories[id])return;
  const level=skillLevel('storyteller'),t=performance.now()/1000;
  const listeners=cardGroup('regulars');
- const lines=id===4?[]:wernerStories[id].lines.map(([,line])=>[playerName(),line]);
+ const lines=id===4||id===1?[]:wernerStories[id].lines.map(([,line])=>[playerName(),line]);
  const replies={Holger:'Ich kann mir genau vorstellen, wie das aussah.',Idde:'Die Geschichte wird immer besser.',Toady:'Warte, das Detail kannte ich noch gar nicht.',Michael:'Wie im Film. Genau so hätte die Szene anfangen müssen.'};
  lines.push([listeners[0],replies[listeners[0]]??'Hahaha, das glaub ich dir sofort.']);
  if(level>=3&&!state.late)lines.unshift(['Werner','Ei, hört mal alle her. '+playerName()+' kennt die Geschichte!']);
- if(id===4)openStoryFilm('mario');
+ if(id===4||id===1)openStoryFilm(id===4?'mario':'simone');
  skillRetelling={run:activeRun,day:ledger.day,role:playerName(),lines,next:t,waiting:false};
  setActionMenu(locationActions);
 }

@@ -642,13 +642,13 @@ function counterActions(){
  if(host()==='Werner')actions.push(...wernerKerbTreeActions(counterActions),...wernerSecretTrade());
  if(keg?.phase==='empty'&&host()==='Werner')actions.unshift(['Beim Fasswechsel helfen',openKeg]);
  if(cdSkip)actions.unshift(['Nach der springenden CD schauen',cdSkipMenu]);
+ actions.push(...wernerMemoryActions());
  const stories=wernerStoryActionsAtCounter();
  if(canTellWernerStory()){
    actions.push(...stories);
    if(ledger.day!==5&&haschert?.phase==='inside'&&!ledger.stories.heardWernerStories.includes(5))
      actions.push([wernerStories[5].option,()=>askForWernerStory(performance.now()/1000,5)]);
- }else if(ledger.stories.marioShirtRead||ledger.stories.heardWernerStories.includes(4)){
-   actions.push(marioStoryAction());
+
  }
  if(!ledger.servings.stools&&(!evening.order&&(selfServiceOpen()||ledger.selfTapPending))){
    actions.unshift([ledger.selfTapPending?'Über den Strich entscheiden':'Selbst ein Bier zapfen',openSelfTap]);

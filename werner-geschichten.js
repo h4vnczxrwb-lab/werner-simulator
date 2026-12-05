@@ -55,18 +55,22 @@ const wernerStories={
    ],
  },
 };
-function canAskAboutSimone(){return foundSecrets().found.includes('simone');}
-function marioStoryAction(){
- return [ledger.stories.heardWernerStories.includes(4)?'Geschichte nochmal erzählen lassen · Marios Heimfahrt':wernerStories[4].option,()=>openStoryFilm('mario')];
+function canAskAboutSimone(){return foundSecrets().found.includes('simone')||ledger.stories.heardWernerStories.includes(1);}
+function wernerMemoryActions(){
+ const heard=ledger.stories.heardWernerStories;
+ const actions=[];
+ if(ledger.stories.marioShirtRead||heard.includes(4))actions.push([heard.includes(4)?'Marios Geschichte nochmal erzählen lassen':'Marios Geschichte erzählen lassen',()=>openStoryFilm('mario')]);
+ if(canAskAboutSimone())actions.push([heard.includes(1)?'Simones Geschichte nochmal erzählen lassen':'Simones Geschichte erzählen lassen',()=>openStoryFilm('simone')]);
+ return actions;
 }
 function wernerStoryActionsAtCounter(){
  const keys=[];
- if(canAskAboutSimone())keys.push(1);
+
  for(const day of [2,3,5])if(ledger.day>=day)keys.push(day);
- if(ledger.stories.marioShirtRead)keys.push(4);
+
  const heard=ledger.stories.heardWernerStories??[];
  const titles={1:'Simone',2:'Elke',3:'Grünewald auf der Kerb',4:'Marios Heimfahrt',5:'Haschert und der Puma'};
- return [...new Set([...keys,...heard])].map(key=>[heard.includes(key)?'Geschichte nochmal erzählen lassen · '+titles[key]:wernerStories[key].option,()=>askForWernerStory(performance.now()/1000,key)]);
+ return [...new Set([...keys,...heard.filter(key=>key!==1&&key!==4)])].map(key=>[heard.includes(key)?'Geschichte nochmal erzählen lassen · '+titles[key]:wernerStories[key].option,()=>askForWernerStory(performance.now()/1000,key)]);
 }
 let wernerStory=null;
 const wernerStoryLissySpot=[138,120];
@@ -78,6 +82,7 @@ function canTellWernerStory(){
 }
 function askForWernerStory(t,key,read=false){
  if(!wernerStories[key]||(!ledger.stories.heardWernerStories?.includes(key)&&((key===4&&!ledger.stories.marioShirtRead)||(key===1&&!canAskAboutSimone()))))return;
+ if(key===1){openStoryFilm('simone');return;}
  if(key===4&&!read){openStoryFilm('mario');return;}
  if(!canTellWernerStory())return;
  const path=walkPlan([[80,130],nodes.kitchen,...route('kitchen','server').map(id=>nodes[id]),wernerStoryLissySpot],82);
@@ -117,8 +122,8 @@ function tellWernerStoryLine(t){
 }
 const simoneView=document.querySelector('#simone-hofblick');
 const simoneCourtyard=new Image();
-function drawSimoneCourtyard(shift){
- const c=simoneView.getContext('2d');
+function drawSimoneCourtyard(shift,canvas=simoneView){
+ const c=canvas.getContext('2d');
  c.drawImage(simoneCourtyard,0,0);
  if(!shift)return;
  c.save();
@@ -202,20 +207,78 @@ const filmInfo={
  mario:{file:'marios-schubkarrenfahrt.mp4',title:'Marios Schubkarrenfahrt',finish:()=>rewardWernerStory(4)},
  marco:{file:'fussnaeschels-marco-stammtisch.mp4',title:'Fußnäschels Marco · Mallorca 1993',finish:completeMarcoStory},
 };
-function openStoryFilm(key){
- const film=filmInfo[key];
- if(marioFilm.open)return;
- marioFilm.dataset.story=key;
- marioFilm.setAttribute('aria-label',film.title);
- marioVideo.setAttribute('aria-label',film.title);
- document.querySelector('#mario-film-status').hidden=true;
- marioVideo.src='./'+film.file;
- marioFilm.showModal();
- marioVideo.play().catch(()=>{ /* Native play remains available when autoplay requires another tap. */ });
+const filmCanvas=marioFilm.querySelector('canvas'),filmLine=marioFilm.querySelector('p[data-line]');
+const filmNext=marioFilm.querySelector('[data-next]'),filmRead=marioFilm.querySelector('#mario-film-read');
+let filmPauseAt=null,filmFrame=0,simoneLine=0;
+function positionStoryFilm(){
+ if(!marioFilm.open)return;
+ const box=document.querySelector('#world').getBoundingClientRect();
+ Object.assign(marioFilm.style,{left:box.left+'px',top:box.top+'px',width:box.width+'px',height:box.height+'px'});
 }
-marioVideo.addEventListener('ended',()=>filmInfo[marioFilm.dataset.story].finish());
+window.addEventListener('resize',positionStoryFilm);
+window.addEventListener('scroll',positionStoryFilm,true);
+function showSimoneLine(){
+ const [name,words]=wernerStories[1].lines[simoneLine];
+ filmLine.textContent=name+' · '+words;
+ const last=simoneLine===wernerStories[1].lines.length-1;
+ filmNext.textContent=last?'Geschichte beenden':'Weiter';
+ if(last){rewardWernerStory(1);playWernerStoryLaughter(performance.now()/1000,1.5,true);}
+ if(simoneLine===1)playRoomSound('./simone-wc-riegel.wav',0,.78);
+ cancelAnimationFrame(filmFrame);
+ const start=performance.now();
+ function paint(now){
+   if(!marioFilm.open||marioFilm.dataset.story!=='simone')return;
+   const age=(now-start)/1000;
+   const shift=simoneLine===1&&age<.7&&!villageReducedMotion.matches?Math.round(4*Math.sin(age*80)*(1-age/.7)):0;
+   if(simoneCourtyard.naturalWidth)drawSimoneCourtyard(shift,filmCanvas);
+   if(age<.75||!simoneCourtyard.complete)filmFrame=requestAnimationFrame(paint);
+ }
+ filmFrame=requestAnimationFrame(paint);
+}
+function openStoryFilm(key){
+ if(marioFilm.open)return;
+ dismissSceneActions();
+ const simone=key==='simone',film=filmInfo[key];
+ marioFilm.dataset.story=key;
+ marioFilm.setAttribute('aria-label',simone?'Simone was here':film.title);
+ filmCanvas.hidden=filmLine.hidden=!simone;
+ marioVideo.hidden=filmRead.hidden=simone;
+ filmNext.textContent='Pause';
+ document.querySelector('#mario-film-status').hidden=true;
+ document.querySelector('#world').scrollIntoView({block:'nearest'});
+ if(!onlineSession)filmPauseAt=performance.now()/1000;
+ marioFilm.showModal();
+ positionStoryFilm();
+ if(simone){
+   simoneLine=0;
+   if(!simoneCourtyard.src)simoneCourtyard.src='./simone-kuechenfenster.webp';
+   prepareRoomAudio();
+   showSimoneLine();
+ }else{
+   marioVideo.setAttribute('aria-label',film.title);
+   marioVideo.src='./'+film.file;
+   marioVideo.play().catch(()=>{filmNext.textContent='Abspielen';});
+ }
+}
+filmNext.onclick=()=>{
+ if(marioFilm.dataset.story==='simone'){
+   if(++simoneLine<wernerStories[1].lines.length)showSimoneLine();
+   else marioFilm.close();
+ }else if(marioVideo.paused)marioVideo.play().catch(()=>{filmNext.textContent='Abspielen';});
+ else marioVideo.pause();
+};
+marioVideo.onpause=()=>{if(!marioVideo.ended)filmNext.textContent='Abspielen';};
+marioVideo.onplay=()=>{filmNext.textContent='Pause';};
+marioVideo.addEventListener('ended',()=>{filmInfo[marioFilm.dataset.story]?.finish();filmNext.textContent='Nochmal abspielen';});
 marioVideo.addEventListener('error',()=>{document.querySelector('#mario-film-status').hidden=false;});
-marioFilm.addEventListener('close',()=>{if(!marioFilm.open)marioVideo.pause();});
+marioFilm.addEventListener('close',()=>{
+ if(marioFilm.open)return;
+ marioVideo.pause();
+ cancelAnimationFrame(filmFrame);
+ if(filmPauseAt!==null)evening.clockStart+=performance.now()/1000-filmPauseAt;
+ filmPauseAt=null;
+ refreshLocationMenu();
+});
 document.querySelector('#mario-film-close').onclick=()=>marioFilm.close();
 document.querySelector('#mario-film-read').onclick=()=>{
  const key=marioFilm.dataset.story;

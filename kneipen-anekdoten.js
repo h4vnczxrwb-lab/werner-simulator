@@ -145,8 +145,21 @@ function drawAnecdoteLaughter(t){
 function anecdoteOption(narrator){
  const story=kneipenAnekdoten.find(entry=>entry.narrator===narrator);
  return [story.title,()=>{
-   if(!startKneipenAnekdote(story,performance.now()/1000))
-     speak(narrator,'Wart kurz, ich erzähl’s dir gleich am Tisch.',locationActions);
+   if(kneipenAnekdote?.story===story)kneipenAnekdote=null;
+   const toady=anecdoteParticipant('Toady',performance.now()/1000);
+   let index=0,reply=0;
+   function next(){
+     let [speaker,line]=story.lines[index++];
+     if(speaker==='Toady'&&!toady){speaker=narrator;line=story.withoutToady[reply++];}
+     const last=index===story.lines.length;
+     villagePubScene(speaker,line,[[last?'Geschichte beenden':'Weiter',last?()=>{
+       toldAnecdotes.add(story);
+       prepareRoomAudio();
+       playTableLaughter(4);
+       setActionMenu(locationActions);
+     }:next]]);
+   }
+   next();
  }];
 }
 
@@ -374,3 +387,4 @@ function claimFriendlyBeer(name){
  if(readyAt(at))serve();
  else travel(at,()=>{state.seat=at;serve();});
 }
+
