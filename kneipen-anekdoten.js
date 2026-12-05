@@ -71,7 +71,7 @@ function advanceKneipenAnekdoten(t){
  if(!scene){
    if(t<Math.max(anecdoteDue,evening.guestStart+65)||state.trail.length||state.freeTarget||
      tableTalk.active&&nearTableTalk(tableTalk.active.table)||document.querySelector('dialog[open]'))return;
-   const available=kneipenAnekdoten.filter(story=>!toldAnecdotes.has(story));
+   const available=kneipenAnekdoten.filter(story=>story.narrator!=='Raymundo'&&!toldAnecdotes.has(story));
    for(const story of available){
      if(startKneipenAnekdote(story,t))return;
    }
@@ -148,6 +148,7 @@ function anecdoteOption(narrator){
  const story=kneipenAnekdoten.find(entry=>entry.narrator===narrator);
  return [story.title,()=>{
    if(narrator==='Raymundo'){
+     if(!pubFinds().schneepackung)return;
      if(kneipenAnekdote?.story===story)kneipenAnekdote=null;
      openStoryFilm('schnee');return;
    }

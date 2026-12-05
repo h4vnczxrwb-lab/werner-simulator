@@ -37,6 +37,7 @@ const secretAchievements={
  gewuerz:{title:'Lissys geheimes Hähnchengewürz',description:'Das Gewürz von der Metro im Küchenschrank entdeckt.'},
  zapfschein:{title:'Werners alter Zapfschein',description:'Unter dem Schrankboden gefunden. Der Fund bringt einen Skillpunkt.'},
  dartzettel:{title:'Hogans Angstgegner',description:'Lissys Sieg auf dem Turnierzettel hinter dem Dartautomaten entdeckt.'},
+ schneepackung:{title:'Post auf der Kippenschachtel',description:'Ellegs Nachricht an Mundi gelesen.'},
  kerbfoto:{title:'Das falsche Kerbfoto',description:'Das Foto der Kerbpuppe am Zapfhahn umgedreht.'},
  ellegkarte:{title:'Ellegs letzte Karte',description:'Das Herz-Ass unter Ellegs Stammhocker gefunden.'},
  feuerwehrgeldbeutel:{title:'Der verlorene Geldbeutel',description:'Den Geldbeutel nach dem Jugendfeuerwehrabend aus dem Feuerwehrhaus geholt.'},

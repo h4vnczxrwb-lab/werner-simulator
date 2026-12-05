@@ -337,6 +337,7 @@ function renderQuestJournal(){
  }
  const otherHints=[];
  const finds=pubFinds();
+ if(finds.schneepackung)otherHints.push('Ellegs Nachricht im Zigarettenpäckchen · Frag Raymundo nach „Elleg im Schnee“.');
  if(finds.dartzettel)otherHints.push('Alter Turnierzettel · Zeig ihn Hogan.');
  if(finds.ellegkarte&&!finds.ellegkarteZurueck)
    otherHints.push('Ellegs Herz-Ass · Bring es Elleg an einem späteren Abend zurück.');

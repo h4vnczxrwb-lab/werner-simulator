@@ -1,6 +1,7 @@
 'use strict';
 
 const pubFindSpots={
+ schneepackung:{hit:[159,231,13,9],at:'regulars',action:'Päckchen hinter dem Aschenbecher ansehen'},
  dartzettel:{hit:[142,145,10,19],at:'dart',action:'Hinter den Dartautomaten schauen'},
  kerbfoto:{hit:[278,1,16,10],at:'hall',action:'Kerbfoto ansehen'},
  ellegkarte:{hit:[188,84,12,16],at:'stools',action:'Unter Ellegs Hocker schauen'},
@@ -46,7 +47,7 @@ function drawPubFindSpots(){
  renderPubPhoto();
  ctx.save();
  ctx.imageSmoothingEnabled=false;
- ctx.drawImage(photoCanvas,24,7,100,60,x+2,y+2,w-4,h-4);
+ ctx.drawImage(photoCanvas,x+2,y+2,w-4,h-4);
  ctx.restore();
  if(!pubFinds().dartzettel){
    box(143,153,5,7,'#c6af83');
@@ -80,10 +81,23 @@ function pubFindAction(id){
    else travel(at,()=>inspectPubFind(id));
  }]];
 }
+function ellegsSchneenotiz(){
+ return questNoteImage('Innen auf der Packung',['Mundi, beim nächsten Schnee','weckste mich vorm Heimtragen.','– Elleg']);
+}
 function inspectPubFind(id){
  if(!readyAt(pubFindSpots[id].at)||dartFocus()||playerAsleep())return;
  if(id==='kerbfoto'){openPubPhoto();return;}
  if(pubFinds()[id])return;
+ if(id==='schneepackung'){
+   openQuestItemDetail('zigarettenschachtel.png','Zerdrücktes Zigarettenpäckchen','Leer. Innen auf der Pappe steht etwas in blauem Kuli.',[
+     'Päckchen auffalten und lesen',()=>{
+       collectPubFind(id);
+       storeLedger();
+       openQuestItemDetail(ellegsSchneenotiz,'Ellegs Nachricht an Mundi','Was ist im Schnee passiert? Raymundo kann es dir erzählen.');
+     },
+   ]);
+   return;
+ }
  collectPubFind(id);
  const words=id==='dartzettel'?'Ein alter Turnierzettel. Hogan hat das Finale verloren. Gegen Lissy!':
    'Ellegs Herz-Ass! Ich steck’s ein und geb’s ihm morgen zurück.';
@@ -93,18 +107,14 @@ function inspectPubFind(id){
  openQuestItemDetail(asset,title);
  actionsMenu.open=true;
 }
+const kerbPhotoArt=new Image();
+kerbPhotoArt.onload=renderPubPhoto;
+kerbPhotoArt.src='./kerbfoto-zapfhahn.webp';
 let pubPhotoRendered=false;
 function renderPubPhoto(){
- if(pubPhotoRendered)return;
- const c=photoCanvas.getContext('2d');
- c.fillStyle='#59453b';c.fillRect(0,0,144,82);
- c.fillStyle='#7b634e';c.fillRect(0,8,144,49);
- c.fillStyle='#392d28';c.fillRect(0,56,144,26);
- c.save();c.translate(83,61);drawKerbPuppetFigure(c);c.restore();
- c.fillStyle='#b9a489';c.fillRect(91,26,10,5);c.fillRect(97,31,5,26);c.fillRect(88,26,4,11);
- c.fillStyle='#875c3f';c.fillRect(0,56,144,12);
- c.fillStyle='#ae835a';c.fillRect(0,56,144,3);
- pubPhotoRendered=kerbPuppetArt.complete&&kerbPuppetArt.naturalWidth>0;
+ if(pubPhotoRendered||!kerbPhotoArt.naturalWidth)return;
+ photoCanvas.getContext('2d').drawImage(kerbPhotoArt,0,0,photoCanvas.width,photoCanvas.height);
+ pubPhotoRendered=true;
 }
 function openPubPhoto(){
  if(photoDialog.open)return;
@@ -145,7 +155,11 @@ function pubFindTalkOptions(name){
 }
 function showWernerPubPhoto(){
  if(personAsleep('Werner'))return;
- speak('Werner','Ich war kurz im Keller. Wie ich hochkomm, hockt die Puppe an meinem Platz und Lissy ruft: „Werner, zapf mal!“',state.late?tvActions:counterActions);
+ villagePubScene('Werner','Ich war unten im Keller, ein Fass holen. Da setzen die Kerbborsche die Strohpuppe hinter meinen Zapfhahn. Kommt die Lissy rein, stellt ihr ein leeres Glas hin und sagt: „Werner, zapf mal!“',[
+   ['Und wann hast du’s gemerkt, Lissy?',()=>villagePubScene('Lissy','Wie ich „Werner, für dich auch eins?“ gefragt hab. Da hätt der Echte schon längst gezapft!',[
+     ['Weiter',()=>{prepareRoomAudio();playWernerStoryLaughter(performance.now()/1000,0,true);setActionMenu(state.late?tvActions:counterActions);}],
+   ])],
+ ]);
 }
 function canReturnEllegCard(){
  const found=pubFinds().ellegkarte;
@@ -216,6 +230,7 @@ function openInventory(){
  }
  if(ledger.progress?.skillPointFound)add('📜','Werners alter Zapfschein',()=>questNoteImage('Zapfschein',['Werner','Rückseite: Werners Zapftricks']));
  if(finds.dartzettel)add('🧾','Hogans Turnierzettel',dartResultNote);
+ if(finds.schneepackung)add('✉️','Ellegs Nachricht an Mundi',ellegsSchneenotiz);
  if(finds.kerbfoto)add('🖼️','Falsches Kerbfoto',()=>{renderPubPhoto();return photoCanvas.toDataURL();});
  if(finds.ellegkarte)add('🂱','Ellegs Herz-Ass','herz-ass.png');
  if(ledger.stories.fireStationWallet)add('👛','Geldbeutel','feuerwehr-geldbeutel.png');

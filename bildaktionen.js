@@ -176,7 +176,7 @@ function personOptions(name){
  const options=[['Ansprechen',()=>clickPerson(name)]];
  if(state.room==='basement')return options;
  if(name==='Werner')options.push(...wernerMemoryActions());
- if(name==='Raymundo')options.push(anecdoteOption(name));
+ if(name==='Raymundo'&&pubFinds().schneepackung)options.push(anecdoteOption(name));
  if(name==='Werner'||name==='Lissy'){
    options.push(...asbachCounterActions(name).slice(0,-1));
    if(saschaJacketWaiting())options.push(['Nach Saschas Jacke fragen',()=>villagePubScene(name,houseKeepsakes.taubenring.clue,[['Zum Vorraum',()=>travel('foyer',speakFoyer)]] )]);

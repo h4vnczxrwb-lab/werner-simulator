@@ -111,7 +111,7 @@ function raymundoRoundRemark(t){
    queuePubReaction('Raymundo','Ich nehm auch ’ne ganze Runde!',t,1.8);
  }
 }
-function talkRaymundo(){talkAtTable('Raymundo',null,[anecdoteOption('Raymundo')]);}
+function talkRaymundo(){talkAtTable('Raymundo',null,pubFinds().schneepackung?[anecdoteOption('Raymundo')]:[]);}
 function openRaymundo(){
  if(!raymundoVisible()||dartFocus()||playerAsleep()||mustUseWc())return;
  const t=performance.now()/1000;
