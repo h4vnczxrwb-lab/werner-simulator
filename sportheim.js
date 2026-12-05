@@ -32,7 +32,8 @@ function visitFootballPitch(announce=true){
  sportYard.hidden=false;
  if(announce)sportShoutTimer=setTimeout(()=>{
    if(!villageDialog.open||sportYard.hidden)return;
-   setSpeechBubble(sportShout,'Stanges Klaus','Aaaaah. Ihr Kerle. Ich komm auch bald.');
+   setSpeechBubble(sportShout,'Stanges Klaus',mowerQuest().stage?
+     'Aaaaah. Ihr Kerle. Ich komm auch bald.':'Ihr Kerle! Kommt mal her. Der Mäher ruppt nur noch!');
    sportShout.hidden=false;
    sportShoutTimer=setTimeout(dismissSportShout,5200);
  },1450);
@@ -47,7 +48,7 @@ function visitFootballPitch(announce=true){
    setVillageScene(playerName(),hinted?'Die Garage ist links. Der Schlüssel soll unten am linken Torpfosten liegen.':
      'Der Sportplatz vom FC Rimhorn.',poster?.[0],poster?.[1],bench);
  }
- showVillageErrandActions([...sportBellActions(),['Stanges Klaus beim Mähen zusehen',inspectMower]]);
+ showVillageErrandActions([mowerPitchAction(),...sportBellActions(),['Stanges Klaus beim Mähen zusehen',inspectMower]]);
 }
 function sportGarageQuestOpen(){
  return questAccess('asbach')||['suchen','hinweis','offen'].includes(keepsakeStage('wimpel'));

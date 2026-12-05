@@ -151,7 +151,15 @@ function walkToIddesDoor(){
  setNeighborDoors(false);
  walkAtNeighborHouses(iddeDoorPath,()=>{
    focusVillageDoor(70.8,58);
-   if(keepsakeAtDoor('brotdose')){
+   if(mowerQuest().stage==='suche'){
+     playDoorbell();
+     stepAsideAtNeighborDoor(iddeDoorPath,-1);
+     setVillageScene('','Ding Dong!');
+     waitAtNeighborHouses(1500,()=>setVillageScene('Petra','Was gibts? Ich hab grad zu tun.',
+       'Petra nach dem Telefonbuch fragen',askPetraForMowerBook,
+       keepsakeAtDoor('brotdose')?['Petra den Keuschheitsgürtel zeigen',()=>meetKeepsakeHost('brotdose')]:null,
+       ['Zurück zur Straße',()=>returnFromNeighborDoor(iddeDoorPath)]));
+   }else if(keepsakeAtDoor('brotdose')){
      playDoorbell();
      stepAsideAtNeighborDoor(iddeDoorPath,-1);
      setVillageScene('','Ding Dong!');

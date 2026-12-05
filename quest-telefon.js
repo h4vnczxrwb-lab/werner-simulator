@@ -25,6 +25,8 @@ const questCalls={
  fassrabatt:{direct:true,title:'Elkes Fassrechnung',line:'Erzähl Werner von Elkes Vorräten, sobald du das Fass bei ihr abgeholt hast.'},
  marcofoto:{direct:true,title:'Wie Marco zu seinem Namen kam',line:'Frag Werner nach den Fußnägeln auf dem Mallorca-Foto.'},
  kastanienbaum:{direct:true,title:'Wasser für die Kastanie',line:'Frag Werner nach dem kahlen Kastanienbaum.'},
+ maehmesser:{direct:true,title:'Neue Mähmesser für Stanges Klaus',item:'Paket mit Mähmessern',
+   line:()=>mowerQuestHint()},
  ...villageErrands,
 };
 
@@ -52,6 +54,7 @@ function questProgress(id){
    return ['erledigt','kopie'].includes(stage)?'done':stage?'active':'new';
  }
  switch(id){
+   case 'maehmesser':return mowerQuest().stage==='erledigt'?'done':mowerQuest().stage?'active':'new';
    case 'kastanienbaum':return s.chestnutStep==='fertig'?'done':s.chestnutStep?'active':'new';
    case 'marcofoto':case 'taubenlissy':case 'fassrabatt':
      return id==='fassrabatt'&&s.gralleInvoiceDiscount?'done':s.photoClues[id]??'new';
@@ -71,6 +74,7 @@ function questProgress(id){
 const existingQuestXp={asbach:12,gralle:14,geldbeutel:8};
 function questRewardXp(id){
  if(id==='gruenewald')return 100;
+ if(id==='maehmesser')return 50;
  return (existingQuestXp[id]??8)+(questCalls[id]?.story?(roleBonus().storyXp??0):0);
 }
 function checkedQuestRewards(saved){
@@ -105,7 +109,7 @@ function syncQuestRewards(progress){
    if(legacy&&Object.hasOwn(existingQuestXp,id))continue;
    const title='Auftrag gelöst · '+questCalls[id].title;
    progress.stats.events[title]=(progress.stats.events[title]??0)+1;
-   if(id==='gruenewald')addEveningXp(questRewardXp(id),{workBonus:false});
+   if(id==='gruenewald'||id==='maehmesser')addEveningXp(questRewardXp(id),{workBonus:false});
    else xp+=questRewardXp(id);
  }
  // The Kerbpuppe already awards XP through its own outcome.
@@ -208,6 +212,7 @@ function answerQuestPhone(){
 questRingButton.addEventListener('click',walkToQuestPhone);
 
 const twinQuestClues={
+ maehmesser:()=>mowerQuest().stage==='suche'?'Geh Richtung Toadys Elternhaus und hör vor dem Nachbarhaus hin. Da ruft jemand laut nach Markus.':null,
  wimpel:()=>keepsakeStage('wimpel')==='suchen'?'Elleg sitzt am Tresen. Frag ihn vor 23 Uhr.':null,
  taubenring:()=>keepsakeStage('taubenring')==='suchen'?'Die Jacke hängt im Vorraum neben der Tür zum Schankraum.':null,
  glasnudeln:()=>keepsakeStage('glasnudeln')==='suchen'?'Frag Lissy beim Werner nach dem Rezeptzettel an ihrer Kartei.':null,
@@ -379,7 +384,7 @@ function renderQuestJournal(){
  const active=activePhoneQuest();
  const heading=document.createElement('h3');
  const hasGralleErrand=questProgress('gralle')==='active';
- heading.textContent=active?questCalls[active].title:hasGralleErrand?'Telefonaufträge':'Kein aktiver Auftrag';
+ heading.textContent=active?questCalls[active].title:hasGralleErrand||questProgress('maehmesser')==='active'?'Telefonaufträge':'Kein aktiver Auftrag';
  const hint=document.createElement('p');
  hint.textContent=active?questJournalHint(active):!nextPhoneQuest()?'Alle Telefonaufträge sind gelöst.':
    ringingQuest?'Das Wandtelefon klingelt. Geh hin und heb ab.':
@@ -415,6 +420,14 @@ function renderQuestJournal(){
    title.textContent=questCalls[id].title;
    clue.textContent=lowStock?'Sprich Werner oder Lissy auf den fast leeren Asbach-Spender an.':questJournalHint(id);
    blocks.push(title,clue);
+ }
+ if(questProgress('maehmesser')!=='new'){
+   const title=document.createElement('h3'),clue=document.createElement('p'),reward=document.createElement('p');
+   const done=questProgress('maehmesser')==='done';
+   title.textContent=questCalls.maehmesser.title;
+   clue.textContent=questJournalHint('maehmesser');
+   reward.textContent=(done?'Erhalten':'Belohnung')+' · '+questRewardXp('maehmesser')+' XP · 1 Skillpunkt';
+   blocks.push(title,clue,reward);
  }
  if(hasGralleErrand){
    const title=document.createElement('h3'),item=document.createElement('p'),gralleHint=document.createElement('p');

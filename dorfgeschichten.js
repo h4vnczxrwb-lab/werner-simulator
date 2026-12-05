@@ -15,6 +15,7 @@ function readVillageStories(data,day){
      {day:rumor.day,version:rumor.version,replied:rumor.replied===true}:null,
    houseQuests:readHouseQuests(data?.houseQuests,day),
    questPhone:checkedQuestPhone(data?.questPhone,day),
+   mowerQuest:checkedMowerQuest(data?.mowerQuest,day),
    holgerVersion:data?.holgerVersion===true,
    iddeVersion:data?.iddeVersion===true,
    iddeStoryDone:data?.iddeStoryDone===true,

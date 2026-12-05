@@ -260,7 +260,7 @@ function showVillageErrandActions(actions){
  for(const [label,action] of actions)addButton(villageErrandButtons,label,()=>performVillageAction(action));
 }
 function showVillageItem(asset,name){
- villageItemArt.src='./'+asset;
+ villageItemArt.src=questItemImage(asset);
  villageItemPreview.setAttribute('aria-label',name+' vergrößern');
  villageItemPreview.onclick=()=>openQuestItemDetail(asset,name);
  villageItemPreview.hidden=false;

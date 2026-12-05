@@ -369,7 +369,7 @@ function switchRole(role){
  const shared={day:ledger.day,asbach:ledger.asbach,cashFinds:ledger.cashFinds,servings:ledger.servings,glassSeats:ledger.glassSeats,jars:ledger.jars,
    jarFills:ledger.jarFills,dirty:ledger.dirty,dirtyGlassSeats:ledger.dirtyGlassSeats,holgerSpent:ledger.holgerSpent,
    kerbMorningDay:ledger.kerbMorningDay,selfTapPending:ledger.selfTapPending,blowRounds:ledger.blowRounds};
- const {houseQuests:sharedHouseQuests,questPhone,fireKey}=villageStories();
+ const {houseQuests:sharedHouseQuests,questPhone,fireKey,mowerQuest:sharedMowerQuest}=villageStories();
  const {gralleErrand,gralleBriefed,beerSupply,fireStationWallet,gralleInvoiceDiscount}=ledger.stories;
  const previous=selectedRole;
  const wasClosed=pubClosedForNight();
@@ -404,7 +404,7 @@ function switchRole(role){
  }
  showRoleBonus();
  Object.assign(ledger.stories,{gralleErrand,gralleBriefed,beerSupply,fireStationWallet,gralleInvoiceDiscount});
- Object.assign(villageStories(),{houseQuests:sharedHouseQuests,questPhone,fireKey});
+ Object.assign(villageStories(),{houseQuests:sharedHouseQuests,questPhone,fireKey,mowerQuest:sharedMowerQuest});
  markInheritedQuestRewards(completedBefore);
  if(next.day!==personalDay){
    ledger.rankingBeer=0;
@@ -695,7 +695,7 @@ function actionList(at,call){
 }
 function counterActions(){
  const actions=actionList('stools',false);
- if(host()==='Lissy')actions.push(...lissyQuestAdvice());
+ if(host()==='Lissy')actions.push(...lissyQuestAdvice(),...mowerLissyActions());
  actions.push(['Bravo-Hits-CDs an der Anlage ansehen',openBravoHits]);
  if(ledger.stories.gralleBeerDue)actions.unshift(['Werners Freibier einlösen',claimGralleBeer]);
  actions.push(...lampSpoonAction());

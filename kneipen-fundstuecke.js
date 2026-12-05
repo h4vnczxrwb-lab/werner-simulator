@@ -275,6 +275,9 @@ function inventoryItems(){
  const items=[];
  const add=(icon,name,asset,hint=null,inspect=null)=>items.push([icon,name,asset,hint,inspect]);
  const finds=pubFinds();
+ if(mowerQuest().stage==='buch')add('📒','Werners Telefonbuch',mowerBookCover,mowerQuestHint(),
+   ()=>openQuestItemDetail(()=>mowerBookPage(3),'Werners Telefonbuch',mowerQuestHint()));
+ if(mowerQuest().stage==='paket')add('📦','Paket mit Mähmessern',mowerParcel,mowerQuestHint(),()=>inspectMowerPackage());
  const pendingStory=key=>!ledger.stories.rewardedFilms.includes(key);
  const chestnut=ledger.stories.chestnutStep;
  if(hasSecretItem('gewuerz')&&!ledger.chickenRecipe)add('🧂','Lissys Hähnchengewürz','lissys-haehnchengewuerz.png','Das ist mein Hähnchengewürz von der Metro. Frag mich ruhig danach.');
