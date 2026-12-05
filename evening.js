@@ -626,6 +626,7 @@ function actionList(at,call){
 }
 function counterActions(){
  const actions=actionList('stools',false);
+ actions.push(['Bravo-Hits-CDs an der Anlage ansehen',openBravoHits]);
  if(ledger.stories.gralleBeerDue)actions.unshift(['Werners Freibier einlösen',claimGralleBeer]);
  actions.push(...lampSpoonAction());
  actions.push(fernetBottleAction(),himbiBottleAction(),...ellegFernetActions(),...glaserActions('stools'),...foundItemQuestions('Werner'),...pubFindAction('ellegkarte'),

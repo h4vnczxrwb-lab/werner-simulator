@@ -518,8 +518,26 @@ function advanceKerb(t){
  }
 }
 
+const bravoDialog=document.querySelector('#bravo-hits');
+const bravoTopCover=bravoDialog.querySelector('[data-bravo="95"] img');
+function openBravoHits(){
+ if(!bravoDialog.open)bravoDialog.showModal();
+}
+for(const button of bravoDialog.querySelectorAll('[data-bravo]')){
+ button.addEventListener('click',()=>{
+   const year=button.dataset.bravo;
+   openQuestItemDetail('bravo-hits-'+year+'.webp',year==='95'?'Bravo Hits 95':'Bravo Hits · Best of 94',
+     year==='95'?'Cool, da ist sogar das neue Rag’n’Bone Man – Human drauf. Ich glaube nicht, dass man jemals schneller an neue Musik kommt als über die Bravo Hits.':'Zwei CDs. Vorne auf der Hülle steht „Best of 94“.');
+ });
+}
 const stereoTopY=52;
 function drawStereo(t){
+ const y=stereoTopY;
+ box(112,y+9,13,2,'#432f2a');
+ for(const [x,dy,spine] of [[113,6,'#89723d'],[112,4,'#38496c'],[114,2,'#b88747']]){
+   box(x,y+dy,10,3,'#36323b');box(x+1,y+dy,9,1,'#c7bfa6');box(x+2,y+dy+1,7,1,spine);
+ }
+ if(bravoTopCover.naturalWidth)ctx.drawImage(bravoTopCover,114,y-1,10,4);
  box(125,stereoTopY,24,12,'#26242e');
  for(const x of [125,143]){
    box(x,stereoTopY,6,12,'#44404d');

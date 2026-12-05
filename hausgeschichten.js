@@ -73,14 +73,19 @@ function canOfferLupitaCassette(){
 function offerLupitaCassette(){
  if(!canOfferLupitaCassette()||pubClosedForNight())return;
  setHouseQuest('cassette',{stage:'verliehen',day:ledger.day});
- setVillageScene('Lupita','Jetzt weiß ich’s wieder! Michael wollte die Durchsage überspielen. Frag ihn beim Werner, wo das Band abgeblieben ist.');
+ setVillageScene('Lupita','Jetzt weiß ich’s wieder! Michael wollte die Durchsage überspielen. Schau mal bei ihm zu Hause ins Fenster links von der Haustür. Oder frag ihn beim Werner.');
  finishVillageDoorVisit(5500);
 }
 function canInspectTapeWindow(){
- return currentVillagePlace===villagePlaces.michaelHome&&houseQuests().cassette?.stage==='fenster';
+ const stage=houseQuests().cassette?.stage;
+ return currentVillagePlace===villagePlaces.michaelHome&&questAccess('kassette')&&
+   (!stage||stage==='verliehen'||stage==='fenster');
 }
 function inspectLupitaCassette(){
  if(!canInspectTapeWindow()||pubClosedForNight())return;
+ clearTimeout(familyHomeTimeout);
+ clearTimeout(villagePauseTimer);
+ if(houseQuests().cassette?.stage!=='fenster')setHouseQuest('cassette',{stage:'fenster',day:ledger.day});
  openDorfDetail('fensterkassette','Hinter Michaels Gardine','Da ist sie. Durch die Scheibe erkennst du auf Seite B das kleine „K“.');
  detailAction('An die Scheibe klopfen',[23,36,57,51],()=>{
    if(!canInspectTapeWindow())return;

@@ -244,8 +244,9 @@ function baseQuestJournalHint(id){
    if(breakfast.poster)return 'Frag Kais Oma nach der abweichenden Uhrzeit auf dem alten Kerb-Zettel.';
    if(cassette?.stage==='erledigt')return 'Lies den alten Kerb-Zettel im Schaukasten am Sportplatz.';
    if(cassette?.stage==='privat')return 'Frag Raymundo ab dem nächsten Abend, was er auf Seite B gehört hat.';
-   if(cassette?.stage==='verliehen')return 'Frag Michael beim Werner nach dem ausgeliehenen Band.';
-   if(cassette?.stage==='fenster')return 'Schau durch das Fenster an Michaels Elternhaus.';
+   if(!cassette&&questAccess('kassette'))return 'Besuch Lupita oder schau bei Michael zu Hause ins Fenster links von der Haustür.';
+   if(cassette?.stage==='verliehen')return 'Schau am Elternhaus von Michael ins Fenster links von der Haustür oder frag ihn beim Werner.';
+   if(cassette?.stage==='fenster')return 'Schau ins Fenster links von Michaels Haustür und klopf an die Scheibe.';
    if(cassette?.stage==='dabei')return 'Zeig Raymundo die Kassette beim Werner. Wenn du Raymundo spielst, kannst du sie am Stammtisch selbst auflegen.';
  }
  if(id==='karten'){

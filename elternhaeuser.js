@@ -210,7 +210,9 @@ function thankRonny(){
  });
 }
 function visitMichaelsHome(){
- setVillageScene(playerName(),'Ob der Michael da ist?','Klingeln',ringAtMichaelsHome,canInspectTapeWindow()?['Das Fenster genauer ansehen',inspectLupitaCassette]:null);
+ const tape=canInspectTapeWindow();
+ setVillageScene(playerName(),tape?'Lupitas Kassette … Ich schau mal ins Fenster links von Michaels Haustür.':'Ob der Michael da ist?',
+   'Klingeln',ringAtMichaelsHome,tape?['Ins Fenster links von der Haustür schauen',inspectLupitaCassette]:null);
  lupitaWindowCassette.hidden=!canInspectTapeWindow();
 }
 function ringAtMichaelsHome(){
@@ -220,8 +222,13 @@ function ringAtMichaelsHome(){
    setVillageScene('Lotte','Pedi, es had geklingelt!');
    waitAtFamilyHome(2000,()=>{
      const controller=keepsakeDoorAction('controller');
-     setVillageScene('Pedi','Ich kann grad nid ich Spiel Super Nintendo!',controller?.[0],controller?.[1]);
-     if(!controller)finishVillageDoorVisit(4400);
+     if(canInspectTapeWindow()){
+       setVillageScene('Pedi','Ich kann grad nid, ich spiel Super Nintendo! Wenn’s um die Kassette geht: Guck links von der Haustür hinter die Gardine!',
+         'Das Fenster genauer ansehen',inspectLupitaCassette,controller);
+     }else{
+       setVillageScene('Pedi','Ich kann grad nid ich Spiel Super Nintendo!',controller?.[0],controller?.[1]);
+       if(!controller)finishVillageDoorVisit(4400);
+     }
    });
  });
 }
