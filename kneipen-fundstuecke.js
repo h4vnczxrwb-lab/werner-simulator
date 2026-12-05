@@ -121,7 +121,8 @@ photoFlip.addEventListener('click',()=>{
  if(flipped)collectPubFind('kerbfoto');
 });
 function pubFindTalkOptions(name){
- if(state.room!=='ground'||personAsleep(name))return [];
+ if(state.room!=='ground')return [];
+ if(personAsleep(name))return name==='Werner'?photoTalkActions(name).filter(([,action])=>action===startMarcoStory):[];
  if(name==='Hogan'&&pubFinds().dartzettel)return [['Hogan den Turnierzettel zeigen',()=>{
    speak('Hogan','Falsch aufgeschrieben! Des zählt net, du Labbing.',hoganTalkActions());
    showSceneSpeech('Lissy','Zwanzig Punkte Rest hattest du. Einmal Doppel-Zehn, und das Finale war meins.',6,{defer:true});

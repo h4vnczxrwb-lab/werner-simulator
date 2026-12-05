@@ -35,11 +35,13 @@ function dishOffset(at,index,dishIndex){
    const earlier=slots.slice(0,dishIndex).filter(seat=>seat===glassSeat).length;
    const activeSeat=ledger.glassSeats[at]===glassSeat||
      guestServing?.at===at&&guestServing.glassSeat===glassSeat;
-   return [gx+(earlier+Number(activeSeat))*5,gy+3];
+   const offset=gx+(earlier+Number(activeSeat))*5;
+   if(at==='regulars'&&!dishIsGlass(key))return [Math.min(offset,regularsTable.right-(key==='eggs'?14:8)),gy+3];
+   return [offset,gy+3];
  }
  const [x,y]=serviceItemSpot(at,key);
  if(key==='machine')return [x,y+3];
- if(at==='regulars')return [x+index%2*4,y+11+Math.floor(index/2)%3*8];
+ if(at==='regulars')return [Math.min(x+index%2*4,regularsTable.right-8),Math.min(y+11+Math.floor(index/2)%3*8,regularsTable.bottom-4)];
  if(at.startsWith('table'))return [x+index%4*7,y+6+Math.floor(index/4)%2*4];
  return [x-index%3*5,y+5];
 }

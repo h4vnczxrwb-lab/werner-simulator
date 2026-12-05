@@ -249,7 +249,9 @@ function updateDart3dStatus(game){
  document.querySelector('#dart-3d-bracket').hidden=!(game.cupRound&&game.winner);
  document.querySelector('#dart-3d-heading').textContent=game.cupRound?
    'Kerb-Dartturnier · '+(game.cupRound==='final'?'Finale':'Halbfinale')+' · 201':'Dart · 301';
- document.querySelector('#dart-3d-throw').disabled=Boolean(game.flight||game.turn!==0||game.winner);
+ const remark=document.querySelector('#dart-3d-remark');
+ remark.hidden=!game.remark;
+ if(remark.textContent!==(game.remark??''))remark.textContent=game.remark??'';
 }
 function aimDartAtPointer(event){
  const rect=dart3dCanvas.getBoundingClientRect();
@@ -281,7 +283,6 @@ dart3dCanvas.addEventListener('keydown',event=>{
  }else if(event.key==='Enter'||event.key===' '){event.preventDefault();throwFromDart3d();}
  else if(event.key==='Escape')closeDart3d();
 });
-document.querySelector('#dart-3d-throw').addEventListener('click',throwFromDart3d);
 document.querySelector('#dart-3d-close').addEventListener('click',closeDart3d);
 document.querySelector('#dart-3d-bracket').addEventListener('click',()=>{
  closeDart3d();

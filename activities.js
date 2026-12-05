@@ -84,7 +84,7 @@ function dartLine(game){
  const total=game.throws.reduce((sum,a)=>sum+a.points,0);
  const leg='Runde '+game.round+' · '+names.join(' | ');
  if(game.winner)return leg+' · '+game.winner+' gewinnt!';
- const comment=game.missComment?' „'+game.missComment+'“':'';
+ const comment=game.remark&&dart3dPanel.hidden?' '+game.remark:'';
  const finished=game.last?' '+game.last.name+' warf '+game.last.total+(game.last.bust?' (überworfen).':'.'):'';
  const marks=game.throws.map(item=>item.points).join(' + ');
  return leg+'. '+game.players[game.turn]+' ist dran. '+(marks?'Würfe '+marks+' = '+total+'. ':'')+finished+comment;
@@ -136,14 +136,15 @@ function finishThrow(game,t){
  recallDartOutage(game,item,t);
  game.throws.push(item);
  game.lastHit=item;
- if(game.players[turn]==='Tim'&&item.points===60){
-   const guest=clubAt('regulars').find(({name})=>name!==game.players[turn]);
-   queuePubReaction(guest?.name??game.players[1],'Rahm dir den Pfeil ein, Tim.',t);
- }
- if(item.points===0){
+ const thrower=game.players[turn];
+ const other=game.players[1-turn];
+ if(item.points===60)game.remark=other+' ruft: „Wow, Triple 20! Den Pfeil sollst du dir einrahmen, '+thrower+'!“';
+ else if(item.points===0){
    const quips=['Der war wichtig.','Genau da wollt’ ich hin.','Die Wand hat jetzt auch einen Punkt.'];
-   game.missComment=quips[(game.round+game.throws.length-2)%quips.length];
- }else game.missComment='';
+   const n=game.misses??0;
+   game.remark=(n%3===2?other:thrower)+': „'+quips[n%3]+'“';
+   game.misses=n+1;
+ }else if(item.label==='Bullseye')game.remark=other+': „Mitten ins Schwarze, '+thrower+'!“';
  if(flight.boardHit&&Math.hypot(flight.boardHit.x,flight.boardHit.y)<=1.14)(game.boardDarts??=[]).push({...flight.boardHit,player:turn});
  const total=game.throws.reduce((sum,a)=>sum+a.points,0);
  const remaining=game.start-total;

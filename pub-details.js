@@ -260,20 +260,21 @@ function advanceSockScene(t){
    }
    return;
  }
- if(sockSceneDone||state.room!=='ground'||wernerStory||!holgerAtTable(t)||
-   !wearsBoxers('Holger',t)||personAsleep('Holger',t)||hasGuestWcTrip('Holger')||eggFeast||
-   !nearTableTalk('regulars')||t-evening.guestStart<115+(ledger.day%3)*14||
-   evening.order||cleanupJob||corner.delivery||wernerCopyPending||wernerCopyScene||tableTalk.active||
-   evening.group||activities.cards||dartFocus()||phoneActor('Lissy')||!pubRemark.hidden)return;
+ const playerHolger=playerName()==='Holger';
+ const holgerReady=playerHolger?readyAt('regulars'):holgerAtTable(t)&&!hasGuestWcTrip('Holger')&&!eggGuestPosition('Holger',t);
+ if(sockSceneDone||state.room!=='ground'||hallwayVisible()||dartFocus()||!holgerReady||
+   onlineGuest()?.role==='Holger'||t-evening.guestStart<12||document.querySelector('dialog[open]')||
+   wernerStory||phoneActor('Lissy')||evening.order?.name==='Lissy'||cleanupJob?.name==='Lissy')return;
  const home=state.late?serviceShop:[80,130];
  const path=walkPlan([home,...route(state.late?'server':'kitchen','regulars').map(id=>nodes[id]),sockLissySpot],74);
- const approach=t+1.25;
+ const approach=t+3.5;
  const pull=approach+path.duration+.26;
  const dressed=pull+1.1;
  const descend=dressed+.65;
  const end=descend+1.05+path.duration;
  sockScene={start:t,approach,path,pull,dressed,descend,end,scolded:false};
  sockSceneDone=true;
+ showPubRemark('Holger','Guckt emol her!',t,3,true);
 }
 function drawSockHolger(t){
  const {start,pull,descend}=sockScene;

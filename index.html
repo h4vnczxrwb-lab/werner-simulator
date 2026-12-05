@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="405">
+<meta name="werner-build" content="406">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -22,7 +22,7 @@ h1{font:700 clamp(28px,5vw,44px)/1 Georgia,serif;margin:0;letter-spacing:.015em}
 .stage{position:relative;overflow:hidden;border:1px solid #8b5945;background:#222438;box-shadow:0 12px 40px #0b0914}
 .speech-bubble{width:max-content;max-width:min(100%,24rem);padding:.38rem .62rem;border:2px solid #6a4538;border-radius:10px;background:#fff0d3;color:#2d1f24;font-size:clamp(.78rem,2.4vw,1rem);line-height:1.28;box-shadow:0 2px 6px #15131b8c}
 .speech-bubble strong{display:block;color:#734322}
-#scene-speech{position:absolute;z-index:2;pointer-events:none;left:var(--speech-x,50%);top:var(--speech-y,8px);transform:translateX(-50%);max-width:min(76%,24rem)}
+#scene-speech{position:absolute;z-index:2;pointer-events:auto;touch-action:none;cursor:pointer;text-align:left;transform-origin:top center;left:var(--speech-x,50%);top:var(--speech-y,8px);transform:translateX(-50%) scale(var(--speech-scale,1));max-width:min(76%,24rem)}
 
 canvas{background:center/100% 100% no-repeat url('./room.png');display:block;width:100%;height:auto;image-rendering:pixelated;cursor:crosshair;touch-action:manipulation}
 .console{border:1px solid var(--border);background:var(--paper);padding:12px;min-height:174px}
@@ -107,7 +107,7 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 #dart-3d-hit{margin:8px 0 4px;color:#ffce85;font-weight:bold}
 #dart-3d .dart-actions{display:flex;gap:8px;flex-wrap:wrap}
 #dart-3d button{min-height:48px;touch-action:manipulation}
-#dart-3d-throw:not(:disabled),#dart-3d-bracket:not([hidden]){background:#c88e54;color:#271c23;font-weight:bold}
+#dart-3d-bracket:not([hidden]){background:#c88e54;color:#271c23;font-weight:bold}
 #dart-3d-view:focus-visible{outline:2px solid #ffc883;outline-offset:2px}
 #actions-count{color:#d8ab84;font-size:.78rem}
 #table-talk-lines{max-height:15rem;overflow:auto}
@@ -968,7 +968,7 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 <button type="button" id="open-location-actions" aria-controls="actions-menu">Aktionen</button>
 </div>
 <div class="stage"><canvas id="world" width="440" height="330" aria-label="Pixelansicht der Kneipe mit anklickbaren Orten"></canvas>
-<div id="scene-speech" class="speech-bubble" aria-hidden="true" hidden><strong></strong><span></span></div>
+<button type="button" id="scene-speech" class="speech-bubble" title="Sprechblase ausblenden" hidden><strong></strong><span></span></button>
 <button type="button" class="urinal-record-slip" id="wc-record-slip" aria-label="Pissoir-Rekordzettel öffnen" aria-haspopup="dialog" hidden><span class="record-paper" aria-hidden="true"><b>REKORDE</b><i></i><i></i><i></i></span></button>
 <div id="scene-actions" role="group" aria-label="Aktionen am angeklickten Ort" hidden></div>
 <dialog id="pinball" aria-labelledby="pinball-title">
@@ -1073,14 +1073,14 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 <section id="dart-3d" aria-labelledby="dart-3d-heading" hidden>
 <h2 id="dart-3d-heading">Dart · 301</h2>
 <canvas id="dart-3d-view" width="440" height="365" tabindex="0" aria-label="Dartscheibe. Ziele mit Maus, Touch oder Pfeiltasten. Mit Loslassen oder Enter werfen."></canvas>
-<p id="dart-3d-hit"></p>
+<p id="dart-3d-hit"></p><p id="dart-3d-remark" aria-live="polite" hidden></p>
 <p id="dart-3d-status" aria-live="polite"></p>
 <div class="dart-actions">
-<button type="button" id="dart-3d-throw">Werfen · Enter</button>
+
 <button type="button" id="dart-3d-bracket" hidden>Zum Turnierbaum</button>
 <button type="button" id="dart-3d-close">Kneipe ansehen</button>
 </div>
-<p class="hint">Auf der Scheibe zielen und zum Werfen loslassen. Mit Pfeiltasten zielen und mit Enter werfen.</p>
+<p class="hint">Auf die Scheibe tippen oder mit der linken Maustaste klicken. Zum genauen Zielen gedrückt halten und loslassen.</p>
 </section>
 <section id="machine-game" aria-labelledby="machine-game-heading" hidden>
 <h2 id="machine-game-heading">Saufmaschine</h2>
@@ -1351,7 +1351,8 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 <div id="detail-dials" role="group" aria-label="Die drei Zahlenräder" hidden><button type="button">0</button><button type="button">0</button><button type="button">0</button></div>
 <p id="detail-line" role="status"></p><button id="barrow-lift" type="button">Griff anheben</button> <button id="detail-action" type="button" hidden></button> <button id="detail-close" type="button">Zurück</button></dialog>
 <dialog id="mario-film" aria-label="Werner erzählt von Marios Schubkarrenfahrt"><video controls playsinline preload="none" aria-label="Marios Schubkarrenfahrt mit lesbarem Dialog"></video>
-<button id="mario-film-read" type="button">In meinem Tempo lesen</button> <button id="mario-film-close" type="button">Zurück zum Tresen</button></dialog>
+<p id="mario-film-status" role="status" hidden>Der Film konnte nicht geladen werden. Du kannst ihn erneut öffnen oder die Geschichte lesen.</p>
+<button id="mario-film-read" type="button">In meinem Tempo lesen</button> <button id="mario-film-close" type="button">Zurück</button></dialog>
 <dialog id="quest-item-detail" aria-labelledby="quest-item-title">
 <h2 id="quest-item-title"></h2>
 <img id="quest-item-art" alt="">
@@ -1576,6 +1577,7 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 <div id="stereo-track" class="order-status" role="status" hidden></div>
 <details class="game-fold" id="stereo-embed" hidden>
 <summary>90er-Playlist</summary>
+<button type="button" id="stereo-use-spotify">Spotify in der Anlage abspielen</button>
 <div id="spotify-player"></div>
 <p id="spotify-status" class="hint" role="status">Falls Spotify stumm bleibt, tippe im Player auf Play.</p>
 <a class="game-button" id="spotify-open" href="https://open.spotify.com/playlist/4hCvYwf3wBBBJlKqnPCtiw" target="_blank" rel="noopener noreferrer" data-external-music>Ganze Titel in Spotify öffnen</a>
@@ -1797,9 +1799,10 @@ function updateCamera(dt,first=false){
  const scale=targetZoom();
  const width=canvas.width/scale,height=canvas.height/scale;
  const [playerX,playerY]=playerWalkOrigin();
- const centerX=state.room==='basement'&&sceneZoom===null?220:
+ const watchingHolger=state.room==='ground'&&sockScene&&!state.trail.length&&!state.freeTarget&&!pinch&&cameraPin===null;
+ const centerX=watchingHolger?sockTableSpot[0]:state.room==='basement'&&sceneZoom===null?220:
    (sceneZoom===null&&inFoyer()?201:null)??(state.room!=='ground'||state.trail.length||state.freeTarget||state.freePosition?playerX:Math.max(207,Math.min(state.node.startsWith('table')?310:270,playerX)));
- const centerY=state.room==='basement'&&sceneZoom===null?183.22:playerY-(state.room==='ground'?36:21);
+ const centerY=watchingHolger?sockTableSpot[1]-24:state.room==='basement'&&sceneZoom===null?183.22:playerY-(state.room==='ground'?36:21);
  const x=Math.max(0,Math.min(canvas.width-width,cameraPin?.x??centerX-width/2));
  const y=Math.max(0,Math.min(canvas.height-height,cameraPin?.y??centerY-height/2));
  const f=first||changed||pinch?1:1-Math.exp(-dt*7);
@@ -2463,6 +2466,25 @@ function setSpeechBubble(bubble,name,words){
  if(title.textContent!==name)title.textContent=name;
  if(body.textContent!==words)body.textContent=words;
 }
+// Expire only the visible line so its normal completion callback still runs.
+function dismissSpeech(){
+ if(!timedSpeech)return;
+ timedSpeech.until=0;
+ sceneSpeech.hidden=true;
+}
+sceneSpeech.addEventListener('click',dismissSpeech);
+let speechDrag=null;
+sceneSpeech.addEventListener('pointerdown',event=>{
+ speechDrag={id:event.pointerId,x:event.clientX,y:event.clientY,line:timedSpeech};
+ sceneSpeech.setPointerCapture(event.pointerId);
+});
+sceneSpeech.addEventListener('pointermove',event=>{
+ if(speechDrag?.id===event.pointerId&&speechDrag.line===timedSpeech&&Math.hypot(event.clientX-speechDrag.x,event.clientY-speechDrag.y)>16){
+   dismissSpeech();
+   speechDrag=null;
+ }
+});
+sceneSpeech.addEventListener('lostpointercapture',()=>{speechDrag=null;});
 function speechIsActive(t){
  return timedSpeech?.room===state.room&&t<timedSpeech.until;
 }
@@ -2575,7 +2597,9 @@ function positionSceneSpeech(t){
  const sx=speech.x!==undefined?speech.x*camera.scale-Math.round(camera.x*camera.scale):
    actor?(actor.left+actor.right)/2:state.x*camera.scale-Math.round(camera.x*camera.scale);
  const sy=speech.y!==undefined?speech.y*camera.scale-Math.round(camera.y*camera.scale):actor?.top;
- const top=sy===undefined?8:sy/canvas.height*canvas.clientHeight-sceneSpeech.offsetHeight-8;
+ const scale=Math.min(1.12,.76+(camera.scale-1)*.26);
+ sceneSpeech.style.setProperty('--speech-scale',scale);
+ const top=sy===undefined?8:sy/canvas.height*canvas.clientHeight-sceneSpeech.offsetHeight*scale-8;
  sceneSpeech.style.setProperty('--speech-x',Math.max(40,Math.min(60,sx/canvas.width*100))+'%');
  sceneSpeech.style.setProperty('--speech-y',Math.max(8,top)+'px');
 }
@@ -2594,21 +2618,15 @@ function speak(name,words,options=[],speechOptions={}){
 }
 let locationActionRows=[],locationActionContext=null;
 function locationMenuRows(options,context){
- const remaining=context===locationActionContext?[...locationActionRows]:[];
- const now=performance.now()/1000;
- const current=options.map(([label,action,settings])=>{
-   const index=remaining.findIndex(row=>row.label===label);
-   const row=index<0?{label,button:null}:remaining.splice(index,1)[0];
-   return Object.assign(row,{action,settings,disabledAt:null});
- });
- if(context===locationActionContext&&actionsMenu.open){
-   for(const row of remaining){
-     row.disabledAt??=now;
-     if(now-row.disabledAt>=4)continue;
-     const oldIndex=locationActionRows.indexOf(row);
-     current.splice(Math.min(oldIndex,current.length),0,row);
-   }
+ const current=context===locationActionContext?locationActionRows:[];
+ const available=options.slice();
+ for(const row of current){
+   const index=available.findIndex(([label])=>label===row.label);
+   if(index<0){row.disabledAt=0;continue;}
+   const [,action,settings]=available.splice(index,1)[0];
+   Object.assign(row,{action,settings,disabledAt:null});
  }
+ for(const [label,action,settings] of available)current.push({label,action,settings,disabledAt:null});
  locationActionRows=current;
  locationActionContext=context;
  return current;
@@ -2619,18 +2637,20 @@ function setActionMenu(source){
    state.room==='ground'&&pubClosedForNight()?[homeDayAction()]:
    actionMenuSource?actionMenuSource():source;
  const holder=document.querySelector('#actions');
- const stable=actionMenuSource===locationActions&&!mustUseWc();
- const context=stable?[state.room,state.node,state.seat,playerName()].join('/'):null;
+ const stable=[locationActions,counterActions,streetOptions,restroomActions].includes(actionMenuSource)&&!mustUseWc();
+ const context=stable?[actionMenuSource.name,state.room,state.node,state.seat,playerName()].join('/'):null;
  const rows=stable?locationMenuRows(options,context):options.map(([label,action,settings])=>({label,action,settings}));
  if(!stable){locationActionRows=[];locationActionContext=null;}
  const buttons=rows.map(row=>{
    row.button??=addButton(holder,row.label,()=>{
      if(row.disabledAt!=null)return;
      if(row.settings?.keepOpen){row.action();return;}
-     const previous=holder.firstElementChild;
-     dismissActionMenu();
+     const wasOpen=actionsMenu.open;
      row.action();
-     if(holder.firstElementChild!==previous&&actionMenuSource===null&&!actionsMenu.hidden)actionsMenu.open=true;
+     if(wasOpen&&!actionsMenu.hidden&&!actionsMenu.hasAttribute('data-mirrored')&&!placesMenu.open){
+       actionsMenu.open=true;
+       if(compactMenus?.matches)showMobilePanel(mobileActionsPanel.id);
+     }
    });
    row.button.disabled=row.disabledAt!=null||Boolean(row.settings?.disabled);
    return row.button;
@@ -2641,8 +2661,9 @@ function setActionMenu(source){
    if(buttons.includes(focused)&&!focused.disabled)focused.focus({preventScroll:true});
  }
  actionsMenu.hidden=rows.length===0;
- actionsMenu.toggleAttribute('data-mirrored',mirrorFigureActions(source,options)||
-   (actionMenuSource&&refreshFigureLocationActions(actionMenuSource,options)));
+ const figureRows=stable?rows.map(row=>[row.label,row.action,{...row.settings,disabled:row.button.disabled}]):options;
+ actionsMenu.toggleAttribute('data-mirrored',mirrorFigureActions(source,figureRows)||
+   (actionMenuSource&&refreshFigureLocationActions(actionMenuSource,figureRows)));
  updateMobileActionMenu();
  document.querySelector('#actions-count').textContent=rows.length?'('+rows.length+')':'';
 }
@@ -2841,6 +2862,7 @@ canvas.addEventListener('click',event=>{
    const serving=servingAtPoint(x,y);
    if(serving){clickServing(serving);return;}
  }
+ if(state.room==='ground'&&!hallwayVisible()&&!dartFocus()&&hitRegion([125,stereoTopY,24,12],x,y)){toggleGameMusic();return;}
  if(state.room==='ground'&&clickWernerTelevision(x,y))return;
  if(state.room==='ground'&&(clickRegister(x,y)||clickGroupPhoto(x,y)||clickPubFind(x,y)||clickWernerChair(x,y)))return;
  if(state.room==='ground'&&!hallwayVisible()&&!dartFocus()&&hitRegion([65,104,14,18],x,y)){inspectKitchenHatch();return;}
@@ -2899,29 +2921,29 @@ document.querySelector('#advance').addEventListener('click',()=>{
 </script>
 <script src="./wegfindung.js?v=226"></script>
 <script src="./mobile-menus.js?v=250"></script>
-<script src="./activities.js?v=332"></script>
+<script src="./activities.js?v=406"></script>
 <script src="./kartengrafik.js?v=322"></script>
 <script src="./kartenblasen.js?v=322"></script>
-<script src="./dart-3d.js?v=332"></script>
+<script src="./dart-3d.js?v=406"></script>
 <script src="./gestures.js?v=317"></script>
 <script src="./seating.js?v=361"></script>
 <script src="./trinken.js?v=347"></script>
 <script src="./seated-figures.js?v=261"></script>
-<script src="./tablett.js?v=181"></script>
-<script src="./laughter.js?v=403"></script>
+<script src="./tablett.js?v=406"></script>
+<script src="./laughter.js?v=406"></script>
 <script src="./table-scenes.js?v=259"></script>
-<script src="./geschirr.js?v=317"></script>
+<script src="./geschirr.js?v=406"></script>
 <script src="./abräumrunde.js?v=172"></script>
 <script src="./phone.js?v=379"></script>
-<script src="./pub-details.js?v=404"></script>
+<script src="./pub-details.js?v=406"></script>
 <script src="./corner-table.js?v=281"></script>
 <script src="./stammtisch-95.js?v=203"></script>
-<script src="./kerb.js?v=403"></script>
+<script src="./kerb.js?v=406"></script>
 <script src="./kerb-puppe.js?v=378"></script>
 <script src="./title-menu.js?v=386"></script>
 <script src="./rimhorn-intro.js?v=353"></script>
 <script src="./save-transfer.js?v=320"></script>
-<script src="./front.js?v=390"></script>
+<script src="./front.js?v=406"></script>
 <script src="./haschert.js?v=375"></script>
 <script src="./kneipensprueche.js?v=184"></script>
 <script src="./statistik.js?v=218"></script>
@@ -2935,14 +2957,14 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kneipen-ausstattung.js?v=361"></script>
 <script src="./urinal-game.js?v=343"></script>
 <script src="./toiletten.js?v=279"></script>
-<script src="./bildaktionen.js?v=387"></script>
+<script src="./bildaktionen.js?v=406"></script>
 <script src="./nachtverlauf.js?v=312"></script>
 <script src="./abendlauf.js?v=250"></script>
 <script src="./hausgeschichten.js?v=387"></script>
 <script src="./dorf-questketten.js?v=272"></script>
 <script src="./weitere-hausquests.js?v=376"></script>
 <script src="./weitere-dorfauftraege.js?v=312"></script>
-<script src="./foto-geschichten.js?v=403"></script>
+<script src="./foto-geschichten.js?v=406"></script>
 <script src="./quest-telefon.js?v=392"></script>
 <script src="./dorfgeschichten.js?v=373"></script>
 <script src="./kneipenabende.js?v=246"></script>
@@ -2951,7 +2973,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kerb-dartturnier.js?v=332"></script>
 <script src="./zapfanlage-nahaufnahme.js?v=347"></script>
 <script src="./thekendienst.js?v=347"></script>
-<script src="./werner-geschichten.js?v=403"></script>
+<script src="./werner-geschichten.js?v=406"></script>
 <script src="./spaet-in-der-kneipe.js?v=246"></script>
 <script src="./kleine-alltagsszenen.js?v=285"></script>
 <script src="./wuerfel-und-muenze.js?v=339"></script>
@@ -2989,13 +3011,13 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kondomautomat.js?v=266"></script>
 <script src="./abendbilanz.js?v=348"></script>
 <script src="./skilltree.js?v=335"></script>
-<script src="./kneipenskills.js?v=388"></script>
+<script src="./kneipenskills.js?v=406"></script>
 <script src="./rigel-finale.js?v=359"></script>
 <script src="./heimtraum.js?v=351"></script>
 <script src="./kneipen-geheimnisse.js?v=376"></script>
 <script src="./tuerklopfen.js?v=361"></script>
 <script src="./elleg-dekorieren.js?v=295"></script>
-<script src="./kneipen-fundstuecke.js?v=403"></script>
+<script src="./kneipen-fundstuecke.js?v=406"></script>
 <script src="./asbach-vorrat.js?v=272"></script>
 <script src="./dorf-nahansichten.js?v=388"></script>
 <script src="./sportheim.js?v=375"></script>
@@ -3005,7 +3027,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./elternhaeuser.js?v=387"></script>
 <script src="./dorf-orte.js?v=380"></script>
 <script src="./minigame-audio.js?v=343"></script>
-<script src="./evening.js?v=380"></script>
+<script src="./evening.js?v=406"></script>
 <script src="./update-check.js?v=236"></script>
 </body>
 </html>

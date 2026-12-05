@@ -64,13 +64,22 @@ function showSceneActions(title,x,y,options){
  sceneActions.hidden=false;
 }
 function renderFigureActions(selection,options,overview=false){
- const buttons=options.map(([text,act])=>sceneActionButton(text,()=>runFigureAction(selection,()=>act())));
- if(overview)buttons.push(sceneActionButton('Übersicht',()=>{
-   selection.source=null;
-   delete actionsMenu.dataset.mirrored;
-   renderFigureActions(selection,personOptions(selection.name));
- }));
+ const scroll=selection.list.scrollTop;
+ const buttons=options.map(([text,act,settings])=>{
+   const button=sceneActionButton(text,()=>runFigureAction(selection,act));
+   button.disabled=Boolean(settings?.disabled);
+   return button;
+ });
+ if(overview&&!options.some(([text])=>/^Zurück(?:$| )/.test(text))){
+   buttons.push(sceneActionButton('Zurück',()=>{
+     const parent=selection.parents.pop()??null;
+     selection.source=parent;
+     const rows=typeof parent==='function'?parent():parent??personOptions(selection.name);
+     renderFigureActions(selection,rows,parent!==null);
+   }));
+ }
  selection.list.replaceChildren(...(selection.profile?[selection.profile]:[]),...buttons);
+ selection.list.scrollTop=scroll;
 }
 function showFigureActions(name,x){
  if(inspectedFigure?.name===name)return;
@@ -103,7 +112,7 @@ function showFigureActions(name,x){
    profile.className='figure-menu-profile';
    profile.textContent=description;
  }
- inspectedFigure={name,level,list,relation,profile,source:null,room:state.room};
+ inspectedFigure={name,level,list,relation,profile,source:null,parents:[],room:state.room};
  sceneActions.style.removeProperty('left');
  sceneActions.style.removeProperty('top');
  sceneActions.dataset.figure='true';
@@ -115,6 +124,11 @@ function showFigureActions(name,x){
 function mirrorFigureActions(source,options){
  const selection=currentFigureAction();
  if(!selection||!options.length)return false;
+ if(selection.source!==source){
+   const parent=selection.parents.lastIndexOf(source);
+   if(parent>=0)selection.parents.length=parent;
+   else selection.parents.push(selection.source);
+ }
  selection.source=source;
  renderFigureActions(selection,options,true);
  return true;
@@ -161,8 +175,8 @@ function updateFigurePromille(t){
 function personOptions(name){
  const options=[['Ansprechen',()=>clickPerson(name)]];
  if(state.room==='basement')return options;
- if(name==='Werner'&&ledger.stories.marioShirtRead&&pubEveningOpen()&&!state.late){
-   options.push([wernerStories[4].option,()=>travel('stools',()=>askForWernerStory(performance.now()/1000,4))]);
+ if(name==='Werner'&&(ledger.stories.marioShirtRead||ledger.stories.heardWernerStories.includes(4))){
+   options.push(marioStoryAction());
  }
  if(name===kerbStarName&&kerb.active){
    if(pubEveningOpen()&&!dartFocus())options.push(kerbStarBenchAction(),gruenewaldCoachingAction());

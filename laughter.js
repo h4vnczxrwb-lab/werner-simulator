@@ -168,10 +168,8 @@ function stereoOutput(){
 function updateStereoRoom(){
  const [gain,cutoff]=stereoRoomProfile();
  const level=Math.min(1,gain*stereo.volume*stereoMaster/60);
- if(!stereoInput||!stereoRoomGain||!stereoRoomFilter){
-   player.volume=Math.min(1,level);
-   return;
- }
+ if(!stereoInput)player.volume=level;
+ if(!stereoRoomGain||!stereoRoomFilter)return;
  if(roomMixProfile&&(level>0||roomMixProfile[0]===0)&&Math.abs(roomMixProfile[0]-level)<.009&&Math.abs(roomMixProfile[1]-cutoff)<50)return;
  const now=roomAudio.currentTime;
  stereoRoomGain.gain.setTargetAtTime(level,now,.10);

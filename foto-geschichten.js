@@ -22,8 +22,8 @@ function photoTalkActions(name){
    options.push(['Lissy von ihrer Namensvetterin erzählen',tellLissyAboutPigeon]);
  }
  if(name==='Werner'){
-   if(questProgress('marcofoto')==='active')options.push(['Werner nach dem Fußnagel auf dem Foto fragen',()=>atWerner(startMarcoStory)]);
-   if(questProgress('marcofoto')==='done')options.push(['Geschichte nochmal erzählen lassen · Fußnäschels Marco',()=>atWerner(startMarcoStory)]);
+   if(questProgress('marcofoto')==='active')options.push(['Werner nach dem Fußnagel auf dem Foto fragen',startMarcoStory]);
+   if(questProgress('marcofoto')==='done')options.push(['Geschichte nochmal erzählen lassen · Fußnäschels Marco',startMarcoStory]);
    if(kegCollected()&&questProgress('fassrabatt')==='active')options.push(['Werner von Elkes abgelaufenen Vorräten erzählen',()=>atWerner(negotiateKegInvoice)]);
  }
  return options;
@@ -86,6 +86,15 @@ function claimGralleBeer(){
 }
 function startMarcoStory(){
  if(!['active','done'].includes(questProgress('marcofoto')))return;
+ openStoryFilm('marco');
+}
+function completeMarcoStory(){
+ if(questProgress('marcofoto')==='active'){
+   ledger.stories.photoClues.marcofoto='done';
+   storeLedger();
+ }
+}
+function readMarcoStory(){
  villagePubScene(playerName(),'Werner, warum steht auf dem Mallorca-Foto was von einem Fußnagel?',[
    ['Werner erzählen lassen',()=>villagePubScene('Werner','Mallorca, dreiunneunzig. Mir laafe abends die Promenade entlang. Links spielt einer Gitarre, rechts riecht’s nach gegrillte Sardine. Bloß hinter mir macht’s bei jedem Schritt „klack, schlapp, klack“. Ich denk noch: Seit wann hat de Marco Absätze an de Badeschlappe?',[
      ['Und woher kam das Klackern?',showMarcoGesture],
@@ -117,10 +126,7 @@ function finishMarcoStory(){
      if(!['active','done'].includes(questProgress('marcofoto')))return;
      villagePubScene('Lissy','Ha! Und du hast ihn aufm Rückweg extra noch mal übers Pflaster geschickt, bloß um zu hören, ob’s wieder klackert!',[['Weiter',()=>{
        if(!['active','done'].includes(questProgress('marcofoto')))return;
-       if(questProgress('marcofoto')==='active'){
-         ledger.stories.photoClues.marcofoto='done';
-         storeLedger();
-       }
+       completeMarcoStory();
        playTableLaughter(5);
        evening.laughAt=performance.now()/1000;
        speak('Werner','Ha! Ha! Ha!',locationActions);

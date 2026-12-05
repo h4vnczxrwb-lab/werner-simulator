@@ -31,6 +31,10 @@ function foodServingSpot(at,key,seatIndex){
  const seat=seatIndex==null?null:seating[at]?.[seatIndex];
  if(!seat)return serviceItemSpot(at,key);
  const [x,y]=servingGlassSpot(at,seatIndex);
+ if(at==='regulars'&&!drinks[key]?.drink&&key!=='machine'){
+   return [Math.max(regularsTable.left+4,Math.min(regularsTable.right-(key==='eggs'?14:8),x-3)),
+     Math.max(regularsTable.top+3,Math.min(regularsTable.bottom-6,y-2))];
+ }
  return [x-3,y-(seat.direction==='south'?3:0)];
 }
 function lissyServiceHand(height,t=0,reaching=false){

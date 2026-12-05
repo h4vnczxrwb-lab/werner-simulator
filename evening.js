@@ -477,13 +477,29 @@ function callIntoPub(target=null){
 function canOrderInPub(){
  return pubEveningOpen()&&!dartFocus();
 }
+let orderMenuParent=null;
+function backFromOrderMenu(at){
+ const parent=orderMenuParent;
+ orderMenuParent=null;
+ if(parent){
+   if(parent.figure&&parent.figure===inspectedFigure&&parent.source===null){
+     parent.figure.source=null;
+     parent.figure.parents.length=0;
+     renderFigureActions(parent.figure,personOptions(parent.figure.name));
+   }else setActionMenu(parent.source??locationActions);
+ }else setActionMenu(locationActions);
+ actionsMenu.open=true;
+}
 function orderingActions(at){
  const call=at!=='stools';
  const open=menu=>()=>{
    if(!canOrderInPub())return;
+   const figure=currentFigureAction();
+   const parent={figure,source:figure?figure.source:actionMenuSource};
    const show=()=>{
      if(!canOrderInPub()||!readyAt(at))return;
      state.seat=at;
+     orderMenuParent=parent;
      menu(at,call);
    };
    if(readyAt(at))show();
@@ -613,10 +629,13 @@ function counterActions(){
  if(host()==='Werner')actions.push(...wernerKerbTreeActions(counterActions),...wernerSecretTrade());
  if(keg?.phase==='empty'&&host()==='Werner')actions.unshift(['Beim Fasswechsel helfen',openKeg]);
  if(cdSkip)actions.unshift(['Nach der springenden CD schauen',cdSkipMenu]);
+ const stories=wernerStoryActionsAtCounter();
  if(canTellWernerStory()){
-   actions.push(...wernerStoryActionsAtCounter());
+   actions.push(...stories);
    if(ledger.day!==5&&haschert?.phase==='inside'&&!ledger.stories.heardWernerStories.includes(5))
      actions.push([wernerStories[5].option,()=>askForWernerStory(performance.now()/1000,5)]);
+ }else if(ledger.stories.marioShirtRead||ledger.stories.heardWernerStories.includes(4)){
+   actions.push(marioStoryAction());
  }
  if(!ledger.servings.stools&&(!evening.order&&(selfServiceOpen()||ledger.selfTapPending))){
    actions.unshift([ledger.selfTapPending?'Über den Strich entscheiden':'Selbst ein Bier zapfen',openSelfTap]);
@@ -679,7 +698,7 @@ function menuItemActions(key,order){
 }
 function showMenu(at,call,title,keys){
  const options=keys.flatMap(key=>menuItemActions(key,()=>selectMenuItem(key,at,call)));
- options.push(['Zurück',()=>at==='stools'?bar():tableVisit(at)]);
+ options.push(['Zurück',()=>backFromOrderMenu(at)]);
  speak(playerName(),title,options);
  actionsMenu.open=true;
 }
@@ -689,7 +708,7 @@ function drinkMenu(at,call){
      state.seat='stools';
      if(ledger.servings.stools||evening.order)showOrderWait('stools','stools',openSelfTap,()=>drinkMenu('stools',false));
      else openSelfTap();
-   })],['Zurück',()=>at==='stools'?bar():tableVisit(at)]];
+   })],['Zurück',()=>backFromOrderMenu(at)]];
    speak(playerName(),'Getränkekarte · Selbst zapfen',options);
    actionsMenu.open=true;
    return;
@@ -735,7 +754,7 @@ function choosePayment(key,at,call,fill='asbach'){
  const target=key==='eggs'?'regulars':at;
  const item=drinks[key];
  const back=()=>{
-   if(schnitzelChoices.includes(key))selectMenuItem('schnitzel',at,call);
+   if(key==='schnitzel'||schnitzelChoices.includes(key))selectMenuItem('schnitzel',at,call);
    else if(key==='machine')selectMenuItem(key,at,call);
    else if(item.drink)drinkMenu(at,call);
    else foodMenu(at,call);
@@ -1454,7 +1473,7 @@ function drawMealArt(item,x,y,level){
  if(!art?.complete||!art.naturalWidth)return false;
  const plate=mealPlates[item];
  if(!plate&&level<=0)return false;
- const width=item==='eggs'?25:14,height=item==='eggs'?12:10;
+ const width=item==='eggs'?16:10,height=item==='eggs'?8:6;
  const left=x-3,top=y-2;
  if(level>=1||!plate){
    ctx.drawImage(art,left,top,width,height);
@@ -1796,7 +1815,7 @@ function drawWernerAtTv(t){
 }
 function atTableDepth(at,y,draw){
  const row=at.startsWith('table')?tableRows[5-Number(at.slice(5))]:null;
- atActorDepth(row==null?y+(at==='regulars'?8:6):row+14.2,draw);
+ atActorDepth(row==null?y+(at==='regulars'?17:6):row+14.2,draw);
 }
 
 function drawServedItems(t){
@@ -1867,6 +1886,7 @@ function drawEvening(t){
  drawWernerStoryLaughter(t);
 }
 function drawTim(t){
+ if(playerName()==='Holger'&&sockScene&&readyAt('regulars')&&drawSockHolger(t))return;
  if(playerName()==='Kai'&&drawKaiPlayerGag(t))return;
  const moving=Boolean(state.trail.length||state.freeTarget);
  const seat=moving?null:state.node==='chair'&&eveningScenes.tvSeated?tvViewerSeat:

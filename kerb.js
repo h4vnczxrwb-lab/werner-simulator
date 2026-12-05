@@ -221,20 +221,34 @@ function showSpotifyPlaylist(){
  syncSpotifySelection();
 }
 
-function startStereo(t,number,fileIndex=null,spotifyUrl=spotifyPlaylist){
+function startStereo(t,number,fileIndex=null,spotifyUrl=null){
  if(evening.minutes>=closingTimeFor())return;
  cdSkip=null;
  const generation=++stereo.generation;
  clearStereoPlayback();
  const requested=uploadedTracks.findIndex(file=>file.name.toLowerCase().includes(danceTracks[number].title.toLowerCase()));
  const index=fileIndex??Math.max(0,requested);
- const custom=uploadedTracks[index];
- Object.assign(stereo,{on:true,source:custom?'files':'spotify',spotifyUrl,track:number,step:0,beatAt:0,songUntil:Infinity});
+ const custom=spotifyUrl?null:uploadedTracks[index];
+ Object.assign(stereo,{on:true,source:custom?'files':spotifyUrl?'spotify':'kneipe',spotifyUrl,track:number,step:0,beatAt:0,songUntil:Infinity});
  stereoButton.textContent='Anlage ausmachen';
  stereoButton.setAttribute('aria-pressed','true');
  gameMusicButton.textContent='Musik aus';
  gameMusicButton.setAttribute('aria-pressed','true');
  barbieNow.hidden=true;
+ if(stereo.source==='kneipe'){
+   spotifyController?.pause();
+   spotifyPlayPending=false;
+   spotifyPanel.hidden=false;
+   spotifyStatus.hidden=true;
+   prepareRoomAudio();
+   stereoOutput();
+   stereo.beatAt=roomAudio?.currentTime??0;
+   stereo.songUntil=t+48;
+   stereoPanel.textContent='Auf der Anlage: '+danceTracks[number].title+' · Spielmusik';
+   updateStereoVolumeControl();
+   updateStereoRoom();
+   return;
+ }
  if(!custom){
    spotifyPlayPending=true;
    spotifyResumeOnEntry=false;
@@ -312,6 +326,19 @@ function stereoInside(){
 }
 function advanceStereo(t){
  if(!stereo.on)return;
+ if(stereo.source==='kneipe'){
+   if(pubClosedForNight()){stopStereo();return;}
+   if(t>=stereo.songUntil){startStereo(t,(stereo.track+1)%danceTracks.length);return;}
+   if(roomAudio?.state==='running'){
+     const now=roomAudio.currentTime;
+     stereo.beatAt=Math.max(now,stereo.beatAt);
+     while(stereo.beatAt<now+.12){
+       playDanceStep(stereo.beatAt,cdSkip?.step??stereo.step,danceTracks[stereo.track]);
+       stereo.step++;
+       stereo.beatAt+=.24;
+     }
+   }
+ }
  if(stereo.source==='wunschzettel'){advanceRequestMusic(t);return;}
  const inRoom=stereoInside();
  if(stereo.source==='spotify'){
@@ -668,19 +695,19 @@ function updateStereoVolumeControl(){
  const spotify=stereo.source==='spotify';
  stereoVolumeControl.disabled=spotify;
  stereoVolumeHint.textContent=spotify?'Spotify-Lautstärke am Gerät. Für eigene Musikdateien regelt das Spiel die Anlage.':
-   'Nur für die Musikdateien der Anlage.';
+   'Lautstärke der Anlage in der Kneipe.';
 }
 function setStereoVolume(value){
  stereoMaster=Math.max(0,Math.min(100,value));
  saveWrite('werner.anlagenlautstaerke',String(stereoMaster));
  updateStereoVolumeControl();
- if(stereo.source==='files')updateStereoRoom();
+ updateStereoRoom();
 }
 function wernerVolumeActions(menu=locationActions){
  return [-10,10].map(delta=>[
    'Werner, mach die Anlage '+(delta<0?'leiser':'lauter'),
    ()=>{
-     if(stereo.source==='spotify'||!uploadedTracks.length){
+     if(stereo.source==='spotify'){
        speak('Werner','Beim Spotify-Player musst du am Gerät drehen.',menu);
        return;
      }
@@ -700,8 +727,17 @@ function toggleGameMusic(){
  if(stereo.on){
    setGameMusicPreference(false);
    stopStereo();
+   if(state.room==='ground'&&!pubClosedForNight()){
+     showPubRemark('Lissy','Wer hat die Musik ausgemacht? Mach die bitte wieder an!',performance.now()/1000,4,true);
+     showSceneSpeech(playerName()==='Holger'?'Tim':'Holger','Ich will Barbie Girl hören!',4,{defer:true});
+   }
  }else turnOnGameMusic();
 }
+document.querySelector('#stereo-use-spotify').addEventListener('click',()=>{
+ setExternalGameMusic(false);
+ setGameMusicPreference(true);
+ startStereo(performance.now()/1000,0,null,spotifyPlaylist);
+});
 stereoButton.addEventListener('click',toggleGameMusic);
 gameMusicButton.addEventListener('click',toggleGameMusic);
 document.querySelector('#game-sound-test').addEventListener('click',async()=>{
@@ -719,7 +755,8 @@ songRequest.addEventListener('click',()=>{
  setExternalGameMusic(false);
  setGameMusicPreference(true);
  speak(host(),host()==='Werner'?'Jawohl, ich mache alles. Die Anlage läuft.':'Ich leg Musik auf.',locationActions);
- startStereo(performance.now()/1000,4,null,barbieNow.href);
+ startStereo(performance.now()/1000,4);
+ barbieNow.hidden=false;
 });
 function showExternalSpotifyStatus(){
  gameMusicButton.textContent='Musik im Spiel';

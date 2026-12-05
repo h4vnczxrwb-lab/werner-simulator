@@ -80,6 +80,7 @@ function enterPub(after){
    else inspectClosedPubDoor();
    return;
  }
+ if(gameMusicWanted&&!externalGameMusic&&!stereo.on&&!pubClosedForNight())startStereo(performance.now()/1000,0);
  frontEntry.disabled=true;
  frontDoorFollowup=typeof after==='function'?after:null;
  travel('frontDoor',()=>{frontDoorAt=performance.now()/1000;});
