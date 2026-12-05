@@ -88,6 +88,11 @@ function markInheritedQuestRewards(completedBefore){
 }
 
 function syncQuestRewards(progress){
+ const edwin=ledger.stories.edwin;
+ if(edwin.stage==='member'&&!edwin.rewarded){
+   edwin.rewarded=true;
+   addEveningXp(edwinQuestXp,{workBonus:false});
+ }
  const legacy=!progress.questRewards;
  const claimed=progress.questRewards??=[];
  const completed=completedQuestIds().filter(id=>!claimed.includes(id)&&!progress.inheritedQuestRewards?.includes(id));
@@ -296,10 +301,11 @@ function renderQuestJournal(){
  }
  blocks.push(hint);
  if(ledger.stories.edwin.stage){
-   const title=document.createElement('h3'),clue=document.createElement('p');
+   const title=document.createElement('h3'),clue=document.createElement('p'),reward=document.createElement('p');
    title.textContent='Edwins Zielprobe';
    clue.textContent=edwinQuestHint();
-   blocks.push(title,clue);
+   reward.textContent=(ledger.stories.edwin.rewarded?'Erhalten':'Belohnung')+' · '+edwinQuestXp+' XP';
+   blocks.push(title,clue,reward);
  }
  for(const id of ['asbach','taubenlissy','fassrabatt','marcofoto','kastanienbaum']){
    const lowStock=id==='asbach'&&questProgress(id)==='new'&&ledger.asbach.ml<=asbachOrderThreshold;

@@ -2,6 +2,7 @@
 
 const edwinTable='table3';
 const edwinThreshold=1500;
+const edwinQuestXp=30;
 const edwinCameraArt='edwins-polaroid.png';
 const edwinCameraReaction='Wow, das ist eine Polaroid-Kamera! Das ist der neueste Stand der Technik. Wahrscheinlich wird sich hier die nächsten 30 Jahre nichts Wesentliches tun.';
 let edwinVisit=null;
@@ -9,7 +10,7 @@ let edwinVisit=null;
 function checkedEdwinQuest(value){
  const stage=['camera','photo','member'].includes(value?.stage)?value.stage:null;
  const score=Number.isInteger(value?.score)&&value.score>=edwinThreshold&&value.score<=2350?value.score:0;
- return {stage:stage==='photo'&&!score?'camera':stage,score:stage?score:0};
+ return {stage:stage==='photo'&&!score?'camera':stage,score:stage?score:0,rewarded:stage==='member'&&value.rewarded===true};
 }
 
 function advanceEdwin(t){
