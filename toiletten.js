@@ -43,12 +43,16 @@ function resetRestroomActions(){
  wasWcLocked=false;
  nextGuestWc=0;
 }
+function playerBladderCapacity(progress=ledger.progress){
+ const level=progress?.skills?.tolerance??0;
+ return Math.round(bladderLimit*(1+level*bladderBonusPercentPerLevel/100));
+}
 function recordPlayerFluid(volume){
  eveningProgress().stats.fluid+=volume;
- ledger.bladder=Math.min(bladderLimit,(ledger.bladder??0)+volume);
+ ledger.bladder=Math.min(playerBladderCapacity(),(ledger.bladder??0)+volume);
 }
 function bladderPercent(){
- return Math.min(100,Math.floor((ledger.bladder??0)/bladderLimit*100));
+ return Math.min(100,Math.floor((ledger.bladder??0)/playerBladderCapacity()*100));
 }
 function mustUseWc(){
  return bladderPercent()>=100&&!playerAsleep();

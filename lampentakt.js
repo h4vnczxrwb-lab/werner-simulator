@@ -124,38 +124,44 @@ function drawPubLamps(t){
    ctx.restore();
  }
 }
+const dentedLampImages=new WeakMap();
+let originalLampPixels=null;
 function paintLampShade(target,shade,x,y,width,height){
- target.drawImage(pubLampArt,x,y,width,height);
- target.save();
- target.translate(x,y);
- target.scale(width,height);
- for(const [index,count] of shade.dents.entries()){
-   if(!count)continue;
-   const [cx,cy]=lampDentCenters[index];
-   const depth=1-Math.exp(-count/4);
-   const rx=.054+.061*depth,ry=.017+.030*depth;
-   target.save();
-   target.translate(cx,cy);
-   target.rotate((index%3-1)*.17);
-   target.scale(rx,ry);
-   const metal=target.createLinearGradient(-.2,-1,.3,1);
-   metal.addColorStop(0,'#2d190e');
-   metal.addColorStop(.38,'#422315');
-   metal.addColorStop(.72,'#81512d');
-   metal.addColorStop(1,'#efaa5f');
-   target.fillStyle=metal;
-   target.beginPath();
-   target.moveTo(-1,-.12);
-   target.bezierCurveTo(-.63,-1.2,.64,-.91,1,-.1);
-   target.bezierCurveTo(.8,.57,.45,1.08,-.21,.92);
-   target.bezierCurveTo(-.72,.8,-1,.45,-1,-.12);
-   target.fill();
-   target.beginPath();
-   target.moveTo(-.8,.46);target.quadraticCurveTo(-.1,1.28,.77,.32);
-   target.lineWidth=.19;target.strokeStyle='#ffcb81';target.stroke();
-   target.restore();
+ if(!shade.dents.some(Boolean)){target.drawImage(pubLampArt,x,y,width,height);return;}
+ const signature=shade.dents.join(',');
+ let cached=dentedLampImages.get(shade);
+ if(cached?.signature!==signature){
+   const image=cached?.image??document.createElement('canvas');
+   image.width=pubLampArt.naturalWidth;
+   image.height=pubLampArt.naturalHeight;
+   const paint=image.getContext('2d',{willReadFrequently:true});
+   if(!originalLampPixels){
+     paint.drawImage(pubLampArt,0,0);
+     originalLampPixels=paint.getImageData(0,0,image.width,image.height);
+   }
+   const pixels=new ImageData(new Uint8ClampedArray(originalLampPixels.data),image.width,image.height);
+   // Bend the original hammered texture and its reflection together.
+   for(const [index,count] of shade.dents.entries()){
+     if(!count)continue;
+     const [cx,cy]=lampDentCenters[index].map((v,i)=>v*(i?image.height:image.width));
+     const depth=1-Math.exp(-count*.35),rx=17+15*depth,ry=8+6*depth;
+     for(let py=Math.floor(cy-ry);py<=cy+ry;py++)for(let px=Math.floor(cx-rx);px<=cx+rx;px++){
+       const u=(px-cx)/rx,v=(py-cy)/ry;
+       const weight=Math.max(0,1-u*u-v*v);
+       if(!weight)continue;
+       const bend=weight*weight*depth;
+       const sy=Math.round(py+5*bend),sx=Math.round(px+2*u*bend);
+       const src=(sy*image.width+sx)*4,dst=(py*image.width+px)*4;
+       const light=1+bend*(.49*v-.19*u-.10);
+       for(let channel=0;channel<3;channel++)pixels.data[dst+channel]=originalLampPixels.data[src+channel]*light;
+       pixels.data[dst+3]=originalLampPixels.data[src+3];
+     }
+   }
+   paint.putImageData(pixels,0,0);
+   cached={signature,image};
+   dentedLampImages.set(shade,cached);
  }
- target.restore();
+ target.drawImage(cached.image,x,y,width,height);
 }
 function drawLampCloseup(){
  if(!lampRhythm||!pubLampArt.complete||!pubLampArt.naturalWidth)return;

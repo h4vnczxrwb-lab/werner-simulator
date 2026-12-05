@@ -2,12 +2,13 @@
 
 const maxSkillLevel=3;
 const tolerancePerLevel=20;
+const bladderBonusPercentPerLevel=25;
 const budgetPerLevel=200;
 const dartControlPerLevel=.08;
 const ellegCarePerLevel=.12;
 const cardBlowControlPerLevel=.10;
 const kneipenSkills={
- tolerance:{label:'Trinkfestigkeit',effect:level=>formatPromille(sleepLevel+(roleBonus().awakeBonus??0)+level*tolerancePerLevel)+' bis zum Einschlafen'},
+ tolerance:{label:'Trinkfestigkeit',effect:level=>formatPromille(sleepLevel+(roleBonus().awakeBonus??0)+level*tolerancePerLevel)+' bis zum Einschlafen · +'+(level*bladderBonusPercentPerLevel)+' % Blasenkapazität'},
  budget:{label:'Tagesbudget',effect:level=>mark(startingCash+(roleBonus().cash??0)+level*budgetPerLevel)+' am nächsten Abend'},
  darts:{label:'Dartskill',effect:level=>level===0?'Normale Wurfstreuung':Math.round(100*level*dartControlPerLevel)+' % weniger Wurfstreuung und Schwanken'},
  steadyHand:{label:'Ruhige Hand',effect:level=>level===0?'Normale Aufwachgefahr bei Elleg':Math.round(100*level*ellegCarePerLevel)+' % weniger Aufwachgefahr pro Griff bei Elleg'},
@@ -114,6 +115,7 @@ function upgradeKneipenSkill(id){
  if(level>=maxSkillLevel||!availableSkillPoints(progress))return;
  progress.skills??=checkedSkillLevels(null,progress.xp,progress.skillPointFound,progress.questRewards?.length);
  progress.skills[id]=level+1;
+ if(id==='tolerance')reflectBladder();
  storeLedger();
  skillTreeFeedback.textContent=kneipenSkills[id].label+' ist jetzt auf Stufe '+(level+1)+'.';
  renderSkillTree(id);

@@ -182,7 +182,7 @@ function checkedLedger(saved,role=playerName()){
  const hoganSceneDay=saved.hoganSceneDay===day?day:0;
  const hoganMemory=checkedHoganMemory(saved.hoganMemory,day);
  const kerbMorningDay=saved.kerbMorningDay===day?day:0;
- const bladder=Number.isSafeInteger(saved.bladder)&&saved.bladder>=0?Math.min(bladderLimit,saved.bladder):0;
+ const bladder=Number.isSafeInteger(saved.bladder)&&saved.bladder>=0?Math.min(playerBladderCapacity(progress),saved.bladder):0;
  const dirtyHands=saved.dirtyHands===true,wcWarned=saved.wcWarned===true;
  return {day,cash,timGiftDay:saved.timGiftDay===day?day:0,progress,asbach:checkedAsbachStock(saved.asbach,day),cashFinds:checkedCashFinds(saved.cashFinds,day),social:checkedSocial(saved.social,day),condomPack:checkedCondomPack(saved.condomPack,day),tab,tabSince,alcohol,promilleVersion:1,rankingBeer:Number.isSafeInteger(saved.rankingBeer)&&saved.rankingBeer>=0?saved.rankingBeer:0,bladder,dirtyHands,wcWarned,wernerMood,wernerTalkDay,parentTalkDay,dartResults,servings,glassSeats,jars,jarFills,dirty,dirtyGlassSeats,cigarettes,holgerSpent,blowRounds,stories,kerbCup,barDutyDay,selfTapPending,chickenRecipe,hoganSceneDay,hoganMemory,kerbMorningDay};
 }
