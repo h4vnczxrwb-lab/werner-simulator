@@ -141,7 +141,7 @@ function setNeighborDoors(enabled){
 }
 function visitNeighborHouses(){
  neighborHouses.hidden=false;
- neighborWalker.src=characterArt[playerName()].src;
+ neighborWalker.src=outdoorPlayerSource();
  neighborFacing=1;
  placeNeighborWalker(neighborSidewalk);
  setNeighborDoors(true);

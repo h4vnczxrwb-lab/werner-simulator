@@ -159,27 +159,36 @@ function talkHolger(){
  if(offer)extras.unshift(offer);
  talkAtTable('Holger',null,extras);
 }
+function outdoorPlayerArt(){
+ const name=playerName(),boxers=wearsBoxers(name,performance.now()/1000);
+ const bare=shirtlessArt[name];
+ if(name==='Michael')return michaelStandingArt(characterArt[name],performance.now()/1000);
+ if(!bare?.naturalWidth||state.shirtOn&&!boxers)return characterArt[name];
+ if(!boxers)return bare;
+ const special={Holger:holgerBriefArt,Kai:kaiBriefArt,Raymundo:mundiBriefArt}[name];
+ if(special?.naturalWidth)return special;
+ const h=bare.naturalHeight;
+ return briefSprite(bare,Math.round(h*.49),Math.round(h*.65),h,null,name);
+}
+function outdoorPlayerSource(){
+ const art=outdoorPlayerArt();
+ return art.src??art.toDataURL();
+}
 function holgerRoundSize(at){
  return 1+roundDrinkers(at,performance.now()/1000).length;
 }
-function startHolgerRound(at,paid,playerTray=false){
+function startHolgerRound(at,paid,playerTray=false,key='beer'){
  const count=holgerRoundSize(at);
  const budget=ledger.day===1?apprenticePay:startingCash;
  if(count<2||(!paid&&ledger.holgerSpent+count*drinks.beer.cost>budget))return;
- if(!startOrder('beer',at,paid?'cash':'gift',true,count,'beer',paid?playerName():null))return;
+ if(!startOrder(key,at,paid?'cash':'gift',true,count,'beer',paid?playerName():null))return;
  if(paid){
    evening.order.roundGuests=evening.order.roundDrinks.map(({name})=>name).filter(Boolean);
    if(playerTray)evening.order.playerTray=true;
  }else nextHolgerRound=performance.now()/1000-evening.guestStart+56;
 }
 function roundDrinkers(at,t){
- const guests=clubAt(at).map(({name})=>{
-   const guest=guestRoutes.find(candidate=>candidate.name===name);
-   const seat=guest?seatAt(at,...guestSeat(name,guest.seat,t).pos):null;
-   return {name,seat};
- }).filter(({seat})=>seat);
- if(at==='regulars'&&holgerAtTable(t))guests.unshift({name:'Holger',seat:seating.regulars[2]});
- return guests;
+ return guestOrderDiners(at,t);
 }
 function planRoundGlasses(at,count,t){
  const guests=roundDrinkers(at,t);
@@ -193,17 +202,17 @@ function recordHolgerRound(order){
  const t=performance.now()/1000;
  servedHolgerRound.push(...order.roundDrinks.map((glass,i)=>{
    const pending=servedHolgerRound.filter(previous=>previous.name&&previous.name===glass.name);
-   const begin=Math.max(t+2+i*.9,...pending.map(previous=>previous.begin+servingDuration('beer')+.35));
-   return {...glass,at:order.at,begin};
+   const begin=Math.max(t+2+i*.9,...pending.map(previous=>previous.begin+servingDuration(previous.key)+.35));
+   return {...glass,key:order.key,at:order.at,begin};
  }));
 }
 function advanceRoundGlasses(t){
- const finished=servedHolgerRound.filter(glass=>glass.name&&t>=glass.begin+servingDuration('beer'));
+ const finished=servedHolgerRound.filter(glass=>glass.name&&t>=glass.begin+servingDuration(glass.key));
  for(const glass of finished){
-   queueDirtyDish(glass.at,'beer',glass.seat);
+   queueDirtyDish(glass.at,glass.key,glass.seat);
    if(glass.name==='Michael'){
      recordGuestDrink('Michael',18);
-     recordGuestFluid('Michael',300);
+     recordGuestFluid('Michael',drinks[glass.key].ml);
    }
  }
  if(finished.length){
@@ -212,17 +221,17 @@ function advanceRoundGlasses(t){
  }
 }
 function roundGuestSip(name,at,t,x,y){
- const glass=servedHolgerRound.find(g=>g.name===name&&g.at===at&&t>=g.begin&&t<g.begin+servingDuration('beer'));
+ const glass=servedHolgerRound.find(g=>g.name===name&&g.at===at&&t>=g.begin&&t<g.begin+servingDuration(g.key));
  if(!glass)return null;
- const frame=servingDrinkFrame('beer',t-glass.begin);
- return glassSip('beer',frame.age,[glass.spot[0]-x,glass.spot[1]-y],frame.level,frame.left);
+ const frame=servingDrinkFrame(glass.key,t-glass.begin);
+ return glassSip(glass.key,frame.age,[glass.spot[0]-x,glass.spot[1]-y],frame.level,frame.left);
 }
 function drawHolgerRound(t){
  if(dartFocus())return;
  for(const glass of servedHolgerRound){
    const [x,y]=glass.spot;
-   const frame=servingDrinkFrame('beer',t-glass.begin);
-   if(!glass.name||!glassIsHeld(frame.age))atTableDepth(glass.at??'regulars',y,()=>drinkSprite('beer',x,y,glass.name?glassLevel(frame):1));
+   const frame=servingDrinkFrame(glass.key,t-glass.begin);
+   if(!glass.name||!glassIsHeld(frame.age))atTableDepth(glass.at??'regulars',y,()=>drinkSprite(glass.key,x,y,glass.name?glassLevel(frame):1));
  }
 }
 function hitsRoundGuestGlass(x,y){

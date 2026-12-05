@@ -146,7 +146,7 @@ function showVillagePlace(place,arrive=place.arrive,fromVillage=false){
  villageArt.alt=place.image;
  villageClose.textContent=place===villagePlaces.pubYard?'Vorne herum':'Zum Werner';
  if(place.door){
-   villageWalker.src=characterArt[playerName()].src;
+   villageWalker.src=outdoorPlayerSource();
    placeVillageWalker(place.door.path[0]);
    villageWalker.hidden=false;
  }

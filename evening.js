@@ -2,6 +2,7 @@
 const drinks = {
  beer:{name:'Bier', call:'Ein Bier!', cost:200, alcohol:32, drink:true,ml:300,art:'pils-glas.png'},
  massbier:{name:'Maß Bier',call:'Eine Maß Bier!',cost:600,alcohol:105,drink:true,ml:1000,mass:true,art:'mass-bier.png'},
+ weizen:{name:'Weizen',call:'Ein Weizen!',cost:300,alcohol:40,drink:true,ml:500,weizen:'#c79042',foam:'#efdfba'},
  colaweizen:{name:'Colaweizen',call:'Ein Colaweizen!',cost:300,alcohol:40,drink:true,ml:500,weizen:'#55301f',foam:'#ead8b8',art:'colaweizen-glas.png'},
  bananenweizen:{name:'Bananenweizen',call:'Ein Bananenweizen!',cost:300,alcohol:40,drink:true,ml:500,weizen:'#ceaa59',foam:'#f4e3ba',art:'bananenweizen-glas.png'},
  pepperbeer:{name:'Peperoni-Bier',call:'Ein Bier mit Peperonibrühe!',alcohol:32,drink:true,ml:300,art:'peperoni-bier.png'},
@@ -575,6 +576,20 @@ function bar(){
    speak(name,state.late?'Der Werner ist hinten vorm Fernseher. Was brauchst du noch?':greeting,locationActions);
  }
 }
+function openTableRound(at){
+ const count=holgerRoundSize(at);
+ const options=['asbach','beer','weizen'].map(key=>{
+   const cost=count*drinks[key].cost;
+   return [drinks[key].name+' · '+count+' × '+mark(drinks[key].cost)+' = '+mark(cost),()=>{
+     if(count!==holgerRoundSize(at)){openTableRound(at);return;}
+     startHolgerRound(at,true,false,key);
+   },{disabled:count<2||cost>ledger.cash||key==='asbach'&&asbachAvailable()<count*asbachServing}];
+ });
+ const busy=evening.order||ledger.servings[at]||mealInProgressAt(at)||selfServiceOpen()||wernerStory||tapGame||asbachSupplierCalling();
+ if(busy)for(const option of options)option[2].disabled=true;
+ speak(playerName(),busy?'Erst die laufende Bedienung oder Bestellung abschließen.':count<2?'Ich sitze gerade allein am Tisch.':'Eine Runde für uns '+count+' am Tisch.',[...options,['Zurück',()=>setActionMenu(locationActions)]]);
+ actionsMenu.open=true;
+}
 function actionList(at,call){
  const actions=[];
  if(currentKerbNote())actions.push(['Kerbzettel ansehen',openKerbNote]);
@@ -602,11 +617,7 @@ function actionList(at,call){
  if(item==='beer'&&!evening.sip)actions.push(['Peperonibrühe ins Bier kippen',()=>mixPepperBeer(at)]);
  if(item==='pepperbeer')actions.push(['Peperoni-Bier ansehen',()=>openQuestItemDetail(drinks.pepperbeer.art,drinks.pepperbeer.name)]);
  if(glassToDrop(at))actions.push(['Glas herunterwerfen',()=>dropGlass(at)]);
- if(call&&!item&&!evening.order&&!mealInProgressAt(at)&&(!kerb.active||evening.minutes<closingTimeFor())&&
-   !selfServiceOpen()&&cashAvailable()>=drinks.beer.cost*2){
-   const count=holgerRoundSize(at);
-   if(count>1&&ledger.cash>=drinks.beer.cost*count)actions.push(['Eine Runde Bier ausgeben · '+mark(drinks.beer.cost*count),()=>startHolgerRound(at,true)]);
- }
+ if(call)actions.push(['Runde ausgeben',()=>openTableRound(at)]);
  if(selfServiceOpen()&&!evening.order&&!ledger.servings.regulars&&!kitchenIsClosed()){
    actions.push(['Eierpfanne für alle · '+mark(drinks.eggs.cost),()=>choosePayment('eggs',at,call)]);
  }
@@ -896,7 +907,8 @@ function startOrder(key,at,payment,call,round=0,fill='asbach',roundBy=null,kitch
    available-=asbachServing;
    return item;
  }):null;
- if(!whisper&&asbachAmount(key,fill)>available){
+ if(round&&asbachAmount(key,fill)*round>available)return false;
+ if(!whisper&&asbachAmount(key,fill)*(round||1)>available){
    if(key==='asbach'){
      if(!guest)offerMariacron(at,payment,call);
      return false;
@@ -910,7 +922,7 @@ function startOrder(key,at,payment,call,round=0,fill='asbach',roundBy=null,kitch
    }
    fill='beer';
  }
- const asbachMl=whisperItems?whisperItems.reduce((sum,key)=>sum+asbachAmount(key),0):asbachAmount(key,fill);
+ const asbachMl=whisperItems?whisperItems.reduce((sum,key)=>sum+asbachAmount(key),0):asbachAmount(key,fill)*(round||1);
  if(!guest&&(key==='beer'||key==='massbier')&&!round&&!whisper&&name==='Werner'&&kegBlocksBeer(performance.now()/1000,()=>startOrder(key,at,payment,call)))return false;
  if(!guest&&name==='Werner'&&(item.drink||key==='machine'))prepareRoomAudio();
  const t=guest?.time??performance.now()/1000;
@@ -940,7 +952,7 @@ function startOrder(key,at,payment,call,round=0,fill='asbach',roundBy=null,kitch
  if(key==='eggs'){
    speak(accepts,accepts==='Werner'?['Kommt sofort. Die Eier laufen ja net weg.','Jawohl, ich mache alles. Eine Pfanne für alle.'][ledger.day%2]:'Kommt gleich. Ich stell die Pfanne an den Stammtisch.',locationActions);
  }else speak(round?roundBy??'Holger':playerName(),round?'Werner! Eine Runde!':key==='machine'?'Werner, eine Saufmaschine mit '+drinks[fill].name+'!':call?item.call:'Für mich bitte '+item.name+'.',locationActions);
- status('Bestellung für '+nameOf(at)+' · '+(round?round+' Bier':item.name));
+ status('Bestellung für '+nameOf(at)+' · '+(round?round+' '+item.name:item.name));
  return true;
 }
 function deliver(order,t=performance.now()/1000){
@@ -986,16 +998,19 @@ function deliver(order,t=performance.now()/1000){
  }
  if(order.payment==='gift'&&!order.roundBy&&!order.kitchenFinale)ledger.holgerSpent+=order.cost;
  if(order.round){
-   if(order.payment==='cash'||order.payment==='tab')progressRoutineAction('runde');
+   if(order.payment==='cash'||order.payment==='tab'){
+     addEveningXp(1);
+     queuePubReaction(playerName(),'Zum Wohl miteinander!',t,.4);
+   }
    if(ledger.day===1&&(order.roundBy??'Holger')==='Holger')ledger.stories.wageUntil=evening.minutes+30;
    recordHolgerRound(order);
    const payer=order.roundBy??'Holger';
    const guest=clubAt(order.at).find(({name})=>name!==payer&&name!==playerName());
-   queuePubReaction(guest?.name,'Danke, '+payer+'! Die nächste geht auf mich.',performance.now()/1000,1.6);
+   queuePubReaction(guest?.name,'Prost, '+payer+'! Die nächste geht auf mich.',performance.now()/1000,1.6);
  }
  clearServingPreparation(order.at);
  ledger.servings[order.at]=order.key;
- startWrongWeizen(order,performance.now()/1000);
+ if(!order.round)startWrongWeizen(order,performance.now()/1000);
  if(order.key==='chicken'){
    ledger.chickenRecipe=true;
    if(order.lastChicken)announceLastChickenDelivery(order);
@@ -1025,7 +1040,7 @@ function deliver(order,t=performance.now()/1000){
    if(order.anonymousRepay)speak('Lissy','Hier ist die Runde. Ist schon bezahlt.',locationActions);
    else if(order.round){
      const cheer=order.name==='Werner'&&order.key==='beer'?wernerBeerCheers(true)+' ':'';
-     speak(order.name,cheer+'Hier sind die '+order.round+' Bier. Die Runde geht auf '+(order.roundBy??'Holger')+'!',locationActions);
+     speak(order.name,cheer+'Hier sind die '+order.round+' '+item.name+'. Die Runde geht auf '+(order.roundBy??'Holger')+'!',locationActions);
    }
    else if(order.key==='eggs')speak('Lissy','Hier, zwanzig Eier. Ruft die anderen, die Pfanne ist für alle!',locationActions);
    else if(order.key==='sausage')speak(playerName(),'Die ist schön im Zigarettenqualm nachgereift.',locationActions);
@@ -1781,7 +1796,7 @@ function drawStaff(t){
    if(order.phase==='player-pickup')atActorDepth(serviceShop[1]-3,()=>{
      const [x,y]=serviceShop;
      oval(x-2,y-17,9,3,'#696063');
-     for(let i=0;i<order.round;i++)drinkSprite('beer',x-11+i*5,y-23+i%2,1);
+     for(let i=0;i<order.round;i++)drinkSprite(order.key,x-11+i*5,y-23+i%2,1);
    });
    return;
  }

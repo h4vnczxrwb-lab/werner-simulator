@@ -406,6 +406,18 @@ function drawCubicle(x,y){
  oval(x+14,y,3,1.8,'#8a9692');
  box(x+21,y+1,2,4,'#c9bda8');
 }
+function drawRestroomCat(c,x,y,t){
+ const fur='#504647',light='#b2a49b',cream='#ead5b6';
+ const rows=['   a   a        ','   faafa        ','   fffff        ','   fefef  fff   ','    flf  fllff  ','     lffflflff  ','     llfflflfff ','     llflfffffff','     l ffflff  f','    ll lllllf   '];
+ c.save();c.translate(x,y);
+ for(const [j,row] of rows.entries())for(let i=0;i<row.length;i++){
+   const k=row[i];if(k===' ')continue;
+   c.fillStyle=k==='e'?'#ffdc6b':k==='a'?cream:k==='l'?light:fur;
+   c.fillRect(i,j,1,1);
+ }
+ c.fillStyle=fur;c.fillRect(15,6,2,2);c.fillRect(16,Math.sin(t*3)>0?4:5,1,2);
+ c.restore();
+}
 function basement(){
  box(0,0,440,330,'#252839');
  floor(91,72,258,200,false);
@@ -423,6 +435,7 @@ function basement(){
  drawUrinal(107,108);drawUrinal(127,108);
  drawBathroomSink(158,113);drawRestroomBin();drawCubicle(186,112);
  drawBathroomSink(238,113);drawCubicle(300,112);
+ if(ledger.alcohol>=300)drawRestroomCat(ctx,state.node==='wc2'||state.node==='wcDoor2'?305:135,128,performance.now()/1000);
  door(155,147);door(286,147);
  door(220,268);
  drawCondomMachine();

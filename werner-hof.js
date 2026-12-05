@@ -133,9 +133,9 @@ function drawGruenewaldYardPeople(now){
    coach:walkPlan(gruenewaldYardPaths.coach,1),
  };
  const {player,sandra,crowd,coach}=gruenewaldYardPlans;
- const playerArt=characterArt[playerName()];
+ const playerArt=outdoorPlayerArt();
  const people=[
-   gruenewaldYardActor(playerArt,[0,0,playerArt.naturalWidth,playerArt.naturalHeight],player,pair,35,1),
+   gruenewaldYardActor(playerArt,[0,0,playerArt.naturalWidth??playerArt.width,playerArt.naturalHeight??playerArt.height],player,pair,35,1),
    gruenewaldYardActor(kerbGuestArt,kerbGuestCell(1),sandra,pair,34,-1),
  ];
  if(step>=1){
@@ -337,8 +337,8 @@ function drawPubYard(now){
    const sway=pubYardMotion.matches?0:Math.sin(elapsed*.9+k);
    return {art:kerbGuestArt,cell:[(i%4)*24,Math.floor(i/4)*48,24,48],x:x+sway*(k%3===0?7:2),y,h,face};
  }):[];
- const player=characterArt[playerName()];
- if(!challenge)people.push({art:player,cell:[0,0,player.naturalWidth,player.naturalHeight],x,
+ const player=outdoorPlayerArt();
+ if(!challenge)people.push({art:player,cell:[0,0,player.naturalWidth??player.width,player.naturalHeight??player.height],x,
    y:y-(motion&&!pubYardMotion.matches?Math.abs(Math.sin(now*.023))*1.4:0),
    h:35+(y-227)*.34,face:nextX<x?-1:1});
  if(kerb.active){
@@ -347,7 +347,7 @@ function drawPubYard(now){
  }
  for(const {art,cell,x,y,h,face,bench,sitting,walking} of people.sort((a,b)=>a.y-b.y)){
    if(bench){drawPubYardBench();continue;}
-   if(!art.complete||!art.naturalWidth)continue;
+   if(!(art.naturalWidth??art.width))continue;
    const width=cell[2]*h/cell[3];
    pubYardPaint.save();
    const bob=walking&&!pubYardMotion.matches?Math.abs(Math.sin(now*.023))*1.6:0;
@@ -431,3 +431,4 @@ pubYardCarButton.addEventListener('click',()=>{
  openQuestItemDetail('hof-auto.webp','Das weiße Auto im Hof','Das ist das Auto von Werner und Lissy. Damit holen die beiden wahrscheinlich immer die Getränke und das Essen von der Metro.');
 });
 pubYardBenchButton.addEventListener('click',inspectPubYardBench);
+

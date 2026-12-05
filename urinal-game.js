@@ -230,6 +230,7 @@ function drawUrinalTarget(ball,game,t){
  c.drawImage(urinalBackground,0,0,400,300);
  c.save();
  c.scale(2,2);
+ if(ledger.alcohol>=300)drawRestroomCat(c,12,116,t);
  const {rect,shape}=urinalPixelTools(c);
  const x=Math.round(ball.x/2),y=Math.round(ball.y/2);
  c.strokeStyle='#504548';c.lineWidth=.75;

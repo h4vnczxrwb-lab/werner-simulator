@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="407">
+<meta name="werner-build" content="408">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -22,7 +22,7 @@ h1{font:700 clamp(28px,5vw,44px)/1 Georgia,serif;margin:0;letter-spacing:.015em}
 .stage{position:relative;overflow:hidden;border:1px solid #8b5945;background:#222438;box-shadow:0 12px 40px #0b0914}
 .speech-bubble{width:max-content;max-width:min(100%,24rem);padding:.38rem .62rem;border:2px solid #6a4538;border-radius:10px;background:#fff0d3;color:#2d1f24;font-size:clamp(.78rem,2.4vw,1rem);line-height:1.28;box-shadow:0 2px 6px #15131b8c}
 .speech-bubble strong{display:block;color:#734322}
-#scene-speech{position:absolute;z-index:2;pointer-events:auto;touch-action:none;cursor:pointer;text-align:left;transform-origin:top center;left:var(--speech-x,50%);top:var(--speech-y,8px);transform:translateX(-50%) scale(var(--speech-scale,1));max-width:min(76%,24rem)}
+#scene-speech{background:#fff0d3;color:#2d1f24;border-color:#6a4538;position:absolute;z-index:2;pointer-events:auto;touch-action:none;cursor:pointer;text-align:left;transform-origin:top center;left:var(--speech-x,50%);top:var(--speech-y,8px);transform:translateX(-50%) scale(var(--speech-scale,1));max-width:min(76%,24rem)}
 
 canvas{background:center/100% 100% no-repeat url('./room.png');display:block;width:100%;height:auto;image-rendering:pixelated;cursor:crosshair;touch-action:manipulation}
 .console{border:1px solid var(--border);background:var(--paper);padding:12px;min-height:174px}
@@ -790,6 +790,9 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 <p class="title-setting">Rimhorn · 1995</p>
 <h1 id="title-heading">Werner<span>Simulator</span></h1>
 <div class="title-actions">
+<button id="load-game" type="button" aria-expanded="false" aria-controls="saved-games">Spiel laden</button>
+<div id="saved-games" class="saved-games" hidden></div>
+<button type="button" id="resume-game" disabled>Spiel fortsetzen</button>
 <div class="player-start">
 <label>Spielername <input id="player-alias" maxlength="24" autocomplete="nickname" aria-describedby="player-alias-hint"></label>
 <small id="player-alias-hint">Optional. Dein Name steht dann in der öffentlichen Bestenliste.</small>
@@ -802,11 +805,11 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 </div>
 <button id="new-game" type="button" disabled>Neues Spiel</button>
 <button id="new-kerb" type="button" disabled>Rimmener Kerb starten</button>
+<small>Neuer Spielstand ab 10 Uhr am Kerbtag. XP und Fortschritt werden in diesem Spielstand gespeichert.</small>
 <p id="start-status" class="hint" role="status">Spiel wird geladen …</p>
 <button type="button" data-ranking-mode="overall">Ewige Bestenliste</button>
 <button type="button" data-ranking-mode="personal">Meine Rekorde</button>
-<button id="load-game" type="button" aria-expanded="false" aria-controls="saved-games">Spiel laden</button>
-<div id="saved-games" class="saved-games" hidden></div>
+
 <details id="online-title" class="online-title">
 <summary>Zusammen spielen</summary>
 <label id="online-name-field">Spielername <input id="online-name" type="text" maxlength="24" autocomplete="nickname" required></label>
@@ -854,7 +857,7 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 <p>Idee und Entwicklung · Tim Hallstein, 2026</p>
 <p>Danke an Werner, Lissy und die ganze Runde für eine unvergessliche Zeit.</p>
 <p>Vorspann · „Heart of Courage“ · Two Steps From Hell</p>
-<p>Abspann · „untitled (remastered)“</p>
+<p>Musik im Abspann · Tim Hallstein</p>
 <form method="dialog"><button autofocus>Schließen</button></form>
 </dialog>
 <dialog id="updates-dialog" aria-labelledby="updates-heading">
@@ -1464,6 +1467,7 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 <li>Die erwähnten Eltern</li>
 <li>Und alle Gäste beim Werner</li>
 </ul>
+<p>Musik im Abspann · Tim Hallstein</p>
 <p class="credit-myself">And myself.</p>
 <p>In dieser Story wurden wahre Begebenheiten mit frei erfundenem Content willkürlich durch mich, den Entwickler, vermischt. Was davon wahr ist und was Fiktion, soll jeder für sich entscheiden.</p>
 <p>Die Erinnerungen werden bleiben in diesem Spiel. Und in den Herzen der Protagonisten.</p>
@@ -2941,12 +2945,12 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./geschirr.js?v=406"></script>
 <script src="./abräumrunde.js?v=172"></script>
 <script src="./phone.js?v=379"></script>
-<script src="./pub-details.js?v=406"></script>
+<script src="./pub-details.js?v=408"></script>
 <script src="./corner-table.js?v=281"></script>
 <script src="./stammtisch-95.js?v=203"></script>
 <script src="./kerb.js?v=406"></script>
 <script src="./kerb-puppe.js?v=378"></script>
-<script src="./title-menu.js?v=386"></script>
+<script src="./title-menu.js?v=408"></script>
 <script src="./rimhorn-intro.js?v=353"></script>
 <script src="./save-transfer.js?v=320"></script>
 <script src="./front.js?v=407"></script>
@@ -2960,8 +2964,8 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./trinkduell-nahaufnahme.js?v=314"></script>
 <script src="./ecktisch-wetttrinken.js?v=314"></script>
 <script src="./zigarettenautomat.js?v=294"></script>
-<script src="./kneipen-ausstattung.js?v=361"></script>
-<script src="./urinal-game.js?v=407"></script>
+<script src="./kneipen-ausstattung.js?v=408"></script>
+<script src="./urinal-game.js?v=408"></script>
 <script src="./toiletten.js?v=279"></script>
 <script src="./bildaktionen.js?v=407"></script>
 <script src="./nachtverlauf.js?v=312"></script>
@@ -3007,7 +3011,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kneipen-abend.js?v=407"></script>
 <script src="./urquell-werbespot.js?v=329"></script>
 <script src="./werner-fernseher.js?v=348"></script>
-<script src="./lampentakt.js?v=407"></script>
+<script src="./lampentakt.js?v=408"></script>
 <script src="./freunde-bewegung.js?v=172"></script>
 <script src="./kneipenbetrieb.js?v=365"></script>
 <script src="./michael.js?v=184"></script>
@@ -3028,12 +3032,12 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./dorf-nahansichten.js?v=407"></script>
 <script src="./sportheim.js?v=407"></script>
 <script src="./holger-heimweg.js?v=252"></script>
-<script src="./werner-hof.js?v=395"></script>
-<script src="./nachbarhaeuser.js?v=387"></script>
+<script src="./werner-hof.js?v=408"></script>
+<script src="./nachbarhaeuser.js?v=408"></script>
 <script src="./elternhaeuser.js?v=387"></script>
-<script src="./dorf-orte.js?v=380"></script>
+<script src="./dorf-orte.js?v=408"></script>
 <script src="./minigame-audio.js?v=343"></script>
-<script src="./evening.js?v=407"></script>
+<script src="./evening.js?v=408"></script>
 <script src="./update-check.js?v=236"></script>
 </body>
 </html>

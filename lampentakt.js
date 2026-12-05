@@ -132,7 +132,8 @@ function paintLampShade(target,shade,x,y,width,height){
  for(const [index,count] of shade.dents.entries()){
    if(!count)continue;
    const [cx,cy]=lampDentCenters[index];
-   const rx=.018+count*.009,ry=.007+count*.004;
+   const depth=1-Math.exp(-count/4);
+   const rx=.054+.061*depth,ry=.017+.030*depth;
    target.save();
    target.translate(cx,cy);
    target.rotate((index%3-1)*.17);
@@ -149,6 +150,9 @@ function paintLampShade(target,shade,x,y,width,height){
    target.bezierCurveTo(.8,.57,.45,1.08,-.21,.92);
    target.bezierCurveTo(-.72,.8,-1,.45,-1,-.12);
    target.fill();
+   target.beginPath();
+   target.moveTo(-.8,.46);target.quadraticCurveTo(-.1,1.28,.77,.32);
+   target.lineWidth=.19;target.strokeStyle='#ffcb81';target.stroke();
    target.restore();
  }
  target.restore();
@@ -238,6 +242,8 @@ function strikeLampRhythm(index,t=performance.now()/1000){
  advanceLampNotes(game,elapsed);
  if(game.note>=lampRhythmPattern.length)return;
  game.shade.hitAt=t;
+ game.shade.dents[index]++;
+ drawLampCloseup();
  playRoomSound(lampMetalSound,0,.74,.91+index*.034);
  const pad=lampRhythmPads[index];
  pad.setAttribute('data-strike','');
@@ -250,8 +256,7 @@ function strikeLampRhythm(index,t=performance.now()/1000){
  if(!hit){game.streak=0;lampRhythmStatus.textContent='Falsches Feld.';return;}
  const perfect=offset<=lampRhythmPerfect;
  game.hits++;
- game.shade.dents[index]=Math.min(4,game.shade.dents[index]+1);
- drawLampCloseup();
+
  game.streak++;
  const points=(perfect?100:60)+Math.min(game.streak-1,8)*5;
  game.score+=points;
