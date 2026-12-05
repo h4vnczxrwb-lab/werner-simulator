@@ -213,7 +213,17 @@ const twinQuestClues={
  glasnudeln:()=>keepsakeStage('glasnudeln')==='suchen'?'Frag Lissy beim Werner nach dem Rezeptzettel an ihrer Kartei.':null,
  brotdose:()=>keepsakeStage('brotdose')==='suchen'?'Am Feuerwehrhaus liegen die Jugendhelme. Dort hat Idde den Gürtel zuletzt gesehen.':null,
  controller:()=>keepsakeStage('controller')==='suchen'?'Frag Michael beim Werner. Schau anschließend hinter dem Fernseher nach dem roten Punkt.':null,
- kassette:()=>!houseQuests().cassette?'Lupita überlegt noch, wem sie das Band geliehen hat.':null,
+ kassette:()=>{
+   const {cassette,breakfast}=houseQuests();
+   if(breakfast.omaDay)return 'Nimm am Stammtisch Platz und wähle „Vom verschobenen Frühschoppen erzählen“.';
+   if(breakfast.poster)return 'Klingel bei Kais Elternhaus und frag Kais Oma nach dem Frühschoppen.';
+   if(cassette?.stage==='erledigt')return 'Am Sportplatz suchst du den Aushang „Kerb-Frühschoppen, 10 Uhr, beim Werner“.';
+   if(cassette?.stage==='privat')return playerName()==='Raymundo'?
+     'Am Stammtisch heißt die Aktion „An Lupitas Kassette erinnern“.':
+     'Sprich Raymundo in der Kneipe direkt an und wähle „Raymundo nach Seite B fragen“.';
+   if(cassette?.stage==='dabei')return 'Auf Seite B ist ein kleines K. Dreh die Kassette beim Abspielen um.';
+   return 'Das Band ist bei Michael hinter die Gardine gerutscht. Links von der Haustür durchs Fenster gucken und anklopfen.';
+ },
  karten:()=>!houseQuests().ace&&houseQuests().cards==='suchen'?'Elleg war beim Karteln im Hof dabei.':null,
  kai:()=>!houseQuests().kai?'Bei Andreas am Elternhaus klingeln. Er hat den gefalteten Bericht für Kai.':null,
  asbach:()=>['schluessel','flasche'].includes(ledger.asbach.phase)?null:'Am Sportheim den linken Torpfosten untersuchen. Der Schlüssel gehört zur Garage, die Flasche steht im Regal.',
@@ -245,14 +255,21 @@ function baseQuestJournalHint(id){
  if(id==='kastanienbaum')return ({baum:'Frag Werner nach dem kahlen Baum.',werner:'Frag Lissy nach dem Messinggriff.',montiert:'Dreh den reparierten Hofhahn auf.',griff:'Setz den Griff auf den Hahn an der Hofeinfahrt.'})[ledger.stories.chestnutStep]??'Schau an der Hofeinfahrt in die Ablaufrinne.';
  if(id==='kassette'){
    const {cassette,breakfast}=h;
-   if(breakfast.omaDay)return 'Erzähl ab dem nächsten Abend am Stammtisch, warum der Frühschoppen verschoben wurde.';
+   if(breakfast.omaDay)return breakfast.omaDay===ledger.day?
+     'Erzähl morgen am Stammtisch, warum der Frühschoppen verschoben wurde. Danach ist der Auftrag fertig.':
+     'Erzähl heute am Stammtisch, warum der Frühschoppen verschoben wurde. Danach ist der Auftrag fertig.';
    if(breakfast.poster)return 'Frag Kais Oma nach der abweichenden Uhrzeit auf dem alten Kerb-Zettel.';
    if(cassette?.stage==='erledigt')return 'Lies den alten Kerb-Zettel im Schaukasten am Sportplatz.';
-   if(cassette?.stage==='privat')return 'Frag Raymundo ab dem nächsten Abend, was er auf Seite B gehört hat.';
+   if(cassette?.stage==='privat'){
+     const when=cassette.day===ledger.day?'morgen':'heute';
+     return playerName()==='Raymundo'?'Erinnere dich '+when+' am Stammtisch an Lupitas Kassette.':
+       'Frag Raymundo '+when+' beim Werner, was er auf Seite B gehört hat.';
+   }
    if(!cassette&&questAccess('kassette'))return 'Besuch Lupita oder schau bei Michael zu Hause ins Fenster links von der Haustür.';
    if(cassette?.stage==='verliehen')return 'Schau am Elternhaus von Michael ins Fenster links von der Haustür oder frag ihn beim Werner.';
    if(cassette?.stage==='fenster')return 'Schau ins Fenster links von Michaels Haustür und klopf an die Scheibe.';
-   if(cassette?.stage==='dabei')return 'Zeig Raymundo die Kassette beim Werner. Wenn du Raymundo spielst, kannst du sie am Stammtisch selbst auflegen.';
+   if(cassette?.stage==='dabei')return playerName()==='Raymundo'?
+     'Leg Lupitas Kassette am Stammtisch auf.':'Zeig Raymundo beim Werner die Kassette.';
  }
  if(id==='karten'){
    const {cards,ace}=h;
@@ -276,6 +293,51 @@ function baseQuestJournalHint(id){
  }
  if(id==='feuerschluessel'&&villageStories().fireKey==='gefunden')return 'Bring den Schlüssel zum Feuerwehrhaus oder zeig ihn Werner.';
  return questCallText(id);
+}
+
+function lissyOpenQuests(){
+ const phone=activePhoneQuest();
+ const open=Object.entries(questCalls)
+   .filter(([id])=>id!==phone&&questProgress(id)==='active')
+   .map(([id,quest])=>({id,title:quest.title,hint:questJournalHint(id)}));
+ if(phone)open.unshift({id:phone,title:questCalls[phone].title,hint:questJournalHint(phone)});
+ for(const [id,quest] of Object.entries(discoveryQuests)){
+   if(quest.active()&&!quest.done())open.push({id,title:quest.title,hint:quest.hint});
+ }
+ const edwin=ledger.stories.edwin;
+ if(edwin.stage==='camera'||edwin.stage==='photo')
+   open.push({id:'edwin',title:'Edwins Zielprobe',hint:edwinQuestHint()});
+ if(edwin.stage==='member'&&edwin.practice!=='done'){
+   const hint=edwin.practice==='invited'?'Geh zum Feuerwehrhaus und wähle „Zur ersten Feuerwehrübung“.':
+     'Frag Edwin an einem späteren Abend nach deiner ersten Übung.';
+   open.push({id:'feuerwehruebung',title:'Die erste Feuerwehrübung',hint});
+ }
+ return open;
+}
+
+function lissyQuestAdvice(){
+ return pubEveningOpen()&&!personAsleep('Lissy')?[['Lissy nach offenen Aufträgen fragen',showLissyQuestAdvice]]:[];
+}
+
+function showLissyQuestAdvice(selected){
+ if(!pubEveningOpen()||personAsleep('Lissy'))return;
+ const open=lissyOpenQuests();
+ const quest=open.find(item=>item.id===selected)??open[0];
+ if(!quest){
+   const line=ringingQuest?'Das Wandtelefon klingelt. Geh hin und heb ab.':
+     phoneCall.phase==='await'?'Tobi, der Anruf für dich wartet noch. Geh kurz ans Wandtelefon.':
+     !nextPhoneQuest()?'Grad hast du keinen offenen Auftrag. Die Telefonaufträge sind durch.':
+     ownQuestPhone().ringDay===ledger.day||evening.minutes>=lastCallFor()?
+       'Heut kommt kein weiterer Anruf mehr. Morgen ab halb neun kannst du wieder aufs Wandtelefon achten.':
+       'Grad hast du keinen offenen Auftrag. Hör ab halb neun aufs Wandtelefon.';
+   speak('Lissy',line,locationActions);
+   return;
+ }
+ const phone=activePhoneQuest();
+ const phoneHint=quest.id===phone&&quest.id==='kassette'?
+   ' Lupitas Auftrag ist noch offen. Erst danach kommt der nächste Telefonauftrag.':'';
+ const options=open.filter(item=>item!==quest).map(item=>['Zu „'+item.title+'“ fragen',()=>showLissyQuestAdvice(item.id)]);
+ speak('Lissy',quest.hint+phoneHint,[...options,['Zurück',()=>setActionMenu(locationActions)]]);
 }
 
 const questJournal=document.querySelector('#quest-journal');
@@ -306,6 +368,14 @@ function renderQuestJournal(){
    clue.textContent=edwinQuestHint();
    reward.textContent=(ledger.stories.edwin.rewarded?'Erhalten':'Belohnung')+' · '+edwinQuestXp+' XP';
    blocks.push(title,clue,reward);
+   if(ledger.stories.edwin.stage==='member'){
+     const training=document.createElement('p');
+     const practice=ledger.stories.edwin.practice;
+     training.textContent=practice==='done'?'Erste Übung abgeschlossen · '+firePracticeXp+' Feuerwehr-XP':
+       practice==='invited'?'Erste Übung · Geh zum Feuerwehrhaus und räum die Dosenpyramide mit dem Löschschlauch ab.':
+       'Sprich Edwin an einem späteren Abend auf deine erste Übung an.';
+     blocks.push(training);
+   }
  }
  for(const id of ['asbach','taubenlissy','fassrabatt','marcofoto','kastanienbaum']){
    const lowStock=id==='asbach'&&questProgress(id)==='new'&&ledger.asbach.ml<=asbachOrderThreshold;

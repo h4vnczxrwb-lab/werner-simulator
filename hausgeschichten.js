@@ -122,8 +122,10 @@ function houseQuestGuestActions(name){
 }
 function houseQuestTableActions(){
  if(storyAtStammtisch()&&searchClueActions(playerName()).length)return searchClueActions(playerName());
- return storyAtStammtisch()&&playerName()==='Raymundo'&&houseQuests().cassette?.stage==='dabei'?
-   [['Die Kassette von Lupita auflegen',playLupitaTape]]:[];
+ if(!storyAtStammtisch()||playerName()!=='Raymundo')return [];
+ const tape=houseQuests().cassette;
+ if(tape?.stage==='dabei')return [['Die Kassette von Lupita auflegen',playLupitaTape]];
+ return tape?.stage==='privat'&&tape.day<ledger.day?[['An Lupitas Kassette erinnern',hearLupitaTapeInPrivate]]:[];
 }
 function offerLupitaPlayback(){
  if(!pubEveningOpen()||!raymundoVisible()||houseQuests().cassette?.stage!=='dabei')return;
@@ -159,9 +161,11 @@ function playLupitaTape(){
 }
 function hearLupitaTapeInPrivate(){
  const tape=houseQuests().cassette;
- if(!pubEveningOpen()||!raymundoVisible()||tape?.stage!=='privat'||tape.day>=ledger.day)return;
+ const own=playerName()==='Raymundo';
+ if(!pubEveningOpen()||!(own?storyAtStammtisch():raymundoVisible())||tape?.stage!=='privat'||tape.day>=ledger.day)return;
  setHouseQuest('cassette',{stage:'erledigt',day:ledger.day});
- villagePubScene('Raymundo','Ich hab Seite B gehört. Kannst du dich an die Durchsage erinnern? '+lupitaTapeAnnouncement);
+ villagePubScene('Raymundo',(own?'Jetzt fällt mir die Durchsage von Seite B wieder ein. ':
+   'Ich hab Seite B gehört. Kannst du dich an die Durchsage erinnern? ')+lupitaTapeAnnouncement);
 }
 
 function ronnyCardsAtDoor(){

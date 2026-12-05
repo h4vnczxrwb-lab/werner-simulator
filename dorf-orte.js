@@ -308,8 +308,11 @@ villageDialog.addEventListener('close',()=>{
 function visitFireStation(){
  const wallet=ledger.stories.fireStationWallet;
  const canRing=!wallet||hasFireKey()||keepsakeFireStationAction()||fireBellActions().length>0;
+ const practice=ledger.stories.edwin.practice;
  setVillageScene(playerName(),wallet?'Hier hab ich meinen Geldbeutel wiederbekommen.':'Im Feuerwehrhaus brennt noch Licht. Vielleicht ist jemand da.',
-   canRing?'Am Feuerwehrhaus klingeln':'',canRing?ringAtFireStation:null,['Schaukasten ansehen',inspectFireBoard]);
+   canRing?'Am Feuerwehrhaus klingeln':'',canRing?ringAtFireStation:null,['Schaukasten ansehen',inspectFireBoard],
+   practice==='invited'?['Zur ersten Feuerwehrübung',openFirePractice]:
+   practice==='done'?['TSF-W ansehen',viewFirePracticeTruck]:null);
 }
 function ringAtFireStation(){
  playDoorbell(.85);

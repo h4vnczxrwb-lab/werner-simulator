@@ -7,23 +7,22 @@ const edwinCameraArt='edwins-polaroid.png';
 const edwinCameraReaction='Wow, das ist eine Polaroid-Kamera! Das ist der neueste Stand der Technik. Wahrscheinlich wird sich hier die nächsten 30 Jahre nichts Wesentliches tun.';
 let edwinVisit=null;
 
-function checkedEdwinQuest(value){
+function checkedEdwinQuest(value,day){
  const stage=['camera','photo','member'].includes(value?.stage)?value.stage:null;
  const score=Number.isInteger(value?.score)&&value.score>=edwinThreshold&&value.score<=2350?value.score:0;
- return {stage:stage==='photo'&&!score?'camera':stage,score:stage?score:0,rewarded:stage==='member'&&value.rewarded===true};
+ const memberDay=stage==='member'&&Number.isSafeInteger(value.memberDay)&&value.memberDay<=day&&value.memberDay>0?value.memberDay:0;
+ const practice=stage==='member'&&['invited','done'].includes(value.practice)?value.practice:null;
+ return {stage:stage==='photo'&&!score?'camera':stage,score:stage?score:0,
+   rewarded:stage==='member'&&value.rewarded===true,memberDay,practice};
 }
 
 function advanceEdwin(t){
  if(edwinVisit&&!edwinSeat())edwinVisit=null;
  if(state.room!=='ground'||pubClosedForNight()||hallwayVisible()||dartFocus())return;
  if(!edwinVisit&&evening.minutes>=22*60&&ledger.day%3!==2){
-   const occupied=occupiedSeats(edwinTable,t);
-   const player=state.seat===edwinTable?playerSeatAt(edwinTable,t):null;
-   const pending=guestRoutes.filter(guest=>guest.start===edwinTable).map(guest=>seatAt(edwinTable,...guest.seat));
-   const available=seating[edwinTable].filter(spot=>spot!==player&&!occupied.has(spot)&&!pending.includes(spot));
-   const seat=available.find(spot=>spot.direction==='south')??available[0];
+   const seat=availableEveningVisitorSeat(edwinTable,t);
    if(!seat)return;
-   const path=[nodes.foyer,...route('foyer',edwinTable).map(id=>nodes[id]),seat.pos];
+   const path=eveningVisitorPath(seat);
    edwinVisit={day:ledger.day,run:activeRun,role:playerName(),seat,plan:walkPlan(path,63),begin:t,arrived:false};
  }
  const visit=edwinVisit;
@@ -31,6 +30,16 @@ function advanceEdwin(t){
  visit.arrived=true;
  refreshLocationMenu();
  if(ledger.day%2===1)showSceneSpeech('Edwin','Die Feuerwehrübung ist rum. Jetzt wird ein Bier getrunken.',5,{defer:true});
+}
+function availableEveningVisitorSeat(at,t){
+ const occupied=occupiedSeats(at,t);
+ const player=state.seat===at?playerSeatAt(at,t):null;
+ const pending=guestRoutes.filter(guest=>guest.start===at).map(guest=>seatAt(at,...guest.seat));
+ const available=seating[at].filter(spot=>spot!==player&&!occupied.has(spot)&&!pending.includes(spot));
+ return available.find(spot=>spot.direction==='south')??available[0];
+}
+function eveningVisitorPath(seat){
+ return [nodes.foyer,...route('foyer',seat.at).map(id=>nodes[id]),seat.pos];
 }
 
 function edwinSeat(){
@@ -40,10 +49,7 @@ function drawEdwin(t){
  const visit=edwinVisit;
  if(!edwinSeat()||pubClosedForNight())return;
  if(!visit.arrived){
-   const progress=limit((t-visit.begin)/visit.plan.duration);
-   const [x,y]=along(visit.plan,progress);
-   const [nextX]=along(visit.plan,Math.min(1,progress+.03));
-   if(y<282||hallwayVisible())sprite(x,y,'Edwin',t,true,null,nextX<x?-1:1);
+   drawWalkingEveningVisitor('Edwin',visit.plan,visit.begin,t);
    return;
  }
  const [x,y]=visit.seat.pos;
@@ -60,10 +66,16 @@ function drawEdwin(t){
  sprite(x,y,'Edwin',t,false,null,1,sip?glassSip(key,sip.age,[gx-x,gy-y],sip.level,sip.left):null,visit.seat);
  atActorDepth(y+seatedFootOffset(spriteHeight('Edwin')),()=>label('Edwin',x,y-28,'#f1c890',7));
 }
-function paintEdwinWalk(art,height,t){
- const model=seatedStandingSprite(art,null,'Edwin');
+function drawWalkingEveningVisitor(name,plan,begin,t){
+ const progress=limit((t-begin)/plan.duration);
+ const [x,y]=along(plan,progress);
+ const [nextX]=along(plan,Math.min(1,progress+.03));
+ if(y<282||hallwayVisible())sprite(x,y,name,t,true,null,nextX<x?-1:1);
+}
+function paintEveningVisitorWalk(art,name,height,t,paint=ctx,strideAmount=1){
+ const model=seatedStandingSprite(art,null,name);
  const scale=height/model.height;
- const stride=Math.sin(t*7.7);
+ const stride=strideAmount*(name==='Erwin'?.74*Math.sin(t*6.2):Math.sin(t*7.7));
  const paintLimb=(limb,angles,first,last)=>{
    let angle=0;
    const [[rootX,rootY]]=limb.points;
@@ -75,7 +87,7 @@ function paintEdwinWalk(art,height,t){
      const [tx,ty]=targets[i-1];
      targets.push([tx+dx*Math.cos(angle)-dy*Math.sin(angle),ty+dx*Math.sin(angle)+dy*Math.cos(angle)]);
    }
-   paintJointedLimb(limb,targets,scale,first,last);
+   paintJointedLimb(limb,targets,scale,first,last,paint);
  };
  for(const [index,leg] of model.legs.entries()){
    const step=index===0?stride:-stride;
@@ -83,7 +95,7 @@ function paintEdwinWalk(art,height,t){
    paintLimb(leg,[hip,knee,-hip-knee],leg.points[0][1],model.height);
  }
  paintLimb(model.arms[1],[stride*.18,-.13],model.armTop,model.armBottom);
- ctx.drawImage(model.torso,-model.center*scale,-height,model.width*scale,height);
+ paint.drawImage(model.torso,-model.center*scale,-height,model.width*scale,height);
  paintLimb(model.arms[0],[-stride*.18,-.13],model.armTop,model.armBottom);
 }
 
@@ -125,11 +137,24 @@ function edwinActions(){
    const quest=ledger.stories.edwin;
    if(!edwinConversationOpen()||quest.stage!=='photo'||quest.score<edwinThreshold)return;
    quest.stage='member';
+   quest.memberDay=ledger.day;
    storeLedger();
    speak('Edwin','Ei, '+quest.score+' Punkte. Treffen kannst du. Willkommen bei der Jugendfeuerwehr Rimhorn!',edwinActions());
  }]);
  if(stage==='member')options.push(['Über die Jugendfeuerwehr reden',()=>{
-   if(edwinConversationOpen())speak('Edwin','Schön, dass du dabei bist. Bei der nächsten Übung zeig ich dir den echten Schlauch.',edwinActions());
+   if(!edwinConversationOpen())return;
+   const quest=ledger.stories.edwin;
+   if(quest.practice==='done'){
+     speak('Edwin','Die Dosen haste sauber abgeräumt. Bei der nächsten Übung machen wir weiter.',edwinActions());
+     return;
+   }
+   if(ledger.day<=quest.memberDay){
+     speak('Edwin','Schön, dass du dabei bist. Frag mich an einem anderen Abend noch mal nach der ersten Übung.',edwinActions());
+     return;
+   }
+   quest.practice='invited';
+   storeLedger();
+   speak('Edwin','Komm zum Feuerwehrhaus. Auf dem Tisch hab ich dir eine Dosenpyramide aufgebaut. Die räumst du mit dem Löschschlauch ab.',edwinActions());
  }]);
  return options;
 }

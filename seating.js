@@ -32,6 +32,8 @@ function occupiedSeats(at,t){
  const occupied=new Set();
  const edwin=edwinSeat();
  if(edwin?.at===at)occupied.add(edwin);
+ const erwin=erwinSeat();
+ if(erwin?.at===at)occupied.add(erwin);
  const remote=onlineGuest();
  const add=(x,y)=>{const seat=seatAt(at,x,y);if(seat)occupied.add(seat);};
  for(const guest of guestRoutes){

@@ -103,7 +103,7 @@ async function playRoomSound(file,delay=0,volume=1,rate=1,duration){
 async function playRoomSoundDirect(file,delay,volume,rate,duration){
  try{
    if(delay)await new Promise(resolve=>setTimeout(resolve,delay*1000));
-   if(externalGameMusic)return false;
+   if(externalGameMusic||document.querySelector('#fire-practice[open]'))return false;
    const media=new Audio(roomSoundUrl(file));
    media.volume=Math.min(1,.65*volume);
    media.playbackRate=rate;

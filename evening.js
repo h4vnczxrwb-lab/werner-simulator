@@ -695,6 +695,7 @@ function actionList(at,call){
 }
 function counterActions(){
  const actions=actionList('stools',false);
+ if(host()==='Lissy')actions.push(...lissyQuestAdvice());
  actions.push(['Bravo-Hits-CDs an der Anlage ansehen',openBravoHits]);
  if(ledger.stories.gralleBeerDue)actions.unshift(['Werners Freibier einlösen',claimGralleBeer]);
  actions.push(...lampSpoonAction());
@@ -1450,6 +1451,7 @@ function advanceEvening(t){
  advanceEdwin(t);
  advanceWernerDrinks(t);
  advanceClock(t);
+ advanceErwin(t);
  advancePendingCounterOrder();
  advanceRoundService(t);
  advanceBarDuty(t);
@@ -1706,6 +1708,7 @@ function drawPepperPour(x,y,age){
 }
 function drawGuests(t){
  drawEdwin(t);
+ drawErwin(t);
  for(const guest of guestRoutes){
    if(doubleSceneHides(guest.name,t)||guest.name===playerName()||guest.name===onlineGuest()?.role||hasGuestWcTrip(guest.name)||phoneActor(guest.name))continue;
    if(guest.name==='Idde'&&drawKerbWingman(t))continue;

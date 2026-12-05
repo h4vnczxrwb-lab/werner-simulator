@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="428">
+<meta name="werner-build" content="429">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -414,6 +414,17 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 #village-route h2,#village-place h2{margin:0 0 .6rem}
 #village-place-photo{overflow:hidden;margin-bottom:.75rem}
 #village-place-picture canvas{background:none}
+#fire-practice{width:min(94vw,800px);box-sizing:border-box}
+#fire-practice-stage{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair;image-rendering:pixelated}
+#fire-practice-stage:focus-visible{outline:2px solid #ffdc99;outline-offset:2px}
+#fire-practice footer{display:flex;justify-content:space-between;gap:.5rem;margin-top:.7rem}
+#fire-practice-hud{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;font-size:.81rem}
+#fire-practice-hud label{display:grid;gap:.2rem}
+#fire-practice-hud progress{width:100%;accent-color:#77d4e5}
+#fire-practice-pump{min-height:44px;margin:.45rem 0}
+#fire-practice-pump[data-beat="true"]{border-color:#ffdc99;background:#754a30}
+#fire-practice-status{margin:.5rem 0;min-height:2.5em}
+#fire-practice-edwin-speech{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #village-season-art,#detail-season-art{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #village-place-picture{position:relative;transform-origin:20% 62%;transition:transform .55s ease}
 #village-place-picture[data-door-focus]{transform-origin:var(--door-x) var(--door-y);transform:translateX(var(--door-shift)) scale(1.23)}
@@ -1387,6 +1398,19 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 <button type="button" id="village-place-close" autofocus>Zum Werner</button>
 </div>
 </dialog>
+<dialog id="fire-practice" aria-labelledby="fire-practice-title">
+<h2 id="fire-practice-title">Die erste Feuerwehrübung</h2>
+<div id="fire-practice-hud">
+<label><span id="fire-practice-time-label">Zeit · 40 s</span><progress id="fire-practice-time" value="40" max="40"></progress></label>
+<label>Wasserdruck<progress id="fire-practice-pressure" value="0" max="1"></progress></label>
+</div>
+<canvas id="fire-practice-stage" width="640" height="480" tabindex="0" aria-label="Pyramide aus sechs Blechdosen vor dem offenen Feuerwehrtor" aria-describedby="fire-practice-help"></canvas>
+<p id="fire-practice-status" role="status"></p>
+<span id="fire-practice-edwin-speech" role="status"></span>
+<button id="fire-practice-pump" type="button">Pumpe starten</button>
+<p id="fire-practice-help">Pumpe viermal im Takt. Halte den Wasserstrahl genau auf eine Dose, bis sie kippt. Die Dosen unten halten länger, solange noch welche daraufstehen. Am PC zielst du mit den Pfeiltasten und pumpst oder spritzt mit der Leertaste.</p>
+<footer><button type="button" id="fire-practice-truck">TSF-W ansehen</button><form method="dialog"><button type="submit">Zurück</button></form></footer>
+</dialog>
 <dialog id="dorf-detail" aria-labelledby="detail-title">
 <h2 id="detail-title"></h2><div id="detail-stage"><canvas id="detail-terrace" width="864" height="576" aria-label="Oberer Treppenabsatz zwischen Eingangstür und Kneipenfenster" hidden></canvas><img id="detail-image" alt=""><canvas id="detail-season-art" aria-hidden="true" hidden></canvas><img id="detail-motion" alt="" hidden><img id="detail-prop" alt="" hidden><img id="detail-hand" src="./blick-hand.webp" alt="" hidden><span id="detail-envelope-writing" aria-hidden="true">Für de Führerschein</span><span id="detail-inscription" aria-hidden="true">Bezahlt mit<br>einem Lied.</span><span id="detail-call" aria-hidden="true">Aaaaah! Ihr Kerle!</span><button type="button" id="detail-spot" hidden></button></div>
 <div id="detail-dials" role="group" aria-label="Die drei Zahlenräder" hidden><button type="button">0</button><button type="button">0</button><button type="button">0</button></div>
@@ -2141,8 +2165,8 @@ function paintCharacter(art,x,y,height,t,walking,face,cell,masked,name,arm,seat,
    if(slumps&&!sleepSeatStarts.has(name))sleepSeatStarts.set(name,t);
    const slump=slumps?Math.max(.001,smooth((t-sleepSeatStarts.get(name))/.65)):0;
    paintSeatedFigure(body,cell,name,height,seat,arm,t,facing,slump,bare||Boolean(cell&&kerbOutfitLevel(name,t)>0),masked,motion);
- }else if(walking&&name==='Edwin'&&!asleep){
-   paintEdwinWalk(body,height,t);
+ }else if(walking&&(name==='Edwin'||name==='Erwin')&&!asleep){
+   paintEveningVisitorWalk(body,name,height,t);
  }else if(motion&&!asleep){
    if(kerbShirt)body=kerbStandingShirt(body,cell);
    paintFriendMotion(body,bounds,name,motion,body===shirtlessArt[name]||body===kaiBriefArt||body===mundiBriefArt||body===michaelBareArt,seat,facing);
@@ -2760,7 +2784,7 @@ function showMask(){
 }
 function kitchen(){
  speak('Lissy',state.late?'Ich bin vorn am Tresen. Der Werner ist schon hinten.':'Hier macht Lissy die Schnitzel. Zwischendurch bringt sie auch was zu den Tischen.',[
- ...photoTalkActions('Lissy'),...keepsakePubActions('Lissy'),
+ ...lissyQuestAdvice(),...photoTalkActions('Lissy'),...keepsakePubActions('Lissy'),
  ['Durch die Küchendurchreiche schauen',inspectKitchenHatch],
  ['Küchenschrank ansehen',inspectKitchenCabinet],
  ['Am Tresen bestellen',()=>travel('stools',bar)],
@@ -2822,6 +2846,7 @@ function refresh(){
 }
 function clickPerson(name){
  if(name==='Edwin'){talkToEdwin();return;}
+ if(name==='Erwin'){talkToErwin();return;}
  inspectPromille(name);
  if(playerAsleep())return;
  if(talkToRestroomGuest(name)||talkToPlayingGuest(name))return;
@@ -3012,11 +3037,11 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kartenblasen.js?v=322"></script>
 <script src="./dart-3d.js?v=406"></script>
 <script src="./gestures.js?v=317"></script>
-<script src="./seating.js?v=427"></script>
+<script src="./seating.js?v=429"></script>
 <script src="./trinken.js?v=420"></script>
-<script src="./seated-figures.js?v=427"></script>
+<script src="./seated-figures.js?v=429"></script>
 <script src="./tablett.js?v=406"></script>
-<script src="./laughter.js?v=410"></script>
+<script src="./laughter.js?v=429"></script>
 <script src="./table-scenes.js?v=421"></script>
 <script src="./geschirr.js?v=420"></script>
 <script src="./abräumrunde.js?v=172"></script>
@@ -3041,22 +3066,24 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./ecktisch-wetttrinken.js?v=418"></script>
 <script src="./zigarettenautomat.js?v=294"></script>
 <script src="./kneipen-ausstattung.js?v=420"></script>
-<script src="./edwin.js?v=428"></script>
+<script src="./edwin.js?v=429"></script>
+<script src="./erwin.js?v=429"></script>
+<script src="./fire-practice.js?v=429"></script>
 <script src="./urinal-game.js?v=427"></script>
 <script src="./toiletten.js?v=412"></script>
-<script src="./bildaktionen.js?v=427"></script>
+<script src="./bildaktionen.js?v=429"></script>
 <script src="./nachtverlauf.js?v=312"></script>
 <script src="./abendlauf.js?v=250"></script>
-<script src="./hausgeschichten.js?v=425"></script>
+<script src="./hausgeschichten.js?v=429"></script>
 <script src="./dorf-questketten.js?v=425"></script>
 <script src="./weitere-hausquests.js?v=425"></script>
 <script src="./weitere-dorfauftraege.js?v=425"></script>
 <script src="./foto-geschichten.js?v=420"></script>
-<script src="./quest-telefon.js?v=428"></script>
+<script src="./quest-telefon.js?v=429"></script>
 <script src="./dorfgeschichten.js?v=373"></script>
 <script src="./kneipenabende.js?v=246"></script>
 <script src="./kneipen-szenen.js?v=407"></script>
-<script src="./abendgeschichten.js?v=427"></script>
+<script src="./abendgeschichten.js?v=429"></script>
 <script src="./kerb-dartturnier.js?v=332"></script>
 <script src="./zapfanlage-nahaufnahme.js?v=347"></script>
 <script src="./thekendienst.js?v=347"></script>
@@ -3112,10 +3139,10 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./werner-hof.js?v=425"></script>
 <script src="./nachbarhaeuser.js?v=410"></script>
 <script src="./elternhaeuser.js?v=411"></script>
-<script src="./dorf-orte.js?v=425"></script>
+<script src="./dorf-orte.js?v=429"></script>
 <script src="./dorf-jahreszeiten.js?v=426"></script>
 <script src="./minigame-audio.js?v=343"></script>
-<script src="./evening.js?v=427"></script>
+<script src="./evening.js?v=429"></script>
 <script src="./update-check.js?v=236"></script>
 </body>
 </html>

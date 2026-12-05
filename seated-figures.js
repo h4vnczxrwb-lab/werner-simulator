@@ -9,7 +9,7 @@ const seatedSpriteCuts={
  Hogan:[.24,.55,.65,.23,.80], Elleg:[.26,.56,.67,.22,.80],
  Kai:[.26,.53,.61,.25,.79], Raymundo:[.25,.53,.64,.24,.82],
  Michael:[.25,.47,.59,.22,.78], GastBraun:[.24,.53,.61,.20,.75],
- Edwin:[.22,.49,.58,.27,.83],
+ Edwin:[.22,.49,.58,.27,.83], Erwin:[.24,.49,.62,.23,.83],
  GastPflaume:[.25,.52,.59,.32,.78], Grünewald:[.26,.49,.59,.34,.65],
 };
 const rearHeadRows=[26,26,27,25,26,27,29,27,26];
@@ -233,29 +233,29 @@ function seatedActionView(name,seat,height,facing,drink,gesture=null,model=null)
 }
 
 // Bend the original colored pixels around a joint. The overlap belongs to the same sprite.
-function paintSeatedStrip(layer,from,to,start,end,widthScale,sourceStart,sourceEnd){
+function paintSeatedStrip(layer,from,to,start,end,widthScale,sourceStart,sourceEnd,paint=ctx){
  const [dx,dy]=[end[0]-start[0],end[1]-start[1]];
  const distance=Math.hypot(dx,dy);
  const rise=to[1]-from[1];
  if(distance<.01||rise<=0)return;
  const x=dy/distance*widthScale;
  const y=-dx/distance*widthScale;
- ctx.save();
- ctx.translate(...start);
- ctx.transform(x,y,(dx-x*(to[0]-from[0]))/rise,(dy-y*(to[0]-from[0]))/rise,0,0);
- ctx.drawImage(layer,0,sourceStart,layer.width,sourceEnd-sourceStart,
+ paint.save();
+ paint.translate(...start);
+ paint.transform(x,y,(dx-x*(to[0]-from[0]))/rise,(dy-y*(to[0]-from[0]))/rise,0,0);
+ paint.drawImage(layer,0,sourceStart,layer.width,sourceEnd-sourceStart,
    -from[0],sourceStart-from[1],layer.width,sourceEnd-sourceStart);
- ctx.restore();
+ paint.restore();
 }
 
 // Paint whole bones with an overlap at each pivot. At game resolution thin
 // transformed rows can disappear between canvas pixels and split the limb.
-function paintJointedLimb({layer,points},targets,scale,firstRow,lastRow){
+function paintJointedLimb({layer,points},targets,scale,firstRow,lastRow,paint=ctx){
  for(let i=0;i<points.length-1;i++){
    const from=points[i],to=points[i+1];
    const start=i===0?firstRow:from[1]-3;
    const end=i===points.length-2?lastRow:to[1]+4;
-   paintSeatedStrip(layer,from,to,targets[i],targets[i+1],scale,start,end);
+   paintSeatedStrip(layer,from,to,targets[i],targets[i+1],scale,start,end,paint);
  }
 }
 

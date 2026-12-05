@@ -185,6 +185,7 @@ function updateFigurePromille(t){
 }
 function personOptions(name){
  if(name==='Edwin')return [['Ansprechen',talkToEdwin],...edwinActions()];
+ if(name==='Erwin')return erwinConversationOpen()?[['Ansprechen',talkToErwin]]:[];
  if(name==='Werner'&&personAsleep(name))return [];
  const options=[['Ansprechen',()=>clickPerson(name)]];
  if(state.room==='basement')return options;
@@ -202,7 +203,7 @@ function personOptions(name){
  if(skillLevel('stammplatz')&&stammsitzGuests(performance.now()/1000).some(guest=>guest.name===name))
    options.push(['Um einen freien Platz bitten',()=>reserveStammplatz(name)]);
  if(name==='Lissy'&&skillLevel('snoop')&&state.room==='ground')options.push(['Lissy nach einem Geheimnis fragen',()=>travel('kitchen',askLissyForSkillHint)]);
- if(name==='Lissy')options.push(...lissyInventoryAdvice());
+ if(name==='Lissy')options.push(...lissyQuestAdvice(),...lissyInventoryAdvice());
  options.push(...searchClueActions(name),...foundItemQuestions(name),...pubFindTalkOptions(name),...breakfastFollowupActions(name));
  if(name==='Elleg')options.push(...ellegFernetActions());
  if(name==='Elleg'&&canDecorateElleg())options.unshift(['Schlafenden Elleg dekorieren',visitEllegForDecoration]);
