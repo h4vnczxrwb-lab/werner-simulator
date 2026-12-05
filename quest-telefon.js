@@ -295,6 +295,12 @@ function renderQuestJournal(){
    blocks.push(item,reward);
  }
  blocks.push(hint);
+ if(ledger.stories.edwin.stage){
+   const title=document.createElement('h3'),clue=document.createElement('p');
+   title.textContent='Edwins Zielprobe';
+   clue.textContent=edwinQuestHint();
+   blocks.push(title,clue);
+ }
  for(const id of ['asbach','taubenlissy','fassrabatt','marcofoto','kastanienbaum']){
    const lowStock=id==='asbach'&&questProgress(id)==='new'&&ledger.asbach.ml<=asbachOrderThreshold;
    if(id===active||(!lowStock&&questProgress(id)!=='active'))continue;

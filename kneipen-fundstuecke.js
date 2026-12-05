@@ -288,6 +288,8 @@ function inventoryItems(){
  if(finds.kerbfoto&&!finds.kerbfotoGezeigt)add('🖼️','Falsches Kerbfoto',()=>{renderPubPhoto();return photoCanvas.toDataURL();},'Zeig das Foto Werner. Der kennt die Geschichte mit der Puppe am Zapfhahn.');
  if(finds.ellegkarte&&!finds.ellegkarteZurueck)add('🂱','Ellegs Herz-Ass','herz-ass.png','Bring Elleg das Herz-Ass, wenn er am nächsten Abend wieder da und wach ist.');
  items.push(...houseQuestItems());
+ if(ledger.stories.edwin.stage==='camera')add('📷','Edwins Sofortbildkamera',edwinCameraArt,edwinQuestHint());
+ if(ledger.stories.edwin.stage==='photo')add('📷','Sofortbild vom Rekordzettel',edwinScorePhoto,edwinQuestHint());
  if(hasFireKey())add('🔑','Alter Schlüssel mit Feuerwehranhänger','feuerwehrschluessel.png',baseQuestJournalHint('feuerschluessel'));
  if(ledger.asbach.phase==='schluessel')add('🔑','Garagenschlüssel','sportheim-garagenschluessel.png',baseQuestJournalHint('asbach'));
  if(ledger.asbach.phase==='flasche')add('🍾','Drei-Liter-Flasche Asbach','asbach-drei-liter.png',baseQuestJournalHint('asbach'));

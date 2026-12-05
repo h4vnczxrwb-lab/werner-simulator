@@ -10,11 +10,13 @@ const urinalRemark=document.querySelector('#urinal-remark');
 const wcRecordSlip=document.querySelector('#wc-record-slip');
 const urinalRecords=document.querySelector('#urinal-records');
 const urinalRecordBody=urinalRecords.querySelector('tbody');
+const urinalPhotoButton=document.querySelector('#urinal-photo');
 const minUrinalDuration=6;
 const maxUrinalDuration=24;
 let urinalGame=null;
-const urinalRecordKey='werner-urinal-best-v1';
-const startingUrinalRecords={Patrick:100,Toady:80,Tim:40};
+const urinalRecordKey='werner-urinal-best-v2';
+const urinalPointsPerHit=50;
+const startingUrinalRecords={Patrick:500,Toady:400,Tim:200};
 
 function positionWcRecordSlip(){
  const x=142*camera.scale-Math.round(camera.x*camera.scale);
@@ -26,10 +28,16 @@ function positionWcRecordSlip(){
  const paperScale=Math.min(1,.62*camera.scale*canvas.clientWidth/canvas.width);
  wcRecordSlip.style.setProperty('--wc-paper-scale',paperScale);
 }
-function urinalRecordRows(stored=saveJson(urinalRecordKey,{})){
+function readUrinalRecords(){
+ const old=saveJson('werner-urinal-best-v1',{});
+ const migrated=Object.fromEntries(roles.filter(name=>Number.isInteger(old[name])&&old[name]>=0&&old[name]<=470)
+   .map(name=>[name,old[name]*5]));
+ return {...migrated,...saveJson(urinalRecordKey,{})};
+}
+function urinalRecordRows(stored=readUrinalRecords()){
  return roles.map(name=>{
    const score=stored[name];
-   const valid=Number.isInteger(score)&&score>=0&&score<=470;
+   const valid=Number.isInteger(score)&&score>=0&&score<=2350;
    return [name,Math.max(startingUrinalRecords[name]??-1,valid?score:-1)];
  }).filter(([,score])=>score>=0).sort((a,b)=>b[1]-a[1]);
 }
@@ -43,10 +51,12 @@ function showUrinalRecords(){
    return row;
  });
  urinalRecordBody.replaceChildren(...rows);
+ urinalPhotoButton.hidden=Boolean(urinalGame)||!edwinPhotoReady();
  if(urinalGame?.start!=null&&urinalGame.pausedAt==null)urinalGame.pausedAt=performance.now()/1000;
  urinalRecords.showModal();
 }
 wcRecordSlip.addEventListener('click',showUrinalRecords);
+urinalPhotoButton.addEventListener('click',takeEdwinScorePhoto);
 document.querySelector('#urinal-record-slip').addEventListener('click',showUrinalRecords);
 urinalRecords.addEventListener('close',()=>{
  const game=urinalGame;
@@ -60,9 +70,10 @@ urinalRecords.addEventListener('close',()=>{
  game.pausedAt=null;
 });
 function saveUrinalRecord(score){
- noteHighScore('pissoir',score);
+ // Online scores retain their original units so existing records stay comparable.
+ noteHighScore('pissoir',score/5);
  const name=playerName();
- const stored=saveJson(urinalRecordKey,{});
+ const stored=readUrinalRecords();
  const previous=urinalRecordRows(stored);
  if(score<=(previous.find(([player])=>player===name)?.[1]??-1))return '';
  saveWrite(urinalRecordKey,JSON.stringify({...stored,[name]:score}));
@@ -71,10 +82,14 @@ function saveUrinalRecord(score){
 }
 function finishUrinalGame(){
  const points=urinalGame?.points??0;
- const summary=urinalGame?.start!=null?
+ const completed=urinalGame?.start!=null;
+ const quest=ledger.stories.edwin;
+ if(completed&&quest.stage==='camera'&&points>=edwinThreshold)quest.score=Math.max(quest.score,points);
+ const summary=completed?
    'So, fertig. '+points+' Punkte beim Pissoir-Elfmeter.'+saveUrinalRecord(points):'So, fertig.';
  closeUrinalGame();
- finishPlayerWcAction(summary);
+ finishPlayerWcAction(summary+(edwinPhotoReady()?' Fotografiere jetzt den Rekordzettel für Edwin.':''));
+ if(edwinPhotoReady())showUrinalRecords();
 }
 
 function urinalDurationForBladder(percent){
@@ -120,7 +135,7 @@ function moveUrinalJet(game,t,dt,alcohol){
 }
 function scoreUrinalHit(game,t,ball){
  if(t-game.lastHit<.52||Math.hypot(game.jet[0]-ball.x,game.jet[1]-ball.y)>ball.radius)return false;
- game.points+=10;
+ game.points+=urinalPointsPerHit;
  game.lastHit=t;
  game.hit=[ball.x,ball.y];
  game.bounceAt=t;
@@ -270,7 +285,7 @@ function drawUrinalTarget(ball,game,t){
    c.fillStyle='#ffdf89';
    c.font='bold 9px monospace';
    c.textAlign='center';
-   c.fillText('+10',Math.round(hitX),labelY);
+   c.fillText('+'+urinalPointsPerHit,Math.round(hitX),labelY);
  }
  c.restore();
 }

@@ -411,6 +411,34 @@ const tableStories = [
  ].map(([voices,topic,when,lines])=>({topic,voices,when,lines})),
 ];
 
+const wwfTableStories = [
+ ['Royal Rumble 1995', [
+  'Beim Royal Rumble war Shawn Michaels die Nummer eins. Der hat das Ding tatsächlich gewonnen.',
+  'Ich war für den British Bulldog. Der kam als Zweiter rein, und am Schluss waren ausgerechnet die beiden noch übrig.',
+  'Der Bulldog hat ihn schon übers Seil geworfen. Bloß ein Fuß war unten. Ich hab vorm Fernseher schon mitgejubelt.',
+ ]],
+ ['WrestleMania XI', [
+  'Nach dem Rumble hätte ich schwören können, dass Shawn Michaels bei WrestleMania auch den Gürtel holt.',
+  'Diesel hat ihn behalten. Ich war sowieso für den Undertaker. Der hat King Kong Bundy geschlagen.',
+  'Bei der Musik vom Undertaker hat mein kleiner Bruder immer so getan, als müsste er ausgerechnet jetzt aufs Klo.',
+ ]],
+ ['SummerSlam 1995', [
+  'Hast du das Leitermatch beim SummerSlam gesehen? Razor Ramon gegen Shawn Michaels.',
+  'Klar. Ich hab Razor die Daumen gedrückt. Aber Shawn war oben zuerst am Gürtel.',
+  'Mein Vater kam rein und hat gefragt, wieso wir beim Fernsehen alle aufgestanden sind.',
+ ]],
+ ['Survivor Series 1995', [
+  'Bret Hart hat Diesel bei der Survivor Series den Titel abgenommen. Ich dachte, der ist fertig, als er durch den Kommentatorentisch gekracht ist.',
+  'Dann wollte Diesel seine Powerbomb machen und Bret hat ihn einfach eingerollt. Eins, zwei, drei.',
+  'Genau deswegen bin ich für den Hit Man. Der braucht keine zwei Meter, um dich aufs Kreuz zu legen.',
+ ]],
+ ['Hulk Hogan oder Ultimate Warrior?', [
+  'Weißt du noch, WrestleMania sechs? Neunzig war das. Da hat der Ultimate Warrior Hulk Hogan gepinnt.',
+  'Ich war Hogan-Fan. Als der Warrior mit der ganzen Farbe im Gesicht angerannt kam, war mein Bruder schon auf seiner Seite.',
+  'Bei uns hat mein Bruder nach dem Kampf noch das Hogan-Poster verteidigt. Als ob ihm einer den Gürtel aus dem Kinderzimmer holt.',
+ ]],
+].map(([topic,lines])=>({topic,voices:2,lines}));
+
 const tableTalk = {active:null,lastTable:null,next:0,index:0,pairIndex:0,nextJoke:0,heard:new Set()};
 const tableTalkPanel = document.querySelector('#table-talk');
 const tableTalkPlace = document.querySelector('#table-talk-place');
@@ -473,6 +501,15 @@ function pickTableStory(count,[questioner,respondent]){
      tableTalk.index++;
      tableTalk.heard.add(family);
      return family;
+   }
+ }
+ // Start after a few regular conversations, on alternating evenings.
+ if(ledger.day%2===1&&tableTalk.index>=4){
+   const wwfStory=wwfTableStories[Math.floor(ledger.day/2)%wwfTableStories.length];
+   if(!tableTalk.heard.has(wwfStory)){
+     tableTalk.index++;
+     tableTalk.heard.add(wwfStory);
+     return wwfStory;
    }
  }
  const options=tableStories.filter(story=>storyFits(story,count));

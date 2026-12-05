@@ -184,6 +184,7 @@ function updateFigurePromille(t){
  if(relation.textContent!==scoreText)relation.textContent=scoreText;
 }
 function personOptions(name){
+ if(name==='Edwin')return [['Ansprechen',talkToEdwin],...edwinActions()];
  if(name==='Werner'&&personAsleep(name))return [];
  const options=[['Ansprechen',()=>clickPerson(name)]];
  if(state.room==='basement')return options;

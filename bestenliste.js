@@ -170,6 +170,7 @@ function formattedRankingValue(category,score){
  if(category==='waldlicht')return 'Level '+(score-heimwegScoreBase)+' geschafft';
  if(category==='deckel')return mark(score);
  if(category==='bier')return (score/1000).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' l';
+ if(category==='pissoir')return (score*5).toLocaleString('de-DE');
  return score.toLocaleString('de-DE');
 }
 

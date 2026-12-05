@@ -1447,6 +1447,7 @@ function finishWernerShift(t){
  }
 }
 function advanceEvening(t){
+ advanceEdwin(t);
  advanceWernerDrinks(t);
  advanceClock(t);
  advancePendingCounterOrder();
@@ -1704,6 +1705,7 @@ function drawPepperPour(x,y,age){
  if(age>.25&&age<.65)line([[x+4,y-6],[x+3,y-3],[x+2,y]],'#adb877');
 }
 function drawGuests(t){
+ drawEdwin(t);
  for(const guest of guestRoutes){
    if(doubleSceneHides(guest.name,t)||guest.name===playerName()||guest.name===onlineGuest()?.role||hasGuestWcTrip(guest.name)||phoneActor(guest.name))continue;
    if(guest.name==='Idde'&&drawKerbWingman(t))continue;
