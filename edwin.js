@@ -1,7 +1,7 @@
 'use strict';
 
 const edwinTable='table3';
-const edwinThreshold=1500;
+const edwinThreshold=750;
 const edwinQuestXp=30;
 const edwinCameraArt='edwins-polaroid.png';
 const edwinCameraReaction='Wow, das ist eine Polaroid-Kamera! Das ist der neueste Stand der Technik. Wahrscheinlich wird sich hier die nächsten 30 Jahre nichts Wesentliches tun.';
@@ -104,7 +104,7 @@ function edwinQuestHint(){
  if(stage==='member')return 'Edwin hat dich in die Jugendfeuerwehr Rimhorn aufgenommen.';
  if(stage==='photo')return 'Zeig Edwin das Sofortbild vom Rekordzettel. Er kommt an manchen Abenden ab 22 Uhr und sitzt am dritten Tisch oben rechts.';
  if(score>=edwinThreshold)return 'Fotografiere den Rekordzettel im Klo mit der Sofortbildkamera.';
- return 'Erreiche beim Pissoir-Elfmeter mindestens 1.500 Punkte. Fotografiere danach den Rekordzettel.';
+ return 'Erreiche beim Pissoir-Elfmeter mindestens '+edwinThreshold.toLocaleString('de-DE')+' Punkte. Fotografiere danach den Rekordzettel.';
 }
 function edwinConversationOpen(){
  return pubEveningOpen()&&!hallwayVisible()&&Boolean(edwinSeat()&&edwinVisit.arrived);
