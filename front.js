@@ -425,8 +425,9 @@ function drawFront(t){
    ctx.drawImage(villageSeasonArt(frontArt,'front',!ledger.stories.chestnutDay),0,top,canvas.width,height);
    if(ledger.stories.chestnutDay){
      const age=ledger.day-ledger.stories.chestnutDay,scale=canvas.width/frontArt.naturalWidth;
-     drawChestnutFrontView(age>=8?'frucht':age>=5?'laub':'schlauch',0,0,1536,1024,top,scale);
-     if(age>=2&&age<5)drawChestnutFrontView(age>=3?'blatt':'knospe',445,205,600,400,top,scale);
+     const winter=villageSeason()==='Winter';
+     drawChestnutFrontView(winter?'schlauch':age>=8?'frucht':age>=5?'laub':'schlauch',0,0,1536,1024,top,scale);
+     if(!winter&&age>=2&&age<5)drawChestnutFrontView(age>=3?'blatt':'knospe',445,205,600,400,top,scale);
    }
  }
  if(frontDoorAt!==null){

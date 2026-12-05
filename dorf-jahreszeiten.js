@@ -6,22 +6,175 @@ function villageSeason(day=ledger.day){
  return villageSeasons[Math.floor((day-1)/eveningsPerSeason)%villageSeasons.length];
 }
 
-// Snow settles on the roofs and verge of each street. Paths and doors stay clear.
+// Trace the visible roof planes in image coordinates. Keep chimneys, skylights and façades clear.
 const villageWinterSurfaces={
- front:{roof:[[7,30],[15,5],[95,5],[100,29]],verge:[[1,95],[23,91],[39,94],[67,90],[98,90],[100,97],[2,100]]},
- pubYard:{roof:[[1,26],[18,1],[49,20],[47,22],[18,4],[2,29]],verge:[[0,98],[19,92],[34,97],[63,90],[82,87],[100,88],[100,100],[0,100]]},
- gralle:{roof:[[0,38],[77,6],[81,7],[49,29],[3,42]],verge:[[31,79],[53,82],[72,79],[100,79],[100,90],[75,85],[61,86],[39,84]]},
- fire:{roof:[[24,17],[95,26],[100,40],[78,42],[28,22]],verge:[[0,89],[19,93],[38,97],[77,94],[100,91],[100,100],[0,100]]},
- michaelHome:{roof:[[19,23],[80,21],[84,35],[16,38]],verge:[[3,80],[28,77],[47,84],[77,79],[88,79],[100,84],[52,91],[0,92]]},
- raymundoHome:{roof:[[6,25],[27,8],[66,8],[73,14],[87,26],[82,31],[11,28]],verge:[[0,87],[25,88],[61,89],[80,86],[89,83],[92,73],[97,73],[95,89],[70,95],[0,95]]},
- kaiHome:{roof:[[17,41],[66,26],[93,38],[91,41],[66,31],[22,44]],verge:[[48,73],[70,76],[94,82],[100,87],[100,94],[73,87],[50,79]]},
- pitch:{roof:[[2,48],[17,39],[34,43],[45,44],[44,51],[3,54]],verge:[[0,71],[100,62],[100,100],[0,100]]},
- home:{roof:[[26,31],[61,3],[84,31],[82,33],[61,8],[26,36]],verge:[[53,91],[73,83],[100,80],[100,100],[61,100]]},
- neighbors:{roof:[[1,47],[10,27],[45,27],[50,45],[93,44],[92,49],[1,51]],verge:[[1,88],[23,87],[52,85],[78,88],[100,85],[100,90],[59,93],[0,93]]},
- timHome:{roof:[[13,37],[59,10],[82,16],[91,30],[77,31],[57,27],[14,42]],verge:[[0,95],[48,93],[67,95],[100,85],[100,91],[69,100],[0,100]]},
- patrickManuelHome:{roof:[[1,45],[18,29],[46,23],[49,32],[51,15],[85,13],[89,29],[51,33],[13,50]],verge:[[1,94],[25,92],[49,91],[75,83],[100,71],[100,78],[72,91],[43,98],[0,100]]},
+ front:{
+   roofs:[[[10.8,29.3],[17.1,5.9],[91.6,5.9],[99.3,28.7]]],
+ },
+ pubYard:{
+   roofs:[
+     [[1,28.4],[18.6,1],[19.9,.4],[49.9,19.7],[49.1,21.1],[19.4,2.4],[1.5,30]],
+     [[62.7,42.9],[82.4,31.3],[99.9,27],[99.9,28.8],[82.5,33.2],[63.2,44.1]],
+   ],
+ },
+ gralle:{
+   roofs:[[[2.8,39.3],[24.8,25.5],[76.1,5.4],[71.6,10.5],[46.9,29.7],[3.1,40.3]]],
+   openings:[
+     [[34.6,14.4],[39.7,13.6],[39.6,19.5],[34.6,20.4]],
+     [[17.9,31.2],[22.4,28.6],[26.5,26.8],[23.6,29.5]],
+     [[27.7,27.1],[33.5,23.1],[37,22.4],[34.2,25.6]],
+   ],
+ },
+ fire:{
+   roofs:[[[24,9.3],[74,21.7],[95,42],[48.5,40.7]]],
+ },
+ michaelHome:{
+   roofs:[[[15.8,15.9],[78.3,15.7],[84.3,33.6],[16.4,33.6]]],
+   openings:[[[42.3,16],[45.5,16],[45.3,19.6],[42.2,19.6]],[[46.5,13],[49.5,13],[49.4,19],[46.9,19]]],
+ },
+ raymundoHome:{
+   roofs:[
+     [[8.9,18.3],[26,7.3],[48,7.3],[42.9,17.1],[80.8,19.1],[86.6,24],[80.8,26.6],[12.4,22.2]],
+     [[45,7.1],[48.3,1],[71.7,2.7],[74,4.7],[49.5,3.8]],
+     [[1,37.7],[14.5,35],[14.9,48],[.2,49.5]],
+   ],
+ },
+ kaiHome:{
+   roofs:[[[7.6,39.6],[36.3,27.8],[60,21.7],[86.5,32.5],[92.4,36.4],[9.9,40.2]]],
+   openings:[[[47.2,22],[49.6,22],[49.7,26],[47.2,26.6]],[[55.3,18.1],[60.4,18.3],[60.4,22.9],[55.2,24.3]]],
+ },
+ pitch:{
+   roofs:[
+     [[.1,40.4],[4.4,38.3],[63.5,44.1],[64.1,44.9],[4.4,39.7],[.1,41.4]],
+     [[65.8,46.2],[69.5,44.5],[76.5,45],[77.2,46.1],[70.2,45.4],[66.1,47.1]],
+   ],
+   verge:[[0,66.6],[25,65.8],[53,66],[74,65.3],[100,64.9],[100,100],[0,100]],
+ },
+ home:{
+   roofs:[
+     [[28.3,37.9],[60.4,3.5],[61.3,4.2],[29.2,39]],
+     [[60.4,3.5],[61.7,3.9],[86.4,31.6],[85.4,33.1]],
+   ],
+ },
+ neighbors:{
+   roofs:[
+     [[.1,39.8],[6.7,25.9],[46.8,25.8],[51,45.2],[.1,45.1]],
+     [[57,35.9],[80,14.4],[100,30.6],[100,32.5],[80,16.9],[57.8,37.4]],
+   ],
+   openings:[[[33.1,23.3],[35.8,23.4],[36.2,27.4],[33.5,27.4]]],
+ },
+ timHome:{
+   roofs:[
+     [[9.5,33.1],[27.5,19.7],[84.3,10.1],[74,28.4],[11.3,34.9]],
+     [[87.4,43.2],[99.7,43],[99.8,46.9],[85.4,47.1]],
+   ],
+   openings:[[[32,12.8],[35.7,12.8],[35.7,19.7],[32,20.1]]],
+ },
+ patrickManuelHome:{
+   roofs:[
+     [[.1,34.7],[20.7,17.1],[80.5,11],[76.1,27.1],[38.7,27.8],[24.8,45.1],[.1,45.4]],
+     [[89,37.9],[99.9,26.2],[99.9,36.5]],
+   ],
+   openings:[
+     [[30.5,13.5],[34.1,13.3],[34.1,16.3],[30.8,16.8]],
+     [[63.7,11.4],[68.5,10.9],[68.7,14.5],[64,14.5]],
+     [[26.7,22.3],[30.1,19.7],[34,19.4],[31.5,22.3]],
+   ],
+ },
 };
 const villageSeasonImages=new WeakMap();
+const winterChestnutArt=new Image();
+winterChestnutArt.src='./blick-kastanie-laub.webp';
+let winterChestnutCanopy=null;
+const winterGoldFoliage={
+ front:[[54,54,98,70]],
+ gralle:[[94,53,100,76]],
+ fire:[[92,46,100,92]],
+ michaelHome:[[85,0,100,59]],
+ raymundoHome:[[86,1,100,47]],
+ kaiHome:[[76,16,100,82],[0,28,21,55],[15,49,60,65],[52,51,78,67]],
+ pitch:[[4,5,100,38]],
+ home:[[0,0,27,64],[84,50,100,89],[59,80,100,100]],
+ neighbors:[[91,58,100,73]],
+ timHome:[[0,0,35,23],[0,35,16,67],[18,52,43,65],[48,53,79,71],[88,19,100,43]],
+ patrickManuelHome:[[75,35,94,58],[69,64,84,83],[84,57,95,79]],
+};
+// Low-contrast foliage needs a location mask so pale snow reads behind the buildings.
+const winterLandscape={
+ front:{grass:[[[0,71],[11,64],[11,69],[0,80]]]},
+ pubYard:{grass:[[[62,97],[74,93],[93,92],[100,96],[100,100],[62,100]]]},
+ gralle:{woods:[[[85,55],[93,53],[100,52],[100,74],[88,78]]]},
+ fire:{woods:[[[0,14],[6,14],[15,22],[10,26],[0,24]],[[70,19],[83,15],[100,19],[100,34],[87,28]]]},
+ michaelHome:{grass:[[[5,74],[17,68],[39,69],[47,73],[31,79],[10,79]],[[78,78],[96,74],[100,77],[93,83],[76,82]]]},
+ raymundoHome:{woods:[[[80,44],[87,41],[100,42],[100,50],[93,50],[91,47],[81,49]]]},
+ kaiHome:{
+   woods:[[[0,41],[3,36],[7,33],[11,34],[14,29],[20,33],[17,41],[9,45],[0,47]]],
+   grass:[[[0,46],[9,45],[13,50],[12,54],[0,50]],[[57,63],[69,64],[82,68],[91,71],[100,69],[100,86],[83,80],[67,72],[57,69]]],
+ },
+ pitch:{woods:[[[0,16],[7,18],[13,23],[20,20],[25,22],[30,18],[36,19],[39,14],[44,11],[48,6],[54,6],
+   [57,2],[63,0],[100,0],[100,37],[82,38],[69,40],[52,36],[26,34],[0,36]]]},
+ home:{
+   woods:[[[81,51],[91,45],[100,41],[100,71],[86,77],[81,67]],[[0,2],[16,8],[25,24],[27,43],[19,54],[0,62]]],
+   grass:[[[59,85],[77,83],[89,79],[100,80],[100,100],[81,100],[72,89]]],
+   settled:[[[25.1,55.8],[28.5,55.5],[28.5,67.7],[27.2,68.9],[24.8,68.4],[23.3,69.1],
+     [21.5,69.2],[19.9,70],[17.7,70.2],[20.1,66.4],[22.7,61.6]]],
+ },
+ neighbors:{grass:[[[23,79],[27,67],[30,67],[28,79]],[[37,68],[46,68],[43,79],[39,79]]]},
+ timHome:{
+   woods:[[[0,0],[34,0],[28,6],[20,10],[13,13],[10,22],[0,24]],
+     [[0,36],[7,35],[15,43],[14,52],[8,60],[0,62]],
+     [[47,61],[51,55],[61,54],[66,59],[73,56],[81,59],[75,68],[63,73],[51,71]]],
+   grass:[[[0,62],[11,61],[16,64],[15,68],[0,66]],[[28,63],[43,61],[55,64],[53,69],[28,69]]],
+ },
+};
+// Kerb lines are split where a cleared entrance or driveway meets the road.
+const winterPlowedBanks={
+ front:[
+   [[.5,94,1.3],[6,92.9,1.8],[9,92.2,.7]],
+   [[30,92.3,.7],[39,92.1,2.1],[57,91.8,2.4],[76,91.6,2.5],[98.5,91.2,2.2]],
+ ],
+ pubYard:[
+   [[1,92.4,1.8],[15,91.3,2.1],[31,90.4,1.8],[37,90.4,.7]],
+   [[63,97.6,.6],[73,94.5,2],[85,92.7,2.4],[99,92.8,2]],
+ ],
+ gralle:[
+   [[3,69.3,.5],[12,73,1],[19,76.4,.7]],
+   [[36,82.3,.7],[49,85.7,1.2],[65,87.6,2],[84,88.8,2.2],[99,89.8,1.7]],
+ ],
+ fire:[
+   [[1,93,1.3],[7,93.1,.7]],
+   [[50,94.8,.7],[61,94.4,1.5],[79,93.2,2.2],[99.5,91.6,2.3]],
+ ],
+ michaelHome:[
+   [[1,89.1,1.4],[16,88,1.9],[28,87.1,1.5],[34,86.4,.6]],
+   [[58,86.1,.6],[70,84.8,1.4],[85,83.5,1.7],[99.5,82.5,1.5]],
+ ],
+ raymundoHome:[
+   [[1,91.8,2.1],[18,91.2,2.2],[32,90.5,1.6],[45,90.2,.6]],
+   [[56,89.9,.6],[72,89.1,1.3],[84,88,1.6],[91,85.8,1.5],[94,82.5,1.2],[96,74.9,.8]],
+ ],
+ kaiHome:[
+   [[1,50.2,.5],[11,54.8,.9],[24,62.9,1.4],[28,65.8,.5]],
+   [[45,77.1,.6],[55,83.8,1.6],[69,92.9,2.1],[81,99.5,2.2]],
+ ],
+ home:[
+   [[31,73.4,.5],[33,79.7,1],[37,88,1.35],[41.8,95,1.9],[44.5,99.9,2.1]],
+ ],
+ neighbors:[
+   [[1,86.2,1.6],[5,86.2,.7]],
+   [[25,86.3,.7],[32,86.4,1.7],[42,86.7,1.9],[48,86.7,.6]],
+   [[82,86.6,.7],[91,86.5,1.8],[99.5,86.5,1.7]],
+ ],
+ timHome:[
+   [[1,89.1,1.4],[10,89.8,2.1],[19,90.6,.6]],
+   [[34,91.4,.7],[43,91.9,1.7],[56,92.4,2.1],[63,92.6,.8]],
+ ],
+ patrickManuelHome:[
+   [[40,97,.7],[54,94.8,1.8],[67,90.7,2.3],[81,85.7,2.3],[92,79.4,1.8],[98,73.6,1.3],[99.5,69.4,.7]],
+ ],
+};
+const chestnutCanopyOutline=[[14,48],[18,33],[24,28],[29,19],[38,9],[42,9],
+ [49,15],[53,25],[57,34],[59,47],[58,59],[51,67],[35,66],[21,61],[15,55]];
 
 function paintSeasonSurface(paint,vertices,color){
  if(!vertices?.length)return;
@@ -39,11 +192,78 @@ function villageSnowMask(art,view){
  mask.width=art.width;
  mask.height=art.height;
  const paint=mask.getContext('2d',{willReadFrequently:true});
- paintSeasonSurface(paint,surface.roof,'#f00');
- paintSeasonSurface(paint,surface.verge,'#009');
- const middle=surface.verge.reduce((sum,[,y])=>sum+y,0)/surface.verge.length;
- paintSeasonSurface(paint,surface.verge.map(([x,y])=>[x,middle+(y-middle)*.65]),'#00f');
+ for(const roof of surface.roofs)paintSeasonSurface(paint,roof,'#f00');
+ if(surface.openings){
+   paint.globalCompositeOperation='destination-out';
+   for(const opening of surface.openings)paintSeasonSurface(paint,opening,'#000');
+   paint.globalCompositeOperation='source-over';
+ }
+ if(surface.verge){
+   paintSeasonSurface(paint,surface.verge,'#009');
+   const middle=surface.verge.reduce((sum,[,y])=>sum+y,0)/surface.verge.length;
+   paintSeasonSurface(paint,surface.verge.map(([x,y])=>[x,middle+(y-middle)*.65]),'#00f');
+ }
  return paint.getImageData(0,0,art.width,art.height).data;
+}
+function villageLandscapeMask(art,view){
+ const landscape=winterLandscape[view];
+ if(!landscape)return null;
+ const mask=document.createElement('canvas');
+ mask.width=art.width;
+ mask.height=art.height;
+ const brush=mask.getContext('2d',{willReadFrequently:true});
+ for(const area of landscape.woods??[])paintSeasonSurface(brush,area,'#f00');
+ for(const area of landscape.grass??[])paintSeasonSurface(brush,area,'#0f0');
+ if(landscape.settled){
+   brush.filter='blur(1.3px)';
+   for(const area of landscape.settled)paintSeasonSurface(brush,area,'#00f');
+ }
+ return brush.getImageData(0,0,art.width,art.height).data;
+}
+const plowedSnowDepth={
+ front:4.1,pubYard:6.1,gralle:8,fire:5,michaelHome:5.1,raymundoHome:4.3,
+ kaiHome:3.1,home:4.2,neighbors:3.3,timHome:3.9,patrickManuelHome:4.4,
+};
+const plowedSnowLandSide={pubYard:[1,-1]};
+function plowedSnowProfiles(width,height,view){
+ const banks=winterPlowedBanks[view];
+ if(!banks)return null;
+ const columns=[];
+ const unit=height/100;
+ for(const [index,bank] of banks.entries()){
+   const start=bank[0][0]*width/100,end=bank.at(-1)[0]*width/100;
+   for(let segment=1;segment<bank.length;segment++){
+     const [a,b]=[bank[segment-1],bank[segment]];
+     const left=a[0]*width/100,right=b[0]*width/100;
+     for(let x=Math.ceil(left);x<right&&x<width;x++){
+       const t=(x-left)/(right-left);
+       const fade=smooth(limit(Math.min(x-start,end-x)/(width*.027)));
+       const mound=.91+.16*Math.sin(x*.044+index)+.09*Math.cos(x*.097);
+       const side=plowedSnowLandSide[view]?.[index]??1;
+       const inset=(.27+.18*Math.sin(x*.058+index)+.11*Math.cos(x*.117))*unit;
+       const edge=(a[1]+(b[1]-a[1])*t)*unit-inset*side;
+       const ridge=(a[2]+(b[2]-a[2])*t)*unit*mound;
+       const depth=plowedSnowDepth[view]*unit*(.57+.43*mound);
+       columns[x]={edge,ridge,depth,fade,side};
+     }
+   }
+ }
+ return columns;
+}
+function blendPlowedSnow(pixels,i,profile,y){
+ const {edge,ridge,depth,fade,side}=profile;
+ const behind=(edge-y)*side;
+ if(behind<=0||behind>=ridge+depth)return;
+ const face=smooth(limit(behind/Math.max(1.15,ridge*.28)));
+ const trail=1-smooth(limit((behind-ridge-depth*.42)/(depth*.58)));
+ const cover=fade*face*trail*.94;
+ const crest=1-smooth(limit(Math.abs(behind-ridge)/Math.max(1.7,ridge*.86)));
+ const frontSlope=1-smooth(limit(behind/Math.max(2,ridge)));
+ // Darker compressed snow on the street face, loose powder toward the back.
+ const shade=22*crest-32*frontSlope;
+ pixels[i]+=(184+shade-pixels[i])*cover;
+ pixels[i+1]+=(199+shade-pixels[i+1])*cover;
+ pixels[i+2]+=(216+shade-pixels[i+2])*cover;
 }
 function drawSeasonTreeCanopy(paint,season){
  const {width,height}=paint.canvas;
@@ -60,10 +280,37 @@ function drawSeasonTreeCanopy(paint,season){
    }
  }
 }
+function drawWinterChestnut(paint){
+ if(!winterChestnutArt.naturalWidth)return;
+ const {width,height}=paint.canvas;
+ if(winterChestnutCanopy?.width!==width||winterChestnutCanopy?.height!==height){
+   const canopy=document.createElement('canvas');
+   canopy.width=width;
+   canopy.height=height;
+   const brush=canopy.getContext('2d',{willReadFrequently:true});
+   paintSeasonSurface(brush,chestnutCanopyOutline,'#000');
+   brush.globalCompositeOperation='source-in';
+   brush.drawImage(winterChestnutArt,0,0,width,height);
+   const frame=brush.getImageData(0,0,width,height);
+   for(let i=0;i<frame.data.length;i+=4){
+     if(!frame.data[i+3])continue;
+     const r=frame.data[i],g=frame.data[i+1],b=frame.data[i+2];
+     if(g-b<=7||g<r*.96){frame.data[i+3]=0;continue;}
+     const light=Math.min(248,174+g*.78);
+     frame.data[i]=light-7;
+     frame.data[i+1]=light;
+     frame.data[i+2]=light+6;
+   }
+   brush.putImageData(frame,0,0);
+   winterChestnutCanopy=canopy;
+ }
+ paint.drawImage(winterChestnutCanopy,0,0);
+}
 function villageSeasonArt(image,view,bareTree=false){
  const season=villageSeason();
  if(season==='Sommer'||!image.naturalWidth)return image;
- const key=[image.currentSrc,view,season,bareTree].join('|');
+ const chestnut=season==='Winter'&&view==='front'&&winterChestnutArt.naturalWidth>0;
+ const key=[image.currentSrc,view,season,bareTree,chestnut].join('|');
  const cached=villageSeasonImages.get(image);
  if(cached?.key===key)return cached.art;
  const art=document.createElement('canvas');
@@ -75,6 +322,10 @@ function villageSeasonArt(image,view,bareTree=false){
  const frame=paint.getImageData(0,0,art.width,art.height);
  const pixels=frame.data;
  const snow=winter?villageSnowMask(art,view):null;
+ const landscape=winter?villageLandscapeMask(art,view):null;
+ const plowed=winter?plowedSnowProfiles(art.width,art.height,view):null;
+ const goldenPlants=winter?(winterGoldFoliage[view]??[]).map(([x1,y1,x2,y2])=>
+   [x1*art.width/100,y1*art.height/100,x2*art.width/100,y2*art.height/100]):[];
  for(let i=0;i<pixels.length;i+=4){
    const r=pixels[i],g=pixels[i+1],b=pixels[i+2];
    const green=Math.max(0,Math.min(1,(g-b-8)/42))*Math.max(0,Math.min(1,(g-r+6)/30));
@@ -82,19 +333,45 @@ function villageSeasonArt(image,view,bareTree=false){
      pixels[i]=r*.83+6+green*35;
      pixels[i+1]=g*.86+9+green*32;
      pixels[i+2]=b*.91+15+green*55;
+     const x=i/4%art.width,y=Math.floor(i/4/art.width);
+     const gold=g-b>13&&g<129&&r>=g&&r-g<42&&goldenPlants.some(([x1,y1,x2,y2])=>x>=x1&&x<=x2&&y>=y1&&y<=y2)
+       ?Math.min(.71,(g-b-12)/42)*(1-(r-g)/85):0;
+     const seed=Math.imul(Math.floor(x/2)+13,374761393)^Math.imul(Math.floor(y/2)+23,668265263);
+     const speckle=.27+(Math.imul(seed^(seed>>>13),1274126177)>>>24)/520;
+     const distant=landscape?.[i]>0&&b<g*1.32
+       ?Math.min(.53,(.14+g/350)*speckle)*landscape[i+3]/255:0;
+     const lawn=landscape?.[i+1]>0&&g>b
+       ?(.47+speckle*.21)*landscape[i+3]/255:0;
+     const foreground=view==='timHome'&&landscape?.[i]>0&&g>b&&r<g+57
+       ?limit((g-b)/19)*landscape[i+3]/255:0;
+     const frost=view!=='detail'&&!(view==='pitch'&&y>art.height*.64)
+       ?Math.min(.87,Math.max(green,gold)*(.92+Math.cos(x*.17-y*.13)*.17)+distant*(1-Math.max(green,gold))+lawn+.58*foreground):0;
+     if(frost){
+       pixels[i]+=(177+g*.28-pixels[i])*frost;
+       pixels[i+1]+=(197+g*.23-pixels[i+1])*frost;
+       pixels[i+2]+=(216+g*.18-pixels[i+2])*frost;
+     }
      if(snow?.[i+3]){
        const roof=snow[i]>0;
-       const blueSky=roof&&b>r+9;
-       if(!blueSky){
-         const x=i/4%art.width,y=Math.floor(i/4/art.width);
-         const grain=(Math.sin(x*.31+y*.12)*Math.sin(y*.77)+Math.sin(x*2.7+y*.34))*.09;
-         const cover=Math.min(.91,(roof ? .73 : snow[i+2]/255*.86)+grain)*snow[i+3]/255;
+       const foliage=roof&&(green>.25||foreground>.28);
+       if(!foliage){
+         const grain=(Math.sin(x*.31+y*.12)*Math.sin(y*.77)+Math.sin(x*2.7+y*.34))*.06;
+         const drift=roof?0:Math.sin(x*.077+y*.051)*Math.cos(y*.19)*.13;
+         const cover=Math.min(.91,(roof ? .81 : snow[i+2]/255*.76)+grain+drift)*snow[i+3]/255;
          const light=(r+g+b)/3;
          pixels[i]+=(169+light*.23-pixels[i])*cover;
          pixels[i+1]+=(184+light*.23-pixels[i+1])*cover;
          pixels[i+2]+=(207+light*.18-pixels[i+2])*cover;
        }
      }
+     if(landscape?.[i+2]){
+       const cover=.74*landscape[i+3]/255;
+       const groundLight=(r+g+b)/3;
+       pixels[i]+=(159+groundLight*.42-pixels[i])*cover;
+       pixels[i+1]+=(173+groundLight*.4-pixels[i+1])*cover;
+       pixels[i+2]+=(191+groundLight*.36-pixels[i+2])*cover;
+     }
+     if(plowed?.[x])blendPlowedSnow(pixels,i,plowed[x],y);
    }else if(autumn){
      pixels[i]=r+6+green*83;
      pixels[i+1]=g+green*8;
@@ -106,6 +383,7 @@ function villageSeasonArt(image,view,bareTree=false){
    }
  }
  paint.putImageData(frame,0,0);
+ if(chestnut)drawWinterChestnut(paint);
  if(!winter&&view==='front'&&bareTree)drawSeasonTreeCanopy(paint,season);
  villageSeasonImages.set(image,{key,art});
  return art;
