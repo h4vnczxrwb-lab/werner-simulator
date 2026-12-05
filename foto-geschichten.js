@@ -38,8 +38,7 @@ function tellLissyAboutPigeon(){
  if(questProgress('taubenlissy')!=='active'||personAsleep('Lissy'))return;
  const stage=keepsakeStage('taubenring');
  let hint;
- if(!stage||stage==='suchen')hint='Weißte was? Dem Gerd fehlt so ein blauer Taubenring. De Sascha hatt den in der Jackentasch. Frag den mal, wo er die Jacke ausgezogen hat.';
- else if(stage==='hinweis')hint='Der blaue Ring, den ihr sucht: Guck am Sportplatz zwischen die Bretter von der Sitzbank. Da kullert so ein Ding gleich nei.';
+ if(!stage||stage==='suchen'||stage==='hinweis')hint=houseKeepsakes.taubenring.clue;
  else if(stage==='dabei')hint='Den blauen Ring in deiner Tasch vermisst der Gerd. Klingel bei ihm, der freut sich!';
  else{
    const next=activePhoneQuest()??nextPhoneQuest();

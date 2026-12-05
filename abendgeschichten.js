@@ -409,7 +409,7 @@ function tvActions(){
    }]);
    if(!wernerSleepAtTv(t))options.push(['Mit Werner unterhalten',talkToWerner],...wernerKerbTreeActions(tvActions),...wernerVolumeActions(tvActions),...wernerSecretTrade(tvActions),...pubFindTalkOptions('Werner'),
      ...gralleErrandActions().filter(([,action])=>action===deliverGralleKeg),
-     ...asbachCounterActions().filter(([,action])=>action===deliverSportAsbach));
+     ...asbachCounterActions('Werner').slice(0,-1));
  }
  options.push(['Zurück zum Stammtisch',()=>travel('regulars',regulars)]);
  return options;
@@ -556,3 +556,4 @@ flipButton.addEventListener('click',()=>useCoasterButton(performance.now()/1000)
 document.querySelector('#coaster-back').addEventListener('click',()=>{
  const at=flips?.at;closeCoasterFlip();if(at&&readyAt(at))tableVisit(at);
 });
+

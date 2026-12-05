@@ -3,7 +3,7 @@
 const powerRulings=['zählt','wiederholen','abstimmen'];
 const petraAnswers=['holen','hörer','ausrichten'];
 const schnitzelChoicesTonight=['selbst','teilen','tauschen'];
-const groupPhotoSpot=[319,16,24,16];
+const groupPhotoSpot=[298,1,16,10];
 const groupPhotoNames=()=>['Werner','Lissy','Elleg',...roles];
 const requestTrackCount=4;
 const requestSongSeconds=16;
@@ -349,7 +349,7 @@ function goToGroupPhoto(){
 }
 function clickGroupPhoto(x,y){
  if(!groupPhotoWall()||!pubEveningOpen()||!hitRegion(groupPhotoSpot,x,y))return false;
- goToGroupPhoto();
+ showGroupPhoto(groupPhotoWall());
  return true;
 }
 

@@ -167,17 +167,17 @@ function openLampRhythm(shade){
  drawLampCloseup();
  lampRhythmName.textContent=shade.name;
  lampRhythmScore.textContent='0 Punkte';
- lampRhythmStatus.textContent='Triff das aufleuchtende Feld genau im Takt. Tippe auf den Kreis oder nutze 1–6.';
+ lampRhythmStatus.textContent='Triff das aufleuchtende Feld im Takt.';
  lampRhythmCrowd.textContent='';
  lampRhythmPlay.textContent='Los trommeln';
  lampRhythmPlay.hidden=false;
  lampRhythmRing.dataset.phase='ready';
  lampRhythmDialog.showModal();
- lampRhythmPlay.focus();
+ startLampRhythm();
 }
 async function startLampRhythm(){
  const game=lampRhythm;
- if(!game||!['ready','done'].includes(game.phase)||!canPlayLamps())return;
+ if(!game||!['ready','done'].includes(game.phase))return;
  stopLampRhythmAudio(game);
  Object.assign(game,{phase:'loading',note:0,hits:0,streak:0,score:0,cheers:0,nextCheer:0,lastCheer:-Infinity,audio:null,source:null});
  lampRhythmScore.textContent='0 Punkte';
@@ -189,25 +189,29 @@ async function startLampRhythm(){
  if(stereo.on)stopStereo();
  if(externalGameMusic)setExternalGameMusic(false);
  const audio=prepareRoomAudio();
- const buffer=audio?await Promise.race([loadRoomSound(lampRhythmTrack),new Promise(resolve=>setTimeout(()=>resolve(null),1800))]):null;
- if(game!==lampRhythm)return;
+ const track=new Audio(roomSoundUrl(lampRhythmTrack));
+ game.track=track;
  game.phase='playing';
- game.start=performance.now()/1000+.2;
- if(buffer&&roomAudio===audio&&audio.state==='running'){
-   game.audio=audio;
-   game.start=audio.currentTime+.2;
-   const source=audio.createBufferSource();
-   source.buffer=buffer;
-   source.connect(effectsOutput);
-   source.start(game.start);
-   source.onended=()=>{source.disconnect();if(game.source===source)game.source=null;};
-   game.source=source;
- }
+ game.start=performance.now()/1000;
  lampRhythmRing.dataset.phase='playing';
- lampRhythmStatus.textContent=buffer&&game.audio?'Aqua · Barbie Girl':'Achte auf den Leuchtring.';
+ lampRhythmStatus.textContent='Barbie Girl · Triff die leuchtende Zahl!';
+ try{
+   await track.play();
+   if(game!==lampRhythm||game.track!==track){track.pause();return;}
+ }catch{
+   if(game!==lampRhythm||game.track!==track)return;
+   const buffer=audio&&await loadRoomSound(lampRhythmTrack);
+   if(game!==lampRhythm||game.track!==track||game.phase!=='playing')return;
+   if(buffer&&audio.state==='running'){
+     const source=audio.createBufferSource();
+     source.buffer=buffer;source.connect(effectsOutput);
+     source.start(0,Math.min(buffer.duration-.01,performance.now()/1000-game.start));
+     game.source=source;
+   }else lampRhythmStatus.textContent='Ton konnte nicht starten. Triff die leuchtende Zahl!';
+ }
  lampRhythmPads[0].focus();
 }
-function lampRhythmTime(game,t){return (game.audio?.currentTime??t)-game.start;}
+function lampRhythmTime(game,t){return game.track&&!game.track.paused&&game.track.currentTime>0?game.track.currentTime:t-game.start;}
 function lampNoteTime(index){return lampRhythmIntro+index*lampRhythmBeat;}
 function advanceLampNotes(game,elapsed){
  while(game.note<lampRhythmPattern.length&&elapsed>lampNoteTime(game.note)+lampRhythmWindow){
@@ -228,7 +232,7 @@ function lampCheer(game,t,elapsed,final=false){
 }
 function strikeLampRhythm(index,t=performance.now()/1000){
  const game=lampRhythm;
- if(game?.phase!=='playing'||!canPlayLamps())return;
+ if(game?.phase!=='playing')return;
  const elapsed=lampRhythmTime(game,t);
  if(elapsed<0||game.note>=lampRhythmPattern.length)return;
  advanceLampNotes(game,elapsed);
@@ -269,7 +273,7 @@ function finishLampRhythm(game,t,elapsed){
 function advanceLampRhythm(t){
  const game=lampRhythm;
  if(!game)return;
- if(!canPlayLamps()){closeLampRhythm();return;}
+ if(state.room!=='ground'){closeLampRhythm();return;}
  if(game.phase!=='playing')return;
  const elapsed=lampRhythmTime(game,t);
  if(elapsed-game.lastCheer>2.25&&lampRhythmCrowd.textContent)lampRhythmCrowd.textContent='';
@@ -291,6 +295,7 @@ function advanceLampRhythm(t){
  }
 }
 function stopLampRhythmAudio(game){
+ if(game.track){game.track.pause();game.track=null;}
  if(!game.source)return;
  try{game.source.stop();}catch{/* The track may just have ended. */}
  game.source=null;

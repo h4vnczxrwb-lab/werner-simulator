@@ -318,11 +318,7 @@ function clickTableCoin(x,y){
  if(state.node!=='table3'||state.seat!=='table3'||state.trail.length||state.freeTarget||playerAsleep())return false;
  const seat=playerSeatAt('table3',performance.now()/1000);
  if(!seat||!hitRegion([seat.pos[0]-9,seat.pos[1]-7,19,21],x,y)||foundSecrets().found.includes('stuhlmuenze'))return false;
- if(secretSearches.stuhlmuenze===0){
-   secretSearches.stuhlmuenze=1;
-   speak(playerName(),'Moment mal, da liegt was unten am Stuhl.',locationActions);
-   openFiveMarkDetail(['Einstecken',takeTableCoin]);
- }else takeTableCoin();
+ openCoinSearch(true);
  return true;
 }
 function takeTableCoin(){

@@ -110,7 +110,7 @@ function syncQuestRewards(progress){
  progressFloat('+'+points+(points===1?' Skillpunkt':' Skillpunkte'),'#ffe4ae');
 }
 function questAccess(id){
- return ownQuestPhone().active===id||questProgress(id)!=='new';
+ return ownQuestPhone().active===id||questProgress(id)!=='new'||id==='asbach'&&ledger.asbach.ml<=asbachOrderThreshold;
 }
 function activePhoneQuest(){
  const active=ownQuestPhone().active;
@@ -204,7 +204,7 @@ questRingButton.addEventListener('click',walkToQuestPhone);
 
 const twinQuestClues={
  wimpel:()=>keepsakeStage('wimpel')==='suchen'?'Elleg sitzt am Tresen. Frag ihn vor 23 Uhr.':null,
- taubenring:()=>keepsakeStage('taubenring')==='suchen'?'Such Toady beim Werner. Am Sportplatz lohnt sich ein Blick in die Ritze der Sitzbank.':null,
+ taubenring:()=>keepsakeStage('taubenring')==='suchen'?'Die Jacke hängt im Vorraum neben der Tür zum Schankraum.':null,
  glasnudeln:()=>keepsakeStage('glasnudeln')==='suchen'?'Frag Lissy beim Werner nach dem Rezeptzettel an ihrer Kartei.':null,
  brotdose:()=>keepsakeStage('brotdose')==='suchen'?'Am Feuerwehrhaus liegen die Jugendhelme. Dort hat Idde den Gürtel zuletzt gesehen.':null,
  controller:()=>keepsakeStage('controller')==='suchen'?'Frag Michael beim Werner. Schau anschließend hinter dem Fernseher nach dem roten Punkt.':null,
@@ -234,7 +234,7 @@ function baseQuestJournalHint(id){
    if(stage==='hinweis')return quest.clue;
  }
  if(id==='asbach'){
-   if(ledger.asbach.phase==='flasche')return 'Bring Werner die Drei-Liter-Flasche. Nach dem Wechsel ist er hinten am Fernseher.';
+   if(ledger.asbach.phase==='flasche')return 'Bring die Drei-Liter-Flasche zu Werner oder Lissy in die Kneipe.';
    if(ledger.asbach.phase==='schluessel')return 'Der Garagenschlüssel ist im Inventar. Öffne die Garage am Sportheim und schau ins Regal.';
  }
  if(id==='kastanienbaum')return ({baum:'Frag Werner nach dem kahlen Baum.',werner:'Frag Lissy nach dem Messinggriff.',montiert:'Dreh den reparierten Hofhahn auf.',griff:'Setz den Griff auf den Hahn an der Hofeinfahrt.'})[ledger.stories.chestnutStep]??'Schau an der Hofeinfahrt in die Ablaufrinne.';
@@ -294,11 +294,12 @@ function renderQuestJournal(){
    blocks.push(item,reward);
  }
  blocks.push(hint);
- for(const id of ['taubenlissy','fassrabatt','marcofoto','kastanienbaum']){
-   if(questProgress(id)!=='active')continue;
+ for(const id of ['asbach','taubenlissy','fassrabatt','marcofoto','kastanienbaum']){
+   const lowStock=id==='asbach'&&questProgress(id)==='new'&&ledger.asbach.ml<=asbachOrderThreshold;
+   if(id===active||(!lowStock&&questProgress(id)!=='active'))continue;
    const title=document.createElement('h3'),clue=document.createElement('p');
    title.textContent=questCalls[id].title;
-   clue.textContent=questJournalHint(id);
+   clue.textContent=lowStock?'Sprich Werner oder Lissy auf den fast leeren Asbach-Spender an.':questJournalHint(id);
    blocks.push(title,clue);
  }
  if(hasGralleErrand){

@@ -178,6 +178,10 @@ function personOptions(name){
  if(name==='Werner'&&(ledger.stories.marioShirtRead||ledger.stories.heardWernerStories.includes(4))){
    options.push(marioStoryAction());
  }
+ if(name==='Werner'||name==='Lissy'){
+   options.push(...asbachCounterActions(name).slice(0,-1));
+   if(saschaJacketWaiting())options.push(['Nach Saschas Jacke fragen',()=>villagePubScene(name,houseKeepsakes.taubenring.clue,[['Zum Vorraum',()=>travel('foyer',speakFoyer)]] )]);
+ }
  if(name===kerbStarName&&kerb.active){
    if(pubEveningOpen()&&!dartFocus())options.push(kerbStarBenchAction(),gruenewaldCoachingAction());
    options.push(kerbStarShirtAction());

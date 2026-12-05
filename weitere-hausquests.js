@@ -12,8 +12,8 @@ const houseKeepsakes={
  },
  taubenring:{
    host:'Gerd · Sprechanlage',guest:'Toady',item:'Gerds blauer Taubenring',icon:'📎',asset:'gerds-taubenring.png',
-   request:'Mir fehlt einer von den blauen Taubenringen. Der Sascha hatte so einen in der Jackentasche. Frag ihn beim Werner.',
-   clue:'Den losen Ring hab ich am Sportplatz auf die Bank gelegt, als ich meine Jacke ausgezogen hab. Schau mal in der Ritze von der Sitzbank.',
+   request:'Mir fehlt einer von den blauen Taubenringen. Der Sascha hat den in seiner Jacke vergessen. Die hängt beim Werner im Vorraum, gleich neben der Tür zum Schankraum.',
+   clue:'Saschas Jacke hängt im Vorraum neben der Schankraumtür. Schau in die rechte Tasche.',
    bring:'Den blauen Taubenring zurückgeben',
    thanks:'Genau der! Den leg ich gleich zu den anderen, ehe ich wieder suchen muss.',
  },
@@ -110,8 +110,16 @@ function collectKeepsake(id){
  setKeepsakeStage(id,'dabei');
  return true;
 }
-function keepsakeSportBenchAction(){
- return keepsakeStage('taubenring')==='hinweis'?['In der Ritze der Sportplatzbank nachsehen',inspectSportBench]:null;
+function saschaJacketWaiting(){return ['suchen','hinweis'].includes(keepsakeStage('taubenring'));}
+const saschaJacketSpot=[259,278,12,17];
+function inspectSaschaJacket(){
+ if(!saschaJacketWaiting())return;
+ openQuestItemDetail(forgottenJacketAsset,'Saschas Jacke','Am Kragen steht „Sascha“. In der rechten Tasche klappert etwas.',[
+   'In die rechte Tasche greifen',()=>{
+     if(!saschaJacketWaiting())return;
+     setKeepsakeStage('taubenring','dabei');
+     openQuestItemDetail(houseKeepsakes.taubenring.asset,'Gerds blauer Taubenring','Da ist er! Jetzt kannst du ihn Gerd an der Haustür zurückgeben.');
+   }]);
 }
 function keepsakeFireStationAction(){
  return keepsakeStage('brotdose')==='hinweis'?['Nach Petras Keuschheitsgürtel fragen',showPetraBelt]:null;

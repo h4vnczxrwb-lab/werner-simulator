@@ -38,7 +38,7 @@ function visitFootballPitch(announce=true){
  },1450);
  const {phase,hinted}=ledger.asbach;
  const poster=canReadBreakfastPoster()?['Alten Kerb-Zettel im Schaukasten lesen',readBreakfastPoster]:null;
- const bench=keepsakeSportBenchAction();
+ const bench=['Sportplatzbank ansehen',inspectSportBench];
  if(phase==='flasche'){
    setVillageScene(playerName(),'Die Drei-Liter-Flasche ist schon im Inventar.','Zurück zu Werner',returnFromSportToWerner,poster,bench);
  }else if(phase==='erledigt'){
@@ -47,7 +47,7 @@ function visitFootballPitch(announce=true){
    setVillageScene(playerName(),hinted?'Die Garage ist links. Der Schlüssel soll unten am linken Torpfosten liegen.':
      'Der Sportplatz vom FC Rimhorn.',poster?.[0],poster?.[1],bench);
  }
- showVillageErrandActions([...sportBellActions(),['Stanges Klaus beim Mähen zusehen',inspectMower],...(!bench?[['Sportplatzbank ansehen',inspectSportBench]]:[])]);
+ showVillageErrandActions([...sportBellActions(),['Stanges Klaus beim Mähen zusehen',inspectMower]]);
 }
 function sportGarageQuestOpen(){
  return questAccess('asbach')||['suchen','hinweis','offen'].includes(keepsakeStage('wimpel'));

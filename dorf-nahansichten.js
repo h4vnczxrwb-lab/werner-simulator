@@ -70,13 +70,7 @@ function inspectSportGoalpost(){
 }
 function inspectSportBench(){
  openDorfDetail('bank','Die Bank am Spielfeldrand','Zwischen den verwitterten Brettern klafft eine schmale Ritze.');
- if(keepsakeStage('taubenring')!=='hinweis')return;
- detailProp('gerds-taubenring.png',47,45,5);
- detailAction('Blauen Ring aus der Ritze ziehen',[38,35,27,29],()=>{
-   if(!collectKeepsake('taubenring'))return;
-   detailView.close();visitFootballPitch(false);
-   showVillageItem(houseKeepsakes.taubenring.asset,houseKeepsakes.taubenring.item);
- });
+
 }
 function inspectMower(){
  dismissSportShout();
@@ -168,3 +162,4 @@ function inspectHolgerWage(){
      detailView.close();speak('Holger','Ei, nächste Woch spar ich!',locationActions);
    });
 }
+

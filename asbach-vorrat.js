@@ -51,30 +51,26 @@ function asbachStockStatus(){
  const hint=supply.ordered?' Der Getränkehändler bringt morgen eine volle Flasche.':'';
  openQuestItemDetail(asbachDispenserPreview,'Asbach-Wandspender',supply.ml+' von '+asbachCapacity+' ml im Spender.'+hint);
 }
-function asbachCounterActions(){
- const {phase}=ledger.asbach;
+function asbachCounterActions(name=host()){
+ const stock=ledger.asbach;
  const options=[['Asbach-Wandspender ansehen',asbachStockStatus]];
- if(phase==='flasche'&&!personAsleep('Werner'))options.unshift(['Werner die Drei-Liter-Flasche bringen',deliverSportAsbach]);
- else if(questAccess('asbach')&&phase!=='erledigt'&&!state.late)
-   options.unshift(['Werner nach Asbach-Nachschub fragen',askSportAsbach]);
+ if(stock.phase==='flasche')options.unshift(['Drei-Liter-Flasche abgeben',()=>deliverSportAsbach(name)]);
+ else if(stock.phase!=='erledigt'&&questAccess('asbach'))options.unshift(['Nach Asbach-Nachschub fragen',()=>askSportAsbach(name)]);
  return options;
 }
-function askSportAsbach(){
- if(!questAccess('asbach')||!readyAt('stools')||state.late||ledger.asbach.phase==='erledigt'||ledger.asbach.phase==='flasche')return;
+function askSportAsbach(name=host()){
+ if(!questAccess('asbach')||['erledigt','flasche'].includes(ledger.asbach.phase))return;
  ledger.asbach.hinted=true;
  storeLedger();
- speak('Werner',asbachSportTip(),counterActions);
- actionsMenu.open=true;
+ villagePubScene(name,asbachSportTip(),[['Alles klar',()=>setActionMenu(locationActions)]]);
 }
-function deliverSportAsbach(){
- if(state.room!=='ground'||personAsleep('Werner')||ledger.asbach.phase!=='flasche')return;
- const at=state.late?'chair':'stools';
- if(!readyAt(at)){travel(at,deliverSportAsbach);return;}
+function deliverSportAsbach(name=host()){
+ if(state.room!=='ground'||ledger.asbach.phase!=='flasche')return;
  Object.assign(ledger.asbach,{ml:asbachCapacity,phase:'erledigt',ordered:0,told:false});
  changeCash(asbachRewardCash,state.node);
  ledger.wernerMood=Math.min(10,ledger.wernerMood+2);
  storeLedger();
- speak('Werner','Jawohl, die Drei-Liter-Bombe! Ich tausch die Flasche am Spender. Acht Mark für den Weg.',state.late?tvActions:counterActions);
+ speak(name,'Jawohl, die Drei-Liter-Bombe! Ich tausch die Flasche am Spender. Acht Mark für den Weg.',locationActions);
  actionsMenu.open=true;
 }
 function asbachSupplierCalling(t=performance.now()/1000){return t<supplierCallUntil;}

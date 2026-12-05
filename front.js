@@ -400,6 +400,7 @@ function foyerActions(){
  const games=[['pinball','Flipper spielen'],['retro','Wonder Boy spielen'],['waldlicht','Rimhorner Heimweg spielen']];
  return [
    ['Schankraum betreten',enterTaproom],
+   ...(saschaJacketWaiting()?[['Saschas Jacke untersuchen',inspectSaschaJacket]]:[]),
    ...games.map(([id,label])=>[label,()=>{
      const cabinet=places.find(place=>place.id===id);
      travel(cabinet.id,()=>{

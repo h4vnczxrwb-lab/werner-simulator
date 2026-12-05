@@ -6,7 +6,6 @@ const urinalCanvas=urinalView.getContext('2d');
 const urinalScore=document.querySelector('#urinal-score');
 const urinalTime=document.querySelector('#urinal-time');
 const urinalSeconds=document.querySelector('#urinal-seconds');
-const urinalPad=document.querySelector('#urinal-pad');
 const urinalRemark=document.querySelector('#urinal-remark');
 const wcRecordSlip=document.querySelector('#wc-record-slip');
 const urinalRecords=document.querySelector('#urinal-records');
@@ -99,7 +98,6 @@ function openUrinalGame(words){
 }
 function closeUrinalGame(){
  urinalGame=null;
- delete urinalPad.dataset.dragging;
  urinalPanel.hidden=true;
  if(urinalRecords.open)urinalRecords.close();
 }
@@ -293,30 +291,6 @@ urinalView.addEventListener('pointerdown',event=>{
 urinalView.addEventListener('pointermove',event=>{
  if(urinalGame?.start!=null&&(event.pointerType==='mouse'||urinalView.hasPointerCapture(event.pointerId)))aimUrinalAt(event);
 });
-urinalPad.addEventListener('pointerdown',event=>{
- if(!urinalGame||!event.isPrimary||event.button!==0||urinalRecords.open)return;
- if(roomAudio?.state!=='running')prepareRoomAudio();
- urinalGame.start??=performance.now()/1000;
- urinalGame.drag={id:event.pointerId,x:event.clientX,y:event.clientY};
- urinalPad.dataset.dragging='';
- urinalPad.setPointerCapture(event.pointerId);
-});
-urinalPad.addEventListener('pointermove',event=>{
- const game=urinalGame,drag=game?.drag;
- if(!drag||drag.id!==event.pointerId||urinalRecords.open)return;
- const scale=400/urinalView.getBoundingClientRect().width;
- setUrinalAim(game,game.aim[0]+(event.clientX-drag.x)*scale,game.aim[1]+(event.clientY-drag.y)*scale);
- drag.x=event.clientX;
- drag.y=event.clientY;
-});
-function releaseUrinalPad(event){
- if(urinalGame?.drag?.id!==event.pointerId)return;
- urinalGame.drag=null;
- delete urinalPad.dataset.dragging;
-}
-for(const name of ['pointerup','pointercancel','lostpointercapture']){
- urinalPad.addEventListener(name,releaseUrinalPad);
-}
 urinalView.addEventListener('keydown',event=>{
  if(!urinalGame||urinalRecords.open)return;
  const step={ArrowUp:[0,-8],ArrowDown:[0,8],ArrowLeft:[-8,0],ArrowRight:[8,0]}[event.key];

@@ -213,7 +213,7 @@ function drawGuestOrderServing(t){
 }
 
 function offerMariacron(at,payment,call){
- const more=asbachCounterActions().filter(([,action])=>action===askSportAsbach||action===deliverSportAsbach);
+ const more=asbachCounterActions().slice(0,-1);
  speak(host(),'Asbach ist alle. Ich hab nur noch Mariacron. Willste den mit Cola?',[
    ...more.map(([label,action])=>[label,()=>travel(state.late?'chair':'stools',action)]),
    ['Mariacron-Cola nehmen',()=>startOrder('mariacron',at,payment,call)],

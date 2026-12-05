@@ -2,7 +2,7 @@
 
 const pubFindSpots={
  dartzettel:{hit:[142,145,10,19],at:'dart',action:'Hinter den Dartautomaten schauen'},
- kerbfoto:{hit:[289,16,24,16],at:'hall',action:'Kerbfoto ansehen'},
+ kerbfoto:{hit:[278,1,16,10],at:'hall',action:'Kerbfoto ansehen'},
  ellegkarte:{hit:[188,84,12,16],at:'stools',action:'Unter Ellegs Hocker schauen'},
 };
 const inventoryDialog=document.querySelector('#inventory');
@@ -40,13 +40,13 @@ function drawPubFindSpots(){
  box(mx,my,mw,mh,'#583824');
  box(mx+1,my+1,mw-2,mh-2,'#d4b68b');
  if(mallorcaPhoto.naturalWidth)ctx.drawImage(mallorcaPhoto,mx+1,my+1,mw-2,mh-2);
- const {hit:[x,y]}=pubFindSpots.kerbfoto;
- box(x,y,24,16,'#4e3438');
- box(x+1,y+1,22,14,'#c7a982');
+ const {hit:[x,y,w,h]}=pubFindSpots.kerbfoto;
+ box(x,y,w,h,'#442d28');
+ box(x+1,y+1,w-2,h-2,'#c7a982');
  renderPubPhoto();
  ctx.save();
  ctx.imageSmoothingEnabled=false;
- ctx.drawImage(photoCanvas,24,7,100,60,x+2,y+2,20,12);
+ ctx.drawImage(photoCanvas,24,7,100,60,x+2,y+2,w-4,h-4);
  ctx.restore();
  if(!pubFinds().dartzettel){
    box(143,153,5,7,'#c6af83');
@@ -67,6 +67,7 @@ function clickPubFind(x,y){
  const id=Object.keys(pubFindSpots).find(key=>hitRegion(pubFindSpots[key].hit,x,y)&&
    (key==='kerbfoto'||!pubFinds()[key]));
  if(!id)return false;
+ if(id==='kerbfoto'){openPubPhoto();return true;}
  const {at}=pubFindSpots[id];
  if(readyAt(at))inspectPubFind(id);
  else travel(at,()=>inspectPubFind(id));
