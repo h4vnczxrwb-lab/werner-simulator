@@ -524,7 +524,10 @@ function locationActions(){
    else fixed.push(['Karten spielen',()=>cards(at)],['Am Tisch zuhören',()=>listenAtTable(at)],
      ['Karten schnippen',()=>openCoasterFlip(at,true)],['Bierdeckel schnippen',()=>openCoasterFlip(at)]);
  }
- if(state.room==='ground'&&!playerAsleep()&&!mustUseWc()&&pubEveningOpen())fixed.push(...pubFindAction('scheinwerfer'));
+ if(state.room==='ground'&&!playerAsleep()&&!mustUseWc()&&pubEveningOpen()){
+   if(!personAsleep('Lissy'))fixed.push(['Mit Lissy sprechen',talkToLissy]);
+   fixed.push(...pubFindAction('scheinwerfer'));
+ }
  if(state.room==='ground'&&!playerAsleep())fixed.push(['Orte und Spiele',()=>{
    placesMenu.open=true;
    placesMenu.scrollIntoView?.({block:'nearest'});

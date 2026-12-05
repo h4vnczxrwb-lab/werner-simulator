@@ -32,13 +32,22 @@ function serviceItemSpot(at,key,index=0){
 }
 function foodServingSpot(at,key,seatIndex){
  const seat=seatIndex==null?null:seating[at]?.[seatIndex];
- if(!seat)return serviceItemSpot(at,key);
- const [x,y]=servingGlassSpot(at,seatIndex);
- if(at==='regulars'&&!drinks[key]?.drink&&key!=='machine'){
-   return [Math.max(regularsTable.left+4,Math.min(regularsTable.right-(key==='eggs'?14:8),x-3)),
-     Math.max(regularsTable.top+3,Math.min(regularsTable.bottom-6,y-2))];
+ let preferred=serviceItemSpot(at,key);
+ if(seat){
+   const [x,y]=glassFromSeat(seat);
+   preferred=[x-3,y-(seat.direction==='south'?3:at==='regulars'?2:0)];
  }
- return [x-3,y-(seat.direction==='south'?3:0)];
+ if(drinks[key]?.drink||key==='machine')return preferred;
+ const [left,top,right,bottom]=dishFootprint(key,[0,0]);
+ let distance=Infinity,spot=preferred;
+ for(const surface of dishSurfaces(at)){
+   if(surface.right-surface.left<right-left||surface.bottom-surface.top<bottom-top)continue;
+   const x=Math.max(surface.left-left,Math.min(surface.right-right,preferred[0]));
+   const y=Math.max(surface.top-top,Math.min(surface.bottom-bottom,preferred[1]));
+   const offset=(x-preferred[0])**2+(y-preferred[1])**2;
+   if(offset<distance){spot=[x,y];distance=offset;}
+ }
+ return spot;
 }
 function lissyServiceHand(height,t=0,reaching=false){
  return reaching?[height*.34,-height*.55]:[height*.26,-height*.61+Math.sin(t*13)*.45];

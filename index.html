@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="434">
+<meta name="werner-build" content="435">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -2786,9 +2786,21 @@ function showMask(){
  speak('Werner','Werner zieht die Schweinsmaske auf, grunzt und lacht.',locationActions);
  document.querySelector('#portrait').src='./werner-mask-portrait.png';
 }
+function lissyConversationActions(){
+ return [...keepsakePubActions('Lissy'),...lissyQuestAdvice(),...lissyInventoryAdvice(),
+   ...mowerLissyActions(),...photoTalkActions('Lissy')];
+}
+function talkToLissy(){
+ if(!pubEveningOpen()||personAsleep('Lissy'))return;
+ const at=state.late?'stools':'kitchen';
+ if(!readyAt(at)){travel(at,talkToLissy);return;}
+ villagePubScene('Lissy','Was gibt’s?',[
+   ...lissyConversationActions(),['Zurück',()=>setActionMenu(locationActions)],
+ ]);
+}
 function kitchen(){
  speak('Lissy',state.late?'Ich bin vorn am Tresen. Der Werner ist schon hinten.':'Hier macht Lissy die Schnitzel. Zwischendurch bringt sie auch was zu den Tischen.',[
- ...lissyQuestAdvice(),...mowerLissyActions(),...photoTalkActions('Lissy'),...keepsakePubActions('Lissy'),
+ ['Mit Lissy sprechen',talkToLissy],...lissyConversationActions(),
  ['Durch die Küchendurchreiche schauen',inspectKitchenHatch],
  ['Küchenschrank ansehen',inspectKitchenCabinet],
  ['Am Tresen bestellen',()=>travel('stools',bar)],
@@ -2872,7 +2884,7 @@ function clickPerson(name){
    else travel(state.late?'hall':'stools',state.late?hall:bar);
    return;
  }
- if(name==='Lissy'){travel(state.late?'stools':'kitchen',state.late?bar:kitchen);return;}
+ if(name==='Lissy'){talkToLissy();return;}
  if(name==='Hogan'){openHogan();return;}
  if(name==='Raymundo'){openRaymundo();return;}
  if(name==='Idde'&&talkDepartingIdde())return;
@@ -3044,7 +3056,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./seating.js?v=429"></script>
 <script src="./trinken.js?v=420"></script>
 <script src="./seated-figures.js?v=429"></script>
-<script src="./tablett.js?v=433"></script>
+<script src="./tablett.js?v=435"></script>
 <script src="./laughter.js?v=432"></script>
 <script src="./table-scenes.js?v=421"></script>
 <script src="./geschirr.js?v=433"></script>
@@ -3138,7 +3150,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./elleg-dekorieren.js?v=295"></script>
 <script src="./kneipen-fundstuecke.js?v=434"></script>
 <script src="./asbach-vorrat.js?v=407"></script>
-<script src="./dorf-nahansichten.js?v=434"></script>
+<script src="./dorf-nahansichten.js?v=435"></script>
 <script src="./sportheim.js?v=431"></script>
 <script src="./holger-heimweg.js?v=252"></script>
 <script src="./werner-hof.js?v=425"></script>
@@ -3147,7 +3159,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./dorf-orte.js?v=431"></script>
 <script src="./dorf-jahreszeiten.js?v=426"></script>
 <script src="./minigame-audio.js?v=343"></script>
-<script src="./evening.js?v=434"></script>
+<script src="./evening.js?v=435"></script>
 <script src="./update-check.js?v=236"></script>
 </body>
 </html>

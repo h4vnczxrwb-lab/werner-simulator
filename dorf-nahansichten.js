@@ -123,6 +123,10 @@ function inspectKitchenHatch(){
  const meal=drinks[key&&kitchenOrder(key)?key:'kochkaesschnitzel'];
  openDorfDetail('kueche','Durch Lissys Küchendurchreiche','Lissy wischt einen Teller trocken. Auf der Durchreiche steht '+meal.name+'.');
  detailProp(meal.art,48,64,31);
+ if(pubEveningOpen()&&!personAsleep('Lissy'))detailAction('Mit Lissy sprechen',[37,11,45,63],()=>{
+   detailView.close();
+   talkToLissy();
+ });
  detailMotion('kueche');
 }
 detailNode('close').onclick=()=>detailView.close();
