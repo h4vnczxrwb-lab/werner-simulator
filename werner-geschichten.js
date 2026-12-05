@@ -204,6 +204,7 @@ function rewardWernerStory(key){
 
 const marioFilm=document.querySelector('#mario-film'),marioVideo=marioFilm.querySelector('video');
 const filmInfo={
+ schnee:{file:'elleg-im-schnee.mp4',title:'Elleg im Schnee',finish:()=>toldAnecdotes.add(kneipenAnekdoten.find(s=>s.narrator==='Raymundo'))},
  mario:{file:'marios-schubkarrenfahrt.mp4',title:'Marios Schubkarrenfahrt',finish:()=>rewardWernerStory(4)},
  marco:{file:'fussnaeschels-marco-stammtisch.mp4',title:'Fußnäschels Marco · Mallorca 1993',finish:completeMarcoStory},
 };
@@ -283,6 +284,7 @@ document.querySelector('#mario-film-close').onclick=()=>marioFilm.close();
 document.querySelector('#mario-film-read').onclick=()=>{
  const key=marioFilm.dataset.story;
  marioFilm.close();
+ if(key==='schnee'){readAnecdote(kneipenAnekdoten.find(s=>s.narrator==='Raymundo'));return;}
  if(key==='marco'){readMarcoStory();return;}
  let i=0;
  function page(){

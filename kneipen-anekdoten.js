@@ -12,11 +12,13 @@ const kneipenAnekdoten=[
    'Und die ganze Zeit sitz ich nebendran und hab noch die Lampe in der Hand!',
  ]},
  {narrator:'Raymundo',title:'Elleg im Schnee',lines:[
-   ['Raymundo','Ich lauf heim und seh da einen im Schnee liegen. Ich guck genauer hin. Das war doch der Elleg! Voll wie ’ne Haubitz und tief am Schlafen.'],
-   ['Raymundo','Ich hab ihn aufgesammelt und heimgebracht. Der hat das grad so überlebt. Viel länger hätt er da draußen echt nicht liegen dürfen.'],
-   ['Toady','Mensch, Mundi, da warste wieder zum richtigen Zeitpunkt am richtigen Ort. Obwohl du selber stinkbesoffen warst!'],
-   ['Raymundo','Ja! Ich hab ihn heimgebracht. Frag mich lieber nicht, wie ich danach selber heimgekommen bin.'],
- ],withoutToady:['Toady meint immer, ich wär genau zum richtigen Zeitpunkt da gewesen. Dabei war ich selber stinkbesoffen.']},
+   ["Raymundo", "Ich lauf die Furthstraße runter. Rechts im Schnee guckt ein Schuh raus. Dann noch einer. Und zwischen den Schuhen schnarcht’s."],
+   ["Raymundo", "Ich geh in die Hocke. Elleg! Der macht ein Auge auf und sagt: „Mundi, mach die Tür zu. Es zieht.“"],
+   ["Raymundo", "„Elleg, du liegst uffm Gehweg!“ Ich hab ihn hochgezogen. Bis an die Ecke ging’s ganz gut. Da hat er noch selber gelenkt."],
+   ["Raymundo", "Am Gartentürchen war Schluss. Die letzten drei Meter bis in sein Haus hab ich für uns beide laufen müssen."],
+   ["Raymundo", "Wie er drin war, hab ich mir draußen am Automaten noch ein Päckchen gezogen. Da wusste ich wenigstens, wo ich mein Kleingeld gelassen hab."],
+   ["Lissy", "Gut, dass der Automat festgeschraubt war, Mundi. Sonst hättste den aach noch heimgebracht!"],
+ ],withoutToady:[]}, 
 ];
 
 let kneipenAnekdote=null,anecdoteDue=0;
@@ -145,6 +147,15 @@ function drawAnecdoteLaughter(t){
 function anecdoteOption(narrator){
  const story=kneipenAnekdoten.find(entry=>entry.narrator===narrator);
  return [story.title,()=>{
+   if(narrator==='Raymundo'){
+     if(kneipenAnekdote?.story===story)kneipenAnekdote=null;
+     openStoryFilm('schnee');return;
+   }
+   readAnecdote(story);
+ }];
+}
+function readAnecdote(story){
+   const narrator=story.narrator;
    if(kneipenAnekdote?.story===story)kneipenAnekdote=null;
    const toady=anecdoteParticipant('Toady',performance.now()/1000);
    let index=0,reply=0;
@@ -155,12 +166,12 @@ function anecdoteOption(narrator){
      villagePubScene(speaker,line,[[last?'Geschichte beenden':'Weiter',last?()=>{
        toldAnecdotes.add(story);
        prepareRoomAudio();
-       playTableLaughter(4);
+       if(narrator==='Raymundo')playWernerStoryLaughter(performance.now()/1000,0,true);
+       else playTableLaughter(4);
        setActionMenu(locationActions);
      }:next]]);
    }
    next();
- }];
 }
 
 const tableConversations={

@@ -150,15 +150,17 @@ function paintMichaelRearHead(paint,width){
 }
 
 function paintMichaelBareBack(paint){
- // The neck meets the shoulders at row 20. The waist meets the original trousers at row 46.
- paint.clearRect(0,18,36,28);
- const shape=(points,color)=>figurePath(points,color,paint);
- shape([[15,17],[21,17],[21,20],[26,21],[29,23],[29,26],[26,31],[25,37],[26,46],[10,46],[11,37],[10,31],[7,27],[7,24],[10,22],[15,20]],'#be805e');
- shape([[8,25],[11,22],[15,21],[17,22],[13,24],[10,27]],'#d09470');
- shape([[20,22],[24,22],[28,24],[27,26],[24,24]],'#ca8a66');
- shape([[11,27],[14,28],[16,31],[13,30]],'#b77a59');
- shape([[24,27],[22,30],[20,31],[21,29]],'#b77a59');
- shape([[26,28],[25,37],[26,45],[23,45],[24,38],[23,33]],'#aa6d50');
+ // Sample the painted nape, shoulder blades and waist from the existing seated atlas.
+ // Clip the arms out of the donor pose so Michael's articulated arms can still reach his glass.
+ paint.clearRect(0,0,36,46);
+ paint.save();
+ paint.imageSmoothingEnabled=false;
+ const outline=[[8,0],[28,0],[28,20],[30,25],[27,29],[25,32],[25,45],[26,47],[10,47],[11,44],[11,32],[8,29],[6,25],[8,20]];
+ paint.beginPath();paint.moveTo(...outline[0]);
+ for(const point of outline.slice(1))paint.lineTo(...point);
+ paint.closePath();paint.clip();
+ paint.drawImage(verticalBareSeatArt,12,108,40,61,1,0,34,47);
+ paint.restore();
 }
 function rearStandingTorso(model,name,bare){
  if(model.rearTorso)return model.rearTorso;
@@ -198,10 +200,10 @@ function rearStandingTorso(model,name,bare){
  }
  paint.putImageData(frame,0,0);
  if(name==='Michael'){
-   if(bare&&width===36&&height===108)paintMichaelBareBack(paint);
-   paintMichaelRearHead(paint,width);
+   if(bare&&width===36&&height===108&&verticalBareSeatArt.naturalWidth)paintMichaelBareBack(paint);
+   else paintMichaelRearHead(paint,width);
  }
- model.rearTorso=layer;
+ if(name!=='Michael'||!bare||verticalBareSeatArt.naturalWidth)model.rearTorso=layer;
  return layer;
 }
 
