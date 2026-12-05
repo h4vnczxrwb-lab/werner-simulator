@@ -209,9 +209,9 @@ const parentTalks=[
  ]},
 ];
 const asbachJoke={
- voices:2,laughAfter:true,lines:[
-  'Hey, trinkst du ’nen Asbach mit?',
-  'Nee, aber nur ohne Cola, weil ich bin im Dienst!',
+ voices:2,laughAfter:true,wholeTable:true,lines:[
+  'Ich geb ’ne Runde aus. Hier, trinkst du en Schwazze mit?',
+  'Wie die Elke in de Gralle sagt: „Ja, aber nur ohne Cola. Ich bin im Dienst.“',
  ],
 };
 const pubJokes=[
@@ -547,7 +547,8 @@ function occasionalTableTalk(t,pairs){
  }
  if(t<tableTalk.nextJoke||t-evening.guestStart<65)return null;
  if(tableTalk.index%4===3){
-   const pair=pairs.find(([a])=>a.name==='Holger');
+   const guests=pairs.filter(([a,b])=>a.name!==playerName()&&b.name!==playerName());
+   const pair=guests.find(([a])=>a.name==='Holger')??guests[0];
    if(pair)return {story:asbachJoke,pair};
  }
  if(tableTalk.index%4===1){
