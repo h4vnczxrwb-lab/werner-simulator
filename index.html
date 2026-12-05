@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="403">
+<meta name="werner-build" content="404">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -2842,7 +2842,7 @@ canvas.addEventListener('click',event=>{
    if(serving){clickServing(serving);return;}
  }
  if(state.room==='ground'&&clickWernerTelevision(x,y))return;
- if(state.room==='ground'&&(clickGroupPhoto(x,y)||clickPubFind(x,y)||clickWernerChair(x,y)))return;
+ if(state.room==='ground'&&(clickRegister(x,y)||clickGroupPhoto(x,y)||clickPubFind(x,y)||clickWernerChair(x,y)))return;
  if(state.room==='ground'&&!hallwayVisible()&&!dartFocus()&&hitRegion([65,104,14,18],x,y)){inspectKitchenHatch();return;}
  if(state.room==='ground'&&clickKitchenCabinet(x,y))return;
  if(state.room==='ground'&&(clickAsbachDispenser(x,y)||clickBackBarShelf(x,y)))return;
@@ -2913,7 +2913,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./geschirr.js?v=317"></script>
 <script src="./abräumrunde.js?v=172"></script>
 <script src="./phone.js?v=379"></script>
-<script src="./pub-details.js?v=380"></script>
+<script src="./pub-details.js?v=404"></script>
 <script src="./corner-table.js?v=281"></script>
 <script src="./stammtisch-95.js?v=203"></script>
 <script src="./kerb.js?v=403"></script>

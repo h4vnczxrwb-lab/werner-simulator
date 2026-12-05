@@ -99,19 +99,37 @@ function currentTill(t){
  const slot=tillBatches[0];
  return slot&&t>=slot.begin?t-slot.begin:null;
 }
+const registerBounds=[151,62,15,14];
+
+function clickRegister(x,y){
+ if(hallwayVisible()||dartFocus()||playerAsleep()||!hitRegion(registerBounds,x,y))return false;
+ openQuestItemDetail('werner-registrierkasse.webp','Werners Registrierkasse','Das Papier ist schon ewig leer.');
+ return true;
+}
+
 function drawRegister(t){
- const x=151,y=64;
- box(x,y,15,11,'#3b2933');
- box(x+1,y+1,13,8,'#77717a');
- box(x+2,y+2,8,2,'#262c36');
- for(let i=0;i<4;i++)box(x+2+i*3,y+6,1,1,'#c9ada0');
+ const [x,y,w,h]=registerBounds;
+ box(x,y+3,w,h-3,'#473930');
+ box(x+1,y+1,w-2,10,'#b3ab8d');
+ box(x+8,y+1,6,5,'#383137');
+ box(x+9,y+2,4,1,'#59515a');
+ box(x+2,y+2,4,2,'#766f5f');
+ box(x+2,y+6,4,4,'#93896e');
+ box(x+1,y+11,w-2,2,'#908771');
+ box(x+7,y+11,1,1,'#352f2b');
+ for(let row=0;row<2;row++){
+   box(x+7,y+7+row*2,2,1,'#e2cb8c');
+   box(x+10,y+7+row*2,2,1,'#719694');
+   box(x+13,y+7+row*2,1,1,'#ba826e');
+ }
  const age=currentTill(t);
  if(age!==null&&age>.34&&age<1.04){
-   box(x-3,y+8,15,5,'#493641');
-   box(x-2,y+9,13,2,'#272732');
+   const drawerY=y+2;
+   box(x-3,drawerY+8,15,5,'#493641');
+   box(x-2,drawerY+9,13,2,'#272732');
      if(age>.57){
-     if(tillBatches[0].type==='schein')box(x+1,y+9,5,1,'#9eae7f');
-     else {oval(x+2,y+10,1.5,1,'#cbcad0');oval(x+5,y+10,1.5,1,'#acb1b3');}
+     if(tillBatches[0].type==='schein')box(x+1,drawerY+9,5,1,'#9eae7f');
+     else {oval(x+2,drawerY+10,1.5,1,'#cbcad0');oval(x+5,drawerY+10,1.5,1,'#acb1b3');}
    }
  }
 }
