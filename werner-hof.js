@@ -347,7 +347,7 @@ function drawPubYard(now){
  tapSpot.hidden=tapButton.hidden=pubYardBarrow.hidden;
  chestnutSpot.hidden=chestnutYardButton.hidden=pubYardBarrow.hidden||!['rinne','korken','glanz','fund'].includes(chestnut);
  const yardArt=ledger.stories.chestnutDay||chestnut==='montiert'?wateredYard:dryYard;
- if(yardArt.naturalWidth)pubYardPaint.drawImage(yardArt,0,0,320,240);
+ if(yardArt.naturalWidth)pubYardPaint.drawImage(villageSeasonArt(yardArt,'pubYard'),0,0,320,240);
  const benchHidden=Boolean(motion||challenge)||mustUseWc();
  if(pubYardBenchButton.hidden!==benchHidden)pubYardBenchButton.hidden=benchHidden;
  pubYardBenchButton.toggleAttribute('data-folded',!kerb.active);
@@ -382,6 +382,7 @@ function drawPubYard(now){
    pubYardPaint.restore();
  }
  drawGruenewaldBenchGag(now);
+ drawVillageSnow(pubYardPaint,now/1000,0,0,320,240);
  if(motion&&(walk>=1||pubYardMotion.matches)){motion.arrive();return;}
  pubYardFrame=requestAnimationFrame(drawPubYard);
 }

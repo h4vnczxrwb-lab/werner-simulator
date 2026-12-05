@@ -213,7 +213,7 @@ function finishAceRematch(delta){
 function villageQuestChainItems(){
  const {breakfast,ace}=houseQuests();
  const items=[];
- if(breakfast.poster&&!breakfast.told)items.push(['🧾','Alter Kerb-Aushang · Frühschoppen um zehn','kerb-fruehschoppen-aushang.png']);
- if(ace?.card&&(!ace.outcome||ace.outcome==='zu-ronny'))items.push(['🂱','Herz-Ass aus der Gralle · blauer Punkt','herz-ass.png']);
+ if(breakfast.poster&&!breakfast.omaDay&&!breakfast.told)items.push(['🧾','Alter Kerb-Aushang · Frühschoppen um zehn','kerb-fruehschoppen-aushang.png',baseQuestJournalHint('kassette')]);
+ if(ace?.card&&(!ace.outcome||ace.outcome==='zu-ronny'))items.push(['🂱','Herz-Ass aus der Gralle · blauer Punkt','herz-ass.png',baseQuestJournalHint('karten')]);
  return items;
 }

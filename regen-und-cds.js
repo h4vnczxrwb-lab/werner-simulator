@@ -8,7 +8,7 @@ let cdSkipPlayed=false;
 function resetRainAndCd(){
  pubRain=null;rainVisited=false;cdSkip=null;cdSkipPlayed=false;
 }
-function isRainEvening(day){return day%5===3;}
+function isRainEvening(day){return villageSeason(day)!=='Winter'&&day%5===3;}
 function advancePubRain(t){
  if(pubRain){
    if(t>=pubRain.until)pubRain=null;

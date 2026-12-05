@@ -2,6 +2,7 @@
 
 const detailView=document.querySelector('#dorf-detail');
 const detailNode=id=>document.querySelector('#detail-'+id);
+const outdoorDetails=new Set(['pfosten','bank','griff','auspuff','tafel','gravur','schubkarre','leos-balkon','baumkeil','baumkranz','hintermauer']);
 let detailAnimation=null;
 function openDorfDetail(scene,title,description){
  if(detailAnimation)detailAnimation.cancel();
@@ -13,6 +14,9 @@ function openDorfDetail(scene,title,description){
  detailNode('terrace').hidden=!terrace;
  detailNode('image').hidden=terrace;
  if(!terrace)detailNode('image').src='./'+(scene==='klaus'?'sportplatz-rimhorn.webp':'blick-'+scene+'.webp');
+ const outdoors=outdoorDetails.has(scene)||scene.startsWith('kastanie-');
+ paintVillageSeasonOverlay(detailNode('image'),detailNode('season-art'),scene==='klaus'?'pitch':outdoors?'detail':null,
+   ()=>detailView.dataset.scene===scene);
  for(const id of ['prop','motion','hand','spot','action','dials'])detailNode(id).hidden=true;
  detailNode('spot').onclick=detailNode('action').onclick=null;
  if(!detailView.open)detailView.showModal();

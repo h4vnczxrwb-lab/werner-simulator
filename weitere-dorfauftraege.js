@@ -45,7 +45,7 @@ function villageErrandItems(){
  return Object.entries(villageErrands).flatMap(([id,quest])=>{
    const {step}=villageErrandState(id);
    const item=id==='fotoetui'?step===2||step===3:step===3;
-   return item?[[quest.icon,quest.item+(id==='fotoetui'&&step===3?' · beschriftet':''),quest.asset]]:[];
+   return item?[[quest.icon,quest.item+(id==='fotoetui'&&step===3?' · beschriftet':''),quest.asset,baseQuestJournalHint(id)]]:[];
  });
 }
 

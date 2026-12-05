@@ -132,10 +132,17 @@ function searchOutsideSoil(){
 }
 function inspectChestnutTree(){
  const age=ledger.stories.chestnutDay?ledger.day-ledger.stories.chestnutDay:-1;
+ if(age<0&&villageSeason()!=='Sommer'&&!ledger.stories.chestnutStep){
+   const line=villageSeason()==='Winter'?'Die Kastanie steht mit ihren kahlen Ästen im Schnee.':
+     villageSeason()==='Frühling'?'Die Kastanie bekommt erste Knospen.':'Die Kastanie trägt Herbstlaub.';
+   speakStreet(playerName(),line);
+   return;
+ }
  if(age<0&&!ledger.stories.chestnutStep)setChestnutStep('baum');
  const [scene,line]=age>=8?['frucht','Zwischen den Kastanienblättern hängen grüne, stachelige Früchte. In einer offenen Hülle glänzt schon eine braune Kastanie.']:age>=5?['laub','Über dem Kneipenfenster steht jetzt eine volle grüne Krone.']:age>=3?['blatt','Am kahlen Zweig hat sich ein frisches Kastanienblatt entfaltet.']:
    age>=2?['knospe','Die erste Knospe bricht auf.']:age>=0?['wasser','Der Schlauch liegt noch am Stamm. Rund um die Wurzeln ist die Erde dunkel.']:
-   ['baum','Mitten im Sommer. Ringsum ist alles grün, aber unter der fast kahlen Kastanie hat die Erde tiefe Risse.'];
+   ['baum',villageSeason()==='Sommer'?'Mitten im Sommer. Ringsum ist alles grün, aber unter der fast kahlen Kastanie hat die Erde tiefe Risse.':
+     'Im Sommer war die Kastanie fast kahl. Unter dem Baum ist die Erde immer noch trocken.'];
  openDorfDetail('kastanie-'+scene,'Werners Kastanienbaum',line);
 }
 function setChestnutStep(step){

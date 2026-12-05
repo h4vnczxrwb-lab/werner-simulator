@@ -14,6 +14,7 @@ function findKerbCassette(){
 }
 function playKerbCassette(){
  if(state.room!=='ground'||!foundSecrets().found.includes('kerbkassette'))return;
+ markInventoryClueUsed('kerbkassetteGespielt');
  prepareRoomAudio();
  playRoomSound('./werner-lachen.wav',0,.36,.83,.31);
  playRoomSound('./werner-lachen.wav',.35,.35,1.05,.34);

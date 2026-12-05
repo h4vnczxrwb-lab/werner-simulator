@@ -141,9 +141,10 @@ function showVillagePlace(place,arrive=place.arrive,fromVillage=false){
  resetVillagePlace();
  currentVillagePlace=place;
  if(fromVillage)placeTim(place.anchor);
- villageTitle.textContent=place.title;
+ villageTitle.textContent=place.title+' · '+villageSeason();
  villageArt.src='./'+place.path;
  villageArt.alt=place.image;
+ showVillageSeason(place);
  villageClose.textContent=place===villagePlaces.pubYard?'Vorne herum':'Zum Werner';
  if(place.door){
    villageWalker.src=outdoorPlayerSource();

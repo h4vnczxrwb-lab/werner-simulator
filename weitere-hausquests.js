@@ -187,9 +187,9 @@ function inspectWimpelCrate(){
 }
 function houseKeepsakeItems(){
  const items=Object.entries(houseKeepsakes).flatMap(([id,quest])=>
-   keepsakeStage(id)==='dabei'?[[quest.icon,quest.item,quest.asset]]:[]);
+   keepsakeStage(id)==='dabei'?[[quest.icon,quest.item,quest.asset,baseQuestJournalHint(id)]]:[]);
  if(keepsakeStage('glasnudeln')==='kopie')items.push(['📝','Abschrift von Merles Glasnudel-Rezept',houseKeepsakes.glasnudeln.asset]);
  if(keepsakeStage('wimpel')==='hinweis')items.push(['🧾','Ellegs Notiz zum Zahlenschloss · '+wimpelCode,
-   ()=>questNoteImage('Ellegs Notiz',['Kiste unten rechts im Regal','Zahlenschloss: '+wimpelCode])]);
+   ()=>questNoteImage('Ellegs Notiz',['Kiste unten rechts im Regal','Zahlenschloss: '+wimpelCode]),baseQuestJournalHint('wimpel')]);
  return items;
 }

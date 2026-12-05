@@ -15,7 +15,7 @@ const photoFlip=document.querySelector('#pub-photo-flip');
 const photoBack=document.querySelector('#pub-photo-back');
 
 function checkedPubFinds(source,day){
- return Object.fromEntries([...Object.keys(pubFindSpots),'ellegkarteZurueck','elkedeckel'].flatMap(id=>{
+ return Object.fromEntries([...Object.keys(pubFindSpots),'ellegkarteZurueck','elkedeckel','dartzettelGezeigt','kerbfotoGezeigt','kerbkassetteGespielt'].flatMap(id=>{
    const value=source?.[id];
    return Number.isSafeInteger(value)&&value>=1&&value<=day?[[id,value]]:[];
  }));
@@ -26,6 +26,11 @@ function collectPubFind(id){
  pubFinds()[id]=ledger.day;
  unlockSecret(id,false);
  progressAchievement(secretAchievements[id].title,8,true);
+}
+function markInventoryClueUsed(id){
+ if(pubFinds()[id])return;
+ pubFinds()[id]=ledger.day;
+ storeLedger();
 }
 const mallorcaPhotoSpot=[106,208,5,12];
 const mallorcaPhoto=new Image();
@@ -152,6 +157,7 @@ function pubFindTalkOptions(name){
  if(state.room!=='ground')return [];
  if(personAsleep(name))return [];
  if(name==='Hogan'&&pubFinds().dartzettel)return [['Hogan den Turnierzettel zeigen',()=>{
+   markInventoryClueUsed('dartzettelGezeigt');
    speak('Hogan','Falsch aufgeschrieben! Des zählt net, du Labbing.',hoganTalkActions());
    showSceneSpeech('Lissy','Zwanzig Punkte Rest hattest du. Einmal Doppel-Zehn, und das Finale war meins.',6,{defer:true});
  }]];
@@ -172,6 +178,7 @@ function pubFindTalkOptions(name){
 }
 function showWernerPubPhoto(){
  if(personAsleep('Werner'))return;
+ markInventoryClueUsed('kerbfotoGezeigt');
  villagePubScene('Werner','Ich war unten im Keller, ein Fass holen. Da setzen die Kerbborsche die Strohpuppe hinter meinen Zapfhahn. Kommt die Lissy rein, stellt ihr ein leeres Glas hin und sagt: „Werner, zapf mal!“',[
    ['Und wann hast du’s gemerkt, Lissy?',()=>villagePubScene('Lissy','Wie ich „Werner, für dich auch eins?“ gefragt hab. Da hätt der Echte schon längst gezapft!',[
      ['Weiter',()=>{prepareRoomAudio();playWernerStoryLaughter(performance.now()/1000,0,true);setActionMenu(state.late?tvActions:counterActions);}],
@@ -250,45 +257,66 @@ function openQuestItemDetail(asset,name,description='',action=null,alt=''){
  document.querySelector('#quest-item-title').textContent=name;
  const art=document.querySelector('#quest-item-art');
  art.alt=alt;
- art.src=questItemImage(asset);
+ art.hidden=!asset;
+ if(asset)art.src=questItemImage(asset);
+ else art.removeAttribute('src');
  questItemDetail.showModal();
 }
 function dartResultNote(){
  return questNoteImage('Dartturnier beim Werner',['Finale: Lissy gegen Hogan','Siegerin: Lissy','Hogan: 20 Punkte Rest']);
 }
-function openInventory(){
- if(!gameStarted||inventoryDialog.open)return;
- const list=document.querySelector('#inventory-items'),items=[];
- const add=(icon,name,asset=null)=>items.push([icon,name,asset]);
+function inspectInventoryCoaster(back=false){
+ openQuestItemDetail(back?'blick-deckel-inschrift.webp':'alter-bierdeckel.png','Alter Bierdeckel',
+   back?'Zwischen den Strichen steht: „Bezahlt mit einem Lied.“':'',
+   [back?'Vorderseite ansehen':'Bierdeckel umdrehen',()=>inspectInventoryCoaster(!back)]);
+}
+function inventoryItems(){
+ const items=[];
+ const add=(icon,name,asset,hint=null,inspect=null)=>items.push([icon,name,asset,hint,inspect]);
  const finds=pubFinds();
- const {found}=foundSecrets();
- for(const [id,icon,title,asset] of [
-   ['gewuerz','🧂','Lissys Hähnchengewürz','lissys-haehnchengewuerz.png'],
-   ['kastanie','🌰','Goldene Kastanie','goldene-kastanie.png'],
-   ['heftchen','📕','Werners Heftchen','werners-heftchen.png'],
-   ['kerbkassette','📼','Kerb-Kassette','kerb-kassette.png'],
-   ['letzterstrich','🟤','Alter Bierdeckel','alter-bierdeckel.png'],
- ]){
-   if(id==='kastanie'?(ledger.stories.chestnutStep==='griff'||(ledger.stories.chestnutStep!=='montiert'&&!ledger.stories.chestnutDay&&hasSecretItem(id))):found.includes(id))add(icon,title,asset);
- }
- if(ledger.progress?.skillPointFound)add('📜','Werners alter Zapfschein',()=>questNoteImage('Zapfschein',['Werner','Rückseite: Werners Zapftricks']));
- if(finds.scheinwerfer)add('💡','Manus Autoscheinwerfer','furth-scheinwerfer.webp');
- if(finds.dartzettel)add('🧾','Hogans Turnierzettel',dartResultNote);
- if(finds.schneepackung)add('✉️','Ellegs Nachricht an Mundi',ellegsSchneenotiz);
- if(finds.kerbfoto)add('🖼️','Falsches Kerbfoto',()=>{renderPubPhoto();return photoCanvas.toDataURL();});
- if(finds.ellegkarte)add('🂱','Ellegs Herz-Ass','herz-ass.png');
- if(ledger.stories.fireStationWallet)add('👛','Geldbeutel','feuerwehr-geldbeutel.png');
+ const pendingStory=key=>!ledger.stories.rewardedFilms.includes(key);
+ const chestnut=ledger.stories.chestnutStep;
+ if(hasSecretItem('gewuerz')&&!ledger.chickenRecipe)add('🧂','Lissys Hähnchengewürz','lissys-haehnchengewuerz.png','Das ist mein Hähnchengewürz von der Metro. Frag mich ruhig danach.');
+ if(chestnut==='griff'||(chestnut!=='montiert'&&!ledger.stories.chestnutDay&&hasSecretItem('kastanie')))
+   add('🌰','Goldene Kastanie','goldene-kastanie.png','Das ist der Messinggriff. Probier ihn am Wasserhahn an der Hofeinfahrt.');
+ if(hasSecretItem('heftchen'))add('📕','Werners Heftchen','werners-heftchen.png','Das gehört Werner. Gib’s ihm unter vier Augen.');
+ if(hasSecretItem('kerbkassette')&&!finds.kerbkassetteGespielt)add('📼','Kerb-Kassette','kerb-kassette.png','Leg Seite B an der Anlage ein.');
+ if(hasSecretItem('letzterstrich'))add('🟤','Alter Bierdeckel','alter-bierdeckel.png',null,()=>inspectInventoryCoaster());
+ if(finds.scheinwerfer&&pendingStory('furth'))add('💡','Manus Autoscheinwerfer','furth-scheinwerfer.webp','Zeig den Scheinwerfer Manu. Der weiß, was damals in der Furthstraße passiert ist.');
+ if(finds.dartzettel&&!finds.dartzettelGezeigt)add('🧾','Hogans Turnierzettel',dartResultNote,'Zeig den Turnierzettel Hogan. Frag ihn mal nach der Doppel-Zehn.');
+ if(finds.schneepackung&&pendingStory('schnee'))add('✉️','Ellegs Nachricht an Mundi',ellegsSchneenotiz,'Mundi war dabei. Frag ihn nach Elleg im Schnee.');
+ if(finds.kerbfoto&&!finds.kerbfotoGezeigt)add('🖼️','Falsches Kerbfoto',()=>{renderPubPhoto();return photoCanvas.toDataURL();},'Zeig das Foto Werner. Der kennt die Geschichte mit der Puppe am Zapfhahn.');
+ if(finds.ellegkarte&&!finds.ellegkarteZurueck)add('🂱','Ellegs Herz-Ass','herz-ass.png','Bring Elleg das Herz-Ass, wenn er am nächsten Abend wieder da und wach ist.');
  items.push(...houseQuestItems());
- if(hasFireKey())add('🔑','Alter Schlüssel mit Feuerwehranhänger','feuerwehrschluessel.png');
- if(ledger.asbach.phase==='schluessel')add('🔑','Garagenschlüssel','sportheim-garagenschluessel.png');
- if(ledger.asbach.phase==='flasche')add('🍾','Drei-Liter-Flasche Asbach','asbach-drei-liter.png');
- if(ledger.stories.gralleErrand==='fass')add('🛢️','Elkes Bierfass','elkes-bierfass.png');
- if(kegCollected())add('🧾','Elkes Fassrechnung',kegReceipt);
- if(ledger.stories.gralleBeerDue)add('🍺','Freibier bei Werner am Tresen');
+ if(hasFireKey())add('🔑','Alter Schlüssel mit Feuerwehranhänger','feuerwehrschluessel.png',baseQuestJournalHint('feuerschluessel'));
+ if(ledger.asbach.phase==='schluessel')add('🔑','Garagenschlüssel','sportheim-garagenschluessel.png',baseQuestJournalHint('asbach'));
+ if(ledger.asbach.phase==='flasche')add('🍾','Drei-Liter-Flasche Asbach','asbach-drei-liter.png',baseQuestJournalHint('asbach'));
+ if(ledger.stories.gralleErrand==='fass')add('🛢️','Elkes Bierfass','elkes-bierfass.png',baseQuestJournalHint('gralle'));
+ if(kegCollected()&&questProgress('fassrabatt')==='active')
+   add('🧾','Elkes Fassrechnung',kegReceipt,'Wenn dir bei der Gralle etwas an den Vorräten aufgefallen ist, sag Werner Bescheid. Er kann mit Elke über den Preis reden.');
+ if(ledger.stories.gralleBeerDue)add('🍺','Freibier bei Werner am Tresen',null,'Werner schuldet dir noch ein Freibier. Frag ihn am Tresen danach.');
  if(ledger.cigarettes>0)add('🚬','Zigaretten','zigarettenschachtel.png');
  if(ledger.condomPack?.day===ledger.day)add('📦','Kondompackung','kondompackung.png');
+ return items;
+}
+function lissyInventoryAdvice(){
+ if(!pubEveningOpen()||personAsleep('Lissy')||!inventoryItems().some(item=>item[3]))return [];
+ return [['Lissy einen Fund zeigen',showLissyInventoryAdvice]];
+}
+function showLissyInventoryAdvice(){
+ if(!pubEveningOpen()||personAsleep('Lissy'))return;
+ const back=['Zurück',()=>setActionMenu(locationActions)];
+ const options=inventoryItems().filter(item=>item[3]).map(([,name,,hint])=>[name,()=>{
+   if(!pubEveningOpen()||personAsleep('Lissy')||!inventoryItems().some(item=>item[1]===name&&item[3]))return;
+   speak('Lissy',hint,[['Noch einen Fund zeigen',showLissyInventoryAdvice],back]);
+ }]);
+ speak('Lissy','Was hast du denn da gefunden?',[...options,back]);
+}
+function openInventory(){
+ if(!gameStarted||inventoryDialog.open)return;
+ const list=document.querySelector('#inventory-items'),items=inventoryItems();
  document.querySelector('#inventory-empty').hidden=items.length>0;
- list.replaceChildren(...items.map(([symbol,name,asset])=>{
+ list.replaceChildren(...items.map(([symbol,name,asset,,showItem])=>{
    const row=document.createElement('li'),icon=document.createElement('span'),title=document.createElement('strong');
    icon.className='inventory-icon';
    icon.setAttribute('aria-hidden','true');
@@ -302,7 +330,7 @@ function openInventory(){
    const inspect=document.createElement('button');
    inspect.type='button';
    inspect.setAttribute('aria-haspopup','dialog');
-   inspect.addEventListener('click',()=>openQuestItemDetail(asset,name));
+   inspect.addEventListener('click',showItem??(()=>openQuestItemDetail(asset,name)));
    inspect.append(icon,title);
    row.append(inspect);
    return row;

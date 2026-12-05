@@ -206,9 +206,9 @@ function returnRonnyCards(){
 function houseQuestItems(){
  const {cassette,cards}=houseQuests();
  const items=[];
- if(cassette?.stage==='dabei')items.push(['📼','Lupitas Kassette','lupitas-kassette.png']);
- if(['gedeckt','erzählt'].includes(houseQuests().kai))items.push(['🧾','Kais gefalteter Spielbericht','kais-spielbericht.png']);
- if(cards==='bube')items.push(['🃏','Ronnys Kreuz-Bube','blick-taubenkarte.webp']);
- if(cards==='gefunden')items.push(['🂠','Ronnys Kartenspiel','ronnys-kartenspiel.png']);
+ if(cassette?.stage==='dabei')items.push(['📼','Lupitas Kassette','lupitas-kassette.png',baseQuestJournalHint('kassette')]);
+ if(['gedeckt','erzählt'].includes(houseQuests().kai))items.push(['🧾','Kais gefalteter Spielbericht','kais-spielbericht.png',baseQuestJournalHint('kai')]);
+ if(cards==='bube')items.push(['🃏','Ronnys Kreuz-Bube','blick-taubenkarte.webp',baseQuestJournalHint('karten')]);
+ if(cards==='gefunden')items.push(['🂠','Ronnys Kartenspiel','ronnys-kartenspiel.png',baseQuestJournalHint('karten')]);
  return items.concat(villageQuestChainItems(),houseKeepsakeItems(),villageErrandItems());
 }

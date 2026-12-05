@@ -6,7 +6,7 @@ const chestnutFrontViews={};
 function drawChestnutFrontView(scene,x,y,w,h,top,scale){
  const image=chestnutFrontViews[scene]??=new Image();
  if(!image.src)image.src='./blick-kastanie-'+scene+'.webp';
- if(image.naturalWidth)ctx.drawImage(image,x*scale,top+y*scale,w*scale,h*scale);
+ if(image.naturalWidth)ctx.drawImage(villageSeasonArt(image,w===1536?'front':'treeDetail'),x*scale,top+y*scale,w*scale,h*scale);
 }
 const homeDayLabel='Nach Hause · Tag beenden';
 const frontEntry=document.querySelector('#front-entry');
@@ -422,7 +422,7 @@ function drawFront(t){
    const height=canvas.width*frontArt.naturalHeight/frontArt.naturalWidth;
    ctx.imageSmoothingEnabled=false;
    const top=(canvas.height-height)/2;
-   ctx.drawImage(frontArt,0,top,canvas.width,height);
+   ctx.drawImage(villageSeasonArt(frontArt,'front',!ledger.stories.chestnutDay),0,top,canvas.width,height);
    if(ledger.stories.chestnutDay){
      const age=ledger.day-ledger.stories.chestnutDay,scale=canvas.width/frontArt.naturalWidth;
      drawChestnutFrontView(age>=8?'frucht':age>=5?'laub':'schlauch',0,0,1536,1024,top,scale);
@@ -441,7 +441,8 @@ function drawFront(t){
  drawOutsideSoil();
  if(kerb.active){drawStreetKerb(t);drawKerbPuppet(t);}
  drawUrquellBoard();
- drawPubRain(t);
+ if(villageSeason()==='Winter')drawVillageSnow(ctx,t,0,0,canvas.width,canvas.height);
+ else drawPubRain(t);
  drawVillageArrows();
  drawHaschertStreet(t);
  for(const guest of streetActors){
@@ -457,7 +458,7 @@ function drawFront(t){
      ctx.restore();
    }
    if(!smoking)drawStreetWalker(...pos,guest.name,t,!standing,returning||guest.fromRight?-1:1);
-   drawUmbrella(guest.name,...pos,t);
+   if(villageSeason()!=='Winter')drawUmbrella(guest.name,...pos,t);
  }
  if(streetSick!==null&&t-streetSick<11)drawStreetSick(t);
  drawOnlineGuest(t);
