@@ -72,6 +72,11 @@ function wernerMemoryActions(){
    if(wernerClueUnlocked(key))actions.push([heard.includes(key)?repeatConversationLabel(title,'Schon erzählt'):wernerStories[key].option,
      ()=>askForWernerStory(performance.now()/1000,key)]);
  }
+ if(villageErrandState('pokalschild').step>=2){
+   const title='Werners Trinkolympiade';
+   const label=ledger.stories.rewardedFilms.includes('trinkolympiade')?repeatConversationLabel(title,'Schon erzählt'):title+' ansehen';
+   actions.push([label,()=>openStoryFilm('trinkolympiade')]);
+ }
  return [...actions,...wernerStoryActionsAtCounter()];
 }
 const wernerStoryClues={2:'elkedeckel',5:'pumafigur'};
@@ -207,6 +212,8 @@ function rewardWernerStory(key){
 const marioFilm=document.querySelector('#mario-film'),marioVideo=marioFilm.querySelector('video');
 const wernerFilmKeys={1:'simone',2:'elke',3:'kerb',4:'mario',5:'puma'};
 const filmInfo={
+ trinkolympiade:{file:'werners-trinkolympiade.mp4',title:'Werners Trinkolympiade',
+   finish:()=>moveVillageErrand('pokalschild',1,2)},
  simone:{file:'simone-erinnerung.mp4',title:'Simone was here',finish:()=>rewardWernerStory(1)},
  elke:{file:'elke-erinnerung.mp4',title:'Elke und die zweite Dorfkneipe',finish:()=>rewardWernerStory(2)},
  kerb:{file:'kerb-erinnerung.mp4?v=420',title:'Grünewald auf der Kerb',finish:()=>rewardWernerStory(3)},

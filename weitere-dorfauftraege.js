@@ -1,13 +1,6 @@
 'use strict';
 
 const thomasPokal='thomas-trinkolympiade.webp';
-const thomasPokalStory=[
- ['Werner','Des W steht für Werners Trinkolympiade. Der Pokal war für den besten Trinker der Mannschaft. Gewonnen hat der Thomas.'],
- ['Werner','Der hat den Hogan, den Elleg und die ganze Mannschaft unter den Tisch gesoffen. Einer nach dem andern war weg, und der Thomas hat einfach weitergetrunken.'],
- ['Werner','„Atomleber“ haben sie immer gesagt. Am Schluss hat er die halbe Mannschaft sogar noch heimgefahren.'],
- ['Lissy','Ja, im Handwagen! Fürs Heimfahren hätte der Handwagen auch einen Pokal verdient.'],
-];
-
 const openVillageErrands={
  deckelbestellung:{
    direct:true,xp:70,caller:'Lissy',title:'Die Bestellung auf dem Deckel',
@@ -32,7 +25,7 @@ const openVillageErrands={
      {place:'Stanges Klaus',label:'Stanges Klaus nach dem alten Pokal fragen',
       line:'Ich hab beim Aufräumen den alten Pokal gefunden. Das Schild fehlt und unten ist ein W eingeritzt. Meinst du, der gehört dem Werner?',
       preview:[thomasPokal,'Alter Pokal mit eingeritztem W']},
-     {place:'Werner',label:'Werner nach dem W unter dem Pokal fragen',story:thomasPokalStory},
+     {place:'Werner',label:'Werner nach dem W unter dem Pokal fragen',film:'trinkolympiade'},
      {place:'Stanges Klaus',label:'Stanges Klaus vom eingeritzten W erzählen',
       question:'Was schreib ich aufs neue Schild?',
       answer:'Werners Trinkolympiade · Sieger Thomas',other:'Werners Pokal · Sieger Werner',
@@ -226,8 +219,8 @@ function openVillageErrandActions(place){
    const perform=()=>{
      if(villageErrandState(id).step!==step)return;
      if(!inPub&&place==='Stanges Klaus')dismissSportShout();
-     if(visit.story){
-       playThomasPokalStory(()=>moveVillageErrand(id,step,step+1));
+     if(visit.film){
+       openStoryFilm(visit.film);
        return;
      }
      if(!visit.question){finish();return;}
@@ -242,17 +235,4 @@ function openVillageErrandActions(place){
    };
    return [[visit.label,perform]];
  });
-}
-
-function playThomasPokalStory(complete,index=0){
- const [speaker,line]=thomasPokalStory[index];
- if(index<thomasPokalStory.length-1){
-   villagePubScene(speaker,line,[['Weiter',()=>playThomasPokalStory(complete,index+1)]]);
-   return;
- }
- if(!complete())return;
- villagePubScene(speaker,line);
- const delay=speechReadTime(line,0);
- playRoomSound('./werner-lachen.wav',delay);
- playTableLaughter(4,delay+.85);
 }
