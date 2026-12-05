@@ -353,11 +353,17 @@ function peekIntoGralle(){
  notePhotoClue('fassrabatt');
  openQuestItemDetail('gralle-vorrat.webp','Ein Blick in die Gralle',
    'Auf dem Schrank stehen eine staubige Kiste Bier und eine Tüte Pommes. Auf dem Karton steht: „Haltbar bis August 1994“. Am Fensterrahmen klemmt ein alter Bierdeckel.',
-   ['Den alten Bierdeckel lesen',()=>{
-     if(!pubFinds().elkedeckel){collectPubFind('elkedeckel');storeLedger();}
-     openQuestItemDetail(()=>questNoteImage('Elkes Gralle',['Die zweite Kneipe im Dorf','Für Werner: En Schwazze wie immer!']),
-       'Elkes alter Bierdeckel','Frag Werner, was er noch über Elke und ihre Kneipe weiß.');
-   }]);
+   ['Den alten Bierdeckel lesen',()=>inspectElkeCoaster()]);
+}
+function inspectElkeCoaster(back=false){
+ if(back&&!pubFinds().elkedeckel){
+   collectPubFind('elkedeckel');
+   storeLedger();
+ }
+ openQuestItemDetail(back?'elke-bierdeckel-hinten.webp':'elke-bierdeckel-vorn.webp','Elkes alter Bierdeckel',
+   back?'Frag Werner, was er noch über Elke und ihre Kneipe weiß.':'',
+   [back?'Vorderseite ansehen':'Bierdeckel umdrehen',()=>inspectElkeCoaster(!back)],
+   back?'Für Werner: En Schwazze wie immer! – Elke':'Rimhorner Stube');
 }
 function visitGralle(){
  gralleDoorLeaf.style.backgroundImage='url("'+villageArt.src+'")';

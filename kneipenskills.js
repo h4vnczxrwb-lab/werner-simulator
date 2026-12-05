@@ -178,16 +178,17 @@ function askLissyForSkillHint(){
  speak('Lissy',clue?.hint??'Ei, du hast hier schon gründlich gesucht.',locationActions);
 }
 function foundItemQuestions(name){
- if(skillLevel('snoop')<3||state.room!=='ground'||personAsleep(name))return [];
+ if(state.room!=='ground'||personAsleep(name))return [];
+ const canAskAboutFinds=skillLevel('snoop')>=3;
  const found=foundSecrets().found;
  const options=[];
  if(name==='Lissy'){
-   if(found.includes('gewuerz'))options.push(['Lissy nach dem Gewürz fragen',showChickenRecipe]);
-   if(found.includes('simone'))options.push(['Lissy auf die Fliese ansprechen',()=>{
+   if(ledger.chickenRecipe||(canAskAboutFinds&&found.includes('gewuerz')))options.push(['Lissy nach dem Gewürz fragen',showChickenRecipe]);
+   if(canAskAboutFinds&&found.includes('simone'))options.push(['Lissy auf die Fliese ansprechen',()=>{
      speak('Lissy','Simone hat damals mit Lippenstift geschrieben. Ob das je ganz abgeht?',locationActions);
    }]);
  }
- if(name==='Werner'){
+ if(name==='Werner'&&canAskAboutFinds){
    if(found.includes('letzterstrich'))options.push(['Nach dem alten Bierdeckel fragen',showLampCoasterToWerner]);
    if(found.includes('kerbkassette'))options.push(['Werner nach Seite B fragen',()=>{
      speak('Werner','Kerb ’95 steht drauf. Leg sie ein, dann hörste, wer da singt.',[

@@ -506,7 +506,7 @@ function orderingActions(at){
    if(readyAt(at))show();
    else travel(at,show);
  };
- return [['Getränkekarte',open(drinkMenu)],['Speisekarte',open(foodMenu)],...(call?[['Runde ausgeben',open(openTableRound)]]:[])];
+ return [['Getränkekarte',open(drinkMenu)],['Speisekarte',open(foodMenu)],...(call?[['Runde ausgeben',open(callRoundService)]]:[])];
 }
 function locationActions(){
  if(hallwayVisible())return foyerActions();
@@ -606,9 +606,14 @@ function advanceRoundService(t){
    if(document.querySelector('dialog[open]'))return;
    orderMenuParent=call.parent;
    dismissSceneActions();
-   runPlayerSpeech(()=>openTableRound(call.at,call));
+   call.menu=()=>roundOrderChoices(call);
+   runPlayerSpeech(()=>speak(call.name,'Bin da. Was darf es für eure Runde sein?',call.menu,{immediate:true}));
+   actionsMenu.open=true;
+   if(compactMenus?.matches)showMobilePanel(mobileActionsPanel.id);
  }else if(!actionsMenu.open||actionMenuSource!==call.menu){
    roundServiceCall=null;
+ }else if(call.availability!==roundOrderAvailability(call.at,t)){
+   setActionMenu(call.menu);
  }
 }
 function drawRoundService(t){
@@ -624,37 +629,34 @@ function drawRoundService(t){
  sprite(x,y,call.name,t,progress<1,null,face||1);
  return true;
 }
-function openTableRound(at,service=null){
- const guests=roundDrinkers(at,performance.now()/1000);
+function roundOrderBlock(at){
+ return ledger.servings[at]?'Am Tisch steht noch deine Bestellung.':mealInProgressAt(at)?'Am Tisch wird noch gegessen.':'';
+}
+function roundOrderAvailability(at,t){
+ return [roundOrderBlock(at),roundDrinkers(at,t).length,ledger.cash,asbachAvailable()].join('|');
+}
+function roundOrderChoices(service){
+ const {at}=service;
+ const t=performance.now()/1000;
+ const guests=roundDrinkers(at,t);
  const count=guests.length+1;
+ service.availability=roundOrderAvailability(at,t);
  const back=['Zurück',()=>{roundServiceCall=null;backFromOrderMenu(at);}];
  const choices=[];
- const call=['Bedienung rufen',()=>callRoundService(at)];
  if(!guests.length){
-   if(service)roundServiceCall=null;
-   choices.push(['Freunde an den Tisch rufen',()=>inviteFriends(at,'round')],back);
-   speak(playerName(),'Wer sitzt bereit für eine Runde? Im Moment keiner. Ich kann die anderen an den Tisch rufen.',choices);
+   choices.push(['Freunde an den Tisch rufen',()=>{roundServiceCall=null;inviteFriends(at,'round');}]);
  }else{
-   const blocked=ledger.servings[at]?'Am Tisch steht noch deine Bestellung.':mealInProgressAt(at)?'Am Tisch wird noch gegessen.':!service&&(roundServiceBusy()||roundServiceCall)?'Die Bedienung ist gerade beschäftigt.':'';
+   const blocked=roundOrderBlock(at);
    for(const key of ['asbach','beer','weizen']){
      const cost=count*drinks[key].cost;
      const reason=blocked||(cost>ledger.cash?'Dafür fehlt mir Bargeld.':key==='asbach'&&asbachAvailable()<count*asbachServing?'Der Asbach reicht nicht für alle.':'');
      choices.push([drinks[key].name+' · '+count+' × '+mark(drinks[key].cost)+' = '+mark(cost)+(reason?' · '+reason:''),()=>{
-       if(count!==holgerRoundSize(at)||!startHolgerRound(at,true,false,key))openTableRound(at,service);
+       if(count!==holgerRoundSize(at)||!startHolgerRound(at,true,false,key))setActionMenu(service.menu);
        else roundServiceCall=null;
      },{disabled:Boolean(reason)}]);
    }
-   if(blocked&&!service){
-     choices.push(roundServiceCall?.at===at?['Bedienung ist gerufen',()=>{},{disabled:true}]:call);
-   }
-   choices.push(back);
-   const audience=[...guests.map(g=>displayGuestName(g.name)),'mich'].join(', ');
-   if(service){
-     service.menu=()=>choices;
-     speak(service.name,blocked?blocked+' Was darf es für eure Runde sein?':'Bin da. Was darf es für eure Runde sein?',service.menu,{immediate:true});
-   }else speak(playerName(),'Eine Runde für '+audience+'.',choices);
  }
- actionsMenu.open=true;
+ return [...choices,back];
 }
 function actionList(at,call){
  const actions=[];
@@ -687,7 +689,6 @@ function actionList(at,call){
  if(selfServiceOpen()&&!evening.order&&!ledger.servings.regulars&&!kitchenIsClosed()){
    actions.push(['Eierpfanne für alle · '+mark(drinks.eggs.cost),()=>choosePayment('eggs',at,call)]);
  }
- if(ledger.chickenRecipe)actions.push(['Lissys Hähnchen-Geheimnis',showChickenRecipe]);
  return actions;
 }
 function counterActions(){
@@ -920,6 +921,10 @@ function kerbSpecial(key){return key==='hering'||key==='bratwurst';}
 function kitchenOrder(key){return kerbSpecial(key)||key==='schnitzel'||schnitzelChoices.includes(key)||key==='chicken'||key==='eggs'||key==='fries'||key==='odenwaldpizza';}
 const chickenSecret='Die Gewürzmischung ist aus der Metro.';
 function showChickenRecipe(){
+ if(!ledger.chickenRecipe){
+   ledger.chickenRecipe=true;
+   storeLedger();
+ }
  speak('Lissy',chickenSecret,locationActions);
 }
 function planFor(at,key,dispenser=null){

@@ -196,22 +196,46 @@ function questItemImage(asset){
 }
 function questNoteImage(heading,lines){
  const image=document.createElement('canvas');
- image.width=232;
- image.height=58+lines.length*25;
  const paint=image.getContext('2d');
+ const width=300,padding=21;
+ const titleFont='bold 20px Georgia, serif';
+ const inkFont='19px "Bradley Hand", "Segoe Print", "Comic Sans MS", cursive';
+ const titleRows=noteRows(paint,[heading],titleFont,width-2*padding);
+ const bodyRows=noteRows(paint,lines,inkFont,width-2*padding);
+ image.width=width;
+ image.height=2*padding+titleRows.length*26+bodyRows.length*24+5;
  paint.fillStyle='#edd5a8';
  paint.fillRect(2,2,image.width-4,image.height-4);
  paint.strokeStyle='#a2714b';
  paint.strokeRect(6.5,6.5,image.width-13,image.height-13);
  paint.fillStyle='#60382b';
- paint.font='bold 17px Georgia';
- paint.fillText(heading,18,30);
+ paint.font=titleFont;
+ titleRows.forEach((text,index)=>paint.fillText(text,padding,padding+18+26*index));
  paint.fillStyle='#354a6b';
- paint.font='italic 15px Georgia';
- lines.forEach((text,index)=>paint.fillText(text,18,56+25*index));
+ paint.font=inkFont;
+ bodyRows.forEach((text,index)=>paint.fillText(text,padding,padding+21+26*titleRows.length+24*index));
  return image.toDataURL();
 }
-function openQuestItemDetail(asset,name,description='',action=null){
+function noteRows(paint,lines,font,width){
+ paint.font=font;
+ const fits=text=>Math.max(paint.measureText(text).width,paint.measureText(text).actualBoundingBoxRight)<=width;
+ return lines.flatMap(line=>{
+   const rows=[];
+   let row='';
+   for(const word of line.trim().split(/\s+/)){
+     const next=row?row+' '+word:word;
+     if(fits(next)){row=next;continue;}
+     if(row)rows.push(row);
+     row='';
+     for(const letter of word){
+       if(!fits(row+letter)&&row){rows.push(row);row='';}
+       row+=letter;
+     }
+   }
+   return [...rows,row];
+ });
+}
+function openQuestItemDetail(asset,name,description='',action=null,alt=''){
  if(questItemDetail.open)return;
  const caption=document.querySelector('#quest-item-description');
  caption.textContent=description;
@@ -224,7 +248,9 @@ function openQuestItemDetail(asset,name,description='',action=null){
    action[1]();
  }:null;
  document.querySelector('#quest-item-title').textContent=name;
- document.querySelector('#quest-item-art').src=questItemImage(asset);
+ const art=document.querySelector('#quest-item-art');
+ art.alt=alt;
+ art.src=questItemImage(asset);
  questItemDetail.showModal();
 }
 function dartResultNote(){
