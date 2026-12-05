@@ -86,7 +86,8 @@ function keepsakePubActions(name){
  if(!pubEveningOpen()||personAsleep(name))return [];
  const connections=Object.entries(houseKeepsakes).filter(([id,quest])=>quest.guest===name&&keepsakeStage(id)==='suchen');
  return connections.map(([id,quest])=>[
-   name===playerName()?'Sich erinnern, wo '+quest.item+' geblieben ist':'Nachfragen: '+quest.item,
+   id==='glasnudeln'?'Merles Glasnudel-Rezept bei Lissy abholen':
+     name===playerName()?'Sich erinnern, wo '+quest.item+' geblieben ist':'Nachfragen: '+quest.item,
    ()=>{
      if(id==='wimpel'){atEllegForQuest(()=>hearKeepsakeClue(id));return;}
      hearKeepsakeClue(id);
@@ -103,7 +104,8 @@ function hearKeepsakeClue(id){
      ['Das Glasnudel-Rezept ansehen',()=>openQuestItemDetail(houseKeepsakes.glasnudeln.asset,houseKeepsakes.glasnudeln.item)],
      ...locationActions(),
    ]);
-   openQuestItemDetail(houseKeepsakes.glasnudeln.asset,houseKeepsakes.glasnudeln.item);
+   openQuestItemDetail(houseKeepsakes.glasnudeln.asset,houseKeepsakes.glasnudeln.item,
+     'Du hast den Originalzettel im Inventar. Bring ihn zu Merle am Elternhaus von Holger zurück.');
  }else villagePubScene(guest,clue);
 }
 function collectKeepsake(id){

@@ -27,6 +27,7 @@ const questCalls={
  kastanienbaum:{direct:true,title:'Wasser für die Kastanie',line:'Frag Werner nach dem kahlen Kastanienbaum.'},
  maehmesser:{direct:true,title:'Neue Mähmesser für Stanges Klaus',item:'Paket mit Mähmessern',
    line:()=>mowerQuestHint()},
+ erwinflaschenoeffner:{direct:true,title:'Erwins alter Flaschenöffner',item:'Flaschenöffner mit Initialen',line:()=>erwinOpenerHint()},
  ...villageErrands,
 };
 
@@ -54,6 +55,7 @@ function questProgress(id){
    return ['erledigt','kopie'].includes(stage)?'done':stage?'active':'new';
  }
  switch(id){
+   case 'erwinflaschenoeffner':return erwinOpenerStage()==='erledigt'?'done':erwinOpenerStage()?'active':'new';
    case 'maehmesser':return mowerQuest().stage==='erledigt'?'done':mowerQuest().stage?'active':'new';
    case 'kastanienbaum':return s.chestnutStep==='fertig'?'done':s.chestnutStep?'active':'new';
    case 'marcofoto':case 'taubenlissy':case 'fassrabatt':
@@ -75,6 +77,7 @@ const existingQuestXp={asbach:12,gralle:14,geldbeutel:8};
 function questRewardXp(id){
  if(id==='gruenewald')return 100;
  if(id==='maehmesser')return 50;
+ if(id==='erwinflaschenoeffner')return 20;
  return (existingQuestXp[id]??8)+(questCalls[id]?.story?(roleBonus().storyXp??0):0);
 }
 function checkedQuestRewards(saved){
@@ -109,7 +112,7 @@ function syncQuestRewards(progress){
    if(legacy&&Object.hasOwn(existingQuestXp,id))continue;
    const title='Auftrag gelöst · '+questCalls[id].title;
    progress.stats.events[title]=(progress.stats.events[title]??0)+1;
-   if(id==='gruenewald'||id==='maehmesser')addEveningXp(questRewardXp(id),{workBonus:false});
+   if(['gruenewald','maehmesser','erwinflaschenoeffner'].includes(id))addEveningXp(questRewardXp(id),{workBonus:false});
    else xp+=questRewardXp(id);
  }
  // The Kerbpuppe already awards XP through its own outcome.
@@ -249,6 +252,8 @@ function baseQuestJournalHint(id){
  const h=houseQuests();
  if(Object.hasOwn(houseKeepsakes,id)){
    const quest=houseKeepsakes[id],stage=h.keepsakes[id];
+   if(id==='glasnudeln'&&stage==='suchen')return 'Hol das Rezept bei Lissy in der Kneipe ab.';
+   if(id==='glasnudeln'&&stage==='dabei')return 'Bring das Rezept zu Merle am Elternhaus von Holger zurück.';
    if(stage==='dabei')return quest.bring+'.';
    if(stage==='offen')return 'Klick auf den Köln-Wimpel in der offenen Kiste, um ihn mitzunehmen.';
    if(stage==='hinweis')return quest.clue;
@@ -366,6 +371,7 @@ function showLissyQuestAdvice(selected){
  const phoneHint=quest.id===phone&&quest.id==='kassette'?
    ' Lupitas Auftrag ist noch offen. Erst danach kommt der nächste Telefonauftrag.':'';
  rememberLissyAdvice('quests',quest.id);
+ if(quest.id==='glasnudeln'&&keepsakeStage('glasnudeln')==='suchen'){hearKeepsakeClue('glasnudeln');return;}
  const options=topics.filter(item=>item!==quest).map(item=>[
    item.done?repeatConversationLabel(item.title,'Erledigt'):
      seen.includes(item.id)?repeatConversationLabel(item.title):'Zu „'+item.title+'“ fragen',
@@ -421,12 +427,14 @@ function renderQuestJournal(){
    clue.textContent=lowStock?'Sprich Werner oder Lissy auf den fast leeren Asbach-Spender an.':questJournalHint(id);
    blocks.push(title,clue);
  }
- if(questProgress('maehmesser')!=='new'){
+ for(const id of ['maehmesser','erwinflaschenoeffner']){
+   const progress=questProgress(id);
+   if(progress==='new')continue;
    const title=document.createElement('h3'),clue=document.createElement('p'),reward=document.createElement('p');
-   const done=questProgress('maehmesser')==='done';
-   title.textContent=questCalls.maehmesser.title;
-   clue.textContent=questJournalHint('maehmesser');
-   reward.textContent=(done?'Erhalten':'Belohnung')+' · '+questRewardXp('maehmesser')+' XP · 1 Skillpunkt';
+   const done=progress==='done';
+   title.textContent=questCalls[id].title;
+   clue.textContent=id==='erwinflaschenoeffner'&&done?'Der Flaschenöffner ist wieder bei Erwin.':questJournalHint(id);
+   reward.textContent=(done?'Erhalten':'Belohnung')+' · '+questRewardXp(id)+' XP · 1 Skillpunkt';
    blocks.push(title,clue,reward);
  }
  if(hasGralleErrand){

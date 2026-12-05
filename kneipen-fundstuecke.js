@@ -2,7 +2,7 @@
 
 const pubFindSpots={
  pumafigur:{hit:[112,84,12,8],at:'stools',action:'Puma-Figur im Glasregal ansehen'},
- scheinwerfer:{hit:[147,161,13,9],at:'dart',action:'Alten Autoscheinwerfer neben dem Dartautomaten ansehen'},
+ scheinwerfer:{hit:[145,162,20,13],at:'niche',action:'Alten Autoscheinwerfer neben dem Dartautomaten ansehen'},
  schneepackung:{hit:[159,231,13,9],at:'regulars',action:'Päckchen hinter dem Aschenbecher ansehen'},
  dartzettel:{hit:[142,145,10,19],at:'dart',action:'Hinter den Dartautomaten schauen'},
  kerbfoto:{hit:[278,1,16,10],at:'hall',action:'Kerbfoto ansehen'},
@@ -69,7 +69,12 @@ function drawPubFindSpots(){
  }
 }
 function clickPubFind(x,y){
- if(state.room!=='ground'||hallwayVisible()||dartFocus()||playerAsleep()||mustUseWc())return false;
+ if(state.room!=='ground'||hallwayVisible()||playerAsleep()||mustUseWc())return false;
+ if(!pubFinds().scheinwerfer&&hitRegion(pubFindSpots.scheinwerfer.hit,x,y)){
+   approachPubFind('scheinwerfer');
+   return true;
+ }
+ if(dartFocus())return false;
  if(hitRegion([mallorcaPhotoSpot[0]-3,mallorcaPhotoSpot[1]-2,mallorcaPhotoSpot[2]+6,mallorcaPhotoSpot[3]+4],x,y)){
    if(readyAt('regulars'))inspectMallorcaPhoto();
    else travel('regulars',inspectMallorcaPhoto);
@@ -79,23 +84,24 @@ function clickPubFind(x,y){
    (key==='kerbfoto'||key==='pumafigur'||!pubFinds()[key]));
  if(!id)return false;
  if(id==='kerbfoto'){openPubPhoto();return true;}
- const {at}=pubFindSpots[id];
- if(readyAt(at))inspectPubFind(id);
- else travel(at,()=>inspectPubFind(id));
+ approachPubFind(id);
  return true;
 }
+function approachPubFind(id){
+ const {at}=pubFindSpots[id];
+ if(readyAt(at)||id==='scheinwerfer'&&readyAt('dart'))inspectPubFind(id);
+ else travel(at,()=>inspectPubFind(id));
+}
 function pubFindAction(id){
- return pubFinds()[id]&&!['kerbfoto','pumafigur'].includes(id)?[]:[[pubFindSpots[id].action,()=>{
-   const {at}=pubFindSpots[id];
-   if(readyAt(at))inspectPubFind(id);
-   else travel(at,()=>inspectPubFind(id));
- }]];
+ return pubFinds()[id]&&!['kerbfoto','pumafigur'].includes(id)?[]:
+   [[pubFindSpots[id].action,()=>approachPubFind(id),{closeOnSelect:id==='scheinwerfer'}]];
 }
 function ellegsSchneenotiz(){
  return './ellegs-schneenotiz.webp';
 }
 function inspectPubFind(id){
- if(!readyAt(pubFindSpots[id].at)||dartFocus()||playerAsleep())return;
+ const headlight=id==='scheinwerfer';
+ if(!(readyAt(pubFindSpots[id].at)||headlight&&readyAt('dart'))||!headlight&&dartFocus()||playerAsleep())return;
  if(id==='kerbfoto'){openPubPhoto();return;}
  if(id==='pumafigur'){
    if(!pubFinds()[id]){collectPubFind(id);storeLedger();}
@@ -278,6 +284,7 @@ function inventoryItems(){
  if(mowerQuest().stage==='buch')add('📒','Werners Telefonbuch',mowerBookCover,mowerQuestHint(),
    ()=>openQuestItemDetail(()=>mowerBookPage(3),'Werners Telefonbuch',mowerQuestHint()));
  if(mowerQuest().stage==='paket')add('📦','Paket mit Mähmessern',mowerParcel,mowerQuestHint(),()=>inspectMowerPackage());
+ if(erwinOpenerStage()==='gefunden')add('','Erwins Flaschenöffner',erwinOpenerImage,erwinOpenerHint(),inspectErwinOpener);
  const pendingStory=key=>!ledger.stories.rewardedFilms.includes(key);
  const chestnut=ledger.stories.chestnutStep;
  if(hasSecretItem('gewuerz')&&!ledger.chickenRecipe)add('🧂','Lissys Hähnchengewürz','lissys-haehnchengewuerz.png','Das ist mein Hähnchengewürz von der Metro. Frag mich ruhig danach.');

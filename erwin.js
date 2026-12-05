@@ -90,11 +90,65 @@ function erwinConversationOpen(){
  return pubEveningOpen()&&Boolean(erwinSeat())&&erwinVisit.arrivedAt!==null;
 }
 
+function erwinOpenerStage(){return villageStories().erwinOpener;}
+function erwinOpenerHint(){
+ return erwinOpenerStage()==='gefunden'?'Bring den Flaschenöffner zwischen 21 und 22:30 Uhr zu Erwin.':
+   'Frag Werner nach dem Öffner oder schau unter der Bierbank im Hof nach.';
+}
+function erwinWernerActions(){
+ if(erwinOpenerStage()!=='suchen'||personAsleep('Werner')||!pubEveningOpen())return [];
+ return [['Werner nach Erwins Flaschenöffner fragen',()=>speak('Werner',
+   'Beim Abräumen hat’s unner de Bank im Hof geklimpert. Guck do mal nach.',locationActions,{immediate:true})]];
+}
+function inspectErwinOpener(){
+ openQuestItemDetail(erwinOpenerImage,'Erwins Flaschenöffner','Auf dem Griff sind Erwins Initialen eingeritzt.');
+}
+function findErwinOpener(){
+ if(erwinOpenerStage()!=='suchen')return;
+ villageStories().erwinOpener='gefunden';
+ storeLedger();
+ inspectErwinOpener();
+}
+function erwinOpenerImage(){
+ const image=document.createElement('canvas');
+ image.width=96;image.height=56;
+ const paint=image.getContext('2d');
+ paint.fillStyle='#372939';paint.fillRect(0,0,96,56);
+ const shape=(color,points)=>{
+   paint.fillStyle=color;paint.beginPath();
+   paint.moveTo(...points[0]);points.slice(1).forEach(point=>paint.lineTo(...point));
+   paint.closePath();paint.fill();
+ };
+ shape('#1d1822',[[10,20],[31,14],[46,17],[83,20],[87,25],[85,36],[44,37],[30,43],[10,37]]);
+ shape('#8c8a83',[[12,21],[31,16],[44,19],[83,22],[85,26],[83,34],[43,35],[30,41],[12,35]]);
+ shape('#c9beab',[[12,21],[31,16],[44,19],[83,22],[85,26],[43,24],[31,22],[13,26]]);
+ shape('#302734',[[17,25],[31,21],[37,25],[33,29],[25,28],[22,33],[16,34]]);
+ paint.fillStyle='#4b453f';paint.fillRect(49,25,4,7);paint.fillRect(57,25,4,7);
+ paint.fillStyle='#b9ad97';paint.fillRect(50,26,3,1);paint.fillRect(50,28,2,1);paint.fillRect(50,30,3,1);
+ paint.fillRect(58,26,2,3);paint.fillRect(58,29,1,2);paint.fillRect(60,30,1,1);
+ return image.toDataURL();
+}
 function talkToErwin(){
  if(!erwinConversationOpen())return;
- speak('Erwin','Was gibt’s? Setz dich, wenn de was zu sage hast.',[
-   ['Fragen, ob er noch länger bleibt',()=>{
-     if(erwinConversationOpen())speak('Erwin','Um halb elf geh ich. Des Bier werd ich aber noch leer krieje.');
-   }],
- ]);
+ const stage=erwinOpenerStage();
+ const actions=[['Fragen, ob er noch länger bleibt',()=>{
+   if(erwinConversationOpen())speak('Erwin','Um halb elf geh ich. Des Bier werd ich aber noch leer krieje.');
+ }]];
+ if(!stage)actions.unshift(['Nach dem Flaschenöffner fragen',()=>{
+   if(!erwinConversationOpen()||erwinOpenerStage())return;
+   villageStories().erwinOpener='suchen';
+   storeLedger();
+   speak('Erwin','Mei alter Flaschenöffner is weg. Die Initialen hab ich selbst reingeritzt. Frag de Werner mal.',locationActions,{immediate:true});
+ }]);
+ if(stage==='suchen')actions.unshift(['Nach dem Flaschenöffner fragen',()=>{
+   if(erwinConversationOpen())speak('Erwin','Frag de Werner. Der hat gestern noch abgeräumt.');
+ }]);
+ if(stage==='gefunden')actions.unshift(['Erwin den Flaschenöffner zurückgeben',()=>{
+   if(!erwinConversationOpen()||erwinOpenerStage()!=='gefunden')return;
+   villageStories().erwinOpener='erledigt';
+   storeLedger();
+   speak('Erwin','Den hat mir mein Vadder geschenkt. Ei, setz dich halt.',locationActions,{immediate:true});
+ }]);
+ villagePubScene('Erwin',stage?'Was gibt’s? Setz dich, wenn de was zu sage hast.':
+   'Was gibt’s? Mei alter Flaschenöffner is weg.',actions);
 }

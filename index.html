@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="433">
+<meta name="werner-build" content="434">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -765,7 +765,7 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 #retro-automat button{min-height:44px;touch-action:manipulation}
 #retro-status{font-size:.85rem;margin:.5rem 0;color:#ead0a5}
 #retro-automat .retro-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:8px}
-#retro-start,#retro-retry,#retro-cheats[aria-pressed=true]{background:#c99056;color:#261f29;font-weight:bold}
+#retro-start,#retro-retry,#retro-lives[aria-pressed=true]{background:#c99056;color:#261f29;font-weight:bold}
 #retro-start:disabled{opacity:.55}
 #retro-automat[data-playing] #retro-house-records{display:none}
 #retro-automat[open][data-expanded]{
@@ -1076,7 +1076,8 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 <button type="button" id="retro-start">1 DM einwerfen</button>
 <button type="button" id="retro-expand" aria-controls="retro-view" hidden>Vollansicht</button>
 <button type="button" id="retro-audio" hidden>Ton aus</button>
-<button type="button" id="retro-cheats" aria-pressed="false" title="Einmal 500 Gold und unbegrenzt Wiederbelebungen" hidden>Cheats aus</button>
+<button type="button" id="retro-gold" hidden disabled>+100 Gold</button>
+<button type="button" id="retro-lives" aria-pressed="false" hidden>Unendlich Leben: aus</button>
 <button type="button" id="retro-retry" hidden>Erneut laden</button>
 <button type="button" id="retro-close">Zurück in den Gang</button>
 </div>
@@ -3070,21 +3071,21 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./zigarettenautomat.js?v=294"></script>
 <script src="./kneipen-ausstattung.js?v=420"></script>
 <script src="./edwin.js?v=429"></script>
-<script src="./erwin.js?v=432"></script>
+<script src="./erwin.js?v=434"></script>
 <script src="./fire-practice.js?v=430"></script>
 <script src="./urinal-game.js?v=427"></script>
 <script src="./toiletten.js?v=412"></script>
-<script src="./bildaktionen.js?v=431"></script>
+<script src="./bildaktionen.js?v=434"></script>
 <script src="./nachtverlauf.js?v=312"></script>
 <script src="./abendlauf.js?v=250"></script>
 <script src="./hausgeschichten.js?v=429"></script>
 <script src="./dorf-questketten.js?v=425"></script>
-<script src="./weitere-hausquests.js?v=425"></script>
+<script src="./weitere-hausquests.js?v=434"></script>
 <script src="./weitere-dorfauftraege.js?v=425"></script>
 <script src="./foto-geschichten.js?v=430"></script>
-<script src="./quest-telefon.js?v=431"></script>
+<script src="./quest-telefon.js?v=434"></script>
 <script src="./maehmesser.js?v=431"></script>
-<script src="./dorfgeschichten.js?v=431"></script>
+<script src="./dorfgeschichten.js?v=434"></script>
 <script src="./kneipenabende.js?v=246"></script>
 <script src="./kneipen-szenen.js?v=407"></script>
 <script src="./abendgeschichten.js?v=430"></script>
@@ -3115,7 +3116,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kai.js?v=433"></script>
 <script src="./flipper.js?v=343"></script>
 <script src="./waldlicht.js?v=422"></script>
-<script src="./retro-automat.js?v=433"></script>
+<script src="./retro-automat.js?v=434"></script>
 <script src="./kneipen-abend.js?v=433"></script>
 <script src="./urquell-werbespot.js?v=329"></script>
 <script src="./werner-fernseher.js?v=348"></script>
@@ -3135,9 +3136,9 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kneipen-geheimnisse.js?v=425"></script>
 <script src="./tuerklopfen.js?v=361"></script>
 <script src="./elleg-dekorieren.js?v=295"></script>
-<script src="./kneipen-fundstuecke.js?v=431"></script>
+<script src="./kneipen-fundstuecke.js?v=434"></script>
 <script src="./asbach-vorrat.js?v=407"></script>
-<script src="./dorf-nahansichten.js?v=425"></script>
+<script src="./dorf-nahansichten.js?v=434"></script>
 <script src="./sportheim.js?v=431"></script>
 <script src="./holger-heimweg.js?v=252"></script>
 <script src="./werner-hof.js?v=425"></script>
@@ -3146,7 +3147,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./dorf-orte.js?v=431"></script>
 <script src="./dorf-jahreszeiten.js?v=426"></script>
 <script src="./minigame-audio.js?v=343"></script>
-<script src="./evening.js?v=433"></script>
+<script src="./evening.js?v=434"></script>
 <script src="./update-check.js?v=236"></script>
 </body>
 </html>

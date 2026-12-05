@@ -15,7 +15,7 @@ let stickContact=null,stickBits=0,stickFrames=0;
 const directionTaps=[];
 
 let frameDue=0;
-let cheatsAvailable=false,cheatsEnabled=false,bonusGranted=false;
+let cheatsAvailable=false,infiniteLives=false,canAddGold=false;
 
 // RAM layout of the Western Master System cartridge only.
 const wonderBoyRam={round:0xc094,goldDirty:0xc0b8,goldLow:0xc0b9,goldHigh:0xc0ba,
@@ -28,19 +28,74 @@ function wonderBoyCartridge(bytes){
  }
  return ((~crc)>>>0)===0x8cbef0c1;
 }
-function applyRetroCheats(cpu){
- if(!cheatsEnabled||!cpu.getUint8(wonderBoyRam.round))return;
- if(!cpu.getUint8(wonderBoyRam.revivalPotion))cpu.setUint8(wonderBoyRam.revivalPotion,1);
- if(bonusGranted||!cpu.getUint8(wonderBoyRam.health))return;
+function updateRetroCheats(cpu){
+ if(!cheatsAvailable)return;
+ const inRound=cpu.getUint8(wonderBoyRam.round)!==0;
+ const playing=inRound&&cpu.getUint8(wonderBoyRam.health)>0;
+ if(playing!==canAddGold){
+   canAddGold=playing;
+   reportRetro('retro-gold-ready',{enabled:playing});
+ }
+ if(infiniteLives&&inRound&&!cpu.getUint8(wonderBoyRam.revivalPotion)){
+   cpu.setUint8(wonderBoyRam.revivalPotion,1);
+ }
+}
+function addRetroGold(cpu){
+ if(!canAddGold||!cpu.getUint8(wonderBoyRam.health))return;
  const encoded=cpu.getUint8(wonderBoyRam.goldHigh)*256+cpu.getUint8(wonderBoyRam.goldLow);
  const gold=Number(encoded.toString(16));
- if(!Number.isFinite(gold))return;
- const amount=Math.max(gold,Math.min(8999,gold+500));
- const updated=parseInt(String(amount),16);
+ if(!Number.isFinite(gold)||gold>=8999)return;
+ const updated=parseInt(String(Math.min(8999,gold+100)),16);
  cpu.setUint8(wonderBoyRam.goldLow,updated&255);
  cpu.setUint8(wonderBoyRam.goldHigh,updated>>>8);
  cpu.setUint8(wonderBoyRam.goldDirty,1);
- bonusGranted=true;
+}
+
+function configureRetroCore(sms){
+ const cpu=sms.cpu;
+ // Words at a page boundary use the mapping of each individual byte.
+ cpu.getUint16=address=>cpu.getUint8(address&0xffff)|(cpu.getUint8((address+1)&0xffff)<<8);
+ cpu.setUint16=(address,value)=>{
+   cpu.setUint8(address&0xffff,value&0xff);
+   cpu.setUint8((address+1)&0xffff,value>>>8&0xff);
+ };
+ const vdp=sms.vdp;
+ const drawBackground=vdp.drawBg;
+ const runFrame=cpu.frame;
+ let verticalScroll=0;
+ cpu.frame=function(){
+   verticalScroll=vdp.vdpreg[9];
+   return runFrame.call(this);
+ };
+ vdp.drawBg=function(line){
+   const scroll=this.vdpreg[9];
+   const offset=line<16&&(this.vdpreg[0]&0x40)?0:this.vdpreg[8]&7;
+   const palette=(16+(this.vdpreg[7]&15))*3;
+   // Fine horizontal scrolling exposes backdrop pixels before the first tile.
+   for(let x=0;x<offset;x++){
+     const pixel=(line*256+x)*4;
+     this.display[pixel]=this.CRAM[palette];
+     this.display[pixel+1]=this.CRAM[palette+1];
+     this.display[pixel+2]=this.CRAM[palette+2];
+     this.bgPriority[x]=false;
+   }
+   this.vdpreg[9]=verticalScroll;
+   drawBackground.call(this,line);
+   this.vdpreg[9]=scroll;
+ };
+ const writeVideo=vdp.dataWrite;
+ vdp.dataWrite=function(value){
+   if(this.operation===3){writeVideo.call(this,value&63);return;}
+   const address=this.location&0x3fff;
+   const changed=this.VRAM[address]!==value;
+   writeVideo.call(this,value);
+   if(!changed)return;
+   // A pattern can share an address with the sprite attribute table.
+   const tile=address>>>5;
+   this.isTileDirty[tile]=1;
+   this.minDirty=Math.min(this.minDirty,tile);
+   this.maxDirty=Math.max(this.maxDirty,tile);
+ };
 }
 
 function RetroEmulatorUI(sms){
@@ -68,7 +123,7 @@ function RetroEmulatorUI(sms){
      if(!sms.isRunning)return;
      const now=performance.now();
      frameDue=Math.max(frameDue+1000/sms.fps,now-1000/sms.fps);
-     try{applyRetroCheats(sms.cpu);callback();}
+     try{updateRetroCheats(sms.cpu);callback();}
      catch(error){sms.stop();console.error(error);reportRetro('retro-error');}
    },delay);
  };
@@ -117,9 +172,9 @@ window.addEventListener('message',event=>{
    }
    return;
  }
- if(event.data?.type==='retro-cheats'&&consoleEmulator?.isRunning){
-   cheatsEnabled=cheatsAvailable&&event.data.enabled===true;
-   return;
+ if(cheatsAvailable&&consoleEmulator?.isRunning){
+   if(event.data?.type==='retro-lives')infiniteLives=event.data.enabled===true;
+   if(event.data?.type==='retro-add-gold')addRetroGold(consoleEmulator.cpu);
  }
  if(event.data?.type==='retro-prepare'&&event.data.rom instanceof ArrayBuffer&&!consoleEmulator){
    try{
@@ -128,9 +183,7 @@ window.addEventListener('message',event=>{
      cheatsAvailable=wonderBoyCartridge(bytes);
      for(let i=0;i<bytes.length;i+=8192)data+=String.fromCharCode(...bytes.subarray(i,i+8192));
      const sms=new JSSMS({ui:RetroEmulatorUI,ENABLE_COMPILER:false});
-     // A Z80 word can straddle two independently mapped cartridge pages.
-     const cpu=sms.cpu;
-     cpu.getUint16=address=>cpu.getUint8(address&0xffff)|(cpu.getUint8((address+1)&0xffff)<<8);
+     configureRetroCore(sms);
      if(!sms.readRomDirectly(data,'cartridge.sms'))throw Error('ROM');
      sms.reset();
      consoleEmulator=sms;

@@ -113,6 +113,10 @@ function inspectFireBoard(){
 function inspectBenchCarving(){
  openDorfDetail('gravur','Die Rückseite der Hofbank','Im schrägen Licht lassen sich die eingeritzten Buchstaben lesen: „Grünewald war hier“. Frag Werner nach der Geschichte von der Bank.');
  ledger.stories.yardCarvingSeen=true;storeLedger();
+ if(erwinOpenerStage()==='suchen')detailAction('Unter der Bank nachsehen',[12,60,74,38],()=>{
+   detailView.close();
+   findErwinOpener();
+ });
 }
 function inspectKitchenHatch(){
  const key=evening.order?.key;

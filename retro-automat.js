@@ -9,7 +9,8 @@ const retroStatus=document.querySelector('#retro-status');
 const retroHouseRecords=document.querySelector('#retro-house-records');
 const retroAudioButton=document.querySelector('#retro-audio');
 const retroExpandButton=document.querySelector('#retro-expand');
-const retroCheatButton=document.querySelector('#retro-cheats');
+const retroLivesButton=document.querySelector('#retro-lives');
+const retroGoldButton=document.querySelector('#retro-gold');
 let retroSession=null;
 
 function setRetroExpanded(expanded){
@@ -120,9 +121,10 @@ function stopRetroLoading(token){
  if(token.audio?.state==='running'&&externalGameMusic&&!externalAudioCanMix())token.audio.suspend().catch(()=>{});
  token.output=null;
  retroAudioButton.hidden=true;
- retroCheatButton.hidden=true;
- retroCheatButton.setAttribute('aria-pressed','false');
- retroCheatButton.textContent='Cheats aus';
+ retroLivesButton.hidden=retroGoldButton.hidden=true;
+ retroGoldButton.disabled=true;
+ retroLivesButton.setAttribute('aria-pressed','false');
+ retroLivesButton.textContent='Unendlich Leben: aus';
 }
 
 function failRetroLoad(token,message){
@@ -169,7 +171,7 @@ async function loadRetroCabinet(paid=false){
    frame.title='Master-System-Spiel';
    frame.hidden=true;
    frame.sandbox='allow-scripts';
-   frame.src=retroResource('./retro-emulator.html?v=433');
+   frame.src=retroResource('./retro-emulator.html?v=434');
    frame.addEventListener('load',()=>{
      if(retroSession!==token||token.controller.signal.aborted||!token.rom)return;
      frame.contentWindow.postMessage({type:'retro-prepare',rom:token.rom},'*',[token.rom]);
@@ -201,6 +203,7 @@ window.addEventListener('message',event=>{
    retroStart.disabled=false;
    retroStatus.textContent=retroSession.paid?'Dein Spiel ist schon bezahlt.':'1 DM Spielgeld pro Start.';
  }
+ if(event.data?.type==='retro-gold-ready'&&retroSession.started)retroGoldButton.disabled=event.data.enabled!==true;
  if(event.data?.type==='retro-error')failRetroLoad(retroSession,'Der Emulator konnte das Spiel nicht starten.');
  if(event.data?.type==='retro-close')retroBack();
 });
@@ -212,7 +215,7 @@ retroStart.addEventListener('click',()=>{
  setRetroSound(retroSession,true);
  retroAudioButton.hidden=false;
  retroExpandButton.hidden=false;
- retroCheatButton.hidden=!retroSession.cheatsAvailable;
+ retroLivesButton.hidden=retroGoldButton.hidden=!retroSession.cheatsAvailable;
  retroStart.hidden=true;
  retroPanel.setAttribute('data-playing','');
  retroStatus.textContent='Am Titelbild mit 1 oder X starten. Steuern mit dem Joystick oder den Pfeiltasten.';
@@ -221,12 +224,16 @@ retroStart.addEventListener('click',()=>{
  retroSession.frame.contentWindow.postMessage({type:'retro-play'},'*');
  retroSession.frame.focus();
 });
-retroCheatButton.addEventListener('click',()=>{
+retroLivesButton.addEventListener('click',()=>{
  if(!retroSession?.started||!retroSession.cheatsAvailable)return;
- retroSession.cheats=!retroSession.cheats;
- retroCheatButton.setAttribute('aria-pressed',String(retroSession.cheats));
- retroCheatButton.textContent=retroSession.cheats?'Cheats an':'Cheats aus';
- retroSession.frame.contentWindow.postMessage({type:'retro-cheats',enabled:retroSession.cheats},'*');
+ retroSession.infiniteLives=!retroSession.infiniteLives;
+ retroLivesButton.setAttribute('aria-pressed',String(retroSession.infiniteLives));
+ retroLivesButton.textContent=retroSession.infiniteLives?'Unendlich Leben: an':'Unendlich Leben: aus';
+ retroSession.frame.contentWindow.postMessage({type:'retro-lives',enabled:retroSession.infiniteLives},'*');
+});
+retroGoldButton.addEventListener('click',()=>{
+ if(!retroSession?.started||retroGoldButton.disabled)return;
+ retroSession.frame.contentWindow.postMessage({type:'retro-add-gold'},'*');
 });
 retroRetry.addEventListener('click',()=>{
  if(retroPanel.open&&retroSession?.controller.signal.aborted)loadRetroCabinet(retroSession.paid);

@@ -369,7 +369,7 @@ function switchRole(role){
  const shared={day:ledger.day,asbach:ledger.asbach,cashFinds:ledger.cashFinds,servings:ledger.servings,glassSeats:ledger.glassSeats,jars:ledger.jars,
    jarFills:ledger.jarFills,dirty:ledger.dirty,dirtyGlassSeats:ledger.dirtyGlassSeats,holgerSpent:ledger.holgerSpent,
    kerbMorningDay:ledger.kerbMorningDay,selfTapPending:ledger.selfTapPending,blowRounds:ledger.blowRounds};
- const {houseQuests:sharedHouseQuests,questPhone,fireKey,mowerQuest:sharedMowerQuest}=villageStories();
+ const {houseQuests:sharedHouseQuests,questPhone,fireKey,mowerQuest:sharedMowerQuest,erwinOpener}=villageStories();
  const {gralleErrand,gralleBriefed,beerSupply,fireStationWallet,gralleInvoiceDiscount}=ledger.stories;
  const previous=selectedRole;
  const wasClosed=pubClosedForNight();
@@ -404,7 +404,7 @@ function switchRole(role){
  }
  showRoleBonus();
  Object.assign(ledger.stories,{gralleErrand,gralleBriefed,beerSupply,fireStationWallet,gralleInvoiceDiscount});
- Object.assign(villageStories(),{houseQuests:sharedHouseQuests,questPhone,fireKey,mowerQuest:sharedMowerQuest});
+ Object.assign(villageStories(),{houseQuests:sharedHouseQuests,questPhone,fireKey,mowerQuest:sharedMowerQuest,erwinOpener});
  markInheritedQuestRewards(completedBefore);
  if(next.day!==personalDay){
    ledger.rankingBeer=0;
@@ -524,6 +524,7 @@ function locationActions(){
    else fixed.push(['Karten spielen',()=>cards(at)],['Am Tisch zuhören',()=>listenAtTable(at)],
      ['Karten schnippen',()=>openCoasterFlip(at,true)],['Bierdeckel schnippen',()=>openCoasterFlip(at)]);
  }
+ if(state.room==='ground'&&!playerAsleep()&&!mustUseWc()&&pubEveningOpen())fixed.push(...pubFindAction('scheinwerfer'));
  if(state.room==='ground'&&!playerAsleep())fixed.push(['Orte und Spiele',()=>{
    placesMenu.open=true;
    placesMenu.scrollIntoView?.({block:'nearest'});
@@ -706,7 +707,7 @@ function counterActions(){
    ...pubFindTalkOptions('Werner'),...pubFindTalkOptions('Lissy'),...pubFindTalkOptions('Elleg'),...breakfastFollowupActions(host()),...keepsakePubActions('Lissy'),...gralleErrandActions(),...asbachCounterActions(),...youthFireStationHint(),...localCounterStoryActions(),...pubEveningCounterActions(),...pubRequestActions());
  if(canRedistributeSkills())actions.push(['Skillpunkte neu verteilen',offerSkillRedistribution]);
  if(firstVisitPending()&&!state.late)actions.unshift(['Bei Werner und Lissy vorstellen',firstVisitAtCounter]);
- if(host()==='Werner')actions.push(...wernerKerbTreeActions(counterActions),...wernerSecretTrade());
+ if(host()==='Werner')actions.push(...wernerKerbTreeActions(counterActions),...wernerSecretTrade(),...erwinWernerActions());
  if(keg?.phase==='empty'&&host()==='Werner')actions.unshift(['Beim Fasswechsel helfen',openKeg]);
  if(cdSkip)actions.unshift(['Nach der springenden CD schauen',cdSkipMenu]);
  actions.push(...wernerMemoryActions());
