@@ -275,7 +275,7 @@ function initTitleMenu(){
    }
  });
  const startOnInteraction=event=>{
-   if(gameStarted||!musicWanted||externalGameMusic||titleMusicRunning||event.target.closest('#title-music,#new-game,#new-kerb'))return;
+   if(gameStarted||!musicWanted||externalGameMusic||titleMusicRunning||event.target.closest('#title-music,#new-game,#new-kerb,#game-credits'))return;
    startTitleMusic();
  };
  titleScreen.addEventListener('pointerup',startOnInteraction);
@@ -307,9 +307,7 @@ for(const button of overviewDialog.querySelectorAll('[data-overview-scroll]')){
  });
 }
 
-document.querySelector('#game-credits').addEventListener('click',()=>{
- document.querySelector('#credits-dialog').showModal();
-});
+document.querySelector('#game-credits').addEventListener('click',()=>openTitleCredits());
 const updatesLink=document.querySelector('#game-updates');
 updatesLink.addEventListener('click',event=>{
  event.preventDefault();

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="445">
+<meta name="werner-build" content="446">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -77,8 +77,8 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.intro-shot{transition:none}.intro-shot.active{animation:none}}
 .game-button{display:inline-block;font-size:.86rem;color:#f7dfb7;background:#38292d;border:1px solid #735044;padding:.54rem .65rem;text-decoration:none}
 .game-button:hover,.game-button:focus-visible{border-color:#ffcf78;background:#624234;color:#fff4da}
-#game-overview,#credits-dialog,#updates-dialog{width:min(38rem,calc(100% - 24px))}
-#credits-dialog form,#updates-dialog form{margin-top:1rem}
+#game-overview,#updates-dialog{width:min(38rem,calc(100% - 24px))}
+#updates-dialog form{margin-top:1rem}
 #updates-frame{display:block;width:100%;height:min(27rem,62dvh);border:1px solid #735044}
 html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;overscroll-behavior:none}
 #game-overview[open]{display:flex;flex-direction:column;max-height:calc(100dvh - 24px);overflow:hidden;padding:0}
@@ -635,6 +635,23 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 .finale-stage canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
 #finale-caption{position:absolute;max-width:92%;width:max-content;margin:0;left:50%;bottom:5%;transform:translateX(-50%);padding:.35em .65em;background:#120d18ed;border:1px solid #aa8064;color:#fff0c8;text-align:center;font:700 clamp(14px,2.4vw,25px)/1.3 system-ui,sans-serif}
 #finale-caption:empty{display:none}
+#rigel-finale[data-mode="credits"][open]{display:grid;grid-template-rows:minmax(0,1fr) auto}
+#rigel-finale[data-mode="credits"] .finale-stage,
+#rigel-finale[data-mode="credits"] #finale-dream-title,
+#rigel-finale[data-mode="credits"] #finale-dream{display:none}
+#rigel-finale[data-mode="credits"] #finale-credits{position:static;grid-template-rows:minmax(0,1fr);padding-bottom:0}
+#rigel-finale[data-mode="credits"] #finale-credit-roll{padding-top:12cqh}
+#credits-menu-controls{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;
+ padding:8px 12px max(12px,env(safe-area-inset-bottom));background:#0c0a12}
+#credits-menu-controls[hidden],#credits-replay-controls[hidden]{display:none}
+#credits-replay-controls{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px}
+#credits-replay-save{max-width:min(16rem,82vw);min-height:44px;background:#30252d;color:#ffe4ad;border:1px solid #906951}
+#credits-menu-controls button{min-height:44px}
+@media(prefers-reduced-motion:reduce){
+ #rigel-finale[data-mode="credits"] #finale-credit-window{overflow:auto;mask-image:none}
+ #rigel-finale[data-mode="credits"] #finale-credit-roll{animation:none}
+ #rigel-finale[data-mode="credits"] #finale-credit-roll footer{height:auto;padding:2rem 0}
+}
 #finale-credits{position:absolute;inset:0;display:grid;grid-template-rows:minmax(0,1fr) auto auto;gap:clamp(6px,1.8dvh,18px);overflow:hidden;background:radial-gradient(ellipse at 50% 20%,#2d2028,#0c0a12 72%);text-align:center;padding:clamp(10px,3dvh,28px) 16px calc(54px + env(safe-area-inset-bottom))}
 #finale-credits[hidden]{display:none}
 #finale-credit-window{overflow:hidden;container-type:size;mask-image:linear-gradient(transparent,#000 7%,#000 93%,transparent)}
@@ -642,6 +659,7 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 @keyframes finale-roll{from{transform:translateY(0)}52%,55%{transform:translateY(calc(50cqh - var(--myself-center)))}to{transform:translateY(calc(100cqh - 100%))}}
 #finale-credit-roll h2{color:#f6ce84;margin:0 0 .8em;font:700 clamp(25px,4vw,46px)/1.15 Georgia,serif}
 #finale-credit-roll h3{margin:0 0 1em;color:#eac48b;font-size:1.04em}
+#finale-credit-roll .credit-author{margin:-.35em 0 1.65em;font-size:1.18em;font-weight:700;color:#f6ce84}
 #finale-credit-roll ul{list-style:none;padding:0;margin:0}
 #finale-credit-roll li{padding:.12em 0}
 #finale-credit-roll .guest-credits-title{margin:1.55em 0 .45em}
@@ -881,7 +899,7 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 <span id="title-audio-status" class="hint" role="status"></span>
 <a id="game-updates" class="game-button" aria-haspopup="dialog" aria-controls="updates-dialog" href="./updates.html?v=221">Datei und Updates</a>
 <button id="game-overview-open" type="button" aria-haspopup="dialog" aria-controls="game-overview">Übersicht über Spielinhalte</button>
-<button id="game-credits" type="button" aria-haspopup="dialog" aria-controls="credits-dialog">Credits</button>
+<button id="game-credits" type="button" aria-haspopup="dialog" aria-controls="rigel-finale">Credits</button>
 </details>
 <p id="game-version" class="hint" role="status" hidden></p>
 <button type="button" id="game-refresh">Spiel aktualisieren</button>
@@ -907,14 +925,6 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 </figure>
 </section>
 </main>
-<dialog id="credits-dialog" aria-labelledby="credits-heading">
-<h2 id="credits-heading">Credits</h2>
-<p>Idee und Entwicklung · Tim Hallstein, 2026</p>
-<p>Danke an Werner, Lissy und die ganze Runde für eine unvergessliche Zeit.</p>
-<p>Vorspann · „Heart of Courage“ · Two Steps From Hell</p>
-<p>Musik im Abspann · Tim Hallstein</p>
-<form method="dialog"><button autofocus>Schließen</button></form>
-</dialog>
 <dialog id="updates-dialog" aria-labelledby="updates-heading">
 <h2 id="updates-heading">Datei und Updates</h2>
 <iframe id="updates-frame" title="Datei und Updates"></iframe>
@@ -1530,7 +1540,8 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 <section id="finale-credits" hidden aria-labelledby="finale-credits-title">
 <div id="finale-credit-window">
 <div id="finale-credit-roll">
-<h2 id="finale-credits-title">Werner Simulator</h2>
+<h2 id="finale-credits-title">Idee und Entwicklung</h2>
+<p class="credit-author">Tim Hallstein</p>
 <h3>Starring (the best people ever):</h3>
 <ul role="list">
 <li>Werner</li>
@@ -1573,6 +1584,8 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 <li>Kais Oma</li>
 </ul>
 <p>Musik im Abspann · Tim Hallstein</p>
+<p>Vorspann · „Heart of Courage“ · Two Steps From Hell</p>
+<p>Gruppenlachen · freesound_community, „Laughter2“ (43821).</p>
 <p class="credit-myself">And myself.</p>
 <p>In dieser Story wurden wahre Begebenheiten mit frei erfundenem Content willkürlich durch mich, den Entwickler, vermischt. Was davon wahr ist und was Fiktion, soll jeder für sich entscheiden.</p>
 <p>Die Erinnerungen werden bleiben in diesem Spiel. Und in den Herzen der Protagonisten.</p>
@@ -1586,6 +1599,15 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 <h3 id="finale-dream-title"></h3>
 <div id="finale-dream"></div>
 </section>
+<div id="credits-menu-controls" hidden>
+<button id="credits-music" type="button" aria-pressed="false">Musik starten</button>
+<button id="credits-roll-pause" type="button" aria-pressed="false">Rolltext anhalten</button>
+<div id="credits-replay-controls" hidden>
+<label for="credits-replay-save">Abgeschlossener Spielstand</label>
+<select id="credits-replay-save"></select>
+<button id="credits-replay-finale" type="button">Finale und Credits ansehen</button>
+</div>
+</div>
 <button id="finale-close" type="button" autofocus>Überspringen</button>
 </dialog>
 <dialog id="home-dream" aria-labelledby="dream-heading">
@@ -3103,7 +3125,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./stammtisch-95.js?v=440"></script>
 <script src="./kerb.js?v=432"></script>
 <script src="./kerb-puppe.js?v=378"></script>
-<script src="./title-menu.js?v=432"></script>
+<script src="./title-menu.js?v=446"></script>
 <script src="./rimhorn-intro.js?v=353"></script>
 <script src="./save-transfer.js?v=320"></script>
 <script src="./front.js?v=444"></script>
@@ -3179,7 +3201,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./abendbilanz.js?v=348"></script>
 <script src="./skilltree.js?v=412"></script>
 <script src="./kneipenskills.js?v=433"></script>
-<script src="./rigel-finale.js?v=359"></script>
+<script src="./rigel-finale.js?v=446"></script>
 <script src="./heimtraum.js?v=444"></script>
 <script src="./kneipen-geheimnisse.js?v=425"></script>
 <script src="./tuerklopfen.js?v=444"></script>

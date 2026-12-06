@@ -6,6 +6,14 @@ const finaleCaption=finaleDialog.querySelector('#finale-caption');
 const finaleCredits=finaleDialog.querySelector('#finale-credits');
 const finaleClose=finaleDialog.querySelector('#finale-close');
 const finalePaint=finaleCanvas.getContext('2d');
+const creditsControls=finaleDialog.querySelector('#credits-menu-controls');
+const creditsMusicButton=creditsControls.querySelector('#credits-music');
+const creditsPauseButton=creditsControls.querySelector('#credits-roll-pause');
+const creditsReplayControls=creditsControls.querySelector('#credits-replay-controls');
+const creditsSave=creditsControls.querySelector('#credits-replay-save');
+const creditsReplayButton=creditsControls.querySelector('#credits-replay-finale');
+const finaleCreditWindow=finaleCredits.querySelector('#finale-credit-window');
+const finaleCreditRoll=finaleCreditWindow.querySelector('#finale-credit-roll');
 const finaleLaugh=new Audio();
 const finaleOutro=new Audio();
 finaleOutro.preload='none';
@@ -34,6 +42,7 @@ const finaleLines=[
  [25.15,29.3,'Werner: Ach, Lissy. Ich glaub, das müssen wir noch viele, viele Jahre machen.'],
 ];
 let finaleFrame=0,finaleSound=null,finaleStarted=0,finaleDreamTimer=null;
+let finaleFromTitle=false,creditsMusicWanted=false,creditsMusicExplicit=false;
 
 function finaleAvailable(){
  return !onlineSession&&eveningProgress().xp>=eveningRanks.at(-1)[0];
@@ -41,7 +50,7 @@ function finaleAvailable(){
 function loadFinaleMedia(){
  if(!finaleCourtyard.getAttribute('src'))finaleCourtyard.src='./werner-hof.webp';
  if(!finaleLaugh.getAttribute('src'))finaleLaugh.src='./werner-lachen.wav';
- if(!finaleOutro.getAttribute('src'))finaleOutro.src='./rimhorn-abspann.mp3';
+
  for(const [room,art] of Object.entries(finaleBackdrops)){
    if(!art.getAttribute('src'))art.src='./rigel-'+room+'.webp';
  }
@@ -51,8 +60,82 @@ function loadFinaleMedia(){
    if(!finaleHumans[name].getAttribute('src'))finaleHumans[name].src=stem+'-mensch.webp';
  }
 }
+function completedCreditsRuns(){
+ return gameCheckpoints().flatMap((game,index)=>{
+   const role=[game.role,...roles].find(name=>roles.includes(name)&&
+     saveJson(gameLedgerKey(game.id,name),null)?.progress?.finaleSeen===true);
+   return role?[{game,role,index}]:[];
+ });
+}
+function renderCreditsReplayOptions(){
+ creditsSave.replaceChildren();
+ for(const {game,role,index} of completedCreditsRuns()){
+   const option=document.createElement('option');
+   option.value=game.id;
+   const name=typeof game.leaderboardName==='string'?game.leaderboardName.trim():'';
+   option.textContent='Spielstand '+(index+1)+' · '+(name?name+' · ':'')+displayGuestName(role)+' · Abend '+game.day;
+   creditsSave.append(option);
+ }
+ creditsReplayControls.hidden=creditsSave.options.length===0;
+}
+function ensureFinaleMusic(){
+ if(!finaleOutro.getAttribute('src'))finaleOutro.src='./rimhorn-abspann.mp3';
+}
+function finaleMusicEnabled(){
+ return finaleFromTitle?creditsMusicWanted&&(creditsMusicExplicit||!externalGameMusic):gameMusicWanted&&!externalGameMusic;
+}
+function reflectCreditsMusic(){
+ const playing=!finaleOutro.paused&&finaleMusicEnabled();
+ creditsMusicButton.textContent=playing?'Musik aus':'Musik starten';
+ creditsMusicButton.setAttribute('aria-pressed',String(playing));
+}
+function playCreditsMusic(){
+ ensureFinaleMusic();
+ if(!finaleMusicEnabled()){finaleOutro.pause();reflectCreditsMusic();return;}
+ finaleOutro.muted=false;
+ finaleOutro.play().then(reflectCreditsMusic,reflectCreditsMusic);
+}
+function openTitleCredits(){
+ if(gameStarted||finaleDialog.open)return;
+ finaleFromTitle=true;
+ creditsMusicWanted=musicWanted;
+ creditsMusicExplicit=false;
+ stopTitleMusic();
+ renderCreditsReplayOptions();
+ finaleDialog.dataset.mode='credits';
+ finaleDialog.setAttribute('aria-label','Credits');
+ creditsControls.hidden=false;
+ creditsPauseButton.hidden=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ creditsPauseButton.textContent='Rolltext anhalten';
+ creditsPauseButton.setAttribute('aria-pressed','false');
+ finaleCreditRoll.style.animationPlayState='';
+ finaleCredits.hidden=false;
+ finaleClose.classList.remove('finale-finished');
+ finaleClose.textContent='Schließen';
+ finaleDialog.showModal();
+ finaleCreditWindow.scrollTop=0;
+ placeFinaleCreditPause();
+ finaleCreditResize.observe(finaleCreditRoll);
+ playCreditsMusic();
+}
+function replayFinaleFromTitle(){
+ if(!finaleFromTitle||finaleDialog.dataset.mode!=='credits'||
+    !completedCreditsRuns().some(({game})=>game.id===creditsSave.value))return;
+ finaleCreditResize.disconnect();
+ finaleOutro.pause();
+ if(finaleOutro.readyState)finaleOutro.currentTime=0;
+ startRigelFinale();
+}
 function openRigelFinale(){
  if(finaleDialog.open||!finaleAvailable())return;
+ finaleFromTitle=false;
+ startRigelFinale();
+}
+function startRigelFinale(){
+ finaleDialog.dataset.mode='finale';
+ finaleDialog.setAttribute('aria-label','Abspann');
+ creditsControls.hidden=true;
+ finaleCreditRoll.style.animationPlayState='';
  loadFinaleMedia();
  stopStereo();
  const audio=prepareRoomAudio();
@@ -61,9 +144,11 @@ function openRigelFinale(){
  finaleCaption.textContent='';
  finaleClose.classList.remove('finale-finished');
  finaleClose.textContent='Überspringen';
- finaleDialog.showModal();
- if(gameMusicWanted&&!externalGameMusic){
+ if(!finaleDialog.open)finaleDialog.showModal();
+ else finaleClose.focus();
+ if(finaleMusicEnabled()){
    // Prime playback in the same gesture that opened the film. The cue starts at the credits.
+   ensureFinaleMusic();
    finaleOutro.muted=true;
    finaleOutro.play().catch(()=>{});
  }
@@ -110,23 +195,19 @@ function showFinaleDream(index){
  finaleDreamTimer=setTimeout(()=>showFinaleDream(index+1),finaleDreamLength);
 }
 function placeFinaleCreditPause(){
- const roll=finaleCredits.querySelector('#finale-credit-roll');
- const line=roll.querySelector('.credit-myself');
- roll.style.setProperty('--myself-center',(line.offsetTop+line.offsetHeight/2)+'px');
+ const line=finaleCreditRoll.querySelector('.credit-myself');
+ finaleCreditRoll.style.setProperty('--myself-center',(line.offsetTop+line.offsetHeight/2)+'px');
 }
 const finaleCreditResize=new ResizeObserver(placeFinaleCreditPause);
 function startFinaleCredits(){
  finaleCredits.hidden=false;
  placeFinaleCreditPause();
- finaleCreditResize.observe(finaleCredits.querySelector("#finale-credit-roll"));
+ finaleCreditResize.observe(finaleCreditRoll);
  finaleCaption.textContent='';
  finaleClose.classList.add('finale-finished');
  finaleClose.textContent='Zum Hauptmenü';
- if(gameMusicWanted&&!externalGameMusic){
-   if(finaleOutro.readyState)finaleOutro.currentTime=0;
-   finaleOutro.muted=false;
-   finaleOutro.play().catch(()=>{});
- }else finaleOutro.pause();
+ if(finaleOutro.readyState)finaleOutro.currentTime=0;
+ playCreditsMusic();
  showFinaleDream(0);
 }
 function closeRigelFinale(){
@@ -145,9 +226,26 @@ function closeRigelFinale(){
  finaleLaugh.pause();
  if(finaleLaugh.readyState)finaleLaugh.currentTime=0;
  finaleDialog.close();
+ if(finaleFromTitle){
+   finaleFromTitle=false;
+   if(musicWanted&&!externalGameMusic)startTitleMusic();
+   return;
+ }
  eveningProgress().finaleSeen=true;
  returnToTitle();
 }
+creditsMusicButton.addEventListener('click',()=>{
+ creditsMusicWanted=finaleOutro.paused;
+ creditsMusicExplicit=creditsMusicWanted;
+ playCreditsMusic();
+});
+creditsPauseButton.addEventListener('click',()=>{
+ const paused=finaleCreditRoll.style.animationPlayState!=='paused';
+ finaleCreditRoll.style.animationPlayState=paused?'paused':'running';
+ creditsPauseButton.textContent=paused?'Rolltext fortsetzen':'Rolltext anhalten';
+ creditsPauseButton.setAttribute('aria-pressed',String(paused));
+});
+creditsReplayButton.addEventListener('click',replayFinaleFromTitle);
 finaleClose.addEventListener('click',closeRigelFinale);
 finaleDialog.addEventListener('cancel',event=>{
  event.preventDefault();
