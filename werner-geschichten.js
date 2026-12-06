@@ -297,7 +297,7 @@ function openUnlockedFilms(){
  for(const [key,{title}] of Object.entries(filmInfo)){
    if(keys.has(key))addButton(list,title,()=>openStoryFilm(key,{replay:true,fullScreen:true}));
  }
- if(finaleUnlocked)addButton(list,'Finale ansehen',openFinaleFilmOnly);
+ if(finaleUnlocked)addButton(list,'Finale und Credits ansehen',openFinaleFromArchive);
  resumeTitleAfterFilms=!gameStarted&&titleMusicRunning;
  if(resumeTitleAfterFilms)stopTitleMusic();
  unlockedFilms.showModal();

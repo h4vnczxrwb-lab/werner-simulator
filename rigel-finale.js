@@ -2,7 +2,7 @@
 
 const finaleDialog=document.querySelector('#rigel-finale');
 enableFilmRotation(finaleDialog,turned=>{
- if(!turned||!finaleFilmOnly||finaleFilmStart.hidden)return;
+ if(!turned||!finaleFromArchive||finaleFilmStart.hidden)return;
  clearTimeout(finaleFilmStartTimer);
  finaleFilmStartTimer=setTimeout(beginRigelFilm,1000);
 });
@@ -67,7 +67,7 @@ const finaleLines=[
 ];
 let finaleFrame=0,finaleDreamTimer=null;
 let finaleFromTitle=false,creditsMusicWanted=false,creditsMusicExplicit=false;
-let finaleFilmOnly=false,finaleFilmStartTimer=null;
+let finaleFromArchive=false,finaleFilmStartTimer=null,finaleResumeArchiveMusic=false;
 
 function finaleAvailable(){
  return !onlineSession&&eveningProgress().xp>=eveningRanks.at(-1)[0];
@@ -188,37 +188,39 @@ function openRigelFinale(){
  finaleFromTitle=false;
  startRigelFinale();
 }
-function openFinaleFilmOnly(){
+function openFinaleFromArchive(){
  if(finaleDialog.open)return;
- finaleFilmOnly=true;
+ finaleFromArchive=true;
  startRigelFinale();
 }
 function startRigelFinale(){
  finaleDialog.dataset.mode='finale';
- finaleDialog.setAttribute('aria-label',finaleFilmOnly?'Finale':'Abspann');
+ finaleDialog.setAttribute('aria-label',finaleFromArchive?'Finale':'Abspann');
  creditsControls.hidden=true;
  loadFinaleMedia();
- if(!finaleFilmOnly)stopStereo();
+ if(!finaleFromArchive)stopStereo();
  finaleCredits.hidden=true;
  renderRigelOpening(0,false);
  finaleExit.classList.remove('finale-finished');
- finaleClose.textContent=finaleFilmOnly?'Zurück':'Überspringen';
+ finaleClose.textContent=finaleFromArchive?'Zurück':'Überspringen';
  finaleContinue.hidden=true;
  finaleMusicRetry.hidden=true;
- finaleFilmStart.hidden=!finaleFilmOnly;
+ finaleFilmStart.hidden=!finaleFromArchive;
  finaleDialog.returnValue='';
  if(!finaleDialog.open)finaleDialog.showModal();
  else finaleClose.focus();
- if(!finaleFilmOnly){
-   prepareFinaleSoundtrack();
-   beginRigelFilm();
- }
+ prepareFinaleSoundtrack();
+ if(!finaleFromArchive)beginRigelFilm();
 }
 function beginRigelFilm(){
  clearTimeout(finaleFilmStartTimer);
  finaleFilmStartTimer=null;
  if(!finaleDialog.open)return;
  finaleFilmStart.hidden=true;
+ if(finaleFromArchive&&gameStarted&&stereo.on){
+   finaleResumeArchiveMusic=true;
+   stopStereo();
+ }
  if(!externalGameMusic||externalAudioCanMix()){
    finaleFilmSound.play().catch(()=>{});
  }
@@ -230,7 +232,6 @@ function beginRigelFilm(){
    if(elapsed<finaleLeadIn)renderRigelOpening(elapsed,reduce);
    else renderRigelFinale(elapsed-finaleLeadIn,reduce);
    if(elapsed<finaleLeadIn+finaleCreditsAt)finaleFrame=requestAnimationFrame(advance);
-   else if(finaleFilmOnly)finaleDialog.close();
    else startFinaleCredits();
  }
  finaleFrame=requestAnimationFrame(advance);
@@ -284,8 +285,8 @@ function startFinaleCredits(){
  restartFinaleCreditRoll();
  finaleCaption.textContent='';
  finaleExit.classList.add('finale-finished');
- finaleClose.textContent='Zum Hauptmenü';
- finaleContinue.hidden=finaleFromTitle;
+ finaleClose.textContent=finaleFromArchive?'Zurück zu den Videos':'Zum Hauptmenü';
+ finaleContinue.hidden=finaleFromTitle||finaleFromArchive;
  playFinaleSoundtrack();
  showFinaleDream(0);
 }
@@ -304,8 +305,10 @@ function finishClosingRigelFinale(){
  finaleOutro.pause();
  if(finaleOutro.readyState)finaleOutro.currentTime=0;
  stopFinaleFilmSound();
- if(finaleFilmOnly){
-   finaleFilmOnly=false;
+ if(finaleFromArchive){
+   finaleFromArchive=false;
+   if(finaleResumeArchiveMusic)restorePubAudio();
+   finaleResumeArchiveMusic=false;
    return;
  }
  if(finaleFromTitle){
