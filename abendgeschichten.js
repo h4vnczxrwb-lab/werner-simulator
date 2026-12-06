@@ -390,18 +390,6 @@ function rematchFor(kind){
  const match=ledger.stories.matches[kind];
  return match&&ledger.day>match.day?match:null;
 }
-function wernerStarTrekAction(){
- const topic='werner.starTrek';
- const label=ledger.stories.lissyAdvice.topics.includes(topic)?
-   repeatConversationLabel('Star Trek und der kleine Bildschirm'):'Mit Werner über Star Trek reden';
- return [label,()=>villagePubScene(playerName(),
-   'Bei Star Trek laufen die mit so einem kleinen Bildschirm rum. Den halten die einfach in der Hand.',[
-     ['Was hältst du davon, Werner?',()=>{
-       rememberLissyAdvice('topics',topic);
-       villagePubScene('Werner','Ach, des is doch Humbug. Stell dir vor, du müsstest den ganzen Fernseher mit dir rumtrage. Der is viel zu schwer! Sowas is technisch gar net möglich.',tvActions);
-     }],
-   ])];
-}
 function tvActions(){
  const t=performance.now()/1000;
  const options=[['Fernseher ansehen',visitWernerTelevision],...pubFindAction('kerbfoto'),...fireKeyChairActions(),...groupPhotoActions(),...keepsakeTvActions()];
@@ -414,7 +402,7 @@ function tvActions(){
      speak(wernerSleepAtTv(performance.now()/1000)?playerName():'Werner',
        wernerSleepAtTv(performance.now()/1000)?'Das Bild grisselt weiter. Werner schnarcht.':'Vorsicht, ich guck doch gerade!',tvActions);
    }]);
-   if(!wernerSleepAtTv(t))options.push(['Mit Werner unterhalten',talkToWerner],wernerStarTrekAction(),...openVillageErrandActions('Werner'),...wernerKerbTreeActions(tvActions),...wernerVolumeActions(tvActions),...wernerSecretTrade(tvActions),...pubFindTalkOptions('Werner'),
+   if(!wernerSleepAtTv(t))options.push(['Mit Werner unterhalten',talkToWerner],...openVillageErrandActions('Werner'),...wernerKerbTreeActions(tvActions),...wernerVolumeActions(tvActions),...wernerSecretTrade(tvActions),...pubFindTalkOptions('Werner'),
      ...gralleErrandActions().filter(([,action])=>action===deliverGralleKeg),
      ...asbachCounterActions('Werner').slice(0,-1),...wernerMemoryActions());
  }

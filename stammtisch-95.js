@@ -4,7 +4,13 @@ const periodStories = [
  ['Heiße Hexe', [
   'Eigentlich müsst der Werner Heiße-Hexe-Pizza haben. So wie im Schwimmbad. Die schmeckt richtig gut.',
   'Wir könnten ihn mal fragen. Aber dann will ich die auch aus der Pappschachtel essen.',
-  'Und wenn du aufs Klo rennst, pfeift Werner und ruft: Am Beckenrand wird net gerannt!',
+  'Und wenn du aufs Klo rennst, pfeif ich dich zurück. Wie der Bademeister.',
+ ]],
+ ['Star Trek', [
+  'Habt ihr Star Trek geguckt? Da läuft einer mit so einem kleinen Bildschirm rum. Einfach so in der Hand.',
+  'Ach, des is doch Humbug. Stell dir vor, du müsstest den ganzen Fernseher mit dir rumtrage. Der is viel zu schwer!',
+  'Der Bildschirm bei Star Trek war aber bloß so groß wie ein Schulheft.',
+  'Ja, im Fernsehen. Sowas is doch technisch gar net möglich.',
  ]],
  ['Windows 95', [
   'Wie läuft bei euch Win95? Ich hab noch 3.11 drauf.',
