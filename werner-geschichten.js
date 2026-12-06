@@ -12,7 +12,7 @@ const wernerStories={
    ],
  },
  2:{
-   option:'Werner nach Elke fragen',
+   option:'Werner nach Elke und der zweiten Dorfkneipe fragen',
    question:'Werner, erzähl mal von Elke. Die hatte doch die zweite Dorfkneipe.',
    lines:[
      ['Werner','Ja, die Elke. Die hatte die zweite Dorfkneipe. Die war auch schon hier und hat einen Asbach-Cola nach dem anderen getrunken.'],
@@ -60,22 +60,37 @@ function canAskWernerAboutFilms(){
  return state.room==='ground'&&!personAsleep('Werner');
 }
 function repeatConversationLabel(topic){
- return 'Schon besprochen · Noch mal: '+topic;
+ return 'Noch mal ansprechen · '+topic;
+}
+function recurringConversation(id,label,topic,action){
+ const seen=ledger.stories.lissyAdvice.topics.includes(id);
+ return [seen?repeatConversationLabel(topic):label,()=>{
+   if(action()!==false)rememberLissyAdvice('topics',id);
+ }];
+}
+function storyFilmDiscussed(key){
+ return ledger.stories.seenStoryFilms.includes(key)||ledger.stories.rewardedFilms.includes(key)||
+   ledger.stories.lissyAdvice.topics.includes('film.'+key);
 }
 function wernerMemoryActions(){
  if(!canAskWernerAboutFilms())return [];
  const heard=ledger.stories.heardWernerStories;
  const actions=[];
- if(ledger.stories.marioShirtRead||heard.includes(4))actions.push([heard.includes(4)?repeatConversationLabel('Marios Schubkarrenfahrt'):'Marios Geschichte erzählen lassen',()=>askForWernerStory(performance.now()/1000,4)]);
- if(canAskAboutSimone())actions.push([heard.includes(1)?repeatConversationLabel('Simone was here'):'Simones Geschichte erzählen lassen',()=>askForWernerStory(performance.now()/1000,1)]);
- for(const [key,title] of [[2,'Elke'],[5,'Haschert und der Puma']]){
-   if(wernerClueUnlocked(key))actions.push([heard.includes(key)?repeatConversationLabel(title):wernerStories[key].option,
+ const discussed=key=>heard.includes(key)||storyFilmDiscussed(wernerFilmKeys[key]);
+ if(ledger.stories.marioShirtRead||discussed(4))actions.push([discussed(4)?repeatConversationLabel('Marios Schubkarrenfahrt'):'Marios Geschichte erzählen lassen',()=>askForWernerStory(performance.now()/1000,4)]);
+ if(canAskAboutSimone())actions.push([discussed(1)?repeatConversationLabel('Simone was here'):'Simones Geschichte erzählen lassen',()=>askForWernerStory(performance.now()/1000,1)]);
+ if(pubFinds().elkedeckel||villageErrandState('deckelbestellung').step>=2||storyFilmDiscussed('einerohne')){
+   actions.push([storyFilmDiscussed('einerohne')?repeatConversationLabel(filmInfo.einerohne.title):
+     'Werner nach „Einer ohne“ fragen',()=>openStoryFilm('einerohne')]);
+ }
+ for(const [key,title] of [[2,'Elke und die zweite Dorfkneipe'],[5,'Haschert und der Puma']]){
+   if(wernerClueUnlocked(key))actions.push([discussed(key)?repeatConversationLabel(title):wernerStories[key].option,
      ()=>askForWernerStory(performance.now()/1000,key)]);
  }
- for(const [quest,key,step] of [['pokalschild','trinkolympiade',2],['deckelbestellung','einerohne',2],['dachball','wernerelfmeter',1],['haschertkanister','haschertkanister',2]]){
+ for(const [quest,key,step] of [['pokalschild','trinkolympiade',2],['dachball','wernerelfmeter',1],['haschertkanister','haschertkanister',2]]){
    if(villageErrandState(quest).step<step)continue;
    const {title}=filmInfo[key];
-   const label=ledger.stories.seenStoryFilms.includes(key)||key==='trinkolympiade'?repeatConversationLabel(title):title+' ansehen';
+   const label=storyFilmDiscussed(key)||key==='trinkolympiade'?repeatConversationLabel(title):title+' ansehen';
    actions.push([label,()=>openStoryFilm(key)]);
  }
  return [...actions,...wernerStoryActionsAtCounter()];
@@ -88,7 +103,7 @@ function wernerStoryActionsAtCounter(){
  if(!canAskWernerAboutFilms())return [];
  const heard=ledger.stories.heardWernerStories.includes(3);
  if(!heard&&!ledger.stories.yardCarvingSeen)return [];
- return [[heard?repeatConversationLabel('Grünewald auf der Kerb'):wernerStories[3].option,
+ return [[heard||storyFilmDiscussed('kerb')?repeatConversationLabel('Grünewald auf der Kerb'):wernerStories[3].option,
    ()=>askForWernerStory(performance.now()/1000,3)]];
 }
 let wernerStory=null;
@@ -307,6 +322,7 @@ marioVideo.onplay=()=>{filmNext.textContent='Pause';};
 marioVideo.addEventListener('playing',()=>{
  if(!marioFilm.open)return;
  filmStatus.hidden=filmQuestClue.hidden=true;
+ rememberLissyAdvice('topics','film.'+marioFilm.dataset.story);
  rewardStoryFilm(marioFilm.dataset.story);
 });
 marioVideo.addEventListener('ended',()=>{

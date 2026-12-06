@@ -181,19 +181,19 @@ function foundItemQuestions(name){
  const found=foundSecrets().found;
  const options=[];
  if(name==='Lissy'){
-   if(ledger.chickenRecipe||(canAskAboutFinds&&found.includes('gewuerz')))options.push(['Lissy nach dem Gewürz fragen',showChickenRecipe]);
-   if(canAskAboutFinds&&found.includes('simone'))options.push(['Lissy auf die Fliese ansprechen',()=>{
+   if(!ledger.chickenRecipe&&canAskAboutFinds&&found.includes('gewuerz'))options.push(['Lissy nach dem Gewürz fragen',showChickenRecipe]);
+   if(canAskAboutFinds&&found.includes('simone'))options.push(recurringConversation('lissy.fliese','Lissy auf die Fliese ansprechen','Simones Fliese',()=>{
      speak('Lissy','Simone hat damals mit Lippenstift geschrieben. Ob das je ganz abgeht?',locationActions);
-   }]);
+   }));
  }
  if(name==='Werner'&&canAskAboutFinds){
-   if(found.includes('letzterstrich'))options.push(['Nach dem alten Bierdeckel fragen',showLampCoasterToWerner]);
-   if(found.includes('kerbkassette'))options.push(['Werner nach Seite B fragen',()=>{
+   if(found.includes('letzterstrich'))options.push(recurringConversation('werner.lampendeckel','Werner nach dem Lied auf dem Bierdeckel fragen','Das Lied auf dem Bierdeckel',showLampCoasterToWerner));
+   if(found.includes('kerbkassette'))options.push(recurringConversation('werner.kassette','Werner nach Seite B fragen','Seite B der Kerb-Kassette',()=>{
      speak('Werner','Kerb ’95 steht drauf. Leg sie ein, dann hörste, wer da singt.',[
        ['Seite B einlegen',playKerbCassette],['Zurück',locationActions],
      ]);
      actionsMenu.open=true;
-   }]);
+   }));
  }
  return options;
 }

@@ -10,7 +10,7 @@ const openVillageErrands={
      {place:'Lissy',label:'Lissy nach dem rätselhaften Bierdeckel fragen',
       line:'Auf dem alten Deckel steht „einer ohne“. Mehr net. Die Elke hat den geschrieben. Frag sie mal, bevor ich dem Falschen was hinstell.'},
      {place:'Elke',label:'Elke den Spruch vom Bierdeckel vorlesen',
-      line:'Ach, das war meine Bestellung. Wenn mir jemand einen Schwarzen angeboten hat, habe ich gesagt: „Ja, aber nur ohne Cola. Ich bin im Dienst.“ Werner hat mir das damals eingeredet. Frag ihn nach dem Bierdeckel, wenn du wieder bei ihm bist.'},
+      line:'Ach, das war meine Bestellung. Wenn mir jemand einen Schwarzen angeboten hat, habe ich gesagt: „Ja, aber nur ohne Cola. Ich bin im Dienst.“ Frag Werner nach „Einer ohne“, wenn du wieder bei ihm bist.'},
      {place:'Lissy',label:'Lissy die Bestellung vom Bierdeckel erklären',
       question:'Na, was hat die Elke denn bestellt?',
       answer:'En Schwazze ohne Cola · Asbach pur',other:'En Schwazze ohne Eis',
@@ -223,6 +223,11 @@ function openVillageErrandActions(place){
  if(inPub&&(!pubEveningOpen()||personAsleep(place)))return [];
  return Object.entries(openVillageErrands).flatMap(([id,quest])=>{
    const {step}=villageErrandState(id);
+   if(id==='deckelbestellung'&&place==='Lissy'&&[1,villageErrandFinished].includes(step)){
+     const line=step===1?quest.steps[0].line:
+       '„Einer ohne“ war Asbach pur. Frag de Werner nach „Einer ohne“, wenn du die Geschichte noch mal hören willst.';
+     return [[repeatConversationLabel(quest.title),()=>villagePubScene('Lissy',line)]];
+   }
    const visit=quest.steps[step];
    if(visit?.place!==place||id==='haschertkanister'&&inPub&&haschertFuelAfterHours())return [];
    const finish=()=>{

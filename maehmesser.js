@@ -56,7 +56,8 @@ function mowerLissyActions(){
    case 'auftrag':return [['Bei Lissy für Stanges Klaus Mähmesser bestellen',orderMowerBlades]];
    case 'suche':return [[repeatConversationLabel('Das verschwundene Telefonbuch'),orderMowerBlades]];
    case 'buch':return [['Lissy das Telefonbuch zurückgeben',orderMowerBlades]];
-   case 'bestellt':return [[mowerPackageReady()?'Das Paket mit den Mähmessern bei Lissy abholen':'Nach dem Paket für Stanges Klaus fragen',orderMowerBlades]];
+   case 'bestellt':return [mowerPackageReady()?['Das Paket mit den Mähmessern bei Lissy abholen',orderMowerBlades]:
+     recurringConversation('lissy.maehmesser.warten','Nach dem Paket für Stanges Klaus fragen','Lieferung der Mähmesser',orderMowerBlades)];
    case 'paket':case 'erledigt':return [[repeatConversationLabel('Mähmesser für Stanges Klaus'),orderMowerBlades]];
    default:return [];
  }

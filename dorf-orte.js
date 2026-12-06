@@ -382,10 +382,10 @@ function inspectElkeCoaster(back=false){
    collectPubFind('elkedeckel');
    storeLedger();
  }
- openQuestItemDetail(back?'elke-bierdeckel-hinten.webp':'elke-bierdeckel-vorn.webp','Elkes alter Bierdeckel',
-   back?'Frag Werner, was er noch über Elke und ihre Kneipe weiß.':'',
+ openQuestItemDetail(back?'elke-bierdeckel-hinten.webp?v=462':'elke-bierdeckel-vorn.webp','Elkes alter Bierdeckel',
+   back?'Frag Werner nach „Einer ohne“, um die Rückblende zu sehen. Für den Auftrag frag Lissy nach dem rätselhaften Bierdeckel.':'',
    [back?'Vorderseite ansehen':'Bierdeckel umdrehen',()=>inspectElkeCoaster(!back)],
-   back?'Für Werner: En Schwazze wie immer! – Elke':'Rimhorner Stube');
+   back?'Einer ohne – Elke':'Rimhorner Stube');
 }
 function visitGralle(){
  gralleDoorLeaf.style.backgroundImage='url("'+villageArt.src+'")';

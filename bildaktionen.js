@@ -195,7 +195,8 @@ function personOptions(name){
  if(name==='Raymundo'&&pubFinds().schneepackung)options.push(anecdoteOption(name));
  if(name==='Werner'||name==='Lissy'){
    options.push(...asbachCounterActions(name).slice(0,-1));
-   if(saschaJacketWaiting())options.push(['Nach Saschas Jacke fragen',()=>villagePubScene(name,houseKeepsakes.taubenring.clue,[['Zum Vorraum',()=>travel('foyer',speakFoyer)]] )]);
+   if(saschaJacketWaiting())options.push(recurringConversation(name+'.saschasJacke','Nach Saschas Jacke fragen','Saschas Jacke',
+     ()=>villagePubScene(name,houseKeepsakes.taubenring.clue,[['Zum Vorraum',()=>travel('foyer',speakFoyer)]])));
  }
  if(name===kerbStarName&&kerb.active){
    if(pubEveningOpen()&&!dartFocus())options.push(kerbStarBenchAction(),gruenewaldCoachingAction());

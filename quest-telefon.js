@@ -337,7 +337,7 @@ function lissyQuestAdvice(){
 
 function checkedLissyAdvice(source){
  const read=items=>Array.isArray(items)?[...new Set(items.filter(id=>typeof id==='string'&&id.length<=120))].slice(-60):[];
- return {quests:read(source?.quests),finds:read(source?.finds)};
+ return {quests:read(source?.quests),finds:read(source?.finds),topics:read(source?.topics)};
 }
 function rememberLissyAdvice(kind,id){
  const seen=ledger.stories.lissyAdvice[kind];
