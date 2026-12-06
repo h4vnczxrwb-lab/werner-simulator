@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="464">
+<meta name="werner-build" content="465">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -961,6 +961,12 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 </figure>
 </section>
 </main>
+<dialog id="unlocked-films" aria-labelledby="unlocked-films-title">
+<header><h2 id="unlocked-films-title">Freigeschaltete Videos</h2><form method="dialog"><button autofocus>Schließen</button></form></header>
+<video controls playsinline preload="none" hidden></video>
+<p id="unlocked-film-status" role="status"></p>
+<div id="unlocked-film-list"></div>
+</dialog>
 <dialog id="updates-dialog" aria-labelledby="updates-heading">
 <h2 id="updates-heading">Datei und Updates</h2>
 <iframe id="updates-frame" title="Datei und Updates"></iframe>
@@ -1478,12 +1484,6 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 
 <p id="mario-film-status" role="status" hidden>Der Film konnte nicht geladen werden. Tippe auf Abspielen, um es erneut zu versuchen.</p>
 <footer><button type="button" data-next>Weiter</button><button id="mario-film-quest-clue" type="button" hidden>Werner nach dem Hinweis fragen</button><button id="mario-film-close" type="button">Zurück</button></footer></dialog>
-<dialog id="unlocked-films" aria-labelledby="unlocked-films-title">
-<header><h2 id="unlocked-films-title">Freigeschaltete Videos</h2><form method="dialog"><button autofocus>Schließen</button></form></header>
-<video controls playsinline preload="none" hidden></video>
-<p id="unlocked-film-status" role="status"></p>
-<div id="unlocked-film-list"></div>
-</dialog>
 <dialog id="bravo-hits" aria-labelledby="bravo-heading">
 <h2 id="bravo-heading">Bravo Hits an Werners Anlage</h2>
 <div class="bravo-covers">
