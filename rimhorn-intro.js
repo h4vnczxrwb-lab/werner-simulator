@@ -1,6 +1,20 @@
 'use strict';
 
+function enableFilmRotation(dialog){
+ const button=dialog.querySelector('.film-turn');
+ const canTurn=matchMedia('(orientation: portrait) and (pointer: coarse)');
+ const setTurned=turned=>{
+   dialog.toggleAttribute('data-sideways',turned);
+   button.textContent=turned?'Hochformat':'Querformat';
+   button.setAttribute('aria-pressed',String(turned));
+ };
+ button.addEventListener('click',()=>setTurned(canTurn.matches&&!dialog.hasAttribute('data-sideways')));
+ canTurn.addEventListener('change',()=>{if(!canTurn.matches)setTurned(false);});
+ dialog.addEventListener('close',()=>setTurned(false));
+}
+
 const rimhornIntro=document.querySelector('#rimhorn-intro');
+enableFilmRotation(rimhornIntro);
 const introTitle=document.querySelector('#rimhorn-intro-title');
 const introCaption=document.querySelector('#rimhorn-intro-caption');
 const introShots=[...rimhornIntro.querySelectorAll('.intro-shot')];

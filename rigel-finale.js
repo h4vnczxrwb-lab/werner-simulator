@@ -1,11 +1,13 @@
 'use strict';
 
 const finaleDialog=document.querySelector('#rigel-finale');
+enableFilmRotation(finaleDialog);
 const finaleCanvas=finaleDialog.querySelector('canvas');
 const finaleCaption=finaleDialog.querySelector('#finale-caption');
 const finaleCredits=finaleDialog.querySelector('#finale-credits');
 const finaleExit=finaleDialog.querySelector('#finale-exit');
 const finaleClose=finaleExit.querySelector('#finale-close');
+const finaleContinue=finaleExit.querySelector('#finale-continue');
 const finalePaint=finaleCanvas.getContext('2d');
 const creditsControls=finaleDialog.querySelector('#credits-menu-controls');
 const creditsMusicButton=creditsControls.querySelector('#credits-music');
@@ -21,6 +23,10 @@ finaleFilmSound.preload='auto';
 const finaleOutro=new Audio();
 finaleOutro.preload='none';
 finaleOutro.loop=true;
+const finaleLeadIn=3.4;
+const finaleFadeInStart=1;
+const finaleFadeInEnd=2.15;
+const finaleOpeningLine='Lissy: Wännäää, hast du den Kristall?';
 const finalePickupLength=5.8,finaleRevealLength=5.4;
 const finaleClearingAt=16.3;
 const finaleClearingStart={Werner:152,Lissy:116};
@@ -60,7 +66,7 @@ function finaleAvailable(){
 function loadFinaleMedia(){
  if(!finaleCourtyard.getAttribute('src'))finaleCourtyard.src='./werner-hof.webp';
  if(!finaleHiddenClearing.getAttribute('src'))finaleHiddenClearing.src='./rigel-lichtung-getarnt.webp';
- if(!finaleFilmSound.getAttribute('src'))finaleFilmSound.src='./rigel-finale-ton.mp3?v=453';
+ if(!finaleFilmSound.getAttribute('src'))finaleFilmSound.src='./rigel-finale-ton.mp3?v=458';
 
  for(const [room,art] of Object.entries(finaleBackdrops)){
    if(!art.getAttribute('src'))art.src='./rigel-'+room+'.webp';
@@ -123,6 +129,8 @@ function openTitleCredits(){
  finaleCredits.hidden=false;
  finaleExit.classList.remove('finale-finished');
  finaleClose.textContent='Schließen';
+ finaleContinue.hidden=true;
+ finaleDialog.returnValue='';
  finaleDialog.showModal();
  finaleCreditWindow.scrollTop=0;
  observeFinaleCreditRoll();
@@ -149,9 +157,11 @@ function startRigelFinale(){
  loadFinaleMedia();
  stopStereo();
  finaleCredits.hidden=true;
- finaleCaption.textContent='';
+ renderRigelOpening(0,false);
  finaleExit.classList.remove('finale-finished');
  finaleClose.textContent='Überspringen';
+ finaleContinue.hidden=true;
+ finaleDialog.returnValue='';
  if(!finaleDialog.open)finaleDialog.showModal();
  else finaleClose.focus();
  if(finaleMusicEnabled()){
@@ -167,9 +177,10 @@ function startRigelFinale(){
  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
  function advance(now){
    if(!finaleDialog.open)return;
-   const seconds=(now-start)/1000;
-   renderRigelFinale(seconds,reduce);
-   if(seconds<finaleCreditsAt)finaleFrame=requestAnimationFrame(advance);
+   const elapsed=(now-start)/1000;
+   if(elapsed<finaleLeadIn)renderRigelOpening(elapsed,reduce);
+   else renderRigelFinale(elapsed-finaleLeadIn,reduce);
+   if(elapsed<finaleLeadIn+finaleCreditsAt)finaleFrame=requestAnimationFrame(advance);
    else startFinaleCredits();
  }
  finaleFrame=requestAnimationFrame(advance);
@@ -219,6 +230,7 @@ function startFinaleCredits(){
  finaleCaption.textContent='';
  finaleExit.classList.add('finale-finished');
  finaleClose.textContent='Zum Hauptmenü';
+ finaleContinue.hidden=finaleFromTitle;
  if(finaleOutro.readyState)finaleOutro.currentTime=0;
  playCreditsMusic();
  showFinaleDream(0);
@@ -238,8 +250,10 @@ function finishClosingRigelFinale(){
    if(musicWanted&&!externalGameMusic)startTitleMusic();
    return;
  }
+ const continuePlaying=finaleDialog.returnValue==='continue'&&!finaleContinue.hidden;
  eveningProgress().finaleSeen=true;
- returnToTitle();
+ nextEvening();
+ if(!continuePlaying)returnToTitle();
 }
 creditsMusicButton.addEventListener('click',()=>{
  creditsMusicWanted=finaleOutro.paused;
@@ -743,11 +757,21 @@ function finaleLaughMotion(age,duration,frequency){
  if(age<0||age>=duration)return 0;
  return Math.abs(Math.sin(age*frequency))*smooth(limit(age/.13))*(1-smooth(limit((age-duration+.25)/.25)));
 }
+function renderRigelOpening(elapsed,reduce){
+ finalePaint.imageSmoothingEnabled=false;
+ const visibleAt=finaleFadeInEnd;
+ if(elapsed<finaleFadeInStart||reduce&&elapsed<visibleAt)finaleRect('#090911',0,0,320,180);
+ else{
+   finalePickup(0,reduce);
+   if(!reduce)finaleFade(1-smooth(limit((elapsed-finaleFadeInStart)/(visibleAt-finaleFadeInStart))));
+ }
+ setFinaleCaption(elapsed>=visibleAt?finaleOpeningLine:'');
+}
 function renderRigelFinale(seconds,reduce=false){
  finalePaint.imageSmoothingEnabled=false;
  if(seconds<finalePickupLength){
    finalePickup(seconds,reduce);
-   setFinaleCaption(seconds<.5?'':seconds<2.1?'Lissy: Wännäää, hast du den Kristall?':
+   setFinaleCaption(seconds<2.1?finaleOpeningLine:
      seconds<4.45?'Werner: Ja, klaar. Sonst sehe mer doch nix.':'');
    return;
  }

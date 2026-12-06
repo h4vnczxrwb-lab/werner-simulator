@@ -263,7 +263,8 @@ function startGame(game,roomSession,kerbDay){
  if(game&&state.room==='street'&&ledger.stories.home?.day===ledger.day){
    eveningScenes.homeward=true;
    stopStereo();
-   startHomeDream();
+   if(eveningProgress().finaleSeen)nextEvening();
+   else startHomeDream();
    return;
  }
  if(state.room==='street')eveningGreeting();

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="457">
+<meta name="werner-build" content="458">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -67,18 +67,28 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 .title-scene img{aspect-ratio:3/2;display:block;width:100%;height:auto;object-fit:cover;image-rendering:pixelated}
 #rimhorn-intro{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#15121a;color:#fff0d4;overflow:hidden}
 #rimhorn-intro::backdrop{background:#15121a}
-.intro-frame{position:relative;display:grid;align-items:end;justify-items:center;min-height:100%;isolation:isolate}
+.film-screen{position:absolute;inset:0;container-type:size;overflow:hidden;
+ --film-top:env(safe-area-inset-top);--film-right:env(safe-area-inset-right);
+ --film-bottom:env(safe-area-inset-bottom);--film-left:env(safe-area-inset-left)}
+.film-turn{display:none;position:absolute;z-index:2;left:max(10px,var(--film-left));top:max(10px,var(--film-top));min-height:44px;background:#30242d}
+@media(orientation:portrait) and (pointer:coarse){
+ .film-turn{display:block}
+ dialog[data-sideways] .film-screen{inset:50% auto auto 50%;width:100dvh;height:100dvw;transform:translate(-50%,-50%) rotate(90deg);
+  --film-top:env(safe-area-inset-right);--film-right:env(safe-area-inset-bottom);
+  --film-bottom:env(safe-area-inset-left);--film-left:env(safe-area-inset-top)}
+}
+.intro-frame{display:grid;align-items:end;justify-items:center;isolation:isolate}
 .intro-shot{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.3s ease;z-index:-2}
 .intro-shot.active{opacity:1;animation:rimhorn-approach 12s ease-out both}
 .intro-shot.intro-panorama{object-fit:contain;object-position:50% 42%;image-rendering:pixelated}
 .intro-shot.intro-panorama.active{animation-duration:28s}
 @keyframes rimhorn-approach{from{transform:scale(1.015)}to{transform:scale(1.07)}}
 .intro-frame::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#17121c0a 24%,#12101936 51%,#121019e0 100%)}
-.intro-copy{width:min(100%,50rem);padding:clamp(14px,4vw,25px) 20px max(86px,calc(env(safe-area-inset-bottom) + 72px));text-align:center;text-shadow:0 2px 6px #100c14}
-.intro-title{margin:0;font-family:Georgia,serif;font-size:clamp(1.8rem,5.4vw,3.8rem);line-height:1.13;text-wrap:balance}
-.intro-caption{max-width:38ch;margin:.7rem auto 0;font-size:clamp(1rem,3.3vw,1.3rem);line-height:1.5;text-wrap:balance}
-@media(orientation:portrait){.intro-shot{object-fit:contain;object-position:50% 42%}.intro-copy{align-self:end}}
-#start-after-rimhorn-intro{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));min-height:44px;background:#30242d}
+.intro-copy{width:min(100%,50rem);padding:clamp(14px,4cqw,25px) 20px max(78px,calc(var(--film-bottom) + 64px));text-align:center;text-shadow:0 2px 6px #100c14}
+.intro-title{margin:0;font-family:Georgia,serif;font-size:clamp(1.35rem,min(5.4cqw,8cqh),3.8rem);line-height:1.13;text-wrap:balance}
+.intro-caption{max-width:38ch;margin:.7rem auto 0;font-size:clamp(1rem,min(3.3cqw,5.9cqh),1.3rem);line-height:1.5;text-wrap:balance}
+@media(orientation:portrait){#rimhorn-intro:not([data-sideways]) .intro-shot{object-fit:contain;object-position:50% 42%}}
+#start-after-rimhorn-intro{position:absolute;right:max(16px,var(--film-right));bottom:max(18px,var(--film-bottom));min-height:44px;background:#30242d}
 @media(prefers-reduced-motion:reduce){.intro-shot{transition:none}.intro-shot.active{animation:none}}
 .game-button{display:inline-block;font-size:.86rem;color:#f7dfb7;background:#38292d;border:1px solid #735044;padding:.54rem .65rem;text-decoration:none}
 .game-button:hover,.game-button:focus-visible{border-color:#ffcf78;background:#624234;color:#fff4da}
@@ -638,11 +648,12 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 #rank-hud progress,#summary-rank-progress{width:100%;height:8px;accent-color:#c49b58}
 #rigel-finale{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#090911;color:#f5ddad}
 #rigel-finale::backdrop{background:#090911}
-.finale-stage{position:absolute;inset:0;margin:auto;width:min(100%,177.777dvh);aspect-ratio:16/9;max-height:100%;background:#090911}
+.finale-stage{position:absolute;inset:0;margin:auto;width:min(100cqw,177.777cqh);height:min(100cqh,56.25cqw);background:#090911}
 .finale-stage canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
-#finale-caption{position:absolute;box-sizing:border-box;max-width:86%;width:max-content;white-space:normal;overflow-wrap:anywhere;text-wrap:balance;margin:0;left:50%;bottom:6%;transform:translateX(-50%);padding:.35em .65em;background:#120d18ed;border:1px solid #aa8064;color:#fff0c8;text-align:center;font:700 clamp(14px,2.4vw,25px)/1.3 system-ui,sans-serif}
+#finale-caption{position:absolute;box-sizing:border-box;max-width:86%;width:max-content;white-space:normal;overflow-wrap:anywhere;text-wrap:balance;margin:0;left:50%;bottom:6%;transform:translateX(-50%);padding:.35em .65em;background:#120d18ed;border:1px solid #aa8064;color:#fff0c8;text-align:center;font:700 clamp(14px,2.4cqw,25px)/1.3 system-ui,sans-serif}
 #finale-caption:empty{display:none}
-#rigel-finale[data-mode="credits"][open]{display:grid;grid-template-rows:minmax(0,1fr) auto}
+#rigel-finale[data-mode="credits"] .film-screen{display:grid;grid-template-rows:minmax(0,1fr) auto}
+#rigel-finale[data-mode="credits"] .film-turn,
 #rigel-finale[data-mode="credits"] .finale-stage,
 #rigel-finale[data-mode="credits"] #finale-dream-title,
 #rigel-finale[data-mode="credits"] #finale-dream{display:none}
@@ -659,7 +670,7 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
  #rigel-finale[data-mode="credits"] #finale-credit-roll{animation:none}
  #rigel-finale[data-mode="credits"] #finale-credit-roll footer{height:auto;padding:2rem 0}
 }
-#finale-credits{position:absolute;inset:0;display:grid;grid-template-rows:minmax(0,1fr) auto auto;gap:clamp(6px,1.8dvh,18px);overflow:hidden;background:radial-gradient(ellipse at 50% 20%,#2d2028,#0c0a12 72%);text-align:center;padding:clamp(10px,3dvh,28px) 16px calc(54px + env(safe-area-inset-bottom))}
+#finale-credits{position:absolute;inset:0;display:grid;grid-template-rows:minmax(0,1fr) auto auto;gap:clamp(6px,1.8cqh,18px);overflow:hidden;background:radial-gradient(ellipse at 50% 20%,#2d2028,#0c0a12 72%);text-align:center;padding:clamp(10px,3cqh,28px) 16px calc(54px + var(--film-bottom))}
 #finale-credits[hidden]{display:none}
 #finale-credit-window{overflow:hidden;container-type:size;mask-image:linear-gradient(transparent,#000 7%,#000 93%,transparent)}
 #finale-credit-roll{position:relative;width:min(100%,36rem);margin:auto;padding-top:24cqh;box-sizing:border-box;font:clamp(19px,3vw,26px)/1.48 Georgia,serif;animation:finale-roll 138s linear 3.2s both}
@@ -679,10 +690,10 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 #finale-credit-roll footer p{margin:0}
 #finale-dream-title{margin:0;font:700 clamp(14px,2.4vw,19px)/1.2 Georgia,serif;color:#eabbab}
 #finale-dream{width:min(100%,520px);margin:0 auto}
-#finale-dream .dream-stage{height:min(32dvh,240px);min-height:0;margin:0;border:1px solid #69505e}
-#finale-exit{position:absolute;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));z-index:1}
-#finale-close{min-height:44px}
-#finale-exit.finale-finished{top:auto;bottom:max(10px,env(safe-area-inset-bottom))}
+#finale-dream .dream-stage{height:min(32cqh,240px);min-height:0;margin:0;border:1px solid #69505e}
+#finale-exit{position:absolute;top:max(10px,var(--film-top));right:max(10px,var(--film-right));z-index:1}
+#finale-exit button{min-height:44px}
+#finale-exit.finale-finished{top:auto;bottom:max(10px,var(--film-bottom))}
 #evening-summary{width:min(calc(100vw - 24px),590px);max-height:calc(100dvh - 24px);overflow:auto;
  padding:clamp(12px,4vw,25px);background:#29202b;color:#f5d6ac;border:2px solid #9a706d}
 #evening-summary::backdrop{background:#100c19eb}
@@ -999,7 +1010,8 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 </div>
 </dialog>
 <dialog id="rimhorn-intro" aria-label="Rimhorn 1995 · Vorspann">
-<div class="intro-frame">
+<div class="intro-frame film-screen">
+<button type="button" class="film-turn" aria-pressed="false">Querformat</button>
 <img class="intro-shot intro-panorama" alt="Pixelpanorama von Rimhorn mit den Häusern vor dem bewaldeten Hang" data-src="./rimhorn-panorama-pixel.webp">
 <img class="intro-shot" alt="" data-src="./kneipenfront.webp">
 <img class="intro-shot" alt="" data-src="./titelbild.webp">
@@ -1701,6 +1713,8 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 <div id="play-share-note" class="hint" hidden><span id="play-share-message">Diesen Link können eingeladene Personen öffnen.</span> <input id="play-share-address" type="text" aria-label="Spiellink" readonly hidden></div>
 </main>
 <dialog id="rigel-finale" aria-label="Abspann">
+<div class="film-screen">
+<button type="button" class="film-turn" aria-pressed="false">Querformat</button>
 <div class="finale-stage">
 <canvas width="320" height="180" aria-label="Animierte Pixelgrafik"></canvas>
 <p id="finale-caption" aria-live="polite" aria-atomic="true"></p>
@@ -1775,7 +1789,8 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 <button id="credits-replay-finale" type="button">Finale und Credits ansehen</button>
 </div>
 </div>
-<form id="finale-exit" method="dialog"><button id="finale-close" type="submit" autofocus>Überspringen</button></form>
+<form id="finale-exit" method="dialog"><button id="finale-close" type="submit" value="title" autofocus>Überspringen</button> <button id="finale-continue" type="submit" value="continue" hidden>Weiterspielen</button></form>
+</div>
 </dialog>
 <dialog id="leaderboard" aria-labelledby="leaderboard-title">
 <h2 id="leaderboard-title">Bestenliste</h2>
@@ -3141,8 +3156,8 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./stammtisch-95.js?v=440"></script>
 <script src="./kerb.js?v=432"></script>
 <script src="./kerb-puppe.js?v=378"></script>
-<script src="./title-menu.js?v=447"></script>
-<script src="./rimhorn-intro.js?v=353"></script>
+<script src="./title-menu.js?v=458"></script>
+<script src="./rimhorn-intro.js?v=458"></script>
 <script src="./save-transfer.js?v=447"></script>
 <script src="./front.js?v=457"></script>
 <script src="./haschert.js?v=444"></script>
@@ -3217,7 +3232,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./abendbilanz.js?v=348"></script>
 <script src="./skilltree.js?v=412"></script>
 <script src="./kneipenskills.js?v=433"></script>
-<script src="./rigel-finale.js?v=453"></script>
+<script src="./rigel-finale.js?v=458"></script>
 <script src="./heimtraum.js?v=457"></script>
 <script src="./kneipen-geheimnisse.js?v=425"></script>
 <script src="./tuerklopfen.js?v=444"></script>
