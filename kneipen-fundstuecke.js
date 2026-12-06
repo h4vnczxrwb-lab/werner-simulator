@@ -10,7 +10,8 @@ const pubFindSpots={
  rimhorn2026:{hit:[197,128,12,10],at:'stools',action:'Zettel bei den Getränkekarten ansehen'},
 };
 const rimhornNotice={title:'Aushang aus Rimhorn · 2026',front:'rimhorn-2026-vorn.webp',
- back:'rimhorn-2026-hinten.webp',question:'Wo kommt nur dieser Zettel her?'};
+ back:'rimhorn-2026-hinten.webp?v=476',question:'Wo kommt nur dieser Zettel her?',
+ websiteQuestion:'Was zum Teufel ist eine Website? Und was ist das für ein komisches Zeichen?'};
 const inventoryDialog=document.querySelector('#inventory');
 const photoDialog=document.querySelector('#pub-photo');
 const photoCanvas=document.querySelector('#pub-photo-picture');
@@ -293,9 +294,9 @@ function inspectInventoryCoaster(back=false){
    [back?'Vorderseite ansehen':'Bierdeckel umdrehen',()=>inspectInventoryCoaster(!back)]);
 }
 function inspectRimhornNotice(back=false,firstFind=false){
- const {title,front,back:reverse,question}=rimhornNotice;
- openQuestItemDetail(back?reverse:front,title,
-   firstFind?'Ein Aushang aus Rimhorn. Da steht wirklich 2026. Den sollte ich Werner zeigen.':question,
+ const {title,front,back:reverse,question,websiteQuestion}=rimhornNotice;
+ const description=firstFind?'Ein Aushang aus Rimhorn. Da steht wirklich 2026. Den sollte ich Werner zeigen.':question;
+ openQuestItemDetail(back?reverse:front,title,back?websiteQuestion:description,
    [back?'Vorderseite ansehen':'Zettel umdrehen',()=>inspectRimhornNotice(!back,firstFind)]);
 }
 function showRimhornNoticeToWerner(){

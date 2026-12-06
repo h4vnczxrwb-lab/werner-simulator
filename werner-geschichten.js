@@ -231,7 +231,7 @@ function rewardWernerStory(key){
 const marioFilm=document.querySelector('#mario-film'),marioVideo=marioFilm.querySelector('video');
 const wernerFilmKeys={1:'simone',2:'elke',3:'kerb',4:'mario',5:'puma'};
 const filmInfo={
- rimhorn2026:{file:'rimhorn-2026-szene.mp4',title:'Der Zettel von 2026',storyXp:false,
+ rimhorn2026:{file:'rimhorn-2026-szene.mp4?v=476',title:'Der Zettel von 2026',storyXp:false,
    startOnce:()=>markInventoryClueUsed('rimhorn2026Gezeigt')},
  wernerelfmeter:{file:'Werner-Elfmeter-Rueckblende.mp4',title:'Werners Elfmeter',storyXp:false},
  klauselfmeter:{file:'Klaus-Fehlschuss.mp4',title:'Stanges Klaus tritt an',storyXp:false},
