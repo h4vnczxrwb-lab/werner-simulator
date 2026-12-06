@@ -706,7 +706,7 @@ function counterActions(){
  const actions=actionList('stools',false);
  if(host()==='Lissy')actions.push(...lissyQuestAdvice(),...mowerLissyActions());
  actions.push(...openVillageErrandActions(host()));
- actions.push(['Bravo-Hits-CDs an der Anlage ansehen',openBravoHits]);
+ actions.push(['Kristall hinter der Theke betrachten',inspectWernerCrystal],['Bravo-Hits-CDs an der Anlage ansehen',openBravoHits]);
  if(ledger.stories.gralleBeerDue)actions.unshift(['Werners Freibier einlösen',claimGralleBeer]);
  actions.push(...lampSpoonAction());
  actions.push(fernetBottleAction(),himbiBottleAction(),...ellegFernetActions(),...glaserActions('stools'),...foundItemQuestions('Werner'),...pubFindAction('ellegkarte'),...pubFindAction('pumafigur'),

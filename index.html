@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="449">
+<meta name="werner-build" content="450">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -1748,10 +1748,10 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 <li>Andreas</li>
 <li>Kais Oma</li>
 </ul>
+<p class="credit-myself">And myself.</p>
 <p>Musik im Abspann<br>Tim Hallstein · „Umbrella in the Desert“</p>
 <p>Vorspann · „Heart of Courage“ · Two Steps From Hell</p>
 <p>Gruppenlachen · freesound_community, „Laughter2“ (43821).</p>
-<p class="credit-myself">And myself.</p>
 <p>In dieser Story wurden wahre Begebenheiten mit frei erfundenem Content willkürlich durch mich, den Entwickler, vermischt. Was davon wahr ist und was Fiktion, soll jeder für sich entscheiden.</p>
 <p>Die Erinnerungen werden bleiben in diesem Spiel. Und in den Herzen der Protagonisten.</p>
 <p>Ich hatte das Glück und die Ehre, dabei zu sein und diese unvergessliche Zeit mitzugestalten.</p>
@@ -2378,6 +2378,7 @@ function ground(t){
  fridge(53,108);box(69,111,12,13,'#898787');roomFinish('cooker',69,111,12,13);drawKitchenCabinet(t);
  label('KÜCHE',78,135,'#dfb988',6);
  drawBackBarShelf();
+ drawWernerCrystal(ctx,129,62,.65,.65);
  box(149,56,21,89,'#472c29');box(149,58,19,82,'#9a5a3e');
  box(150,58,3,80,'#d3955b');box(146,126,71,16,'#4c302e');box(150,127,65,12,'#b0784c');
  box(150,127,64,2,'#d59760');
@@ -3064,7 +3065,7 @@ canvas.addEventListener('click',event=>{
  if(state.room==='ground'&&(clickRegister(x,y)||clickGroupPhoto(x,y)||clickPubFind(x,y)||clickWernerChair(x,y)))return;
  if(state.room==='ground'&&!hallwayVisible()&&!dartFocus()&&hitRegion([65,104,14,18],x,y)){inspectKitchenHatch();return;}
  if(state.room==='ground'&&clickKitchenCabinet(x,y))return;
- if(state.room==='ground'&&(clickAsbachDispenser(x,y)||clickBackBarShelf(x,y)))return;
+ if(state.room==='ground'&&(clickWernerCrystal(x,y)||clickAsbachDispenser(x,y)||clickBackBarShelf(x,y)))return;
  if(state.room==='ground'&&!dartFocus()&&wageEnvelopeVisible()&&hitRegion([162,224,14,9],x,y)){inspectHolgerWage();return;}
  if(state.room==='ground'&&clickTableCoin(x,y))return;
  if(hallwayVisible()&&saschaJacketWaiting()&&hitRegion([257,276,16,21],x,y)){inspectSaschaJacket();return;}
@@ -3214,7 +3215,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./abendbilanz.js?v=348"></script>
 <script src="./skilltree.js?v=412"></script>
 <script src="./kneipenskills.js?v=433"></script>
-<script src="./rigel-finale.js?v=449"></script>
+<script src="./rigel-finale.js?v=450"></script>
 <script src="./heimtraum.js?v=444"></script>
 <script src="./kneipen-geheimnisse.js?v=425"></script>
 <script src="./tuerklopfen.js?v=444"></script>
@@ -3230,7 +3231,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./dorf-orte.js?v=444"></script>
 <script src="./dorf-jahreszeiten.js?v=426"></script>
 <script src="./minigame-audio.js?v=343"></script>
-<script src="./evening.js?v=444"></script>
+<script src="./evening.js?v=450"></script>
 <script src="./update-check.js?v=236"></script>
 </body>
 </html>
