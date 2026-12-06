@@ -87,13 +87,18 @@ function advancePubDetails(t){
    reactFromTheBar(t);
  }
 }
+function holgerFractureAudience(t){
+ return pubEveningOpen()&&!dartFocus()&&holgerAtTable(t)&&!personAsleep('Holger',t)&&
+   !hasGuestWcTrip('Holger')&&!eggGuestPosition('Holger',t)&&
+   onlineGuest()?.role!=='Holger'&&!doubleSceneHides('Holger',t)&&sceneSpeechDistance({name:'Holger'})<=88;
+}
 function advanceHolgerFracture(t){
- const elapsed=t-evening.guestStart-holgerGagTime;
- if(holgerFractureShown||elapsed<0||elapsed>=7||state.room!=='ground'||dartFocus()||
-   !holgerAtTable(t)||hasGuestWcTrip('Holger')||eggGuestPosition('Holger',t)||
-   onlineGuest()?.role==='Holger'||doubleSceneHides('Holger',t))return;
- holgerFractureShown=true;
- showPubRemark('Holger',fractureLine,t,7-elapsed);
+ if(holgerFractureShown||t-evening.guestStart<holgerGagTime||!holgerFractureAudience(t)||
+   !pubRemark.hidden||dialogueIsPending(t)||document.querySelector('dialog[open]'))return;
+ showPubRemark('Holger',fractureLine,t,7,false,{
+   nearby:()=>holgerFractureAudience(performance.now()/1000),
+   onStart:()=>{holgerFractureShown=true;},
+ });
 }
 function currentTill(t){
  const slot=tillBatches[0];
@@ -152,7 +157,8 @@ function drawTillWerner(t){
 function talkHolger(){
  const seconds=performance.now()/1000-evening.guestStart;
  const extras=seconds>=holgerGagTime?[
-   ['Was war am Zigarettenautomaten?',()=>speak('Holger',fractureLine,[['Weiterreden',talkHolger]])]
+   ['Was war am Zigarettenautomaten?',()=>speak('Holger',fractureLine,[['Weiterreden',talkHolger]],
+     {onStart:()=>{holgerFractureShown=true;}})]
  ]:[];
  if(wageEnvelopeVisible())extras.push(['Die offene Lohntüte ansehen',inspectHolgerWage]);
  const offer=holgerEscortAction();

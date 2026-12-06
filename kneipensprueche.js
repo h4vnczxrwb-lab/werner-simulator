@@ -32,12 +32,13 @@ function showRestroomRemark(){
  const name=state.late?'Lissy':index%3===2&&holgerAtTable(performance.now()/1000)?'Holger':'Werner';
  showPubRemark(name,toiletLines[index%toiletLines.length],performance.now()/1000,8);
 }
-function showPubRemark(name,words,t,duration,dialogue=false){
+function showPubRemark(name,words,t,duration,dialogue=false,{nearby,onStart}={}){
  words=sceneNameWords(name,words);
- showSceneSpeech(name,words,duration,{ambient:!dialogue,onStart:until=>{
+ showSceneSpeech(name,words,duration,{ambient:!dialogue,nearby,onStart:until=>{
    pubRemark.textContent=displayGuestName(name)+' · '+words;
    pubRemark.hidden=false;
    remarkUntil=until;
+   onStart?.();
  }});
 }
 function cigaretteCandidate(t){

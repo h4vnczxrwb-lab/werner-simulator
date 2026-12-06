@@ -207,6 +207,7 @@ function personOptions(name){
  if(name==='Lissy')options.push(...keepsakePubActions('Lissy'),...lissyQuestAdvice(),...lissyInventoryAdvice(),...mowerLissyActions());
  options.push(...searchClueActions(name),...foundItemQuestions(name),...pubFindTalkOptions(name),...breakfastFollowupActions(name));
  if(name==='Elleg')options.push(...ellegFernetActions());
+ if(name==='Idde')options.push(...keepsakePubActions(name));
  if(name==='Elleg'&&canDecorateElleg())options.unshift(['Schlafenden Elleg dekorieren',visitEllegForDecoration]);
  if(socialNames.has(name)&&name!==playerName())options.push(['Unterhalten',()=>name==='Werner'&&readyAt('stools')?talkToWerner():personalConversation(name)],
    ...friendlyBeerAction(name));

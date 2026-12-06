@@ -167,7 +167,6 @@ function showVillagePlace(place,arrive=place.arrive,fromVillage=false){
 function resetVillagePlace(){
  currentVillagePlace=null;
  villageItemPreview.hidden=true;
- petraBeltPickup.hidden=true;
  cancelAnimationFrame(villageWalkFrame);
  clearTimeout(villagePauseTimer);
  villageWalkFrame=villagePauseTimer=null;
@@ -280,7 +279,6 @@ function showVillageItem(asset,name){
 }
 function setVillageScene(speaker,words,action='',next=null,alternative=null,extra=null){
  villageItemPreview.hidden=true;
- petraBeltPickup.hidden=true;
  showVillageErrandActions([]);
  delete villageDialog.dataset.petraQuiet;
  villageSpeaker.textContent=speaker;
@@ -326,6 +324,8 @@ function visitFireStation(){
    canRing?'Am Feuerwehrhaus klingeln':'',canRing?ringAtFireStation:null,['Schaukasten ansehen',inspectFireBoard],
    practice==='invited'?['Zur ersten Feuerwehrübung',openFirePractice]:
    practice==='done'?['TSF-W ansehen',viewFirePracticeTruck]:null);
+ const lockers=fireLockerVisitAction();
+ if(lockers)showVillageErrandActions([lockers]);
 }
 function ringAtFireStation(){
  playDoorbell(.85);

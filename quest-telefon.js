@@ -220,7 +220,6 @@ const twinQuestClues={
  wimpel:()=>keepsakeStage('wimpel')==='suchen'?'Elleg sitzt am Tresen. Frag ihn vor 23 Uhr.':null,
  taubenring:()=>keepsakeStage('taubenring')==='suchen'?'Die Jacke hängt im Vorraum neben der Tür zum Schankraum.':null,
  glasnudeln:()=>keepsakeStage('glasnudeln')==='suchen'?'Frag Lissy beim Werner nach dem Rezeptzettel an ihrer Kartei.':null,
- brotdose:()=>keepsakeStage('brotdose')==='suchen'?'Klingel am Feuerwehrhaus und frag den Jugendwart nach Petras Keuschheitsgürtel.':null,
  controller:()=>keepsakeStage('controller')==='suchen'?'Frag Michael beim Werner. Schau anschließend hinter dem Fernseher nach dem roten Punkt.':null,
  kassette:()=>{
    const {cassette,breakfast}=houseQuests();
@@ -253,8 +252,12 @@ function baseQuestJournalHint(id){
  const h=houseQuests();
  if(Object.hasOwn(houseKeepsakes,id)){
    const quest=houseKeepsakes[id],stage=h.keepsakes[id];
-   if(id==='brotdose'&&['suchen','hinweis'].includes(stage))
-     return 'Klingel am Feuerwehrhaus und frag den Jugendwart nach Petras Keuschheitsgürtel.';
+   if(id==='brotdose'){
+     if(stage==='suchen')return 'Klingel am Feuerwehrhaus und frag den Jugendwart nach Petras Keuschheitsgürtel.';
+     if(stage==='idde')return playerName()==='Idde'?'Setz dich beim Werner an den Stammtisch und erinnere dich an deinen Spind.':
+       'Frag Idde beim Werner nach Petras Keuschheitsgürtel.';
+     if(stage==='spind')return 'Geh im Feuerwehrhaus in die Umkleide. Idde hat den Spind Nr. 3 ganz rechts.';
+   }
    if(id==='glasnudeln'&&stage==='suchen')return 'Hol das Rezept bei Lissy in der Kneipe ab.';
    if(id==='glasnudeln'&&stage==='dabei')return 'Bring das Rezept zu Merle am Elternhaus von Holger zurück.';
    if(stage==='dabei')return quest.bring+'.';

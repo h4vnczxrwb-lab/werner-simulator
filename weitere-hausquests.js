@@ -1,7 +1,6 @@
 'use strict';
 
 const wimpelCode='271';
-const petraBeltPickup=document.querySelector('#petra-belt-pickup');
 const houseKeepsakes={
  wimpel:{
    host:'Leo',guest:'Elleg',item:'Leos Wimpel vom 1. FC Köln',icon:'🚩',asset:'wimpel-koeln.png',
@@ -28,7 +27,7 @@ const houseKeepsakes={
  brotdose:{
    host:'Petra',guest:'Idde',item:'Petras Keuschheitsgürtel',icon:'🔒',asset:'petras-keuschheitsguertel.png',
    request:'Mädchen kommen mir net ins Haus! Des kannst du dem Markus ausrichte. Un den Keuschheitsgürtel soll er mitbringe. Den hat er bei de Feuerwehr vergesse.',
-   clue:'Ach der! Des alte Kerb-Ding aus Blech. Nach der Übung hab ich’s neben die Jugendhelme gelegt. Frag mal den Jugendwart.',
+   clue:'Ach der! Des Blechding hab ich in mein Spind gehängt. Nummer drei, ganz rechts in der Umkleide. Mach en uff, der is net abgeschlossen.',
    bring:'Petra den Keuschheitsgürtel bringen',
    thanks:'Na endlich. Häng en an die Garderob. Dann weiß der Markus gleich, was Sache is.',
  },
@@ -44,7 +43,9 @@ const houseKeepsakes={
 function readHouseKeepsakes(source){
  return Object.fromEntries(Object.keys(houseKeepsakes).map(id=>{
    const stage=source?.[id];
-   const allowed=['suchen','hinweis','dabei','erledigt','kopie'].includes(stage)||id==='wimpel'&&stage==='offen';
+   if(id==='brotdose'&&stage==='hinweis')return [id,'idde'];
+   const allowed=['suchen','hinweis','dabei','erledigt','kopie'].includes(stage)||
+     id==='wimpel'&&stage==='offen'||id==='brotdose'&&['idde','spind'].includes(stage);
    return [id,allowed?stage:null];
  }));
 }
@@ -82,11 +83,13 @@ function finishKeepsakeVisit(id,line,speaker){
  if(neighborPath)waitAtNeighborHouses(3800,()=>returnFromNeighborDoor(neighborPath));
  else finishVillageDoorVisit(3800);
 }
+function keepsakeClueStage(id){return id==='brotdose'?'idde':'suchen';}
 function keepsakePubActions(name){
  if(!pubEveningOpen()||personAsleep(name))return [];
- const connections=Object.entries(houseKeepsakes).filter(([id,quest])=>quest.guest===name&&keepsakeStage(id)==='suchen');
+ const connections=Object.entries(houseKeepsakes).filter(([id,quest])=>quest.guest===name&&keepsakeStage(id)===keepsakeClueStage(id));
  return connections.map(([id,quest])=>[
    id==='glasnudeln'?'Merles Glasnudel-Rezept bei Lissy abholen':
+     id==='brotdose'?(name===playerName()?'Sich an den eigenen Spind erinnern':'Idde nach dem Keuschheitsgürtel fragen'):
      name===playerName()?'Sich erinnern, wo '+quest.item+' geblieben ist':'Nachfragen: '+quest.item,
    ()=>{
      if(id==='wimpel'){atEllegForQuest(()=>hearKeepsakeClue(id));return;}
@@ -95,10 +98,10 @@ function keepsakePubActions(name){
  ]);
 }
 function hearKeepsakeClue(id){
- if(!pubEveningOpen()||keepsakeStage(id)!=='suchen')return;
+ if(!pubEveningOpen()||keepsakeStage(id)!==keepsakeClueStage(id))return;
  const {guest,clue}=houseKeepsakes[id];
  if(personAsleep(guest))return;
- setKeepsakeStage(id,id==='glasnudeln'?'dabei':'hinweis');
+ setKeepsakeStage(id,id==='glasnudeln'?'dabei':id==='brotdose'?'spind':'hinweis');
  if(id==='glasnudeln'){
    villagePubScene(guest,clue,()=>[
      ['Das Glasnudel-Rezept ansehen',()=>openQuestItemDetail(houseKeepsakes.glasnudeln.asset,houseKeepsakes.glasnudeln.item)],
@@ -109,7 +112,7 @@ function hearKeepsakeClue(id){
  }else villagePubScene(guest,clue);
 }
 function collectKeepsake(id){
- if(keepsakeStage(id)!==(id==='wimpel'?'offen':'hinweis'))return false;
+ if(keepsakeStage(id)!==(id==='wimpel'?'offen':id==='brotdose'?'spind':'hinweis'))return false;
  setKeepsakeStage(id,'dabei');
  return true;
 }
@@ -124,23 +127,54 @@ function inspectSaschaJacket(){
      openQuestItemDetail(houseKeepsakes.taubenring.asset,'Gerds blauer Taubenring','Da ist er! Jetzt kannst du ihn Gerd an der Haustür zurückgeben.');
    }]);
 }
+function fireLockerVisitAction(){
+ return ['spind','dabei','erledigt'].includes(keepsakeStage('brotdose'))?['In die Umkleide gehen',openFireLockerRoom]:null;
+}
 function keepsakeFireStationAction(){
- return ['suchen','hinweis'].includes(keepsakeStage('brotdose'))?['Nach Petras Keuschheitsgürtel fragen',showPetraBelt]:null;
+ return ['suchen','idde'].includes(keepsakeStage('brotdose'))?
+   ['Nach Petras Keuschheitsgürtel fragen',askYouthWardenAboutPetraBelt]:fireLockerVisitAction();
 }
-function showPetraBelt(){
- if(!keepsakeFireStationAction())return;
- if(keepsakeStage('brotdose')==='suchen')setKeepsakeStage('brotdose','hinweis');
- setVillageScene('Jugendwart','Ach, der Gürtel? Den hab ich zu de Fundsache gelegt. Ich hab gedacht, des wär e Werkzeugtasch.',
-   'Den Keuschheitsgürtel mitnehmen',pickUpPetraBelt,['Noch mal klingeln',ringAtFireStation]);
- petraBeltPickup.hidden=false;
-}
-function pickUpPetraBelt(){
- if(petraBeltPickup.hidden||pubClosedForNight()||!collectKeepsake('brotdose'))return;
- setVillageScene(playerName(),'Des Vorhängeschloss klappert ganz schön. Ich bring das Kerb-Ding der Petra.',
+function askYouthWardenAboutPetraBelt(){
+ const stage=keepsakeStage('brotdose');
+ if(stage!=='suchen'&&stage!=='idde')return;
+ if(stage==='suchen')setKeepsakeStage('brotdose','idde');
+ setVillageScene('Jugendwart','Woher soll ich wissen, wo der Gürtel steckt? Frag den Idde beim Werner. Der weiß, wo er sein Zeug hinräumt.',
    'Noch mal klingeln',ringAtFireStation);
- showVillageItem(houseKeepsakes.brotdose.asset,houseKeepsakes.brotdose.item);
 }
-petraBeltPickup.addEventListener('click',()=>performVillageAction(pickUpPetraBelt));
+function canInspectFireLockers(){
+ return villageDialog.open&&currentVillagePlace===villagePlaces.fire&&!pubClosedForNight()&&Boolean(fireLockerVisitAction());
+}
+function openFireLockerRoom(){
+ if(!canInspectFireLockers())return;
+ openDorfDetail('feuerwehr-spinde','Umkleide im Feuerwehrhaus',
+   'Drei rote Spinde stehen an der Wand. Der ganz rechts trägt die Nummer 3.');
+ detailAction('Iddes Spind Nr. 3 öffnen',[58,3,17,89],inspectIddeFireLocker);
+}
+function inspectIddeFireLocker(){
+ if(!canInspectFireLockers())return;
+ playRoomSound('blick-riegel.wav',0,.44);
+ const waiting=keepsakeStage('brotdose')==='spind';
+ openDorfDetail('iddes-spind','Iddes Spind',
+   waiting?'Da hängt der Keuschheitsgürtel mittig am Haken. Links sitzt eine aufgeblasene Gummipuppe.':
+     'Der Haken ist leer. Die Gummipuppe sitzt immer noch im Spind.');
+ if(waiting){
+   detailProp(houseKeepsakes.brotdose.asset,42.35,32.9,17.7);
+   detailAction('Den Keuschheitsgürtel mitnehmen',[42,32,19,41],()=>{
+     if(detailView.dataset.scene!=='iddes-spind'||!canInspectFireLockers()||!collectKeepsake('brotdose'))return;
+     detailNode('prop').hidden=true;
+     for(const id of ['spot','action']){
+       const button=detailNode(id);
+       button.hidden=true;
+       button.onclick=null;
+     }
+     detailNode('line').textContent='Der Gürtel ist im Inventar. Jetzt zurück zu Petra.';
+     detailNode('extra-action').focus();
+   });
+ }
+ detailAction('Die anderen Fundstücke ansehen',[7,28,30,67],()=>{
+   detailNode('line').textContent='Eine Gummipuppe mit Brille, eine Ente im Pokal und zwei Schwimmflügel. Was üben die hier eigentlich?';
+ },true);
+}
 function keepsakeTvActions(){
  return keepsakeStage('controller')==='hinweis'?[['Hinter dem Fernseher nach dem Controller suchen',()=>{
    if(!readyAt('chair')||!pubEveningOpen()||!collectKeepsake('controller'))return;
