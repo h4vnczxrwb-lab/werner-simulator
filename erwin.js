@@ -96,37 +96,32 @@ function erwinOpenerHint(){
    'Frag Werner nach dem Öffner oder schau unter der Bierbank im Hof nach.';
 }
 function erwinWernerActions(){
- if(erwinOpenerStage()!=='suchen'||personAsleep('Werner')||!pubEveningOpen())return [];
- return [['Werner nach Erwins Flaschenöffner fragen',()=>speak('Werner',
-   'Beim Abräumen hat’s unner de Bank im Hof geklimpert. Guck do mal nach.',locationActions,{immediate:true})]];
+ const stage=erwinOpenerStage();
+ if(!stage||personAsleep('Werner')||!pubEveningOpen())return [];
+ const story=villageStories();
+ const label=stage!=='suchen'||story.erwinOpenerHintHeard?
+   repeatConversationLabel(questCalls.erwinflaschenoeffner.title):'Werner nach Erwins Flaschenöffner fragen';
+ return [[label,()=>{
+   if(!story.erwinOpenerHintHeard){
+     story.erwinOpenerHintHeard=true;
+     storeLedger();
+   }
+   const line=stage==='erledigt'?'De Erwin hat seinen Öffner wieder.':
+     stage==='gefunden'?'Des isser. Bring den Öffner dem Erwin, wenn er da is.':
+       'Beim Abräumen hat’s unner de Bank im Hof geklimpert. Guck do mal nach.';
+   speak('Werner',line,locationActions,{immediate:true});
+ }]];
 }
+const erwinOpenerArt='erwins-flaschenoeffner.webp';
 function inspectErwinOpener(){
- openQuestItemDetail(erwinOpenerImage,'Erwins Flaschenöffner','Auf dem Griff sind Erwins Initialen eingeritzt.');
+ openQuestItemDetail(erwinOpenerArt,'Erwins Flaschenöffner','Auf dem Holzgriff sind die Initialen „E T“ eingeritzt.',null,
+   'Alter Flaschenöffner aus Stahl mit Holzgriff und den Initialen E T.');
 }
 function findErwinOpener(){
  if(erwinOpenerStage()!=='suchen')return;
  villageStories().erwinOpener='gefunden';
  storeLedger();
  inspectErwinOpener();
-}
-function erwinOpenerImage(){
- const image=document.createElement('canvas');
- image.width=96;image.height=56;
- const paint=image.getContext('2d');
- paint.fillStyle='#372939';paint.fillRect(0,0,96,56);
- const shape=(color,points)=>{
-   paint.fillStyle=color;paint.beginPath();
-   paint.moveTo(...points[0]);points.slice(1).forEach(point=>paint.lineTo(...point));
-   paint.closePath();paint.fill();
- };
- shape('#1d1822',[[10,20],[31,14],[46,17],[83,20],[87,25],[85,36],[44,37],[30,43],[10,37]]);
- shape('#8c8a83',[[12,21],[31,16],[44,19],[83,22],[85,26],[83,34],[43,35],[30,41],[12,35]]);
- shape('#c9beab',[[12,21],[31,16],[44,19],[83,22],[85,26],[43,24],[31,22],[13,26]]);
- shape('#302734',[[17,25],[31,21],[37,25],[33,29],[25,28],[22,33],[16,34]]);
- paint.fillStyle='#4b453f';paint.fillRect(49,25,4,7);paint.fillRect(57,25,4,7);
- paint.fillStyle='#b9ad97';paint.fillRect(50,26,3,1);paint.fillRect(50,28,2,1);paint.fillRect(50,30,3,1);
- paint.fillRect(58,26,2,3);paint.fillRect(58,29,1,2);paint.fillRect(60,30,1,1);
- return image.toDataURL();
 }
 function talkToErwin(){
  if(!erwinConversationOpen())return;

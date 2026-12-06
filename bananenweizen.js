@@ -51,7 +51,7 @@ function advanceBananaWeizen(t){
        nextBananaAside=t+34;
      }
    }
-   if(age>=6)bananaSpill=null;
+   if(age>=Math.max(6,spill.source===playerName()?0:servingDuration('bananenweizen')))bananaSpill=null;
    return;
  }
  if(dartFocus()||evening.order||evening.group)return;
@@ -73,10 +73,12 @@ function bananaGuestSip(name,t,seat,x,y){
  const scene=bananaSpill;
  if(scene?.source!==name)return null;
  const age=t-scene.begin;
- if(age>=sipDuration)return null;
+ const key='bananenweizen';
+ if(age<0||age>=servingDuration(key))return null;
  const [gx,gy]=seat?glassFromSeat(seat):[x+7,y-16];
- if(!glassIsHeld(age))drinkSprite('bananenweizen',gx,gy,age<glassGripAt?1:.55);
- return glassSip('bananenweizen',age,[gx-x,gy-y],1,.55);
+ const frame=servingDrinkFrame(key,age);
+ if(!glassIsHeld(frame.age))drinkSprite(key,gx,gy,glassLevel(frame));
+ return glassSip(key,frame.age,[gx-x,gy-y],frame.level,frame.left);
 }
 function drawBananaSplash(t){
  const scene=bananaSpill;

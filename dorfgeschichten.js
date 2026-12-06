@@ -17,6 +17,7 @@ function readVillageStories(data,day){
    questPhone:checkedQuestPhone(data?.questPhone,day),
    mowerQuest:checkedMowerQuest(data?.mowerQuest,day),
    erwinOpener:['suchen','gefunden','erledigt'].includes(data?.erwinOpener)?data.erwinOpener:null,
+   erwinOpenerHintHeard:data?.erwinOpenerHintHeard===true,
    holgerVersion:data?.holgerVersion===true,
    iddeVersion:data?.iddeVersion===true,
    iddeStoryDone:data?.iddeStoryDone===true,

@@ -13,12 +13,20 @@ function openDorfDetail(scene,title,description){
  const terrace=scene==='puppenstuhl'||scene==='strohspur';
  detailNode('terrace').hidden=!terrace;
  detailNode('image').hidden=terrace;
- if(!terrace)detailNode('image').src='./'+(scene==='klaus'?'sportplatz-rimhorn.webp':'blick-'+scene+'.webp');
+ if(!terrace){
+   const image=scene==='klaus'?'sportplatz-rimhorn.webp':'blick-'+scene+'.webp';
+   const version=scene==='gravur'?'?v=454':scene==='hintermauer'?'?v=453':'';
+   detailNode('image').src='./'+image+version;
+ }
  const outdoors=outdoorDetails.has(scene)||scene.startsWith('kastanie-');
  paintVillageSeasonOverlay(detailNode('image'),detailNode('season-art'),scene==='klaus'?'pitch':outdoors?'detail':null,
    ()=>detailView.dataset.scene===scene);
- for(const id of ['prop','motion','hand','spot','action','dials'])detailNode(id).hidden=true;
- detailNode('spot').onclick=detailNode('action').onclick=null;
+ for(const id of ['prop','motion','hand','dials'])detailNode(id).hidden=true;
+ for(const id of ['spot','action','extra-spot','extra-action']){
+   const button=detailNode(id);
+   button.hidden=true;
+   button.onclick=null;
+ }
  if(!detailView.open)detailView.showModal();
  if(terrace)paintPuppetCloseup(scene);
 }
@@ -28,8 +36,9 @@ function detailProp(file,left,top,width){
  Object.assign(prop.style,{left:left+'%',top:top+'%',width:width+'%'});
  prop.hidden=false;
 }
-function detailAction(text,box,action){
- const button=detailNode('action'),spot=detailNode('spot');
+function detailAction(text,box,action,second=false){
+ const prefix=second?'extra-':'';
+ const button=detailNode(prefix+'action'),spot=detailNode(prefix+'spot');
  button.hidden=spot.hidden=false;
  button.textContent=text;
  spot.setAttribute('aria-label',text);
@@ -111,7 +120,7 @@ function inspectFireBoard(){
  });
 }
 function inspectBenchCarving(){
- openDorfDetail('gravur','Die Rückseite der Hofbank','Im schrägen Licht lassen sich die eingeritzten Buchstaben lesen: „Grünewald war hier“. Frag Werner nach der Geschichte von der Bank.');
+ openDorfDetail('gravur','Die Sitzfläche der Hofbank','Im Holz der Sitzfläche steht eingeritzt: „Grünewald war hier“. Frag Werner nach der Geschichte von der Bank.');
  ledger.stories.yardCarvingSeen=true;storeLedger();
  if(erwinOpenerStage()==='suchen')detailAction('Unter der Bank nachsehen',[12,60,74,38],()=>{
    detailView.close();

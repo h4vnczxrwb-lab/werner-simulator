@@ -59,23 +59,23 @@ function canAskAboutSimone(){return foundSecrets().found.includes('simone')||led
 function canAskWernerAboutFilms(){
  return state.room==='ground'&&!personAsleep('Werner');
 }
-function repeatConversationLabel(topic,status='Schon besprochen'){
- return status+' · Noch mal: '+topic;
+function repeatConversationLabel(topic){
+ return 'Schon besprochen · Noch mal: '+topic;
 }
 function wernerMemoryActions(){
  if(!canAskWernerAboutFilms())return [];
  const heard=ledger.stories.heardWernerStories;
  const actions=[];
- if(ledger.stories.marioShirtRead||heard.includes(4))actions.push([heard.includes(4)?repeatConversationLabel('Marios Schubkarrenfahrt','Schon erzählt'):'Marios Geschichte erzählen lassen',()=>askForWernerStory(performance.now()/1000,4)]);
- if(canAskAboutSimone())actions.push([heard.includes(1)?repeatConversationLabel('Simone was here','Schon erzählt'):'Simones Geschichte erzählen lassen',()=>askForWernerStory(performance.now()/1000,1)]);
+ if(ledger.stories.marioShirtRead||heard.includes(4))actions.push([heard.includes(4)?repeatConversationLabel('Marios Schubkarrenfahrt'):'Marios Geschichte erzählen lassen',()=>askForWernerStory(performance.now()/1000,4)]);
+ if(canAskAboutSimone())actions.push([heard.includes(1)?repeatConversationLabel('Simone was here'):'Simones Geschichte erzählen lassen',()=>askForWernerStory(performance.now()/1000,1)]);
  for(const [key,title] of [[2,'Elke'],[5,'Haschert und der Puma']]){
-   if(wernerClueUnlocked(key))actions.push([heard.includes(key)?repeatConversationLabel(title,'Schon erzählt'):wernerStories[key].option,
+   if(wernerClueUnlocked(key))actions.push([heard.includes(key)?repeatConversationLabel(title):wernerStories[key].option,
      ()=>askForWernerStory(performance.now()/1000,key)]);
  }
  for(const [quest,key,step] of [['pokalschild','trinkolympiade',2],['deckelbestellung','einerohne',2],['dachball','wernerelfmeter',1],['haschertkanister','haschertkanister',2]]){
    if(villageErrandState(quest).step<step)continue;
    const {title}=filmInfo[key];
-   const label=(filmInfo[key].storyXp===false||ledger.stories.rewardedFilms.includes(key))?repeatConversationLabel(title,'Schon erzählt'):title+' ansehen';
+   const label=ledger.stories.seenStoryFilms.includes(key)||key==='trinkolympiade'?repeatConversationLabel(title):title+' ansehen';
    actions.push([label,()=>openStoryFilm(key)]);
  }
  return [...actions,...wernerStoryActionsAtCounter()];
@@ -88,7 +88,7 @@ function wernerStoryActionsAtCounter(){
  if(!canAskWernerAboutFilms())return [];
  const heard=ledger.stories.heardWernerStories.includes(3);
  if(!heard&&!ledger.stories.yardCarvingSeen)return [];
- return [[heard?repeatConversationLabel('Grünewald auf der Kerb','Schon erzählt'):wernerStories[3].option,
+ return [[heard?repeatConversationLabel('Grünewald auf der Kerb'):wernerStories[3].option,
    ()=>askForWernerStory(performance.now()/1000,3)]];
 }
 let wernerStory=null;
@@ -233,8 +233,16 @@ const filmInfo={
 const filmNext=marioFilm.querySelector('[data-next]');
 const filmClose=document.querySelector('#mario-film-close');
 let filmPauseAt=null;
-function checkedRewardedFilms(source){
+function checkedStoryFilmKeys(source){
  return Array.isArray(source)?[...new Set(source.filter(key=>typeof key==='string'&&Object.hasOwn(filmInfo,key)))]:[];
+}
+function checkedSeenStoryFilms(stories){
+ if(Array.isArray(stories?.seenStoryFilms))return checkedStoryFilmKeys(stories.seenStoryFilms);
+ const history=checkedStoryFilmKeys(stories?.rewardedFilms);
+ const errands=stories?.villageStories?.houseQuests?.errands;
+ if(errands?.dachball?.step===villageErrandFinished)history.push('wernerelfmeter');
+ if(errands?.haschertkanister?.step===villageErrandFinished)history.push('haschertkanister');
+ return checkedStoryFilmKeys(history);
 }
 function rewardStoryFilm(key){
  if(!Object.hasOwn(filmInfo,key)||filmInfo[key].storyXp===false||ledger.stories.rewardedFilms.includes(key))return;
@@ -277,7 +285,17 @@ marioVideo.onplay=()=>{filmNext.textContent='Pause';};
 marioVideo.addEventListener('playing',()=>{
  if(marioFilm.open)rewardStoryFilm(marioFilm.dataset.story);
 });
-marioVideo.addEventListener('ended',()=>{filmInfo[marioFilm.dataset.story]?.finish?.();filmNext.textContent='Nochmal abspielen';});
+marioVideo.addEventListener('ended',()=>{
+ const key=marioFilm.dataset.story;
+ if(!marioFilm.open||!Object.hasOwn(filmInfo,key))return;
+ const seen=ledger.stories.seenStoryFilms;
+ if(!seen.includes(key)){
+   seen.push(key);
+   storeLedger();
+ }
+ filmInfo[key].finish?.();
+ filmNext.textContent='Noch mal abspielen';
+});
 marioVideo.addEventListener('error',()=>{document.querySelector('#mario-film-status').hidden=false;});
 marioFilm.addEventListener('close',()=>{
  if(marioFilm.open)return;

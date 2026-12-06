@@ -220,7 +220,7 @@ const twinQuestClues={
  wimpel:()=>keepsakeStage('wimpel')==='suchen'?'Elleg sitzt am Tresen. Frag ihn vor 23 Uhr.':null,
  taubenring:()=>keepsakeStage('taubenring')==='suchen'?'Die Jacke hängt im Vorraum neben der Tür zum Schankraum.':null,
  glasnudeln:()=>keepsakeStage('glasnudeln')==='suchen'?'Frag Lissy beim Werner nach dem Rezeptzettel an ihrer Kartei.':null,
- brotdose:()=>keepsakeStage('brotdose')==='suchen'?'Am Feuerwehrhaus liegen die Jugendhelme. Dort hat Idde den Gürtel zuletzt gesehen.':null,
+ brotdose:()=>keepsakeStage('brotdose')==='suchen'?'Klingel am Feuerwehrhaus und frag den Jugendwart nach Petras Keuschheitsgürtel.':null,
  controller:()=>keepsakeStage('controller')==='suchen'?'Frag Michael beim Werner. Schau anschließend hinter dem Fernseher nach dem roten Punkt.':null,
  kassette:()=>{
    const {cassette,breakfast}=houseQuests();
@@ -253,6 +253,8 @@ function baseQuestJournalHint(id){
  const h=houseQuests();
  if(Object.hasOwn(houseKeepsakes,id)){
    const quest=houseKeepsakes[id],stage=h.keepsakes[id];
+   if(id==='brotdose'&&['suchen','hinweis'].includes(stage))
+     return 'Klingel am Feuerwehrhaus und frag den Jugendwart nach Petras Keuschheitsgürtel.';
    if(id==='glasnudeln'&&stage==='suchen')return 'Hol das Rezept bei Lissy in der Kneipe ab.';
    if(id==='glasnudeln'&&stage==='dabei')return 'Bring das Rezept zu Merle am Elternhaus von Holger zurück.';
    if(stage==='dabei')return quest.bring+'.';
@@ -327,7 +329,7 @@ function lissyOpenQuests(){
 }
 
 function lissyQuestAdvice(){
- return pubEveningOpen()&&!personAsleep('Lissy')?[['Lissy nach offenen Aufträgen fragen',showLissyQuestAdvice]]:[];
+ return pubEveningOpen()&&!personAsleep('Lissy')?[['Lissy nach Aufträgen fragen',showLissyQuestAdvice]]:[];
 }
 
 function checkedLissyAdvice(source){
@@ -346,18 +348,15 @@ function showLissyQuestAdvice(selected){
  if(!pubEveningOpen()||personAsleep('Lissy'))return;
  const open=lissyOpenQuests();
  const seen=ledger.stories.lissyAdvice.quests;
- const completed=seen.flatMap(id=>{
-   const quest=Object.hasOwn(questCalls,id)?questCalls[id]:null;
-   const discovery=Object.hasOwn(discoveryQuests,id)?discoveryQuests[id]:null;
-   const done=(quest&&questProgress(id)==='done')||discovery?.done()||
-     id==='edwin'&&ledger.stories.edwin.stage==='member'||
-     id==='feuerwehruebung'&&ledger.stories.edwin.practice==='done';
-   if(!done)return [];
-   return [{id,title:quest?.title??discovery?.title??(id==='edwin'?'Edwins Zielprobe':'Die erste Feuerwehrübung'),
-     hint:'Den Auftrag hast du schon erledigt.',done:true}];
- });
- const topics=[...open,...completed];
- const quest=topics.find(item=>item.id===selected)??open.find(item=>!seen.includes(item.id))??open[0]??completed[0];
+ const completed=[
+   ...Object.entries(questCalls).filter(([id])=>questProgress(id)==='done'),
+   ...Object.entries(discoveryQuests).filter(([,quest])=>quest.done()),
+ ];
+ const edwin=ledger.stories.edwin;
+ if(edwin.stage==='member')completed.push(['edwin',{title:'Edwins Zielprobe'}]);
+ if(edwin.practice==='done')completed.push(['feuerwehruebung',{title:'Die erste Feuerwehrübung'}]);
+ const topics=[...open,...completed.map(([id,{title}])=>({id,title,hint:'Den Auftrag hast du schon erledigt.',done:true}))];
+ const quest=topics.find(item=>item.id===selected)??open.find(item=>!seen.includes(item.id))??topics[0];
  if(!quest){
    const line=ringingQuest?'Das Wandtelefon klingelt. Geh hin und heb ab.':
      phoneCall.phase==='await'?'Tobi, der Anruf für dich wartet noch. Geh kurz ans Wandtelefon.':
@@ -374,13 +373,11 @@ function showLissyQuestAdvice(selected){
  rememberLissyAdvice('quests',quest.id);
  if(quest.id==='glasnudeln'&&keepsakeStage('glasnudeln')==='suchen'){hearKeepsakeClue('glasnudeln');return;}
  const options=topics.filter(item=>item!==quest).map(item=>[
-   item.done?repeatConversationLabel(item.title,'Erledigt'):
-     seen.includes(item.id)?repeatConversationLabel(item.title):'Zu „'+item.title+'“ fragen',
+   item.done||seen.includes(item.id)?repeatConversationLabel(item.title):'Zu „'+item.title+'“ fragen',
    ()=>showLissyQuestAdvice(item.id),
  ]);
- const review=quest.done?'Erledigt · ':'';
- options.unshift([repeatConversationLabel(quest.title,quest.done?'Erledigt':'Schon besprochen'),()=>showLissyQuestAdvice(quest.id)]);
- speak('Lissy',review+quest.hint+phoneHint,[...options,['Zurück',()=>setActionMenu(locationActions)]]);
+ options.unshift([repeatConversationLabel(quest.title),()=>showLissyQuestAdvice(quest.id)]);
+ speak('Lissy',quest.hint+phoneHint,[...options,['Zurück',()=>setActionMenu(locationActions)]]);
 }
 
 const questJournal=document.querySelector('#quest-journal');

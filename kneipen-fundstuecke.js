@@ -170,7 +170,7 @@ function pubFindTalkOptions(name){
  if(name==='Lissy'||name==='Werner'){
    const options=photoTalkActions(name);
    if(name==='Werner'&&pubFinds().kerbfoto)options.push([pubFinds().kerbfotoGezeigt?
-     repeatConversationLabel('Kerbfoto am Zapfhahn','Schon erzählt'):'Werner nach dem Kerbfoto fragen',()=>{
+     repeatConversationLabel('Kerbfoto am Zapfhahn'):'Werner nach dem Kerbfoto fragen',()=>{
    if(!readyAt('stools')&&!readyAt('chair')){travel(state.late?'chair':'stools',()=>showWernerPubPhoto());return;}
    showWernerPubPhoto();
    }]);
@@ -284,7 +284,7 @@ function inventoryItems(){
  if(mowerQuest().stage==='buch')add('📒','Werners Telefonbuch',mowerBookCover,mowerQuestHint(),
    ()=>openQuestItemDetail(()=>mowerBookPage(3),'Werners Telefonbuch',mowerQuestHint()));
  if(mowerQuest().stage==='paket')add('📦','Paket mit Mähmessern',mowerParcel,mowerQuestHint(),()=>inspectMowerPackage());
- if(erwinOpenerStage()==='gefunden')add('','Erwins Flaschenöffner',erwinOpenerImage,erwinOpenerHint(),inspectErwinOpener);
+ if(erwinOpenerStage()==='gefunden')add('','Erwins Flaschenöffner',erwinOpenerArt,erwinOpenerHint(),inspectErwinOpener);
  const pendingStory=key=>!ledger.stories.rewardedFilms.includes(key);
  const chestnut=ledger.stories.chestnutStep;
  if(hasSecretItem('gewuerz')&&!ledger.chickenRecipe)add('🧂','Lissys Hähnchengewürz','lissys-haehnchengewuerz.png','Das ist mein Hähnchengewürz von der Metro. Frag mich ruhig danach.');

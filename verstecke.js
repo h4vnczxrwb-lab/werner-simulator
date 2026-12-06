@@ -163,7 +163,7 @@ function chestnutTalkActions(name){
    speak('Lissy',carried?'Zeig emol, was du da eingesteckt hast. Ja, des isser! Probier den am Hofhahn.':'Beim Hoffegen hat’s einmal kling gemacht, hinten am Gitter. Ich hab gedacht, das wär en Kronkorken. Guck links neben der Einfahrt, da läuft das Pflaster zum Gitter runter.',locationActions);
  }]];
  if(name==='Lissy'&&step&&!['baum','werner'].includes(step))return [[
-   repeatConversationLabel('Messinggriff für den Hofhahn',step==='fertig'?'Erledigt':'Schon besprochen'),
+   repeatConversationLabel('Messinggriff für den Hofhahn'),
    ()=>speak('Lissy',step==='fertig'?'Der Griff sitzt wieder und die Kastanie hat Wasser gekriegt.':
      baseQuestJournalHint('kastanienbaum'),locationActions),
  ]];

@@ -125,10 +125,11 @@ function inspectSaschaJacket(){
    }]);
 }
 function keepsakeFireStationAction(){
- return keepsakeStage('brotdose')==='hinweis'?['Nach Petras Keuschheitsgürtel fragen',showPetraBelt]:null;
+ return ['suchen','hinweis'].includes(keepsakeStage('brotdose'))?['Nach Petras Keuschheitsgürtel fragen',showPetraBelt]:null;
 }
 function showPetraBelt(){
- if(keepsakeStage('brotdose')!=='hinweis')return;
+ if(!keepsakeFireStationAction())return;
+ if(keepsakeStage('brotdose')==='suchen')setKeepsakeStage('brotdose','hinweis');
  setVillageScene('Jugendwart','Ach, der Gürtel? Den hab ich zu de Fundsache gelegt. Ich hab gedacht, des wär e Werkzeugtasch.',
    'Den Keuschheitsgürtel mitnehmen',pickUpPetraBelt,['Noch mal klingeln',ringAtFireStation]);
  petraBeltPickup.hidden=false;

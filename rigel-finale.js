@@ -16,12 +16,18 @@ const creditsReplayButton=creditsControls.querySelector('#credits-replay-finale'
 const finaleCreditWindow=finaleCredits.querySelector('#finale-credit-window');
 const finaleCreditRoll=finaleCreditWindow.querySelector('#finale-credit-roll');
 const finaleThanks=finaleCreditRoll.querySelector('footer');
-const finaleLaugh=new Audio();
+const finaleFilmSound=new Audio();
+finaleFilmSound.preload='auto';
 const finaleOutro=new Audio();
 finaleOutro.preload='none';
 finaleOutro.loop=true;
-const finalePickupLength=5.8,finaleUnlockLength=5.4;
-const finaleCreditsAt=33+finalePickupLength+finaleUnlockLength;
+const finalePickupLength=5.8,finaleRevealLength=5.4;
+const finaleClearingAt=16.3;
+const finaleClearingStart={Werner:152,Lissy:116};
+const finaleClearingEnd={Werner:208,Lissy:172};
+const finaleCrystalAt=finalePickupLength+finaleClearingAt+1.6;
+const finaleFilmLength=37.4;
+const finaleCreditsAt=finaleFilmLength+finalePickupLength+finaleRevealLength;
 const finaleDreamLength=17200;
 const finaleDreamHost=finaleCredits.querySelector('#finale-dream');
 const finaleDreamTitle=finaleCredits.querySelector('#finale-dream-title');
@@ -32,9 +38,9 @@ const finaleBackdrops={
  lichtung:new Image(),
 };
 const finaleCourtyard=new Image();
+const finaleHiddenClearing=new Image();
 const finaleAliens={Werner:new Image(),Lissy:new Image()};
 const finaleHumans={Werner:new Image(),Lissy:new Image()};
-const finaleLaughAt=29+finalePickupLength+finaleUnlockLength;
 const finaleLines=[
  [0,3.8,'Rimhorn · Nach Feierabend'],
  [4.1,7.2,'Lissy: Wännäää, die Luft is rein.'],
@@ -42,9 +48,10 @@ const finaleLines=[
  [17.3,20.2,'Werner: Der Tank ist ja immer noch fast leer.'],
  [20.4,22.7,'Lissy: Dafür mache mer doch die Kneip.'],
  [22.7,25.15,'Lissy: Ohne vollen Tank komme mer net heim nach Rigel 7.'],
- [25.15,29.3,'Werner: Ach, Lissy. Ich glaub, das müssen wir noch viele, viele Jahre machen.'],
+ [25.2,28.2,'Lissy: Werner, wie lange müssen wir das noch machen?'],
+ [28.3,31.9,'Werner: Ach, Lissy. Ich glaub, das müssen wir noch viele, viele Jahre machen.'],
 ];
-let finaleFrame=0,finaleSound=null,finaleStarted=0,finaleDreamTimer=null;
+let finaleFrame=0,finaleDreamTimer=null;
 let finaleFromTitle=false,creditsMusicWanted=false,creditsMusicExplicit=false;
 
 function finaleAvailable(){
@@ -52,7 +59,8 @@ function finaleAvailable(){
 }
 function loadFinaleMedia(){
  if(!finaleCourtyard.getAttribute('src'))finaleCourtyard.src='./werner-hof.webp';
- if(!finaleLaugh.getAttribute('src'))finaleLaugh.src='./werner-lachen.wav';
+ if(!finaleHiddenClearing.getAttribute('src'))finaleHiddenClearing.src='./rigel-lichtung-getarnt.webp';
+ if(!finaleFilmSound.getAttribute('src'))finaleFilmSound.src='./rigel-finale-ton.mp3?v=453';
 
  for(const [room,art] of Object.entries(finaleBackdrops)){
    if(!art.getAttribute('src'))art.src='./rigel-'+room+'.webp';
@@ -140,8 +148,6 @@ function startRigelFinale(){
  finaleCreditRoll.style.animationPlayState='';
  loadFinaleMedia();
  stopStereo();
- const audio=prepareRoomAudio();
- const laugh=audio&&loadRoomSound('./werner-lachen.wav');
  finaleCredits.hidden=true;
  finaleCaption.textContent='';
  finaleExit.classList.remove('finale-finished');
@@ -154,40 +160,23 @@ function startRigelFinale(){
    finaleOutro.muted=true;
    finaleOutro.play().catch(()=>{});
  }
- const start=finaleStarted=performance.now();
+ if(!externalGameMusic||externalAudioCanMix()){
+   finaleFilmSound.play().catch(()=>{});
+ }
+ const start=performance.now();
  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
- let laughed=false;
  function advance(now){
    if(!finaleDialog.open)return;
    const seconds=(now-start)/1000;
    renderRigelFinale(seconds,reduce);
-   if(seconds>=finaleLaughAt&&!laughed){
-     laughed=true;
-     playFinaleLaugh(audio,laugh);
-   }
    if(seconds<finaleCreditsAt)finaleFrame=requestAnimationFrame(advance);
    else startFinaleCredits();
  }
  finaleFrame=requestAnimationFrame(advance);
 }
-async function playFinaleLaugh(audio,laugh){
- const started=finaleStarted;
- const buffer=await laugh;
- if(!finaleDialog.open||finaleStarted!==started||externalGameMusic&&!externalAudioCanMix())return;
- if(audio?.state==='running'&&buffer){
-   const source=audio.createBufferSource();
-   source.buffer=buffer;
-   source.connect(effectsOutput);
-   finaleSound=source;
-   source.onended=()=>{
-     source.disconnect();
-     if(finaleSound===source)finaleSound=null;
-   };
-   source.start();
- }else if(!externalGameMusic){
-   finaleLaugh.volume=.65;
-   finaleLaugh.play().catch(()=>{});
- }
+function stopFinaleFilmSound(){
+ finaleFilmSound.pause();
+ if(finaleFilmSound.readyState)finaleFilmSound.currentTime=0;
 }
 function showFinaleDream(index){
  const dream=homeDreams[index%homeDreams.length];
@@ -224,6 +213,7 @@ function stopObservingFinaleCredits(){
  finaleThanks.style.removeProperty('--thanks-saturation');
 }
 function startFinaleCredits(){
+ stopFinaleFilmSound();
  finaleCredits.hidden=false;
  observeFinaleCreditRoll();
  finaleCaption.textContent='';
@@ -242,12 +232,7 @@ function finishClosingRigelFinale(){
  finaleDreamHost.replaceChildren();
  finaleOutro.pause();
  if(finaleOutro.readyState)finaleOutro.currentTime=0;
- if(finaleSound){
-   finaleSound.stop();
-   finaleSound=null;
- }
- finaleLaugh.pause();
- if(finaleLaugh.readyState)finaleLaugh.currentTime=0;
+ stopFinaleFilmSound();
  if(finaleFromTitle){
    finaleFromTitle=false;
    if(musicWanted&&!externalGameMusic)startTitleMusic();
@@ -312,21 +297,80 @@ function wernerCrystalCloseup(){
  const art=document.createElement('canvas');
  art.width=320;art.height=230;
  const paint=art.getContext('2d');
- paint.fillStyle='#272025';
+ const wall=paint.createLinearGradient(0,0,0,172);
+ wall.addColorStop(0,'#1b151c');
+ wall.addColorStop(1,'#4e302c');
+ paint.fillStyle=wall;
  paint.fillRect(0,0,320,230);
- paint.fillStyle='#543a30';
- paint.fillRect(0,161,320,69);
- paint.fillStyle='#35262a';
- paint.beginPath();
- paint.ellipse(159,175,59,12,0,0,Math.PI*2);
- paint.fill();
- drawWernerCrystal(paint,160,119,6.6,1);
+ for(const [x,width] of [[11,48],[72,37],[218,41],[270,40]]){
+   paint.fillStyle='#24191d';
+   paint.fillRect(x,18,width,140);
+   paint.fillStyle='#342321';
+   paint.fillRect(x+4,18,3,140);
+ }
+ paint.fillStyle='#793f29';
+ paint.fillRect(0,163,320,49);
+ for(const [x,y,width,color] of [[0,164,320,'#975438'],[18,178,100,'#653225'],
+   [182,181,98,'#904a32'],[233,195,87,'#5f2b21'],[4,199,154,'#a25936'],
+   [0,212,320,'#482622'],[0,216,320,'#321d21']]){
+   paint.fillStyle=color;
+   paint.fillRect(x,y,width,2);
+ }
+ const reflection=paint.createRadialGradient(161,167,2,161,167,69);
+ reflection.addColorStop(0,'#71b9a255');
+ reflection.addColorStop(1,'#71b9a200');
+ paint.fillStyle=reflection;
+ paint.fillRect(91,163,140,42);
+ paint.fillStyle='#2c2223';
+ paint.fillRect(124,171,68,6);
+ paint.fillRect(136,177,49,4);
+ drawWernerCrystal(paint,159,118,7.2,1);
+ paint.save();
+ paint.translate(159,118);
+ paint.scale(7.2,7.2);
+ for(const [x,y,width,height,color] of [
+   [-4,-5,1,1,'#90bd96'],[-5,-3,1,2,'#adcf9d'],[-6,-1,1,2,'#427e71'],
+   [-4,0,1,2,'#74ae8c'],[-2,1,1,2,'#7fba92'],[-3,3,1,2,'#3a6764'],
+   [0,-5,1,1,'#e1e9be'],[1,-3,1,1,'#b8e4ba'],[2,-2,2,1,'#6da997'],
+   [3,-1,2,1,'#82c4aa'],[5,0,1,1,'#a2ccb1'],[2,2,1,2,'#5b9383'],
+   [0,3,1,1,'#80b894'],[-1,5,1,1,'#9cc8a6'],[-2,6,2,1,'#437e70'],
+ ]){
+   paint.fillStyle=color;
+   paint.fillRect(x,y,width,height);
+ }
+ paint.restore();
  return art.toDataURL();
 }
+const wernerCrystalWarning=document.querySelector('#werner-crystal-warning');
+const wernerCrystalTitle='Ein seltsamer Kristall';
+const wernerCrystalWarningLine='Lass bloß den Kristall in Ruhe. Sonst kriegst du Lokalverbot.';
+let wernerCrystalWarningTimer=null;
+function warnAboutWernerCrystal(){
+ if(wernerCrystalWarningTimer===null)return;
+ clearTimeout(wernerCrystalWarningTimer);
+ wernerCrystalWarningTimer=null;
+ if(state.room!=='ground'||hallwayVisible()||playerAsleep()||personAsleep('Lissy'))return;
+ if(questItemDetail.open){
+   if(questItemDetail.querySelector('#quest-item-title').textContent!==wernerCrystalTitle)return;
+   wernerCrystalWarning.hidden=false;
+   wernerCrystalWarning.textContent='Lissy: '+wernerCrystalWarningLine;
+ }else speak('Lissy',wernerCrystalWarningLine,locationActions);
+}
+wernerCrystalWarning.closest('dialog').addEventListener('close',()=>{
+ if(questItemDetail.open)return;
+ wernerCrystalWarning.textContent='';
+ wernerCrystalWarning.hidden=true;
+ warnAboutWernerCrystal();
+});
 function inspectWernerCrystal(){
- if(state.room!=='ground'||hallwayVisible()||dartFocus()||playerAsleep()||mustUseWc())return;
- openQuestItemDetail(wernerCrystalCloseup,'Ein seltsamer Kristall',
-   'Der Stein schimmert grün und ist handwarm. An einer Seite hat er eine auffällig glatte Kerbe.');
+ if(questItemDetail.open||state.room!=='ground'||hallwayVisible()||dartFocus()||playerAsleep()||mustUseWc())return;
+ clearTimeout(wernerCrystalWarningTimer);
+ wernerCrystalWarning.textContent='';
+ wernerCrystalWarning.hidden=true;
+ openQuestItemDetail(wernerCrystalCloseup,wernerCrystalTitle,
+   'Ein Kristall. Irgendwie gehört der nicht hierher. Mir war, als hätte ich ihn kurz surren gehört.',
+   null,'Ein kantiger, grün schimmernder Kristall auf dem hölzernen Regal hinter der Theke.');
+ wernerCrystalWarningTimer=setTimeout(warnAboutWernerCrystal,850);
 }
 function clickWernerCrystal(x,y){
  if(hallwayVisible()||dartFocus()||playerAsleep()||mustUseWc()||!hitRegion([126,55,10,12],x,y))return false;
@@ -352,14 +396,14 @@ function finaleFade(amount){
  finaleRect('#090911',0,0,320,180);
  finalePaint.globalAlpha=1;
 }
-function finaleHuman(name,x,feet,{scale=1,stride=0,fold=0,art=finaleHumans[name].naturalWidth?finaleHumans[name]:characterArt[name]}={}){
+function finaleHuman(name,x,feet,{scale=1,stride=0,fold=0,mirror=false,art=finaleHumans[name].naturalWidth?finaleHumans[name]:characterArt[name]}={}){
  const width=art.naturalWidth??art.width,height=art.naturalHeight??art.height;
  if(!width||!height)return;
  const pixel=heightCm[name]/165*43/height*scale;
  const hip=Math.round(height*.58),split=Math.round(width*.53);
  finalePaint.save();
  finalePaint.translate(Math.round(x),Math.round(feet));
- finalePaint.scale(pixel,pixel*(1-.89*fold));
+ finalePaint.scale(mirror?-pixel:pixel,pixel*(1-.89*fold));
  finalePaint.translate(-Math.floor(width/2),-height);
  if(stride===0){
    finalePaint.drawImage(art,0,0);
@@ -387,7 +431,7 @@ function finaleGroundShadow(x,y,radius){
  finalePaint.fill();
 }
 const finaleReachArt=new WeakMap();
-function wernerReachArt(art,alien=false){
+function wernerReachArt(art){
  if(!art.naturalWidth)return art;
  if(finaleReachArt.has(art))return finaleReachArt.get(art);
  const cut=document.createElement('canvas');
@@ -397,21 +441,18 @@ function wernerReachArt(art,alien=false){
  paint.drawImage(art,0,0);
  paint.globalCompositeOperation='destination-out';
  // Replace Werner's right arm, on the left of the source sprite, from the shoulder down.
- const contour=alien?[[3,32],[17,32],[17,42],[12,48],[17,59],[19,70],[-1,71],[-1,36]]:
-   [[0,22],[12,22],[13,30],[10,37],[9,44],[14,57],[11,61],[-1,60],[-1,23]];
+ const contour=[[3,32],[17,32],[17,42],[12,48],[17,59],[19,70],[-1,71],[-1,36]];
  crystalPath(paint,contour);
  paint.fill();
  finaleReachArt.set(art,cut);
  return cut;
 }
-function drawFinaleReachingArm(shoulder,target,height,alien){
+function drawFinaleReachingArm(shoulder,target,height){
  const {elbow,hand}=fixedArmJoints(shoulder,target,height,1);
- const shade=alien?'#504923':'#854329';
- const skin=alien?'#9b8a48':'#c47d54';
  finalePaint.save();
  finalePaint.lineCap='round';
  finalePaint.lineJoin='round';
- for(const [color,width] of [[shade,alien?6:5],[skin,alien?4:3]]){
+ for(const [color,width] of [['#504923',6],['#9b8a48',4]]){
    finalePaint.strokeStyle=color;
    finalePaint.lineWidth=width;
    finalePaint.beginPath();
@@ -423,44 +464,167 @@ function drawFinaleReachingArm(shoulder,target,height,alien){
  finalePaint.restore();
  return hand;
 }
-function drawFinaleGrip([x,y],alien){
- finaleRect(alien?'#b59d55':'#dd9365',x-1,y-1,3,3);
+function drawFinaleGrip([x,y]){
+ finaleRect('#b59d55',x-1,y-1,3,3);
+}
+
+// Joint and palm positions, measured in rigel-werner-mensch.webp.
+const wernerHumanArm={
+ shoulder:[9.5,23],
+ elbow:[4.8,36.5],
+ wrist:[8.3,49],
+ palm:[9.9,53],
+};
+const wernerHumanArmParts=new WeakMap();
+function originalWernerHumanArm(art){
+ if(wernerHumanArmParts.has(art))return wernerHumanArmParts.get(art);
+ const armEdge=[
+   [7,21],[13,21],[15,24],[15,27],[13,29],[12,31],[10,33],[8,35],[7,37],
+   [8,42],[8,46],[9,48],[12,49],[13,51],[14,53],[13,56],[12,56],[12,59],
+   [5,59],[3,54],[2,48],[-1,43],[-1,31],[3,25],
+ ];
+ function layer(top,bottom,body=false){
+   const image=document.createElement('canvas');
+   image.width=art.naturalWidth;
+   image.height=art.naturalHeight;
+   const paint=image.getContext('2d');
+   if(body){
+     paint.drawImage(art,0,0);
+     paint.globalCompositeOperation='destination-out';
+     crystalPath(paint,armEdge);
+     paint.fill();
+   }else{
+     crystalPath(paint,armEdge);
+     paint.clip();
+     paint.beginPath();
+     paint.rect(0,top,image.width,bottom-top);
+     paint.clip();
+     paint.drawImage(art,0,0);
+   }
+   return image;
+ }
+ // Overlap one band of original pixels at each joint to keep the silhouette connected.
+ const parts={body:layer(0,0,true),upper:layer(20,38),forearm:layer(35,51),hand:layer(48,60)};
+ wernerHumanArmParts.set(art,parts);
+ return parts;
+}
+function wernerHumanArmPose(palmTarget,handAngle){
+ const {shoulder,elbow,wrist,palm}=wernerHumanArm;
+ const upper=Math.hypot(elbow[0]-shoulder[0],elbow[1]-shoulder[1]);
+ const lower=Math.hypot(wrist[0]-elbow[0],wrist[1]-elbow[1]);
+ const dx=palm[0]-wrist[0],dy=palm[1]-wrist[1];
+ const handX=dx*Math.cos(handAngle)-dy*Math.sin(handAngle);
+ const handY=dx*Math.sin(handAngle)+dy*Math.cos(handAngle);
+ const targetX=palmTarget[0]-handX-shoulder[0],targetY=palmTarget[1]-handY-shoulder[1];
+ const direction=Math.atan2(targetY,targetX);
+ const reach=Math.max(Math.abs(upper-lower)+.01,Math.min(upper+lower-.01,Math.hypot(targetX,targetY)));
+ // Werner's right elbow stays on the left side of the projected shoulder-to-wrist axis.
+ const angle=direction+Math.acos((upper**2+reach**2-lower**2)/(2*upper*reach));
+ const bentElbow=[shoulder[0]+upper*Math.cos(angle),shoulder[1]+upper*Math.sin(angle)];
+ const bentWrist=[shoulder[0]+reach*Math.cos(direction),shoulder[1]+reach*Math.sin(direction)];
+ return {
+   elbow:bentElbow,wrist:bentWrist,palm:[bentWrist[0]+handX,bentWrist[1]+handY],
+   angles:[
+     angle-Math.atan2(elbow[1]-shoulder[1],elbow[0]-shoulder[0]),
+     Math.atan2(bentWrist[1]-bentElbow[1],bentWrist[0]-bentElbow[0])-
+       Math.atan2(wrist[1]-elbow[1],wrist[0]-elbow[0]),
+     handAngle,
+   ],
+ };
+}
+function drawWernerHumanArm(parts,pose,origin,unit,drawHeldCrystal){
+ const {shoulder,elbow,wrist}=wernerHumanArm;
+ const layers=[
+   [parts.upper,shoulder,shoulder,pose.angles[0]],
+   [parts.forearm,elbow,pose.elbow,pose.angles[1]],
+   [parts.hand,wrist,pose.wrist,pose.angles[2]],
+ ];
+ for(const [image,pivot,joint,angle] of layers){
+   if(image===parts.hand)drawHeldCrystal?.();
+   finalePaint.save();
+   finalePaint.translate(...origin);
+   finalePaint.scale(unit,unit);
+   finalePaint.translate(...joint);
+   finalePaint.rotate(angle);
+   finalePaint.drawImage(image,-pivot[0],-pivot[1]);
+   finalePaint.restore();
+ }
 }
 
 function finalePickup(t,reduce){
- finaleBackdrop(finaleBackdrops.kneipe);
  const art=finaleHumans.Werner;
- const approach=reduce?Number(t>=2.3):smooth(limit((t-1.6)/1.15));
- const x=52+31*approach, feet=126;
- const reach=smooth(limit((t-2.85)/.64)),lift=smooth(limit((t-3.49)/.72));
- const moving=!reduce&&t>1.6&&t<2.75;
- finaleGroundShadow(x,feet,10);
- finaleGroundShadow(251,127,10);
- finaleHuman('Lissy',251,127,{scale:1.28});
- if(reach>0&&art.naturalWidth){
-   const scale=1.35;
+ const approach=smooth(limit((t-.05)/1.22));
+ const leaving=smooth(limit((t-4.92)/.78));
+ const x=139-22*approach+22*leaving;
+ const feet=129-7*approach+7*leaving;
+ const shelf=[97,79];
+ const scale=1.79;
+ const step=reduce?0:Math.sin(t*11);
+ const stride=approach<1?step*Math.sin(approach*Math.PI):leaving<1?step*Math.sin(leaving*Math.PI):0;
+ finaleBackdrop(finaleBackdrops.kneipe);
+ finaleGroundShadow(x,feet,12);
+ finaleGroundShadow(187,134,9);
+ finaleHuman('Lissy',187,134,{scale,mirror:t<4.7});
+
+ const reachStart=1.36, pickup=2.24, pocket=4.05, release=4.18, handRest=4.82;
+ if(t<pickup)drawWernerCrystal(finalePaint,...shelf,.65,.82);
+ if(t>=reachStart&&t<handRest&&art.naturalWidth){
    const bodyHeight=43*scale;
    const unit=bodyHeight/art.naturalHeight;
-   const shoulder=[x+(9-art.naturalWidth/2)*unit,feet-bodyHeight+26*unit];
-   const start=[shoulder[0]+1,shoulder[1]+13];
-   const target=t<3.49?[start[0]+(87-start[0])*reach,start[1]+(90-start[1])*reach]:
-     [87+5*lift,90-6*lift];
-   finaleHuman('Werner',x,feet,{scale,art:wernerReachArt(art)});
-   const hand=drawFinaleReachingArm(shoulder,target,bodyHeight,false);
-   if(t<3.49)drawWernerCrystal(finalePaint,88,92,.68,.77);
-   else drawWernerCrystal(finalePaint,hand[0]+1,hand[1]+2,.68,1);
-   drawFinaleGrip(hand,false);
+   const origin=[Math.round(x)-Math.floor(art.naturalWidth/2)*unit,Math.round(feet)-bodyHeight];
+   const rest=wernerHumanArm.palm.map((coordinate,index)=>origin[index]+coordinate*unit);
+   const grip=[shelf[0]-1,shelf[1]+2];
+   const pocketHand=[x-3,feet-32];
+   let from=rest,to=grip,progress=smooth(limit((t-reachStart)/(pickup-reachStart)));
+   let handAngle=.26*progress;
+   if(t>=pickup&&t<pocket){
+     from=grip;
+     to=pocketHand;
+     progress=smooth(limit((t-pickup)/(pocket-pickup)));
+     handAngle=.26-.48*progress;
+   }else if(t>=pocket){
+     from=pocketHand;
+     to=rest;
+     progress=smooth(limit((t-release)/(handRest-release)));
+     handAngle=-.22*(1-progress);
+   }
+   const target=from.map((coordinate,index)=>(coordinate+(to[index]-coordinate)*progress-origin[index])/unit);
+   const pose=wernerHumanArmPose(target,handAngle);
+   const parts=originalWernerHumanArm(art);
+   finaleHuman('Werner',x,feet,{scale,art:parts.body});
+   const holding=t>=pickup&&t<release;
+   const drawHeldCrystal=holding?()=>{
+     const hand=pose.palm.map((coordinate,index)=>origin[index]+coordinate*unit);
+     finalePaint.save();
+     if(t>3.78){
+       finalePaint.beginPath();
+       finalePaint.rect(0,0,320,pocketHand[1]-1);
+       finalePaint.clip();
+     }
+     drawWernerCrystal(finalePaint,hand[0]+1,hand[1]-2,.65,.9);
+     finalePaint.restore();
+   }:null;
+   drawWernerHumanArm(parts,pose,origin,unit,drawHeldCrystal);
  }else{
-   finaleHuman('Werner',x,feet,{scale:1.35,stride:moving?Math.sin(t*12):0});
-   drawWernerCrystal(finalePaint,88,92,.68,.77);
+   finaleHuman('Werner',x,feet,{scale,stride});
  }
- finaleFade(Math.max(0,(t-5.22)/.58));
+
+ // Redraw the front of the bar in front of Werner's legs when he steps behind it.
+ if(x<134&&finaleBackdrops.kneipe.naturalWidth){
+   finalePaint.save();
+   crystalPath(finalePaint,[[0,88],[97,88],[108,90],[107,94],[103,101],
+     [102,126],[99,135],[0,173]]);
+   finalePaint.clip();
+   finalePaint.drawImage(finaleBackdrops.kneipe,0,0,320,180);
+   finalePaint.restore();
+ }
 }
-function finaleKneipe(t){
+function finaleKneipe(t,reduce){
  finaleBackdrop(finaleBackdrops.kneipe);
- const step=Math.sin(t*11);
- const wernerX=139+t*32,lissiX=92+t*32;
- const wernerFeet=129-t*2,lissiFeet=134-t*2;
+ const travel=t*t/(t+.29);
+ const step=reduce?0:Math.sin(t*11)*Math.min(t/.29,1);
+ const wernerX=139+travel*32,lissiX=187+travel*26;
+ const wernerFeet=129-travel*2,lissiFeet=134-travel*2;
  finaleGroundShadow(wernerX,wernerFeet,12);
  finaleGroundShadow(lissiX,lissiFeet,9);
  finaleHuman('Werner',wernerX,wernerFeet-Math.round(Math.abs(step)),{scale:1.79,stride:step});
@@ -519,94 +683,87 @@ function finaleRoad(t,reduce){
  finalePaint.restore();
  finaleFade(Math.max(0,(1.8-t)*2,(t-4.1)/.8));
 }
-function drawRigelHatch(open){
- finaleRect('#5c5347',215,88,25,19);
- finaleRect('#28252a',216,89,23,17);
- const split=Math.round(open*9);
- finaleRect('#575153',217-split,91,9,13);
- finaleRect('#635d59',229+split,91,9,13);
- if(open){
-   finaleRect('#a8c5a6',218,89,20,1);
-   finaleRect('#83b59b',220,105,16,1);
-   finaleRect('#9b8456',223,105,10,Math.round(open*5));
+function finaleReveal(t,reduce){
+ if(t>=5.2){
+   finaleShip(0,reduce);
+   return;
  }
-}
-function finaleUnlock(t,reduce){
  const art=finaleAliens.Werner;
- const progress=reduce?Number(t>=1.55):smooth(limit((t-.35)/1.2));
- const x=195+28*progress,feet=130,scale=1.02;
- const reach=smooth(limit((t-1.57)/.76));
- const open=smooth(limit((t-2.65)/1.55));
- finaleBackdrop(finaleBackdrops.lichtung);
+ const x=finaleClearingStart.Werner,feet=131,scale=.94;
+ const reveal=smooth(limit((t-1.6)/2.75));
+ const glow=smooth(limit((t-1.55)/.55))*(1-smooth(limit((t-4.25)/.8)));
  finalePaint.save();
- finalePaint.translate(225,103);
- finalePaint.scale(1.32,1.32);
- finalePaint.translate(-225,-103);
- drawRigelHatch(open);
- if(t<2.34){
-   finalePaint.save();
-   finalePaint.translate(226,95);
-   finalePaint.scale(.57,.57);
-   finalePaint.fillStyle='#151f22';
-   crystalPath(finalePaint,wernerCrystalOutline);
-   finalePaint.fill();
-   finalePaint.restore();
- }else drawWernerCrystal(finalePaint,(226+9*open),95,.55,1);
- finaleAlien('Lissy',180,134,.94);
+ finalePaint.translate(160,94);
+ finalePaint.scale(1.22,1.22);
+ finalePaint.translate(-160,-94);
+ finaleBackdrop(finaleHiddenClearing.naturalWidth?finaleHiddenClearing:finaleBackdrops.lichtung);
+ if(reveal>0&&finaleBackdrops.lichtung.naturalWidth){
+   finalePaint.globalAlpha=reveal;
+   finalePaint.drawImage(finaleBackdrops.lichtung,0,0,320,180);
+   finalePaint.globalAlpha=1;
+ }
+ finaleAlien('Lissy',finaleClearingStart.Lissy,139,.94);
  if(art.naturalWidth){
    const bodyHeight=45*scale;
    const unit=bodyHeight/art.naturalHeight;
    const shoulder=[x+(13-art.naturalWidth/2)*unit,feet-bodyHeight+32*unit];
-   const rest=[shoulder[0]+6,shoulder[1]+9];
-   const returnAmount=smooth(limit((t-2.47)/.64));
-   const aimed=reach*(1-returnAmount);
-   const target=[rest[0]+(225-rest[0])*aimed,rest[1]+(95-rest[1])*aimed];
-   finaleAlien('Werner',x,feet,scale,0,wernerReachArt(art,true));
-   const hand=drawFinaleReachingArm(shoulder,target,bodyHeight,true);
-   if(t<2.34)drawWernerCrystal(finalePaint,hand[0]+1,hand[1],.55,1);
-   drawFinaleGrip(hand,true);
+   const raised=smooth(limit((t-1.3)/.65))*(1-smooth(limit((t-4.35)/.8)));
+   const target=[shoulder[0]+5+6*raised,shoulder[1]+11-12*raised];
+   finaleAlien('Werner',x,feet,scale,0,wernerReachArt(art));
+   const hand=drawFinaleReachingArm(shoulder,target,bodyHeight);
+   const pulse=reduce?1:.9+.1*Math.sin(t*10);
+   if(t<5)drawWernerCrystal(finalePaint,hand[0]+1,hand[1]-1,.55,.5+glow*.5*pulse);
+   drawFinaleGrip(hand);
  }
  finalePaint.restore();
- finaleFade(Math.max(0,.35-t,(t-4.95)/.45));
+ finaleFade(Math.max(0,.35-t));
 }
 function finaleShip(t,reduce){
- const move=reduce?1:Math.max(0,Math.min(1,(t-12.6)/3.3));
+ const move=reduce?0:limit((t-12.6)/3.3);
  const zoom=1.22-move*.22;
  finalePaint.save();
  finalePaint.translate(160,94);
  finalePaint.scale(zoom,zoom);
  finalePaint.translate(-160,-94);
  finaleBackdrop(finaleBackdrops.lichtung);
- const approach=reduce?1:Math.min(t/.9,1);
- const wernerX=173+35*approach,lissiX=137+35*approach;
+ const approach=smooth(limit((t-.05)/.89));
+ const wernerX=finaleClearingStart.Werner+(finaleClearingEnd.Werner-finaleClearingStart.Werner)*approach;
+ const lissiX=finaleClearingStart.Lissy+(finaleClearingEnd.Lissy-finaleClearingStart.Lissy)*approach;
+ const step=reduce?0:Math.sin(approach*Math.PI*4)*Math.sin(approach*Math.PI);
  const look=reduce?0:Math.max(0,Math.min(1,(t-.8)*4,(4.1-t)*3));
- drawRigelHatch(1);
- drawWernerCrystal(finalePaint,235,95,.55,1);
- finaleAlien('Werner',wernerX+look*2,131,.94,look);
- finaleAlien('Lissy',lissiX,139,.94);
+ finaleRect(reduce||Math.sin(t*4.5)>.12?'#ed9363':'#9d573c',223,92,4,2);
+ const laugh=reduce?0:finaleLaughMotion(t-15.69,2.52,10);
+ const giggle=reduce?0:finaleLaughMotion(t-17.33,1.8,14);
+ finaleAlien('Werner',wernerX+look*2,131-Math.abs(step)*1.5-laugh*1.6,.94,look+step*.45+laugh*.55);
+ finaleAlien('Lissy',lissiX,139-Math.abs(step)*1.5-giggle,.94,-step*.42+giggle*.4);
  finalePaint.restore();
- finaleFade(Math.max(0,.4-t,(t-14.4)/2.3));
+ finaleFade(limit((t-19.35)/.8));
+}
+function finaleLaughMotion(age,duration,frequency){
+ if(age<0||age>=duration)return 0;
+ return Math.abs(Math.sin(age*frequency))*smooth(limit(age/.13))*(1-smooth(limit((age-duration+.25)/.25)));
 }
 function renderRigelFinale(seconds,reduce=false){
  finalePaint.imageSmoothingEnabled=false;
  if(seconds<finalePickupLength){
    finalePickup(seconds,reduce);
-   setFinaleCaption(seconds<.5?'':seconds<1.6?'Lissy: Hast du den Schlüssel?':
-     seconds<3.33?'Werner: Ja, ja, ich bring ihn ja schon.':'');
+   setFinaleCaption(seconds<.5?'':seconds<2.1?'Lissy: Wännäää, hast du den Kristall?':
+     seconds<4.45?'Werner: Ja, klaar. Sonst sehe mer doch nix.':'');
    return;
  }
  const afterPickup=seconds-finalePickupLength;
- if(afterPickup>=16.3&&afterPickup<16.3+finaleUnlockLength){
-   finaleUnlock(afterPickup-16.3,reduce);
-   setFinaleCaption('');
+ if(afterPickup>=finaleClearingAt&&afterPickup<finaleClearingAt+finaleRevealLength){
+   finaleReveal(afterPickup-finaleClearingAt,reduce);
+   setFinaleCaption(afterPickup+finalePickupLength>=finaleCrystalAt&&afterPickup<finaleClearingAt+3.8?'[Leises Surren]':'');
    return;
  }
- seconds=afterPickup-(afterPickup>=16.3+finaleUnlockLength?finaleUnlockLength:0);
- const time=reduce?seconds<4?1.8:seconds<=7?5.3:seconds<11.4?8.7:seconds<12.86?12.3:seconds<16.3?14:seconds<32.3?22:seconds:seconds;
- if(time<4)finaleKneipe(time);
+ seconds=afterPickup-(afterPickup>=finaleClearingAt+finaleRevealLength?finaleRevealLength:0);
+ const time=!reduce||seconds<4?seconds:
+   seconds<=7?5.3:seconds<11.4?8.7:seconds<12.86?12.3:seconds<16.3?14:seconds;
+ if(time<4)finaleKneipe(time,reduce);
  else if(time<11.4)finaleLivingRoom(time-4);
  else if(time<16.3)finaleRoad(time-11.4,reduce);
- else if(time<33)finaleShip(time-16.3,reduce);
+ else if(time<finaleFilmLength)finaleShip(time-16.3,reduce);
  else finaleRect('#090911',0,0,320,180);
  setFinaleCaption(finaleLines.find(([start,end])=>seconds>=start&&seconds<end)?.[2]??'');
 }

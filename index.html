@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="450">
+<meta name="werner-build" content="454">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -462,7 +462,6 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 #village-place .pub-yard-wc{position:absolute;top:64%;width:5%;height:12%;min-height:0;background:transparent;border:0;padding:0}
 #pub-yard-men{left:47%} #pub-yard-women{left:52%}
 #village-place #pub-yard-bench{position:absolute;left:47.8%;top:79.17%;width:21.6%;height:10.4%;min-height:0;border:0;background:transparent;padding:0;cursor:zoom-in}
-#village-place #pub-yard-bench[data-folded]{left:74.5%;top:65%;width:11%;height:21%;min-width:30px}
 #village-place #pub-yard-car{position:absolute;left:58%;top:65.5%;width:13.6%;height:12%;min-height:0;border:0;background:transparent;padding:0;cursor:zoom-in}
 #village-place #pub-yard-car:focus-visible,#village-place #pub-yard-bench:focus-visible{outline:2px solid #e5b572;outline-offset:2px}
 #village-place #pub-yard-up{position:absolute;left:40%;top:71%;transform:translate(-50%,-50%);width:44px;padding:0;background:#30252d;color:#ffe0a2;border:1px solid #ce9e63;font-size:1.55rem}
@@ -519,6 +518,7 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 #village-place #fire-board{left:59%;top:52%;width:11%;min-height:0;border:2px solid #543925}
 @keyframes mower-cross{to{left:49%;bottom:17%;transform:scale(.75)}}
 #dorf-detail{width:min(43rem,94vw);max-height:94dvh;overflow:auto;background:#30251f;color:#ffe9be;border:1px solid #af8861;padding:.8rem}
+#dorf-detail[data-scene="hintermauer"]{width:min(56rem,94vw)}
 #dorf-detail::backdrop{background:#100c19df}
 #dorf-detail h2{margin:0 0 .45rem;font-size:1.15rem}
 #dorf-detail.kastanienlachen #detail-stage::before,#dorf-detail.kastanienlachen #detail-stage::after{position:absolute;z-index:2;pointer-events:none;top:14%;left:65%;content:'Ha ha!';color:#ffe7b0;text-shadow:1px 2px 2px #241715;font-weight:bold;opacity:0;animation:kastanienlachen 3s 4s}
@@ -528,11 +528,12 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 #detail-image[hidden]{display:none}
 #detail-terrace:not([hidden]){display:block;width:100%;height:auto}
 #detail-image{width:100%;display:block;max-height:64dvh;object-fit:fill}
-#detail-motion,#detail-hand,#detail-prop,#detail-spot{position:absolute}
+#detail-motion,#detail-hand,#detail-prop,#detail-spot,#detail-extra-spot{position:absolute}
 #detail-motion{inset:0;width:100%;height:100%;opacity:0}
 #detail-hand{right:0;bottom:2%;width:49%;animation:sweep-grass .72s both}
 @keyframes sweep-grass{0%,100%{transform:translateX(110%)}50%{transform:translateX(-20%) rotate(-7deg)}}
-#detail-spot{border:0;background:transparent}
+#detail-spot,#detail-extra-spot{border:0;background:transparent}
+#detail-spot:focus-visible,#detail-extra-spot:focus-visible{outline:2px solid #e5b572;outline-offset:2px}
 .glint #detail-spot::after{content:'✦';color:#ffe8b1;text-shadow:0 0 4px #fff;animation:sport-glint 1.8s infinite}
 @keyframes sport-glint{50%{opacity:.25}}
 #dorf-detail[data-scene="klaus"] #detail-stage::before{content:'';position:absolute;inset:0;background:#f5dc8c38;clip-path:polygon(0 90%,0 96%,63% 78%,62% 74%);pointer-events:none}
@@ -570,6 +571,7 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 #inventory::backdrop,#pub-photo::backdrop,#group-photo::backdrop,#story-choice::backdrop,#quest-journal::backdrop,#quest-item-detail::backdrop{background:#100c19eb}
 #quest-item-detail{width:min(calc(100vw - 24px),38rem);max-height:calc(100dvh - 24px);overflow:auto;background:#2c222c;color:#ffe4ae;border:1px solid #98715c;padding:1rem}
 #quest-item-title{margin:0 0 .6rem}
+#werner-crystal-warning{padding:.65rem .8rem;border-left:3px solid #e28973;background:#44272d;color:#ffe0c5;font-weight:bold}
 #bravo-hits{width:min(92vw,34rem)}
 .bravo-covers{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin-bottom:1rem}
 .bravo-covers img{display:block;width:100%;margin-bottom:.4rem;image-rendering:pixelated}
@@ -638,7 +640,7 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 #rigel-finale::backdrop{background:#090911}
 .finale-stage{position:absolute;inset:0;margin:auto;width:min(100%,177.777dvh);aspect-ratio:16/9;max-height:100%;background:#090911}
 .finale-stage canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
-#finale-caption{position:absolute;max-width:92%;width:max-content;margin:0;left:50%;bottom:5%;transform:translateX(-50%);padding:.35em .65em;background:#120d18ed;border:1px solid #aa8064;color:#fff0c8;text-align:center;font:700 clamp(14px,2.4vw,25px)/1.3 system-ui,sans-serif}
+#finale-caption{position:absolute;box-sizing:border-box;max-width:86%;width:max-content;white-space:normal;overflow-wrap:anywhere;text-wrap:balance;margin:0;left:50%;bottom:6%;transform:translateX(-50%);padding:.35em .65em;background:#120d18ed;border:1px solid #aa8064;color:#fff0c8;text-align:center;font:700 clamp(14px,2.4vw,25px)/1.3 system-ui,sans-serif}
 #finale-caption:empty{display:none}
 #rigel-finale[data-mode="credits"][open]{display:grid;grid-template-rows:minmax(0,1fr) auto}
 #rigel-finale[data-mode="credits"] .finale-stage,
@@ -1448,9 +1450,9 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 <footer><button type="button" id="fire-practice-truck">TSF-W ansehen</button><form method="dialog"><button type="submit">Zurück</button></form></footer>
 </dialog>
 <dialog id="dorf-detail" aria-labelledby="detail-title">
-<h2 id="detail-title"></h2><div id="detail-stage"><canvas id="detail-terrace" width="864" height="576" aria-label="Oberer Treppenabsatz zwischen Eingangstür und Kneipenfenster" hidden></canvas><img id="detail-image" alt=""><canvas id="detail-season-art" aria-hidden="true" hidden></canvas><img id="detail-motion" alt="" hidden><img id="detail-prop" alt="" hidden><img id="detail-hand" src="./blick-hand.webp" alt="" hidden><span id="detail-envelope-writing" aria-hidden="true">Für de Führerschein</span><span id="detail-inscription" aria-hidden="true">Bezahlt mit<br>einem Lied.</span><span id="detail-call" aria-hidden="true">Aaaaah! Ihr Kerle!</span><button type="button" id="detail-spot" hidden></button></div>
+<h2 id="detail-title"></h2><div id="detail-stage"><canvas id="detail-terrace" width="864" height="576" aria-label="Oberer Treppenabsatz zwischen Eingangstür und Kneipenfenster" hidden></canvas><img id="detail-image" alt=""><canvas id="detail-season-art" aria-hidden="true" hidden></canvas><img id="detail-motion" alt="" hidden><img id="detail-prop" alt="" hidden><img id="detail-hand" src="./blick-hand.webp" alt="" hidden><span id="detail-envelope-writing" aria-hidden="true">Für de Führerschein</span><span id="detail-inscription" aria-hidden="true">Bezahlt mit<br>einem Lied.</span><span id="detail-call" aria-hidden="true">Aaaaah! Ihr Kerle!</span><button type="button" id="detail-spot" hidden></button><button type="button" id="detail-extra-spot" hidden></button></div>
 <div id="detail-dials" role="group" aria-label="Die drei Zahlenräder" hidden><button type="button">0</button><button type="button">0</button><button type="button">0</button></div>
-<p id="detail-line" role="status"></p><button id="barrow-lift" type="button">Griff anheben</button> <button id="detail-action" type="button" hidden></button> <button id="detail-close" type="button">Zurück</button></dialog>
+<p id="detail-line" role="status"></p><button id="barrow-lift" type="button">Griff anheben</button> <button id="detail-action" type="button" hidden></button> <button id="detail-extra-action" type="button" hidden></button> <button id="detail-close" type="button">Zurück</button></dialog>
 <dialog id="mario-film" aria-label="Werner erzählt von Marios Schubkarrenfahrt"><video playsinline disablepictureinpicture preload="none" aria-label="Marios Schubkarrenfahrt mit lesbarem Dialog"></video>
 
 <p id="mario-film-status" role="status" hidden>Der Film konnte nicht geladen werden. Tippe auf Abspielen, um es erneut zu versuchen.</p>
@@ -1467,6 +1469,7 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 <h2 id="quest-item-title"></h2>
 <img id="quest-item-art" alt="">
 <p id="quest-item-description" hidden></p>
+<p id="werner-crystal-warning" role="status" hidden></p>
 <button type="button" id="quest-item-action" hidden></button>
 <form method="dialog"><button>Schließen</button></form>
 </dialog>
@@ -3124,7 +3127,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kartengrafik.js?v=322"></script>
 <script src="./kartenblasen.js?v=322"></script>
 <script src="./dart-3d.js?v=406"></script>
-<script src="./gestures.js?v=317"></script>
+<script src="./gestures.js?v=453"></script>
 <script src="./seating.js?v=429"></script>
 <script src="./trinken.js?v=420"></script>
 <script src="./seated-figures.js?v=436"></script>
@@ -3155,7 +3158,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./zigarettenautomat.js?v=294"></script>
 <script src="./kneipen-ausstattung.js?v=438"></script>
 <script src="./edwin.js?v=437"></script>
-<script src="./erwin.js?v=434"></script>
+<script src="./erwin.js?v=453"></script>
 <script src="./fire-practice.js?v=430"></script>
 <script src="./urinal-game.js?v=438"></script>
 <script src="./toiletten.js?v=438"></script>
@@ -3164,19 +3167,19 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./abendlauf.js?v=250"></script>
 <script src="./hausgeschichten.js?v=429"></script>
 <script src="./dorf-questketten.js?v=425"></script>
-<script src="./weitere-hausquests.js?v=434"></script>
+<script src="./weitere-hausquests.js?v=453"></script>
 <script src="./weitere-dorfauftraege.js?v=444"></script>
-<script src="./foto-geschichten.js?v=430"></script>
-<script src="./quest-telefon.js?v=439"></script>
-<script src="./maehmesser.js?v=431"></script>
-<script src="./dorfgeschichten.js?v=434"></script>
+<script src="./foto-geschichten.js?v=453"></script>
+<script src="./quest-telefon.js?v=453"></script>
+<script src="./maehmesser.js?v=453"></script>
+<script src="./dorfgeschichten.js?v=453"></script>
 <script src="./kneipenabende.js?v=246"></script>
 <script src="./kneipen-szenen.js?v=407"></script>
-<script src="./abendgeschichten.js?v=430"></script>
+<script src="./abendgeschichten.js?v=453"></script>
 <script src="./kerb-dartturnier.js?v=332"></script>
 <script src="./zapfanlage-nahaufnahme.js?v=347"></script>
 <script src="./thekendienst.js?v=347"></script>
-<script src="./werner-geschichten.js?v=444"></script>
+<script src="./werner-geschichten.js?v=453"></script>
 <script src="./spaet-in-der-kneipe.js?v=246"></script>
 <script src="./kleine-alltagsszenen.js?v=285"></script>
 <script src="./wuerfel-und-muenze.js?v=409"></script>
@@ -3187,7 +3190,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kerb-aktivitaeten.js?v=377"></script>
 <script src="./kerb-zugabe.js?v=346"></script>
 <script src="./kerb-notizen.js?v=250"></script>
-<script src="./bananenweizen.js?v=172"></script>
+<script src="./bananenweizen.js?v=453"></script>
 <script src="./hogan.js?v=218"></script>
 <script src="./hogan-arm.js?v=333"></script>
 <script src="./hogan-duelle.js?v=373"></script>
@@ -3200,7 +3203,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kai.js?v=433"></script>
 <script src="./flipper.js?v=343"></script>
 <script src="./waldlicht.js?v=422"></script>
-<script src="./retro-automat.js?v=434"></script>
+<script src="./retro-automat.js?v=454"></script>
 <script src="./kneipen-abend.js?v=436"></script>
 <script src="./urquell-werbespot.js?v=329"></script>
 <script src="./werner-fernseher.js?v=348"></script>
@@ -3210,25 +3213,25 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./michael.js?v=415"></script>
 <script src="./kneipen-anekdoten.js?v=419"></script>
 <script src="./bestenliste.js?v=427"></script>
-<script src="./verstecke.js?v=430"></script>
+<script src="./verstecke.js?v=453"></script>
 <script src="./kondomautomat.js?v=266"></script>
 <script src="./abendbilanz.js?v=348"></script>
 <script src="./skilltree.js?v=412"></script>
 <script src="./kneipenskills.js?v=433"></script>
-<script src="./rigel-finale.js?v=450"></script>
+<script src="./rigel-finale.js?v=453"></script>
 <script src="./heimtraum.js?v=444"></script>
 <script src="./kneipen-geheimnisse.js?v=425"></script>
 <script src="./tuerklopfen.js?v=444"></script>
 <script src="./elleg-dekorieren.js?v=295"></script>
-<script src="./kneipen-fundstuecke.js?v=434"></script>
+<script src="./kneipen-fundstuecke.js?v=453"></script>
 <script src="./asbach-vorrat.js?v=407"></script>
-<script src="./dorf-nahansichten.js?v=435"></script>
+<script src="./dorf-nahansichten.js?v=454"></script>
 <script src="./sportheim.js?v=444"></script>
 <script src="./holger-heimweg.js?v=252"></script>
-<script src="./werner-hof.js?v=444"></script>
+<script src="./werner-hof.js?v=453"></script>
 <script src="./nachbarhaeuser.js?v=431"></script>
 <script src="./elternhaeuser.js?v=411"></script>
-<script src="./dorf-orte.js?v=444"></script>
+<script src="./dorf-orte.js?v=453"></script>
 <script src="./dorf-jahreszeiten.js?v=426"></script>
 <script src="./minigame-audio.js?v=343"></script>
 <script src="./evening.js?v=450"></script>

@@ -31,7 +31,7 @@ function mowerQuestHint(){
 function mowerPitchAction(){
  const stage=mowerQuest().stage;
  if(stage==='paket')return ['Stanges Klaus die Mähmesser bringen',deliverMowerPackage];
- if(stage==='erledigt')return [repeatConversationLabel('Stanges Klaus und die Mähmesser','Erledigt'),talkToKlausAboutMower];
+ if(stage==='erledigt')return [repeatConversationLabel('Stanges Klaus und die Mähmesser'),talkToKlausAboutMower];
  return [stage?'Stanges Klaus noch mal auf die Mähmesser ansprechen':'Stanges Klaus auf den Mäher ansprechen',talkToKlausAboutMower];
 }
 
@@ -57,8 +57,7 @@ function mowerLissyActions(){
    case 'suche':return [[repeatConversationLabel('Das verschwundene Telefonbuch'),orderMowerBlades]];
    case 'buch':return [['Lissy das Telefonbuch zurückgeben',orderMowerBlades]];
    case 'bestellt':return [[mowerPackageReady()?'Das Paket mit den Mähmessern bei Lissy abholen':'Nach dem Paket für Stanges Klaus fragen',orderMowerBlades]];
-   case 'paket':case 'erledigt':return [[repeatConversationLabel('Mähmesser für Stanges Klaus',
-     mowerQuest().stage==='erledigt'?'Erledigt':'Schon besprochen'),orderMowerBlades]];
+   case 'paket':case 'erledigt':return [[repeatConversationLabel('Mähmesser für Stanges Klaus'),orderMowerBlades]];
    default:return [];
  }
 }

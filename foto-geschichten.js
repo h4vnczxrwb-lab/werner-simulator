@@ -22,22 +22,23 @@ function photoTalkActions(name){
    options.push(['Lissy von ihrer Namensvetterin erzählen',tellLissyAboutPigeon]);
  }
  if(name==='Lissy'&&questProgress('taubenlissy')==='done')options.push([
-   repeatConversationLabel('Eine Taube namens Lissy','Erledigt'),
+   repeatConversationLabel('Eine Taube namens Lissy'),
    ()=>speak('Lissy','Die Taube mit meinem Namen! Da hab ich dir ja schon von Gerds Tauben erzählt.',locationActions),
  ]);
  if(name==='Lissy'&&ledger.chickenRecipe)options.push([
    repeatConversationLabel('Hähnchengewürz'),()=>speak('Lissy',chickenSecret,locationActions),
  ]);
  if(name==='Lissy'&&['dabei','erledigt','kopie'].includes(keepsakeStage('glasnudeln')))options.push([
-   repeatConversationLabel('Merles Glasnudel-Rezept',
-     questProgress('glasnudeln')==='done'?'Erledigt':'Schon besprochen'),
+   repeatConversationLabel(questCalls.glasnudeln.title),
    ()=>speak('Lissy',questProgress('glasnudeln')==='done'?'Bei Merle hast du das Rezept ja schon abgegeben.':
      'Den Rezeptzettel hast du. Bring ihn der Merle vorbei.',locationActions),
  ]);
  if(name==='Werner'){
    if(canAskWernerAboutFilms()&&questProgress('marcofoto')==='active')options.push(['Werner nach dem Fußnagel auf dem Foto fragen',startMarcoStory]);
-   if(canAskWernerAboutFilms()&&questProgress('marcofoto')==='done')options.push([repeatConversationLabel('Mallorca-Geschichte','Schon erzählt'),startMarcoStory]);
+   if(canAskWernerAboutFilms()&&questProgress('marcofoto')==='done')options.push([repeatConversationLabel(questCalls.marcofoto.title),startMarcoStory]);
    if(kegCollected()&&questProgress('fassrabatt')==='active')options.push(['Werner von Elkes abgelaufenen Vorräten erzählen',()=>atWerner(negotiateKegInvoice)]);
+   if(questProgress('fassrabatt')==='done')options.push([repeatConversationLabel(questCalls.fassrabatt.title),
+     ()=>speak('Werner','Die Elke hat fünf Mark vom Fasspreis abgezogen. So simmer quitt.',locationActions)]);
  }
  return options;
 }

@@ -330,9 +330,14 @@ function visitFireStation(){
 function ringAtFireStation(){
  playDoorbell(.85);
  const wallet=(questAccess('geldbeutel')||ledger.stories.fireBoardRead)&&!ledger.stories.fireStationWallet;
- const key=hasFireKey()?['Nach dem alten Schlüssel fragen',askFireStationAboutKey]:null;
+ const actions=[
+   wallet?['Am Helmregal nachsehen',inspectYouthHelmets]:null,
+   hasFireKey()?['Nach dem alten Schlüssel fragen',askFireStationAboutKey]:null,
+   keepsakeFireStationAction(),
+ ].filter(Boolean);
+ const [primary,alternative,extra]=actions;
  setVillageScene('Jugendwart',wallet?'Ei, guck mal bei den Jugendhelmen im Flur. Da lag nach der Übung was.':'Ei, was gibt’s?',
-   wallet?'Am Helmregal nachsehen':key?.[0],wallet?inspectYouthHelmets:key?.[1],wallet?key:null,keepsakeFireStationAction());
+   primary?.[0],primary?.[1],alternative,extra);
  showVillageErrandActions([...fireBellActions(),...openVillageErrandActions('Jugendwart')]);
 }
 function collectFireStationWallet(){
@@ -342,7 +347,8 @@ function collectFireStationWallet(){
  unlockSecret('feuerwehrgeldbeutel',false);
  storeLedger();
  setVillageScene(playerName(),'Mein Geldbeutel vom Jugendfeuerwehrabend! Der Fünfer ist auch noch drin. +'+mark(walletFindCash)+' · +'+questRewardXp('geldbeutel')+' XP · +1 Skillpunkt',
-   hasFireKey()?'Nach dem alten Schlüssel fragen':'',hasFireKey()?askFireStationAboutKey:null);
+   hasFireKey()?'Nach dem alten Schlüssel fragen':'Noch mal klingeln',hasFireKey()?askFireStationAboutKey:ringAtFireStation,
+   keepsakeFireStationAction());
  showVillageItem('feuerwehr-geldbeutel.png','Geldbeutel vom Jugendfeuerwehrabend');
 }
 function youthFireStationHint(){

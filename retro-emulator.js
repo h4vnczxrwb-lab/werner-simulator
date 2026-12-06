@@ -52,6 +52,13 @@ function addRetroGold(cpu){
 }
 
 function configureRetroCore(sms){
+ // The parent plays the samples. The core only needs a PCM buffer allocator here.
+ sms.audioContext={createBuffer(_channels,length,sampleRate){
+   const samples=new Float32Array(length);
+   return {length,sampleRate,getChannelData:()=>samples};
+ }};
+ sms.audioBuffer=sms.audioContext.createBuffer(1,1,44100);
+ sms.soundEnabled=true;
  const cpu=sms.cpu;
  // Words at a page boundary use the mapping of each individual byte.
  cpu.getUint16=address=>cpu.getUint8(address&0xffff)|(cpu.getUint8((address+1)&0xffff)<<8);
@@ -99,6 +106,8 @@ function configureRetroCore(sms){
 }
 
 function RetroEmulatorUI(sms){
+ // Skip jsSMS's own playback context during construction.
+ sms.soundEnabled=false;
  this.canvasImageData=retroImage;
  this.updateStatus=()=>{};
  this.reset=()=>{};
@@ -208,6 +217,7 @@ for(const type of ['keydown','keyup'])window.addEventListener(type,event=>{
  if(!retroKeys[event.code])return;
  event.preventDefault();
  if(type==='keydown'){
+   if(!event.repeat)reportRetro('retro-input');
    heldKeys.add(event.code);
    if(retroKeys[event.code]>=16&&!event.repeat)actionFrames.set(retroKeys[event.code],8);
  }
@@ -252,6 +262,7 @@ function moveRetroStick(point){
  reflectRetroControls();
 }
 function beginRetroContact(target,point,id){
+ reportRetro('retro-input');
  if(target===joystick){
    if(stickContact!==null)return;
    stickContact=id;
@@ -318,6 +329,7 @@ for(const type of ['pointerup','pointercancel','lostpointercapture'])window.addE
 },true);
 for(const button of retroTouch)button.addEventListener('click',event=>{
  if(event.detail!==0)return;
+ reportRetro('retro-input');
  actionFrames.set(Number(button.dataset.bit),8);
  reflectRetroControls();
 });

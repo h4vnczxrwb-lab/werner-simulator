@@ -30,45 +30,65 @@ function updateRetroAudioButton(token){
  retroAudioButton.textContent=!token.soundWanted?'Ton an':
    token.audio?.state==='running'&&token.output?'Ton aus':'Ton aktivieren';
 }
+function detachRetroOutput(token){
+ token.output?.disconnect();
+ token.output=null;
+ token.nextSample=0;
+}
+function attachRetroOutput(token){
+ if(token.audio?.state!=='running'||token.output)return;
+ token.output=token.audio.createGain();
+ token.output.connect(effectsOutput);
+}
 function setRetroSound(token,enabled){
  token.soundWanted=enabled;
  if(!enabled){
-   token.output?.disconnect();
-   token.output=null;
-   token.nextSample=0;
+   detachRetroOutput(token);
    updateRetroAudioButton(token);
    return;
  }
+ token.lastAudioAttempt=performance.now();
  const audio=prepareRoomAudio({allowExclusive:true});
- if(audio&&(!token.output||token.audio!==audio)){
-   token.output?.disconnect();
+ if(audio&&token.audio!==audio){
+   detachRetroOutput(token);
    token.audio?.removeEventListener('statechange',token.onAudioState);
    token.audio=audio;
-   token.onAudioState=()=>updateRetroAudioButton(token);
+   token.onAudioState=()=>{
+     if(retroSession!==token||!token.soundWanted)return;
+     // Queued PCM belongs to the old playback clock after an interruption.
+     if(audio.state==='running')attachRetroOutput(token);
+     else detachRetroOutput(token);
+     updateRetroAudioButton(token);
+   };
    audio.addEventListener('statechange',token.onAudioState);
-   token.output=audio.createGain();
-   token.output.connect(effectsOutput);
-   token.nextSample=0;
  }
+ attachRetroOutput(token);
  updateRetroAudioButton(token);
 }
 retroAudioButton.addEventListener('click',()=>{
  if(retroSession?.started)setRetroSound(retroSession,!retroSession.output||retroSession.audio?.state!=='running');
 });
-function resumeRetroSound(){
- if(retroSession?.started&&retroSession.soundWanted&&retroSession.audio?.state!=='running'){
-   setRetroSound(retroSession,true);
- }
+function resumeRetroSound(fromInteraction=false){
+ const token=retroSession;
+ if(!retroPanel.open||!token?.started||token.controller.signal.aborted||!token.soundWanted||document.hidden)return;
+ if(token.audio?.state==='running'&&token.output)return;
+ if(!fromInteraction&&performance.now()-(token.lastAudioAttempt??-Infinity)<600)return;
+ setRetroSound(token,true);
 }
 retroPanel.addEventListener('click',event=>{
- if(event.target!==retroAudioButton)resumeRetroSound();
+ if(event.target!==retroAudioButton)resumeRetroSound(true);
 });
 document.addEventListener('visibilitychange',()=>{
  if(!document.hidden)resumeRetroSound();
 });
+window.addEventListener('focus',()=>resumeRetroSound());
+window.addEventListener('pageshow',()=>resumeRetroSound());
 function playRetroSamples(token,data){
+ if(!(data.samples instanceof Float32Array)||!data.samples.length||data.samples.length>2048||data.rate!==44100)return;
+ if(document.hidden||!token.soundWanted)return;
+ if(token.audio?.state!=='running'||!token.output)resumeRetroSound();
  const audio=token.audio;
- if(!token.output||audio.state!=='running'||!(data.samples instanceof Float32Array)||!data.samples.length||data.samples.length>2048||data.rate!==44100)return;
+ if(audio?.state!=='running'||!token.output)return;
  const time=audio.currentTime;
  if(token.nextSample>time+.22)return;
  const buffer=audio.createBuffer(1,data.samples.length,data.rate);
@@ -117,9 +137,8 @@ function stopRetroLoading(token){
  clearTimeout(token.timer);
  token.controller.abort();
  token.audio?.removeEventListener('statechange',token.onAudioState);
- token.output?.disconnect();
+ detachRetroOutput(token);
  if(token.audio?.state==='running'&&externalGameMusic&&!externalAudioCanMix())token.audio.suspend().catch(()=>{});
- token.output=null;
  retroAudioButton.hidden=true;
  retroLivesButton.hidden=retroGoldButton.hidden=true;
  retroGoldButton.disabled=true;
@@ -171,7 +190,7 @@ async function loadRetroCabinet(paid=false){
    frame.title='Master-System-Spiel';
    frame.hidden=true;
    frame.sandbox='allow-scripts';
-   frame.src=retroResource('./retro-emulator.html?v=434');
+   frame.src=retroResource('./retro-emulator.html?v=454');
    frame.addEventListener('load',()=>{
      if(retroSession!==token||token.controller.signal.aborted||!token.rom)return;
      frame.contentWindow.postMessage({type:'retro-prepare',rom:token.rom},'*',[token.rom]);
@@ -184,16 +203,19 @@ async function loadRetroCabinet(paid=false){
 }
 
 function closeRetroCabinet(){
+ const resumeStereo=retroSession?.started&&stereo.on;
  stopRetroLoading(retroSession);
  setRetroExpanded(false);
  retroExpandButton.hidden=true;
  retroSession=null;
  retroView.replaceChildren();
  if(retroPanel.open)retroPanel.close();
+ if(resumeStereo)restorePubAudio();
 }
 
 window.addEventListener('message',event=>{
- if(!retroSession?.frame||event.source!==retroSession.frame.contentWindow)return;
+ if(!retroSession?.frame||retroSession.controller.signal.aborted||event.source!==retroSession.frame.contentWindow)return;
+ if(event.data?.type==='retro-input'){resumeRetroSound(true);return;}
  if(event.data?.type==='retro-audio'&&retroSession.started){playRetroSamples(retroSession,event.data);return;}
  if(event.data?.type==='retro-ready'){
    if(retroSession.controller.signal.aborted)return;
