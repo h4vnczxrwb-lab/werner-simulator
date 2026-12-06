@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="455">
+<meta name="werner-build" content="456">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -1455,7 +1455,7 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 <dialog id="mario-film" aria-label="Werner erzählt von Marios Schubkarrenfahrt"><video playsinline disablepictureinpicture preload="none" aria-label="Marios Schubkarrenfahrt mit lesbarem Dialog"></video>
 
 <p id="mario-film-status" role="status" hidden>Der Film konnte nicht geladen werden. Tippe auf Abspielen, um es erneut zu versuchen.</p>
-<footer><button type="button" data-next>Weiter</button><button id="mario-film-close" type="button">Zurück</button></footer></dialog>
+<footer><button type="button" data-next>Weiter</button><button id="mario-film-quest-clue" type="button" hidden>Werner nach dem Hinweis fragen</button><button id="mario-film-close" type="button">Zurück</button></footer></dialog>
 <dialog id="bravo-hits" aria-labelledby="bravo-heading">
 <h2 id="bravo-heading">Bravo Hits an Werners Anlage</h2>
 <div class="bravo-covers">
@@ -3178,7 +3178,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kerb-dartturnier.js?v=332"></script>
 <script src="./zapfanlage-nahaufnahme.js?v=347"></script>
 <script src="./thekendienst.js?v=347"></script>
-<script src="./werner-geschichten.js?v=453"></script>
+<script src="./werner-geschichten.js?v=456"></script>
 <script src="./spaet-in-der-kneipe.js?v=246"></script>
 <script src="./kleine-alltagsszenen.js?v=285"></script>
 <script src="./wuerfel-und-muenze.js?v=409"></script>

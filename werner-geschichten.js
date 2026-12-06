@@ -219,7 +219,7 @@ const filmInfo={
  haschertabfahrt:{file:'Haschert-Abfahrt-Kastanie.mp4',title:'Hascherts Abfahrt an der Kastanie',
    storyXp:false,finishAfterSkip:true,finish:finishHaschertFuelDeparture},
  einerohne:{file:'elke-einer-ohne.mp4',title:'Elke – Einer ohne'},
- trinkolympiade:{file:'werners-trinkolympiade.mp4',title:'Werners Trinkolympiade',
+ trinkolympiade:{file:'werners-trinkolympiade.mp4?v=456',title:'Werners Trinkolympiade',
    finish:()=>moveVillageErrand('pokalschild',1,2)},
  simone:{file:'simone-erinnerung.mp4',title:'Simone was here',finish:()=>rewardWernerStory(1)},
  elke:{file:'elke-erinnerung.mp4',title:'Elke und die zweite Dorfkneipe',finish:()=>rewardWernerStory(2)},
@@ -232,6 +232,8 @@ const filmInfo={
 };
 const filmNext=marioFilm.querySelector('[data-next]');
 const filmClose=document.querySelector('#mario-film-close');
+const filmStatus=document.querySelector('#mario-film-status');
+const filmQuestClue=document.querySelector('#mario-film-quest-clue');
 let filmPauseAt=null;
 function checkedStoryFilmKeys(source){
  return Array.isArray(source)?[...new Set(source.filter(key=>typeof key==='string'&&Object.hasOwn(filmInfo,key)))]:[];
@@ -267,23 +269,45 @@ function openStoryFilm(key){
  marioVideo.setAttribute('aria-label',film.title);
  filmNext.textContent='Pause';
  filmClose.textContent=film.finishAfterSkip?'Abfahrt überspringen':'Zurück';
- document.querySelector('#mario-film-status').hidden=true;
+ filmStatus.hidden=filmQuestClue.hidden=true;
  document.querySelector('#world').scrollIntoView({block:'nearest'});
  if(!onlineSession)filmPauseAt=performance.now()/1000;
  marioFilm.showModal();
  positionStoryFilm();
  marioVideo.src='./'+film.file;
- marioVideo.play().catch(()=>{filmNext.textContent='Abspielen';});
+ playStoryFilm();
+}
+function showStoryFilmError(){
+ if(!marioFilm.open)return;
+ filmStatus.hidden=false;
+ filmNext.textContent='Abspielen';
+ filmQuestClue.hidden=marioFilm.dataset.story!=='trinkolympiade'||villageErrandState('pokalschild').step!==1;
+}
+function playStoryFilm(){
+ const key=marioFilm.dataset.story;
+ marioVideo.play().catch(error=>{
+   if(!marioFilm.open||marioFilm.dataset.story!==key)return;
+   if(error.name==='NotSupportedError'||marioVideo.error)showStoryFilmError();
+   else filmNext.textContent='Abspielen';
+ });
 }
 filmNext.onclick=()=>{
- if(marioVideo.error){marioVideo.load();document.querySelector('#mario-film-status').hidden=true;}
- if(marioVideo.paused)marioVideo.play().catch(()=>{filmNext.textContent='Abspielen';});
+ if(marioVideo.error)marioVideo.load();
+ if(marioVideo.paused)playStoryFilm();
  else marioVideo.pause();
+};
+filmQuestClue.onclick=()=>{
+ if(!marioFilm.open||filmQuestClue.hidden||marioFilm.dataset.story!=='trinkolympiade'||
+   !moveVillageErrand('pokalschild',1,2))return;
+ marioFilm.close();
+ speak('Werner','Des W steht für Werners Trinkolympiade. Gewonnen hat de Thomas. Sag’s em Stanges Klaus fürs neue Schild.',locationActions);
 };
 marioVideo.onpause=()=>{if(!marioVideo.ended)filmNext.textContent='Abspielen';};
 marioVideo.onplay=()=>{filmNext.textContent='Pause';};
 marioVideo.addEventListener('playing',()=>{
- if(marioFilm.open)rewardStoryFilm(marioFilm.dataset.story);
+ if(!marioFilm.open)return;
+ filmStatus.hidden=filmQuestClue.hidden=true;
+ rewardStoryFilm(marioFilm.dataset.story);
 });
 marioVideo.addEventListener('ended',()=>{
  const key=marioFilm.dataset.story;
@@ -296,7 +320,7 @@ marioVideo.addEventListener('ended',()=>{
  filmInfo[key].finish?.();
  filmNext.textContent='Noch mal abspielen';
 });
-marioVideo.addEventListener('error',()=>{document.querySelector('#mario-film-status').hidden=false;});
+marioVideo.addEventListener('error',showStoryFilmError);
 marioFilm.addEventListener('close',()=>{
  if(marioFilm.open)return;
  marioVideo.pause();
