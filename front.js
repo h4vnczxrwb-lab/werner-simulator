@@ -113,6 +113,7 @@ function leavePub(after,companion=null,downhill=false){
    }
    for(const [i,name] of names.slice(0,2).entries())spawnStreetGuest(name,now+2+i*1.1,false,true,true);
    state.room='street';
+   offerHaschertFuelQuest();
    eveningStoryNote.hidden=true;
    placeTim('frontDoor');
    state.facing=-1;
@@ -135,7 +136,7 @@ function outdoorChatters(t){
  return streetActors.filter(guest=>guest.pause&&t>=guest.pauseAt&&t<guest.resumeAt);
 }
 function pubClosedForNight(){return evening.minutes>=closingTimeFor();}
-function homeDayAction(){return [homeDayLabel,finishDayHome];}
+function homeDayAction(){return [haschertFuelWaiting()?'Erst Haschert beim Mofa helfen':homeDayLabel,finishDayHome];}
 const peekWindowAction=['Vorsichtig durchs Fenster schauen',peekThroughPubWindow];
 function peekThroughPubWindow(){
  if(state.room!=='street'||playerAsleep()||mustUseWc()||eveningScenes.homeward)return;
@@ -145,7 +146,7 @@ function peekThroughPubWindow(){
 function streetOptions(){
  if(pubClosedForNight()){
    const knock=closedDoorLabel();
-   return [peekWindowAction,...haschertStreetAction(),['Urquell-Plakat ansehen',openUrquellPoster],...(canKnockAfterClosing()&&closedDoorStep?[[knock,knockAfterClosing]]:[]),homeDayAction()];
+   return [peekWindowAction,...haschertStreetAction(),...haschertFuelNightActions(),['Urquell-Plakat ansehen',openUrquellPoster],...(canKnockAfterClosing()&&closedDoorStep?[[knock,knockAfterClosing]]:[]),homeDayAction()];
  }
  const chitChat=outdoorChatters(performance.now()/1000).map(guest=>['Mit '+(displayGuestName(guest.name))+' quatschen',()=>talkOutside(guest.name)]);
  if(kerbPuppetAvailable())chitChat.unshift(['Zur Kerbpuppe',openKerbPuppet]);
@@ -153,12 +154,16 @@ function streetOptions(){
  if(rumor)chitChat.unshift(rumor);
  if(ledger.cigarettes)chitChat.unshift(['Zigarette rauchen · '+ledger.cigarettes,startSmoke]);
  chitChat.push(peekWindowAction,['Urquell-Plakat ansehen',openUrquellPoster],...villageRouteActions());
- return [...marioOutsideActions(),...outsideSoilActions(),...haschertStreetAction(),...chitChat];
+ return [...marioOutsideActions(),...outsideSoilActions(),...haschertStreetAction(),...haschertFuelNightActions(),...chitChat];
 }
 function finishDayHome(){
  if(!pubClosedForNight()||eveningScenes.homeward||mustUseWc())return;
  if(evening.order?.phase!=='return')evening.order=null;
- if(playerAsleep()){startHomeDream();return;}
+ if(playerAsleep()){
+   if(haschertFuelWaiting())resumeHaschertFuelAfterNap();
+   else startHomeDream();
+   return;
+ }
  if(state.room==='street'){
    if(villageRouteDialog.open)villageRouteDialog.close();
    if(villageDialog.open)villageDialog.close();
@@ -177,6 +182,11 @@ function finishDayHome(){
  }
 }
 function walkHomeFromStreet(){
+ if(state.room==='street'&&haschertFuelWaiting()){
+   speakStreet(playerName(),'Haschert kommt mit dem Mofa noch nicht weg. Ich helf ihm erst.');
+   actionsMenu.open=true;
+   return;
+ }
  if(state.room!=='street'||playerAsleep()||mustUseWc()||frontEntry.disabled||eveningScenes.homeward)return;
  walkOnFloor(16,288,'frontStreet',()=>{
    if(evening.order?.playerTray){evening.order=null;status('');}

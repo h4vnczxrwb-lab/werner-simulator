@@ -68,6 +68,24 @@ function knockAfterClosing(){
    setActionMenu(streetOptions);
  });
 }
+function canKnockForHaschertFuel(){
+ return state.room==='street'&&haschertFuelAfterHours()&&
+   villageErrandState('haschertkanister').step===1&&!windowKnock&&!playerAsleep()&&!mustUseWc();
+}
+function knockForHaschertFuel(){
+ if(!canKnockForHaschertFuel())return;
+ walkOnFloor(124,274,'frontSteps',()=>{
+   if(!canKnockForHaschertFuel())return;
+   state.facing=1;
+   playDoorKnock();
+   const now=performance.now()/1000;
+   windowKnock={start:now,next:now+.66,line:0,pending:false,fuel:true,lines:[
+     'Was gibt’s denn noch? Ach, de Haschert steht noch da? Wännäää, komm noch mal ans Fenster!',
+     openVillageErrands.haschertkanister.steps[1].line,
+   ]};
+   setActionMenu(streetOptions);
+ });
+}
 function advanceWindowKnock(t){
  const scene=windowKnock;
  if(!scene)return;
@@ -76,7 +94,13 @@ function advanceWindowKnock(t){
    return;
  }
  if(scene.closedAt!==undefined){
-   if(t>=scene.closedAt+.64)windowKnock=null;
+   if(t>=scene.closedAt+.64){
+     windowKnock=null;
+     if(scene.fuel&&moveVillageErrand('haschertkanister',1,2)){
+       setActionMenu(streetOptions);
+       openStoryFilm('haschertkanister');
+     }
+   }
    return;
  }
  if(scene.line===scene.lines.length&&t>=scene.next){
@@ -85,12 +109,13 @@ function advanceWindowKnock(t){
  }
  if(scene.pending||t<scene.next)return;
  scene.pending=true;
- showSceneSpeech('Lissy',scene.lines[scene.line],4.6,{
+ const speaker=scene.fuel&&scene.line>0?'Werner':'Lissy';
+ showSceneSpeech(speaker,scene.lines[scene.line],scene.fuel&&scene.line>0?7:4.6,{
    x:knockWindow[0]+knockWindow[2]/2,y:knockWindow[1]-3,
    nearby:()=>windowKnock===scene,
    onStart:until=>{
      scene.pending=false;
-     if(scene.line++===0){
+     if(scene.line++===0&&!scene.fuel){
        ledger.stories.knockDay=ledger.day;
        ledger.stories.knockStory=(scene.story+1)%knockStories.length;
        unlockSecret('klopfzeichen');
@@ -113,7 +138,7 @@ function drawKnockWindow(t){
  ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
  box(x,y,w,h,'#684336');
  box(x+1,y+1,w-2,h-2,'#9b6039');
- const art=characterArt.Lissy;
+ const art=characterArt[scene.fuel&&scene.line>1?'Werner':'Lissy'];
  if(art?.complete&&art.naturalWidth){
    const ratio=.82;
    const rows=Math.min(28,art.naturalHeight);

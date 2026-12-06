@@ -423,6 +423,7 @@ function enterPubFromYard(){
 }
 function showPubYardFromInside(position,afterWc=null,escortName=null){
  state.room='street';
+ offerHaschertFuelQuest();
  placeTim('frontYard');
  refresh();
  storeLedger();

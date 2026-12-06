@@ -2,6 +2,7 @@
 
 const pitchControls=document.querySelector('#sport-pitch-tools');
 const sportBottle=document.querySelector('#sport-asbach-bottle');
+const sportRoofBall=document.querySelector('#sport-roof-ball');
 const sportYard=document.querySelector('#sport-yard');
 const sportShout=document.querySelector('#sport-shout');
 const sportPicture=document.querySelector('#village-place-picture');
@@ -28,6 +29,13 @@ function visitFootballPitch(announce=true){
  resetFootballPitch();
  villageArt.src='./'+villagePlaces.pitch.path;
  villageArt.alt=villagePlaces.pitch.image;
+ if(pubClosedForNight()&&haschertFuelNightPitch()){
+   villageClose.textContent='Zurück zu Hascherts Mofa';
+   const label=openVillageErrands.haschertkanister.steps[2].label;
+   const fuelHelp=openVillageErrandActions('Stanges Klaus').find(([title])=>title===label);
+   setVillageScene('Stanges Klaus','Was braucht ihr denn so spät noch?',fuelHelp?.[0],fuelHelp?.[1]);
+   return;
+ }
  pitchControls.hidden=false;
  sportYard.hidden=false;
  if(announce)sportShoutTimer=setTimeout(()=>{
@@ -48,7 +56,45 @@ function visitFootballPitch(announce=true){
    setVillageScene(playerName(),hinted?'Die Garage ist links. Der Schlüssel soll unten am linken Torpfosten liegen.':
      'Der Sportplatz vom FC Rimhorn.',poster?.[0],poster?.[1],bench);
  }
- showVillageErrandActions([mowerPitchAction(),...sportBellActions(),...openVillageErrandActions('Stanges Klaus'),['Stanges Klaus beim Mähen zusehen',inspectMower]]);
+ refreshSportErrandActions();
+}
+function refreshSportErrandActions(){
+ const errands=openVillageErrandActions('Stanges Klaus');
+ const pickup=errands.find(([label])=>label===openVillageErrands.dachball.steps[2].label);
+ sportRoofBall.hidden=!pickup;
+ sportRoofBall.onclick=pickup?()=>performVillageAction(pickup[1]):null;
+ showVillageErrandActions([mowerPitchAction(),...sportBellActions(),...errands,['Stanges Klaus beim Mähen zusehen',inspectMower]]);
+}
+function openSportFuelShelf(){
+ if(currentVillagePlace!==villagePlaces.pitch||villageErrandState('haschertkanister').step!==2)return;
+ resetFootballPitch();
+ villageArt.src='./sportheim-kanister.webp';
+ villageArt.alt='Zwei rote Kanister im Regal der Sportheim-Garage.';
+ setVillageScene('Stanges Klaus','Die standen beide draußen. Ich hab se ins Regal gestellt. Guck halt, welcher seiner is.',
+   'Linken Kanister ansehen',()=>inspectSportFuelCan(false),['Rechten Kanister ansehen',()=>inspectSportFuelCan(true)],
+   ['Zurück zum Sportplatz',()=>visitFootballPitch(false)]);
+}
+function inspectSportFuelCan(marked,turned=false){
+ if(currentVillagePlace!==villagePlaces.pitch||villageErrandState('haschertkanister').step!==2)return;
+ const asset=turned?(marked?'haschert-kanister.png':'sportheim-kanister-ohne-band.png'):'sportheim-kanister-vorn.png';
+ const side=marked?'Rechter Kanister':'Linker Kanister';
+ const clue=turned?(marked?'Schwarzes Isolierband am Griff.':'Der Griff hat kein Isolierband.'):
+   'Der Kanister steht mit dem Griff nach hinten. Dreh ihn, um den Griff von der anderen Seite zu sehen.';
+ openQuestItemDetail(asset,side,clue,turned?
+   ['Diesen Kanister nehmen',()=>takeSportFuelCan(marked)]:['Kanister drehen',()=>inspectSportFuelCan(marked,true)]);
+}
+function takeSportFuelCan(marked){
+ if(currentVillagePlace!==villagePlaces.pitch||villageErrandState('haschertkanister').step!==2)return;
+ if(!marked){
+   openSportFuelShelf();
+   villageDialogue.textContent='Der Griff hat kein schwarzes Band. Der Kanister bleibt bei Klaus.';
+   return;
+ }
+ if(!moveVillageErrand('haschertkanister',2,3))return;
+ visitFootballPitch(false);
+ setVillageScene(playerName(),'Das ist Hascherts Kanister. Ich bring ihn zum Mofa an der Kastanie.',
+   'Zurück zu Hascherts Mofa',returnToWernerStreet,['Am Sportplatz bleiben',()=>visitFootballPitch(false)]);
+ showVillageItem(villageErrands.haschertkanister.asset,villageErrands.haschertkanister.item);
 }
 function sportGarageQuestOpen(){
  return questAccess('asbach')||['suchen','hinweis','offen'].includes(keepsakeStage('wimpel'));

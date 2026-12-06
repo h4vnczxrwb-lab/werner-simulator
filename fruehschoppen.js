@@ -16,7 +16,7 @@ function isAfterKerbMorning(minute=evening.minutes){
  return ledger.kerbMorningDay===ledger.day&&minute>=afterKerbStart&&minute<afterKerbEnd;
 }
 function afterKerbAvailable(){
- return !onlineSession&&kerb.active&&evening.minutes>=closingTimeFor();
+ return !onlineSession&&!haschertFuelWaiting()&&kerb.active&&evening.minutes>=closingTimeFor();
 }
 function refreshAfterKerb(){
  afterKerbButton.hidden=!afterKerbAvailable();

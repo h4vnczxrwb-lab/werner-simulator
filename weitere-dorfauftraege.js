@@ -32,21 +32,38 @@ const openVillageErrands={
       line:'Gut. „Werners Trinkolympiade – Sieger Thomas“. So kommt er wieder ins Regal.'},
    ],
  },
- uebungseimer:{
-   direct:true,xp:80,caller:'Jugendwart',title:'Der Eimer mit dem weißen Strich',
-   line:'Klingel am Feuerwehrhaus und frag den Jugendwart nach dem Übungseimer.',
-   hints:['Frag Stanges Klaus am Sportplatz, wer den Eimer beim Abbau mitgenommen hat.','Frag Elke in der Gralle nach dem Eimer mit dem weißen Strich.','Sag dem Jugendwart, wo der Eimer steht.'],
+ dachball:{
+   direct:true,xp:80,caller:'Werner',title:'Der Ball auf dem Dach',
+   item:'Fußball vom Sportheim',icon:'⚽',asset:'sportplatz-fussball.png',
+   line:'Frag Werner nach den leeren Bierkisten vom Heimspiel.',
+   hints:['Geh runter zum Sportplatz und frag Stanges Klaus nach dem Ball.',
+     'Hol den Ball mit Klaus’ Leiter vom Dach der linken Garage.',
+     'Gib Stanges Klaus seinen Fußball zurück.'],
    steps:[
-     {place:'Jugendwart',label:'Den Jugendwart nach dem Übungseimer fragen',
-      line:'Uns fehlt der Eimer mit dem weißen Strich. Der stand zuletzt beim Sportheim, als wir da geübt haben. Frag den Klaus, der hat hinterher zugesperrt.'},
-     {place:'Stanges Klaus',label:'Stanges Klaus nach dem Übungseimer fragen',
-      line:'Die Elke hat den mitgenommen. Sie hat gedacht, der gehört zu ihren Putzsachen vom Fest. Frag mal in der Gralle.'},
-     {place:'Elke',label:'Elke nach dem Eimer mit dem weißen Strich fragen',
-      line:'Der steht ausgespült im Hof neben den leeren Kästen. Sag dem Jugendwart, er kann ihn holen. Aber diesmal soll er seinen Namen draufschreiben. Einen weißen Strich krieg ich beim Putzen selber hin.'},
-     {place:'Jugendwart',label:'Dem Jugendwart sagen, wo der Übungseimer steht',
-      question:'Wo soll ich ihn einsammeln?',
-      answer:'Im Hof der Gralle bei den leeren Kästen',other:'In der Garage am Sportheim',
-      line:'Gut, den hol ich gleich. Und der Edwin darf seinen Namen draufschreiben. Der hat den weißen Strich ja schließlich für eindeutig gehalten.'},
+     {place:'Werner',label:'Werner auf die leeren Bierkisten ansprechen',
+      line:'De Klaus hatt zwei Kiste Bier fürs Heimspiel bestellt. Frag ihn halt nach seinem Ball, wenn du unten bist.',
+      sceneFilm:'wernerelfmeter'},
+     {place:'Stanges Klaus',label:'Stanges Klaus nach dem Ball fragen',
+      line:'„Mit de Schlappe“, hat er gesagt. Jetzt liegt der Ball links aufm Garagendach. Die Leiter steht schon neben der Tür.'},
+     {place:'Stanges Klaus',label:'Den Ball vom Garagendach holen',line:'Da is er ja. Bring en mir kurz rüber.'},
+     {place:'Stanges Klaus',label:'Stanges Klaus den Fußball zurückgeben',
+      line:'Wenn de Werner fragt: Der Ball liegt noch genau da, wo er ihn hingeschosse hat.',sceneFilm:'klauselfmeter'},
+   ],
+ },
+ haschertkanister:{
+   direct:true,xp:60,caller:'Haschert',title:'Hascherts 500 Kubik',
+   item:'Hascherts roter Kanister',icon:'⛽',asset:'haschert-kanister.png',
+   line:'Schau nach „Der Ball auf dem Dach“ bei Haschert am Mofa vorbei.',
+   hints:['Frag Werner, was er unten am Sportheim gesehen hat. Schläft er schon, klopf ans Fenster.',
+     'Frag Stanges Klaus am Sportplatz nach den Kanistern und prüfe ihre Griffe.',
+     'Bring Haschert den Kanister zum Mofa an der Kastanie.'],
+   steps:[
+     null,
+     {place:'Werner',label:'Werner nach Hascherts Kanister fragen',
+      line:'Ich wollt grad los, da hat de Haschert am Mofa nachgefüllt. Nachher war er fort, und sei Kanister stand noch auf de Bank. Seiner hat schwarzes Isolierband am Griff.',
+      sceneFilm:'haschertkanister'},
+     {place:'Stanges Klaus',label:'Stanges Klaus nach den roten Kanistern fragen',perform:()=>openSportFuelShelf()},
+     null,
    ],
  },
 };
@@ -77,7 +94,9 @@ function checkedVillageErrands(source){
    const step=source?.[id]?.step;
    const result=source?.[id]?.result;
    return [id,{step:Number.isInteger(step)&&step>=0&&step<=villageErrandFinished?step:0,
-     result:['privat','runde','filz','offen'].includes(result)?result:null}];
+     result:['privat','runde','filz','offen'].includes(result)?result:null,
+     ...(id==='haschertkanister'?{offered:source?.[id]?.offered===true||step>0,
+       departureDay:Number.isSafeInteger(source?.[id]?.departureDay)?source[id].departureDay:0}:{})}];
  }));
 }
 function villageErrandState(id){return houseQuests().errands[id];}
@@ -205,20 +224,23 @@ function openVillageErrandActions(place){
  return Object.entries(openVillageErrands).flatMap(([id,quest])=>{
    const {step}=villageErrandState(id);
    const visit=quest.steps[step];
-   if(visit?.place!==place)return [];
+   if(visit?.place!==place||id==='haschertkanister'&&inPub&&haschertFuelAfterHours())return [];
    const finish=()=>{
      const next=step===quest.steps.length-1?villageErrandFinished:step+1;
      if(!moveVillageErrand(id,step,next))return;
      if(inPub)villagePubScene(place,visit.line);
      else{
        setVillageScene(place,visit.line);
-       showVillageErrandActions(openVillageErrandActions(place));
+       if(place==='Stanges Klaus')refreshSportErrandActions();
+       else showVillageErrandActions(openVillageErrandActions(place));
        if(visit.preview)showVillageItem(...visit.preview);
      }
+     if(visit.sceneFilm)openStoryFilm(visit.sceneFilm);
    };
    const perform=()=>{
      if(villageErrandState(id).step!==step)return;
      if(!inPub&&place==='Stanges Klaus')dismissSportShout();
+     if(visit.perform){visit.perform();return;}
      if(visit.film){
        openStoryFilm(visit.film);
        return;

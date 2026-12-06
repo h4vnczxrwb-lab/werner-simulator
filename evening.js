@@ -331,6 +331,7 @@ function eveningGreeting(){
  else speak(playerName(),'Neuer Abend beim Werner. '+mark(ledger.cash)+' in der Tasche.');
 }
 function nextEvening(morning=false,openingLine=null){
+ if(haschertFuelWaiting())return;
  morning=morning===true;
  morning=morning===true&&afterKerbAvailable();
  if(onlineSession){

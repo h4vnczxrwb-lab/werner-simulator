@@ -80,8 +80,9 @@ const villageRoutes=[
 const walletFindCash=500;
 const gralleErrandCash=1000;
 
-function canVisitVillagePlaces(){
- return !pubClosedForNight()&&gameStarted&&state.room==='street'&&!playerAsleep()&&!mustUseWc()&&
+function canVisitVillagePlaces(place=null){
+ const nightPitch=place===villagePlaces.pitch&&haschertFuelNightPitch();
+ return (!pubClosedForNight()||nightPitch)&&gameStarted&&state.room==='street'&&!playerAsleep()&&!mustUseWc()&&
    !frontEntry.disabled&&frontDoorAt===null&&!eveningScenes.homeward&&playerStreetSick===null;
 }
 function villageRouteActions(){
@@ -90,6 +91,7 @@ function villageRouteActions(){
 }
 function openVillageRoute(route=null){
  if(pubClosedForNight()&&villageDialog.open){
+   if(currentVillagePlace===villagePlaces.pitch&&haschertFuelNightPitch()){returnToWernerStreet();return;}
    setVillageScene(playerName(),'Für heute reicht’s. Ich gehe heim.',homeDayLabel,finishDayHome);
    return;
  }
@@ -113,22 +115,28 @@ function openVillageRoute(route=null){
  villageRouteDialog.showModal();
 }
 function clickVillageRoute(x,y){
- if(!canVisitVillagePlaces())return false;
  const route=villageRoutes.find(({hit})=>hitRegion(hit,x,y));
  if(!route)return false;
+ if(pubClosedForNight()&&haschertFuelNightPitch()&&villageErrandState('haschertkanister').step===2&&route.places.includes('pitch')){
+   walkToVillagePlace(villagePlaces.pitch);
+   return true;
+ }
+ if(!canVisitVillagePlaces())return false;
  openVillageRoute(route);
  return true;
 }
 function drawVillageArrows(){
- if(pubClosedForNight())return;
- for(const {hit:[x,y,w,h],arrow} of villageRoutes){
+ const nightOnly=pubClosedForNight();
+ if(nightOnly&&(!haschertFuelNightPitch()||villageErrandState('haschertkanister').step!==2))return;
+ for(const {hit:[x,y,w,h],arrow,places} of villageRoutes){
+   if(nightOnly&&!places.includes('pitch'))continue;
    box(x,y,w,h,'#30252d');
    outline(x,y,w,h,'#ce9e63');
    label(arrow,x+w/2,y+23,'#ffe0a2',19);
  }
 }
 function walkToVillagePlace(place,arrive=place.arrive){
- if(!canVisitVillagePlaces()||villageDialog.open)return;
+ if(!canVisitVillagePlaces(place)||villageDialog.open)return;
  const show=()=>showVillagePlace(place,arrive);
  if(place.walk)walkOnFloor(...place.walk,place.anchor,show);
  else travel(place.anchor,show);
@@ -137,7 +145,7 @@ function showVillagePlace(place,arrive=place.arrive,fromVillage=false){
  if(villageDialog.open!==fromVillage)return;
  const yardAtFootOfStairs=place===villagePlaces.pubYard&&!fromVillage&&gameStarted&&state.room==='street'&&
    state.node==='frontYard'&&!playerAsleep();
- if(!canVisitVillagePlaces()&&!yardAtFootOfStairs)return;
+ if(!canVisitVillagePlaces(place)&&!yardAtFootOfStairs)return;
  resetVillagePlace();
  currentVillagePlace=place;
  if(fromVillage)placeTim(place.anchor);
@@ -145,7 +153,8 @@ function showVillagePlace(place,arrive=place.arrive,fromVillage=false){
  villageArt.src='./'+place.path;
  villageArt.alt=place.image;
  showVillageSeason(place);
- villageClose.textContent=place===villagePlaces.pubYard?'Vorne herum':'Zum Werner';
+ villageClose.textContent=place===villagePlaces.pubYard?'Vorne herum':
+   place===villagePlaces.pitch&&haschertFuelNightPitch()?'Zurück zu Hascherts Mofa':'Zum Werner';
  if(place.door){
    villageWalker.src=outdoorPlayerSource();
    placeVillageWalker(place.door.path[0]);
@@ -174,6 +183,8 @@ function resetVillagePlace(){
  resetFamilyHomes();
 }
 function goToWernerFromVillage(){
+ if(pubClosedForNight()&&currentVillagePlace===villagePlaces.pubYard&&haschertFuelWaiting()){walkAroundPubFront();return;}
+ if(pubClosedForNight()&&currentVillagePlace===villagePlaces.pitch&&haschertFuelNightPitch()){returnToWernerStreet();return;}
  if(pubClosedForNight()){openVillageRoute();return;}
  if(currentVillagePlace===villagePlaces.pubYard)walkAroundPubFront();
  else returnToWernerStreet();
@@ -235,8 +246,10 @@ function performVillageAction(action){
  if(!villageDialog.open||!action||villageWalkFrame!==null)return;
  if(action===finishDayHome){action();return;}
  if(currentVillagePlace===villagePlaces.pubYard&&(action===walkToPubYardMen||action===walkToPubYardWomen)){action();return;}
- if(pubClosedForNight()){openVillageRoute();return;}
- if(!canVisitVillagePlaces())return;
+ if(!canVisitVillagePlaces(currentVillagePlace)){
+   if(pubClosedForNight())openVillageRoute();
+   return;
+ }
  const door=currentVillagePlace?.door;
  if(!door?.actions.includes(action)){action();return;}
  const [x,y]=door.path.at(-1);

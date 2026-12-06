@@ -115,6 +115,16 @@ function refreshGuestPromille(t){
    return row;
  }));
 }
+function resumeHaschertFuelAfterNap(){
+ if(!haschertFuelWaiting()||!playerAsleep())return;
+ ledger.alcohol=Math.min(ledger.alcohol,playerSleepThreshold()-1);
+ evening.sleeping=false;
+ storeLedger();
+ const outside=state.room==='street';
+ speak(playerName(),'Wieder wach. Haschert wartet noch am Mofa.',
+   outside?streetOptions:pubClosedForNight()?[homeDayAction()]:locationActions);
+ actionsMenu.open=true;
+}
 function advancePromille(t){
  updateFigurePromille(t);
  refreshGuestPromille(t);
@@ -124,7 +134,8 @@ function advancePromille(t){
    state.trail=[];state.freeTarget=null;state.queued=null;
    closeDart3d();
    storeLedger();
-   speak(playerName(),'Ich … mach kurz die Augen zu.',[['Nächster Abend',startHomeDream]]);
+   speak(playerName(),'Ich … mach kurz die Augen zu.',[haschertFuelWaiting()?
+     ['Kurz ausruhen und dann Haschert helfen',resumeHaschertFuelAfterNap]:['Nächster Abend',startHomeDream]]);
    return;
  }
  if(playerAsleep())return;

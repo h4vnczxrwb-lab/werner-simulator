@@ -2,7 +2,7 @@
 
 const haschertName='Haschert';
 const haschertHeight=spriteHeight(haschertName);
-const haschertArt=Object.fromEntries(['standing','walking','riding','mofa'].map(pose=>{
+const haschertArt=Object.fromEntries(['standing','walking','riding','mofa','am-mofa'].map(pose=>{
  const art=new Image();
  art.src='./haschert-'+pose+'.png';
  return [pose,art];
@@ -66,10 +66,10 @@ function haschertInside(){
  return ['inside','farewell'].includes(haschert?.phase);
 }
 function haschertOutside(){
- return ['parked','walking','kerb-outside'].includes(haschert?.phase);
+ return ['parked','walking','kerb-outside','fuel'].includes(haschert?.phase);
 }
 function haschertMofaParked(){
- return ['parked','walking','inside','farewell','outbound','kerb-outside'].includes(haschert?.phase);
+ return ['parked','walking','inside','farewell','outbound','kerb-outside','fuel'].includes(haschert?.phase);
 }
 function haschertMofaHeat(t){
  if(haschert?.phase==='riding'||haschert?.phase==='departing')return 1;
@@ -78,6 +78,8 @@ function haschertMofaHeat(t){
 }
 function haschertPhase(t){
  const visit=haschert;
+ if(haschertFuelWaiting())return 'fuel';
+ if(villageErrandState('haschertkanister').departureDay===ledger.day)return 'gone';
  if(visit.kerb)return pubClosedForNight()?'kerb-outside':'inside';
  if(visit.arrival===null||pubClosedForNight())return 'away';
  if(t<visit.parked)return 'riding';
@@ -96,7 +98,12 @@ function haschertFarewell(){
 function advanceHaschert(t){
  if(!haschert||haschert.kerb!==kerb.active)haschert=createHaschertVisit(t);
  const visit=haschert;
- if(!visit.kerb&&visit.minute!==null&&!isAfterKerbMorning()&&!pubClosedForNight()){
+ const fuelAfterHours=haschertFuelAfterHours();
+ if(visit.fuelAfterHours!==fuelAfterHours){
+   visit.fuelAfterHours=fuelAfterHours;
+   if(state.room==='street'&&actionMenuSource===streetOptions)setActionMenu(streetOptions);
+ }
+ if(!haschertFuelWaiting()&&!visit.kerb&&visit.minute!==null&&!isAfterKerbMorning()&&!pubClosedForNight()){
    const minute=evening.minutes;
    if(visit.arrival===null&&t>=visit.earliest&&minute>=visit.minute&&minute<visit.minute+35){
      visit.arrival=t;
@@ -154,12 +161,72 @@ function haschertCanTalk(){
  return haschertInside()&&pubEveningOpen()&&!dartFocus();
 }
 function haschertStreetAction(){
- const actions=haschertOutside()?[['Mit Haschert quatschen',talkToHaschert]]:[];
+ const actions=haschertOutside()?[['Mit Haschert quatschen',talkToHaschert],...haschertFuelActions()]:[];
  if(haschertMofaParked())actions.push(['Hascherts Mofa ansehen',inspectHaschertMofa]);
  return actions;
 }
+function offerHaschertFuelQuest(){
+ const quest=villageErrandState('haschertkanister');
+ if(quest.offered||villageErrandState('dachball').step!==villageErrandFinished)return;
+ quest.offered=true;
+ storeLedger();
+}
+function haschertFuelWaiting(){
+ const quest=villageErrandState('haschertkanister');
+ return quest.offered&&quest.step<villageErrandFinished;
+}
+function haschertFuelAfterHours(){
+ return haschertFuelWaiting()&&(pubClosedForNight()||personAsleep('Werner'));
+}
+function haschertFuelNightPitch(){
+ const step=villageErrandState('haschertkanister').step;
+ return haschertFuelAfterHours()&&step>=2&&!windowKnock;
+}
+function haschertFuelNightActions(){
+ if(!haschertFuelAfterHours())return [];
+ if(canKnockForHaschertFuel())return [['Wegen Hascherts Mofa ans Fenster klopfen',knockForHaschertFuel]];
+ if(haschertFuelNightPitch()&&villageErrandState('haschertkanister').step===2)
+   return [['Noch mal runter zum Sportplatz',()=>walkToVillagePlace(villagePlaces.pitch)]];
+ return [];
+}
+function haschertFuelActions(){
+ if(haschert?.phase!=='fuel'||!haschertFuelWaiting())return [];
+ const step=villageErrandState('haschertkanister').step;
+ if(step===0)return [['Nach dem stotternden Mofa fragen',checkHaschertFuel]];
+ if(step===3)return [['Haschert den Kanister geben',returnHaschertFuel]];
+ return [];
+}
+function checkHaschertFuel(){
+ if(state.room!=='street'||!haschertCanTalk()||!haschertFuelWaiting()||
+    villageErrandState('haschertkanister').step!==0)return;
+ openQuestItemDetail('haschert-mofa-nah.png','Hascherts Mofa',
+   'Das Mofa ist kurz angesprungen und gleich wieder ausgegangen.',
+   ['Benzinhahn auf Reserve drehen',()=>{
+     if(!haschertFuelWaiting()||!moveVillageErrand('haschertkanister',0,1))return;
+     showHaschertTalk('Auch auf Reserve nix. Mein Kanister steht bestimmt noch unne am Sportheim. '+
+       'De Werner war doch grad am Gehe, wie ich nachgefüllt hab. Frag en mal.');
+   }]);
+}
+function returnHaschertFuel(){
+ if(state.room!=='street'||!haschertCanTalk()||!haschertFuelWaiting()||
+    villageErrandState('haschertkanister').step!==3)return;
+ openStoryFilm('haschertabfahrt');
+}
+function finishHaschertFuelDeparture(){
+ const quest=villageErrandState('haschertkanister');
+ if(quest.step===3){
+   quest.departureDay=ledger.day;
+   moveVillageErrand('haschertkanister',3,villageErrandFinished);
+   if(haschert)haschert.phase='gone';
+   if(state.room==='street')setActionMenu(streetOptions);
+ }
+ if(marioFilm.open&&marioFilm.dataset.story==='haschertabfahrt')marioFilm.close();
+}
 function inspectHaschertMofa(){
  if(state.room!=='street'||!haschertMofaParked()||playerAsleep()||mustUseWc()||questItemDetail.open)return;
+ if(haschert?.phase==='fuel'&&haschertFuelWaiting()&&villageErrandState('haschertkanister').step===0){
+   checkHaschertFuel();return;
+ }
  const hot=haschertMofaHeat(performance.now()/1000)>.16;
  openQuestItemDetail(hot?'haschert-mofa-heiss.png':'haschert-mofa-nah.png','Hascherts Mofa',hot?
    'Der Auspuff ist noch heiß. Am Krümmer sieht man die Glut.' : 'Dicker Krümmer, riesiger Auspuff. Haschert hat am Mofa getunt.', ['Hinterrad und Auspuff ansehen',inspectExhaust]);
@@ -197,6 +264,7 @@ function haschertBackActions(){
 }
 function haschertTalkOptions(){
  const options=[['Weiterquatschen',talkToHaschert],[ledger.stories.haschertMofaSeen?'Nach dem dicken Auspuff fragen':'Nach dem Mofa fragen',askHaschertMofa]];
+ if(state.room==='street')options.push(...haschertFuelActions());
  if(haschertTipsy())options.push(['Was meinst du mit Heimfahren?',()=>offerHaschertRide(true)]);
  options.push(['Gespräch beenden',()=>setActionMenu(haschertBackActions())]);
  return options;
@@ -207,6 +275,13 @@ function showHaschertTalk(words){
 }
 function talkToHaschert(){
  if(!haschertCanTalk())return;
+ if(haschert.phase==='fuel'&&haschertFuelWaiting()){
+   const step=villageErrandState('haschertkanister').step;
+   showHaschertTalk(step===3?'Is des mei Kanister?':step===0?
+     'Fünfhunnert Kubik hab ich da drauf. Eben isse noch angesprunge. Jetzt geht se gleich widder aus.':
+     'Mein Kanister muss noch unne am Sportheim stehe.');
+   return;
+ }
  if(haschert.phase==='farewell'){showHaschertTalk(haschertFarewell());return;}
  const name=haschertFriends.includes(playerName())?displayGuestName(playerName()):'Kumpel';
  const words=haschertLines[haschert.line++%haschertLines.length].replace('{friend}',name);
@@ -289,6 +364,11 @@ function drawHaschertStreet(t){
    return;
  }
  drawHaschertMofa(...haschertParking,t,false);
+ if(phase==='fuel'){
+   const art=haschertArt['am-mofa'];
+   if(art.complete&&art.naturalWidth)drawCharacter(art,187,292,haschertHeight,t,false,1,null,false,haschertName);
+   return;
+ }
  if(phase==='kerb-outside'){
    drawHaschertStanding(228,291,t,-1);
    return;

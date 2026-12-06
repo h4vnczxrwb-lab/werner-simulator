@@ -72,10 +72,10 @@ function wernerMemoryActions(){
    if(wernerClueUnlocked(key))actions.push([heard.includes(key)?repeatConversationLabel(title,'Schon erzählt'):wernerStories[key].option,
      ()=>askForWernerStory(performance.now()/1000,key)]);
  }
- for(const [quest,key] of [['pokalschild','trinkolympiade'],['deckelbestellung','einerohne']]){
-   if(villageErrandState(quest).step<2)continue;
+ for(const [quest,key,step] of [['pokalschild','trinkolympiade',2],['deckelbestellung','einerohne',2],['dachball','wernerelfmeter',1],['haschertkanister','haschertkanister',2]]){
+   if(villageErrandState(quest).step<step)continue;
    const {title}=filmInfo[key];
-   const label=ledger.stories.rewardedFilms.includes(key)?repeatConversationLabel(title,'Schon erzählt'):title+' ansehen';
+   const label=(filmInfo[key].storyXp===false||ledger.stories.rewardedFilms.includes(key))?repeatConversationLabel(title,'Schon erzählt'):title+' ansehen';
    actions.push([label,()=>openStoryFilm(key)]);
  }
  return [...actions,...wernerStoryActionsAtCounter()];
@@ -213,6 +213,11 @@ function rewardWernerStory(key){
 const marioFilm=document.querySelector('#mario-film'),marioVideo=marioFilm.querySelector('video');
 const wernerFilmKeys={1:'simone',2:'elke',3:'kerb',4:'mario',5:'puma'};
 const filmInfo={
+ wernerelfmeter:{file:'Werner-Elfmeter-Rueckblende.mp4',title:'Werners Elfmeter',storyXp:false},
+ klauselfmeter:{file:'Klaus-Fehlschuss.mp4',title:'Stanges Klaus tritt an',storyXp:false},
+ haschertkanister:{file:'Haschert-Kanister-Rueckblende.mp4',title:'Hascherts Kanister am Sportheim',storyXp:false},
+ haschertabfahrt:{file:'Haschert-Abfahrt-Kastanie.mp4',title:'Hascherts Abfahrt an der Kastanie',
+   storyXp:false,finishAfterSkip:true,finish:finishHaschertFuelDeparture},
  einerohne:{file:'elke-einer-ohne.mp4',title:'Elke – Einer ohne'},
  trinkolympiade:{file:'werners-trinkolympiade.mp4',title:'Werners Trinkolympiade',
    finish:()=>moveVillageErrand('pokalschild',1,2)},
@@ -226,12 +231,13 @@ const filmInfo={
  marco:{file:'fussnaeschels-marco-stammtisch.mp4',title:'Fußnäschels Marco · Mallorca 1993',finish:completeMarcoStory},
 };
 const filmNext=marioFilm.querySelector('[data-next]');
+const filmClose=document.querySelector('#mario-film-close');
 let filmPauseAt=null;
 function checkedRewardedFilms(source){
  return Array.isArray(source)?[...new Set(source.filter(key=>typeof key==='string'&&Object.hasOwn(filmInfo,key)))]:[];
 }
 function rewardStoryFilm(key){
- if(!Object.hasOwn(filmInfo,key)||ledger.stories.rewardedFilms.includes(key))return;
+ if(!Object.hasOwn(filmInfo,key)||filmInfo[key].storyXp===false||ledger.stories.rewardedFilms.includes(key))return;
  ledger.stories.rewardedFilms.push(key);
  addEveningXp(50,{workBonus:false});
  storeLedger();
@@ -252,6 +258,7 @@ function openStoryFilm(key){
  marioFilm.setAttribute('aria-label',film.title);
  marioVideo.setAttribute('aria-label',film.title);
  filmNext.textContent='Pause';
+ filmClose.textContent=film.finishAfterSkip?'Abfahrt überspringen':'Zurück';
  document.querySelector('#mario-film-status').hidden=true;
  document.querySelector('#world').scrollIntoView({block:'nearest'});
  if(!onlineSession)filmPauseAt=performance.now()/1000;
@@ -280,4 +287,8 @@ marioFilm.addEventListener('close',()=>{
  filmPauseAt=null;
  refreshLocationMenu();
 });
-document.querySelector('#mario-film-close').onclick=()=>marioFilm.close();
+filmClose.onclick=()=>{
+ const film=filmInfo[marioFilm.dataset.story];
+ if(film?.finishAfterSkip)film.finish();
+ else marioFilm.close();
+};

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="443">
+<meta name="werner-build" content="444">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -500,6 +500,8 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 #sport-pitch-tools,#sport-yard{position:absolute;inset:0;pointer-events:none}
 .sport-hotspot{position:absolute;min-width:44px;padding:0;border:0;background:transparent;pointer-events:auto}
 #sport-garage{left:1.5%;top:44%;width:7%;height:13%}
+#sport-roof-ball{left:15%;top:38%;width:7%;height:7%}
+#sport-roof-ball img{display:block;width:28%;margin:auto}
 #sport-goalpost{left:81%;top:54%;width:6.5%;height:15%}
 #sport-asbach-bottle{left:72.4%;top:35%;width:8%;height:22%}
 #sport-yard::before{content:'';position:absolute;inset:0;background:#e8d98933;clip-path:polygon(0 90%,0 97%,54% 83%,51% 80%)}
@@ -1376,6 +1378,7 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 <button type="button" id="gralle-door" aria-label="An Elkes Tür klopfen" tabindex="-1" hidden></button>
 <div id="sport-pitch-tools" hidden>
 <button type="button" id="sport-garage" class="sport-hotspot" aria-label="Garage links öffnen"></button>
+<button type="button" id="sport-roof-ball" class="sport-hotspot" aria-label="Fußball vom Garagendach holen" hidden><img src="./sportplatz-fussball.png" alt=""></button>
 <button type="button" id="sport-goalpost" class="sport-hotspot" aria-label="Linken Torpfosten ansehen"></button>
 </div>
 <button type="button" id="sport-wimpel-crate" class="sport-hotspot" aria-label="Kiste mit Zahlenschloss ansehen" hidden></button>
@@ -2968,14 +2971,15 @@ canvas.addEventListener('click',event=>{
  if(state.room==='street'){
    if(playerAsleep())return;
    if(mustUseWc()){hitFrontDoor(x,y);return;}
+   if(!person&&canKnockForHaschertFuel()&&hitRegion(knockWindow,x,y)){knockForHaschertFuel();return;}
    if(!person&&hitRegion([130,176,49,35],x,y)){peekThroughPubWindow();return;}
-   if(clickHaschertMofa(x,y)||clickUrquellBoard(x,y))return;
+   if(clickHaschertMofa(x,y)||clickUrquellBoard(x,y)||clickVillageRoute(x,y))return;
    if(pubClosedForNight()){
      if(x>=54&&x<=131&&y>=178&&y<=280)enterPub();
-     else{ speakStreet(playerName(),'Für heute reicht’s. Ich gehe heim.');actionsMenu.open=true; }
+     else{ speakStreet(playerName(),haschertFuelWaiting()?'Haschert wartet noch am Mofa.':'Für heute reicht’s. Ich gehe heim.');actionsMenu.open=true; }
      return;
    }
-   if(clickVillageRoute(x,y)||clickOutsideSoil(x,y))return;
+   if(clickOutsideSoil(x,y))return;
    if(isKerbPuppetHit(x,y))openKerbPuppet();
    else if(isKerbTreeHit(x,y)&&(y<264||!person))openKerbGuess({closeup:true});
    else if(person)showPersonActions(person);
@@ -3099,11 +3103,11 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./title-menu.js?v=432"></script>
 <script src="./rimhorn-intro.js?v=353"></script>
 <script src="./save-transfer.js?v=320"></script>
-<script src="./front.js?v=426"></script>
-<script src="./haschert.js?v=375"></script>
+<script src="./front.js?v=444"></script>
+<script src="./haschert.js?v=444"></script>
 <script src="./kneipensprueche.js?v=184"></script>
 <script src="./statistik.js?v=218"></script>
-<script src="./promille.js?v=432"></script>
+<script src="./promille.js?v=444"></script>
 <script src="./werner-outfit.js?v=172"></script>
 <script src="./saufmaschine.js?v=318"></script>
 <script src="./kneipenspiele.js?v=418"></script>
@@ -3122,7 +3126,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./hausgeschichten.js?v=429"></script>
 <script src="./dorf-questketten.js?v=425"></script>
 <script src="./weitere-hausquests.js?v=434"></script>
-<script src="./weitere-dorfauftraege.js?v=443"></script>
+<script src="./weitere-dorfauftraege.js?v=444"></script>
 <script src="./foto-geschichten.js?v=430"></script>
 <script src="./quest-telefon.js?v=439"></script>
 <script src="./maehmesser.js?v=431"></script>
@@ -3133,7 +3137,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kerb-dartturnier.js?v=332"></script>
 <script src="./zapfanlage-nahaufnahme.js?v=347"></script>
 <script src="./thekendienst.js?v=347"></script>
-<script src="./werner-geschichten.js?v=443"></script>
+<script src="./werner-geschichten.js?v=444"></script>
 <script src="./spaet-in-der-kneipe.js?v=246"></script>
 <script src="./kleine-alltagsszenen.js?v=285"></script>
 <script src="./wuerfel-und-muenze.js?v=409"></script>
@@ -3148,7 +3152,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./hogan.js?v=218"></script>
 <script src="./hogan-arm.js?v=333"></script>
 <script src="./hogan-duelle.js?v=373"></script>
-<script src="./fruehschoppen.js?v=203"></script>
+<script src="./fruehschoppen.js?v=444"></script>
 <script src="./kerbgeruechte.js?v=172"></script>
 <script src="./dart-doppel.js?v=172"></script>
 <script src="./stille-post.js?v=223"></script>
@@ -3173,22 +3177,22 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./skilltree.js?v=412"></script>
 <script src="./kneipenskills.js?v=433"></script>
 <script src="./rigel-finale.js?v=359"></script>
-<script src="./heimtraum.js?v=351"></script>
+<script src="./heimtraum.js?v=444"></script>
 <script src="./kneipen-geheimnisse.js?v=425"></script>
-<script src="./tuerklopfen.js?v=361"></script>
+<script src="./tuerklopfen.js?v=444"></script>
 <script src="./elleg-dekorieren.js?v=295"></script>
 <script src="./kneipen-fundstuecke.js?v=434"></script>
 <script src="./asbach-vorrat.js?v=407"></script>
 <script src="./dorf-nahansichten.js?v=435"></script>
-<script src="./sportheim.js?v=439"></script>
+<script src="./sportheim.js?v=444"></script>
 <script src="./holger-heimweg.js?v=252"></script>
-<script src="./werner-hof.js?v=425"></script>
+<script src="./werner-hof.js?v=444"></script>
 <script src="./nachbarhaeuser.js?v=431"></script>
 <script src="./elternhaeuser.js?v=411"></script>
-<script src="./dorf-orte.js?v=439"></script>
+<script src="./dorf-orte.js?v=444"></script>
 <script src="./dorf-jahreszeiten.js?v=426"></script>
 <script src="./minigame-audio.js?v=343"></script>
-<script src="./evening.js?v=439"></script>
+<script src="./evening.js?v=444"></script>
 <script src="./update-check.js?v=236"></script>
 </body>
 </html>
