@@ -62,6 +62,13 @@ function canAskWernerAboutFilms(){
 function repeatConversationLabel(topic){
  return 'Noch mal ansprechen · '+topic;
 }
+function repeatFilmLabel(topic){
+ return 'Noch mal ansehen · '+topic;
+}
+function repeatedTopicsLast(options){
+ const repeated=([label])=>/^Noch mal (?:ansehen|ansprechen) · /.test(label);
+ return [...options.filter(option=>!repeated(option)),...options.filter(repeated)];
+}
 function recurringConversation(id,label,topic,action){
  const seen=ledger.stories.lissyAdvice.topics.includes(id);
  return [seen?repeatConversationLabel(topic):label,()=>{
@@ -77,20 +84,24 @@ function wernerMemoryActions(){
  const heard=ledger.stories.heardWernerStories;
  const actions=[];
  const discussed=key=>heard.includes(key)||storyFilmDiscussed(wernerFilmKeys[key]);
- if(ledger.stories.marioShirtRead||discussed(4))actions.push([discussed(4)?repeatConversationLabel('Marios Schubkarrenfahrt'):'Marios Geschichte erzählen lassen',()=>askForWernerStory(performance.now()/1000,4)]);
- if(canAskAboutSimone())actions.push([discussed(1)?repeatConversationLabel('Simone was here'):'Simones Geschichte erzählen lassen',()=>askForWernerStory(performance.now()/1000,1)]);
+ if(ledger.stories.marioShirtRead||discussed(4))actions.push([discussed(4)?repeatFilmLabel('Marios Schubkarrenfahrt'):'Marios Geschichte erzählen lassen',()=>askForWernerStory(performance.now()/1000,4)]);
+ if(canAskAboutSimone())actions.push([discussed(1)?repeatFilmLabel('Simone was here'):'Simones Geschichte erzählen lassen',()=>askForWernerStory(performance.now()/1000,1)]);
  if(pubFinds().elkedeckel||villageErrandState('deckelbestellung').step>=2||storyFilmDiscussed('einerohne')){
-   actions.push([storyFilmDiscussed('einerohne')?repeatConversationLabel(filmInfo.einerohne.title):
+   actions.push([storyFilmDiscussed('einerohne')?repeatFilmLabel(filmInfo.einerohne.title):
      'Werner nach „Einer ohne“ fragen',()=>openStoryFilm('einerohne')]);
  }
  for(const [key,title] of [[2,'Elke und die zweite Dorfkneipe'],[5,'Haschert und der Puma']]){
-   if(wernerClueUnlocked(key))actions.push([discussed(key)?repeatConversationLabel(title):wernerStories[key].option,
+   if(wernerClueUnlocked(key))actions.push([discussed(key)?repeatFilmLabel(title):wernerStories[key].option,
      ()=>askForWernerStory(performance.now()/1000,key)]);
  }
- for(const [quest,key,step] of [['pokalschild','trinkolympiade',2],['dachball','wernerelfmeter',1],['haschertkanister','haschertkanister',2]]){
-   if(villageErrandState(quest).step<step)continue;
+ for(const [quest,key,step] of [['pokalschild','trinkolympiade',1],['dachball','wernerelfmeter',1],['haschertkanister','haschertkanister',2]]){
+   const progress=villageErrandState(quest).step;
+   const discussed=storyFilmDiscussed(key);
+   if(progress<step&&!discussed)continue;
    const {title}=filmInfo[key];
-   const label=storyFilmDiscussed(key)||key==='trinkolympiade'?repeatConversationLabel(title):title+' ansehen';
+   const repeat=discussed||key==='trinkolympiade'&&progress>=2;
+   const first=key==='trinkolympiade'?'Werner nach dem W unter dem Pokal fragen':title+' ansehen';
+   const label=repeat?repeatFilmLabel(title):first;
    actions.push([label,()=>openStoryFilm(key)]);
  }
  return [...actions,...wernerStoryActionsAtCounter()];
@@ -103,7 +114,7 @@ function wernerStoryActionsAtCounter(){
  if(!canAskWernerAboutFilms())return [];
  const heard=ledger.stories.heardWernerStories.includes(3);
  if(!heard&&!ledger.stories.yardCarvingSeen)return [];
- return [[heard||storyFilmDiscussed('kerb')?repeatConversationLabel('Grünewald auf der Kerb'):wernerStories[3].option,
+ return [[heard||storyFilmDiscussed('kerb')?repeatFilmLabel('Grünewald auf der Kerb'):wernerStories[3].option,
    ()=>askForWernerStory(performance.now()/1000,3)]];
 }
 let wernerStory=null;
@@ -261,6 +272,61 @@ function checkedSeenStoryFilms(stories){
  if(errands?.haschertkanister?.step===villageErrandFinished)history.push('haschertkanister');
  return checkedStoryFilmKeys(history);
 }
+function unlockedStoryFilmKeys(stories){
+ const errands=stories?.villageStories?.houseQuests?.errands;
+ const topics=stories?.lissyAdvice?.topics;
+ const heard=stories?.heardWernerStories;
+ return checkedStoryFilmKeys([
+   ...checkedSeenStoryFilms(stories),
+   ...checkedStoryFilmKeys(stories?.rewardedFilms),
+   ...(Array.isArray(topics)?topics.filter(topic=>typeof topic==='string'&&topic.startsWith('film.')).map(topic=>topic.slice(5)):[]),
+   ...(Array.isArray(heard)?heard.map(key=>wernerFilmKeys[key]):[]),
+   ...(errands?.pokalschild?.step>=2?['trinkolympiade']:[]),
+   ...(stories?.photoClues?.marcofoto==='done'?['marco']:[]),
+ ]);
+}
+const unlockedFilms=document.querySelector('#unlocked-films');
+const unlockedFilmPlayer=unlockedFilms.querySelector('video');
+const unlockedFilmStatus=document.querySelector('#unlocked-film-status');
+let resumeTitleAfterFilms=false;
+function openUnlockedFilms(){
+ if(unlockedFilms.open)return;
+ const runs=gameStarted?[{id:activeRun}]:gameCheckpoints();
+ const keys=new Set(runs.flatMap(({id})=>roles.flatMap(role=>
+   unlockedStoryFilmKeys(saveJson(gameLedgerKey(id,role),null)?.stories))));
+ if(gameStarted)for(const key of unlockedStoryFilmKeys(ledger.stories))keys.add(key);
+ const list=document.querySelector('#unlocked-film-list');
+ list.replaceChildren();
+ unlockedFilmStatus.textContent=keys.size?'':'Hier erscheinen deine entdeckten Rückblenden.';
+ for(const [key,{title,file}] of Object.entries(filmInfo)){
+   if(!keys.has(key))continue;
+   addButton(list,title,()=>{
+     unlockedFilmStatus.textContent='';
+     unlockedFilmPlayer.setAttribute('aria-label',title);
+     unlockedFilmPlayer.hidden=false;
+     unlockedFilmPlayer.src='./'+file;
+     unlockedFilmPlayer.play().catch(()=>{});
+   });
+ }
+ resumeTitleAfterFilms=!gameStarted&&titleMusicRunning;
+ if(resumeTitleAfterFilms)stopTitleMusic();
+ unlockedFilms.showModal();
+}
+unlockedFilmPlayer.addEventListener('error',()=>{
+ if(unlockedFilms.open&&!unlockedFilmPlayer.hidden)unlockedFilmStatus.textContent='Der Film konnte nicht geladen werden. Wähle ihn erneut aus.';
+});
+unlockedFilms.addEventListener('close',()=>{
+ if(unlockedFilms.open)return;
+ unlockedFilmPlayer.pause();
+ unlockedFilmPlayer.hidden=true;
+ unlockedFilmPlayer.removeAttribute('src');
+ unlockedFilmPlayer.load();
+ if(resumeTitleAfterFilms&&!gameStarted&&musicWanted&&!externalGameMusic)startTitleMusic();
+ resumeTitleAfterFilms=false;
+});
+document.querySelector('#title-unlocked-films').addEventListener('click',openUnlockedFilms);
+document.querySelector('#game-unlocked-films').addEventListener('click',openUnlockedFilms);
+
 function rewardStoryFilm(key){
  if(!Object.hasOwn(filmInfo,key)||filmInfo[key].storyXp===false||ledger.stories.rewardedFilms.includes(key))return;
  ledger.stories.rewardedFilms.push(key);

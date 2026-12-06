@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="462">
+<meta name="werner-build" content="463">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -572,6 +572,14 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 #mario-film p{margin:.25rem .5rem;font-size:clamp(.8rem,2.8vw,1rem)}
 #mario-film footer{display:flex;gap:.3rem;justify-content:center;padding:.25rem;flex-wrap:wrap}
 #mario-film footer button{font-size:.85rem;padding:.3rem .5rem}
+#unlocked-films{width:min(calc(100vw - 24px),42rem);max-height:calc(100dvh - 24px);overflow:auto;background:#29202b;color:#ffe4ad;border:1px solid #ad8763;padding:1rem}
+#unlocked-films::backdrop{background:#100c19eb}
+#unlocked-films header{display:flex;align-items:center;justify-content:space-between;gap:.75rem}
+#unlocked-films h2{margin:0;font-size:1.3rem}
+#unlocked-films button{min-height:44px}
+#unlocked-film-list{display:grid;gap:.4rem;margin-top:.75rem}
+#unlocked-film-list button{text-align:left}
+#unlocked-films video:not([hidden]){display:block;width:100%;aspect-ratio:16/9;max-height:48dvh;background:#090911;margin:.75rem 0}
 #detail-envelope-writing{display:none}
 #dorf-detail[data-scene="lohn"] #detail-envelope-writing{display:block;position:absolute;top:51%;left:44%;color:#293957;font:italic clamp(14px,3vw,26px) Georgia,serif;transform:rotate(-8deg)}
 #detail-line{line-height:1.45;min-height:2em}
@@ -928,6 +936,7 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 <button id="game-overview-open" type="button" aria-haspopup="dialog" aria-controls="game-overview">Übersicht über Spielinhalte</button>
 <button id="game-credits" type="button" aria-haspopup="dialog" aria-controls="rigel-finale">Credits</button>
 </details>
+<button id="title-unlocked-films" type="button" aria-haspopup="dialog" aria-controls="unlocked-films">Freigeschaltete Videos</button>
 <p id="game-version" class="hint" role="status" hidden></p>
 <button type="button" id="game-refresh">Spiel aktualisieren</button>
 <details class="save-transfer">
@@ -1051,7 +1060,7 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 </section>
 <button id="kerb-sick" type="button" class="game-button" hidden>Mich draußen übergeben</button>
 <button type="button" id="bladder-wc" hidden>Blase voll · Jetzt aufs WC</button>
-<div class="game-audio"><button type="button" id="save-game-now">Sicherung speichern</button><span id="save-game-status" role="status"></span></div>
+<div class="game-audio"><button type="button" id="save-game-now">Sicherung speichern</button><span id="save-game-status" role="status"></span><button id="game-unlocked-films" type="button" aria-haspopup="dialog" aria-controls="unlocked-films">Freigeschaltete Videos</button></div>
 <div id="online-room" hidden><span id="online-presence" role="status"></span> <button type="button" id="online-copy">Einladung kopieren</button><input id="online-invite" aria-label="Einladungslink" readonly hidden></div>
 <p id="game-update-note" class="hint" role="status" hidden>Ein Update ist verfügbar. Im Hauptmenü wird es geladen.</p>
 <div class="layout">
@@ -1469,6 +1478,12 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 
 <p id="mario-film-status" role="status" hidden>Der Film konnte nicht geladen werden. Tippe auf Abspielen, um es erneut zu versuchen.</p>
 <footer><button type="button" data-next>Weiter</button><button id="mario-film-quest-clue" type="button" hidden>Werner nach dem Hinweis fragen</button><button id="mario-film-close" type="button">Zurück</button></footer></dialog>
+<dialog id="unlocked-films" aria-labelledby="unlocked-films-title">
+<header><h2 id="unlocked-films-title">Freigeschaltete Videos</h2><form method="dialog"><button autofocus>Schließen</button></form></header>
+<video controls playsinline preload="none" hidden></video>
+<p id="unlocked-film-status" role="status"></p>
+<div id="unlocked-film-list"></div>
+</dialog>
 <dialog id="bravo-hits" aria-labelledby="bravo-heading">
 <h2 id="bravo-heading">Bravo Hits an Werners Anlage</h2>
 <div class="bravo-covers">
@@ -2802,8 +2817,18 @@ function speak(name,words,options=[],speechOptions={}){
  setActionMenu(options);
 }
 let locationActionRows=[],locationActionContext=null;
-function locationMenuRows(options,context){
+function locationMenuRows(options,context,followMenuOrder=false){
  const current=context===locationActionContext?locationActionRows:[];
+ if(followMenuOrder){
+   const reusable=current.slice();
+   locationActionRows=options.map(([label,action,settings])=>{
+     const index=reusable.findIndex(row=>row.label===label);
+     const row=index<0?{label}:reusable.splice(index,1)[0];
+     return Object.assign(row,{action,settings,disabledAt:null});
+   });
+   locationActionContext=context;
+   return locationActionRows;
+ }
  const available=options.slice();
  for(const row of current){
    const index=available.findIndex(([label])=>label===row.label);
@@ -2843,7 +2868,9 @@ function setActionMenu(source){
  const holder=document.querySelector('#actions');
  const stable=[locationActions,counterActions,streetOptions,restroomActions].includes(actionMenuSource)&&!mustUseWc();
  const context=stable?[actionMenuSource.name,state.room,state.node,state.seat,playerName()].join('/'):null;
- const rows=stable?locationMenuRows(options,context):options.map(([label,action,settings])=>({label,action,settings}));
+ const conversationMenu=actionMenuSource===counterActions||actionMenuSource===locationActions&&state.seat==='stools';
+ const rows=stable?locationMenuRows(conversationMenu?repeatedTopicsLast(options):options,context,conversationMenu):
+   options.map(([label,action,settings])=>({label,action,settings}));
  if(!stable){locationActionRows=[];locationActionContext=null;}
  const buttons=rows.map(row=>{
    row.button??=addButton(holder,row.label,()=>{
@@ -2875,8 +2902,8 @@ function showMask(){
  document.querySelector('#portrait').src='./werner-mask-portrait.png';
 }
 function lissyConversationActions(){
- return [...keepsakePubActions('Lissy'),...lissyQuestAdvice(),...lissyInventoryAdvice(),
-   ...mowerLissyActions(),...photoTalkActions('Lissy')];
+ return repeatedTopicsLast([...openVillageErrandActions('Lissy'),...keepsakePubActions('Lissy'),...lissyQuestAdvice(),
+   ...lissyInventoryAdvice(),...mowerLissyActions(),...foundItemQuestions('Lissy'),...photoTalkActions('Lissy')]);
 }
 function talkToLissy(){
  if(!pubEveningOpen()||personAsleep('Lissy'))return;
@@ -3137,7 +3164,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 });
 </script>
 <script src="./wegfindung.js?v=226"></script>
-<script src="./mobile-menus.js?v=250"></script>
+<script src="./mobile-menus.js?v=463"></script>
 <script src="./activities.js?v=419"></script>
 <script src="./kartengrafik.js?v=322"></script>
 <script src="./kartenblasen.js?v=322"></script>
@@ -3157,7 +3184,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./stammtisch-95.js?v=440"></script>
 <script src="./kerb.js?v=432"></script>
 <script src="./kerb-puppe.js?v=378"></script>
-<script src="./title-menu.js?v=458"></script>
+<script src="./title-menu.js?v=463"></script>
 <script src="./rimhorn-intro.js?v=458"></script>
 <script src="./save-transfer.js?v=447"></script>
 <script src="./front.js?v=457"></script>
@@ -3177,24 +3204,24 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./fire-practice.js?v=430"></script>
 <script src="./urinal-game.js?v=438"></script>
 <script src="./toiletten.js?v=438"></script>
-<script src="./bildaktionen.js?v=462"></script>
+<script src="./bildaktionen.js?v=463"></script>
 <script src="./nachtverlauf.js?v=312"></script>
 <script src="./abendlauf.js?v=250"></script>
 <script src="./hausgeschichten.js?v=429"></script>
 <script src="./dorf-questketten.js?v=425"></script>
 <script src="./weitere-hausquests.js?v=455"></script>
-<script src="./weitere-dorfauftraege.js?v=462"></script>
-<script src="./foto-geschichten.js?v=453"></script>
-<script src="./quest-telefon.js?v=462"></script>
+<script src="./weitere-dorfauftraege.js?v=463"></script>
+<script src="./foto-geschichten.js?v=463"></script>
+<script src="./quest-telefon.js?v=463"></script>
 <script src="./maehmesser.js?v=462"></script>
 <script src="./dorfgeschichten.js?v=453"></script>
 <script src="./kneipenabende.js?v=246"></script>
 <script src="./kneipen-szenen.js?v=407"></script>
-<script src="./abendgeschichten.js?v=453"></script>
+<script src="./abendgeschichten.js?v=463"></script>
 <script src="./kerb-dartturnier.js?v=332"></script>
 <script src="./zapfanlage-nahaufnahme.js?v=347"></script>
 <script src="./thekendienst.js?v=347"></script>
-<script src="./werner-geschichten.js?v=462"></script>
+<script src="./werner-geschichten.js?v=463"></script>
 <script src="./spaet-in-der-kneipe.js?v=246"></script>
 <script src="./kleine-alltagsszenen.js?v=285"></script>
 <script src="./wuerfel-und-muenze.js?v=409"></script>
@@ -3238,18 +3265,18 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kneipen-geheimnisse.js?v=425"></script>
 <script src="./tuerklopfen.js?v=444"></script>
 <script src="./elleg-dekorieren.js?v=295"></script>
-<script src="./kneipen-fundstuecke.js?v=453"></script>
-<script src="./asbach-vorrat.js?v=462"></script>
+<script src="./kneipen-fundstuecke.js?v=463"></script>
+<script src="./asbach-vorrat.js?v=463"></script>
 <script src="./dorf-nahansichten.js?v=454"></script>
 <script src="./sportheim.js?v=444"></script>
 <script src="./holger-heimweg.js?v=252"></script>
 <script src="./werner-hof.js?v=453"></script>
 <script src="./nachbarhaeuser.js?v=460"></script>
 <script src="./elternhaeuser.js?v=411"></script>
-<script src="./dorf-orte.js?v=462"></script>
+<script src="./dorf-orte.js?v=463"></script>
 <script src="./dorf-jahreszeiten.js?v=426"></script>
 <script src="./minigame-audio.js?v=343"></script>
-<script src="./evening.js?v=457"></script>
+<script src="./evening.js?v=463"></script>
 <script src="./update-check.js?v=236"></script>
 </body>
 </html>

@@ -223,13 +223,13 @@ function openVillageErrandActions(place){
  if(inPub&&(!pubEveningOpen()||personAsleep(place)))return [];
  return Object.entries(openVillageErrands).flatMap(([id,quest])=>{
    const {step}=villageErrandState(id);
-   if(id==='deckelbestellung'&&place==='Lissy'&&[1,villageErrandFinished].includes(step)){
-     const line=step===1?quest.steps[0].line:
-       '„Einer ohne“ war Asbach pur. Frag de Werner nach „Einer ohne“, wenn du die Geschichte noch mal hören willst.';
-     return [[repeatConversationLabel(quest.title),()=>villagePubScene('Lissy',line)]];
-   }
    const visit=quest.steps[step];
-   if(visit?.place!==place||id==='haschertkanister'&&inPub&&haschertFuelAfterHours())return [];
+   if(visit?.place!==place||visit.film){
+     if(!inPub)return [];
+     const previous=quest.steps.slice(0,step).findLast(entry=>entry?.place===place&&entry.line&&!entry.sceneFilm);
+     return previous?[[repeatConversationLabel(quest.title),()=>villagePubScene(place,previous.line)]]:[];
+   }
+   if(id==='haschertkanister'&&inPub&&haschertFuelAfterHours())return [];
    const finish=()=>{
      const next=step===quest.steps.length-1?villageErrandFinished:step+1;
      if(!moveVillageErrand(id,step,next))return;
@@ -246,10 +246,6 @@ function openVillageErrandActions(place){
      if(villageErrandState(id).step!==step)return;
      if(!inPub&&place==='Stanges Klaus')dismissSportShout();
      if(visit.perform){visit.perform();return;}
-     if(visit.film){
-       openStoryFilm(visit.film);
-       return;
-     }
      if(!visit.question){finish();return;}
      const retry=()=>{
        const words='Das passt noch nicht. Geh die Hinweise im Questbuch noch mal durch.';

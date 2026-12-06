@@ -64,7 +64,7 @@ function showSceneActions(title,x,y,options){
  sceneActions.hidden=false;
 }
 function renderFigureActions(selection,options,overview=false){
- const rows=[...options];
+ const rows=['Werner','Lissy'].includes(selection.name)?repeatedTopicsLast(options):[...options];
  if(overview&&!options.some(([text])=>/^Zurück(?:$| )/.test(text))){
    rows.push(['Zurück',()=>{
      const parent=selection.parents.pop()??null;

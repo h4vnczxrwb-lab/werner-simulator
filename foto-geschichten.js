@@ -35,7 +35,7 @@ function photoTalkActions(name){
  ]);
  if(name==='Werner'){
    if(canAskWernerAboutFilms()&&questProgress('marcofoto')==='active')options.push(['Werner nach dem Fußnagel auf dem Foto fragen',startMarcoStory]);
-   if(canAskWernerAboutFilms()&&questProgress('marcofoto')==='done')options.push([repeatConversationLabel(questCalls.marcofoto.title),startMarcoStory]);
+   if(canAskWernerAboutFilms()&&questProgress('marcofoto')==='done')options.push([repeatFilmLabel(questCalls.marcofoto.title),startMarcoStory]);
    if(kegCollected()&&questProgress('fassrabatt')==='active')options.push(['Werner von Elkes abgelaufenen Vorräten erzählen',()=>atWerner(negotiateKegInvoice)]);
    if(questProgress('fassrabatt')==='done')options.push([repeatConversationLabel(questCalls.fassrabatt.title),
      ()=>speak('Werner','Die Elke hat fünf Mark vom Fasspreis abgezogen. So simmer quitt.',locationActions)]);

@@ -703,7 +703,7 @@ function actionList(at,call){
 }
 function counterActions(){
  const actions=actionList('stools',false);
- if(host()==='Lissy')actions.push(...lissyQuestAdvice(),...mowerLissyActions());
+ if(host()==='Lissy')actions.push(...lissyQuestAdvice(),...lissyInventoryAdvice(),...mowerLissyActions());
  actions.push(...openVillageErrandActions(host()));
  actions.push(['Kristall hinter der Theke betrachten',inspectWernerCrystal],['Bravo-Hits-CDs an der Anlage ansehen',openBravoHits]);
  if(ledger.stories.gralleBeerDue)actions.unshift(['Werners Freibier einlösen',claimGralleBeer]);
@@ -725,7 +725,7 @@ function counterActions(){
  const slip=deckSlipAction();
  if(slip)actions.unshift(slip);
  else if(ledger.day%3===1&&!ledger.stories.deckSlip&&ledger.stories.deck?.day!==ledger.day&&playerName()!=='Toady'&&host()==='Werner')actions.push(['Bierdeckel ansehen',offerWrongCoaster]);
- return actions;
+ return repeatedTopicsLast(actions);
 }
 function tableActions(at){
  const actions=actionList(at,true);

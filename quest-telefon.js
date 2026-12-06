@@ -379,8 +379,8 @@ function showLissyQuestAdvice(selected){
    item.done||seen.includes(item.id)?repeatConversationLabel(item.title):'Zu „'+item.title+'“ fragen',
    ()=>showLissyQuestAdvice(item.id),
  ]);
- options.unshift([repeatConversationLabel(quest.title),()=>showLissyQuestAdvice(quest.id)]);
- speak('Lissy',quest.hint+phoneHint,[...options,['Zurück',()=>setActionMenu(locationActions)]]);
+ options.push([repeatConversationLabel(quest.title),()=>showLissyQuestAdvice(quest.id)]);
+ speak('Lissy',quest.hint+phoneHint,[...repeatedTopicsLast(options),['Zurück',()=>setActionMenu(locationActions)]]);
 }
 
 const questJournal=document.querySelector('#quest-journal');

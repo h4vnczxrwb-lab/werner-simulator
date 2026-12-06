@@ -350,7 +350,7 @@ function initTitleMenu(){
    }
  });
  const startOnInteraction=event=>{
-   if(gameStarted||!musicWanted||externalGameMusic||titleMusicRunning||event.target.closest('#title-music,#new-game,#new-kerb,#game-credits'))return;
+   if(gameStarted||!musicWanted||externalGameMusic||titleMusicRunning||event.target.closest('#title-music,#new-game,#new-kerb,#game-credits,#title-unlocked-films'))return;
    startTitleMusic();
  };
  titleScreen.addEventListener('pointerup',startOnInteraction);

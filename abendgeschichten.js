@@ -402,12 +402,11 @@ function tvActions(){
      speak(wernerSleepAtTv(performance.now()/1000)?playerName():'Werner',
        wernerSleepAtTv(performance.now()/1000)?'Das Bild grisselt weiter. Werner schnarcht.':'Vorsicht, ich guck doch gerade!',tvActions);
    }]);
-   if(!wernerSleepAtTv(t))options.push(['Mit Werner unterhalten',talkToWerner],...wernerMemoryActions(),...wernerKerbTreeActions(tvActions),...wernerVolumeActions(tvActions),...wernerSecretTrade(tvActions),...pubFindTalkOptions('Werner'),
+   if(!wernerSleepAtTv(t))options.push(['Mit Werner unterhalten',talkToWerner],...wernerMemoryActions(),...openVillageErrandActions('Werner'),...wernerKerbTreeActions(tvActions),...wernerVolumeActions(tvActions),...wernerSecretTrade(tvActions),...pubFindTalkOptions('Werner'),
      ...gralleErrandActions().filter(([,action])=>action===deliverGralleKeg),
      ...asbachCounterActions('Werner').slice(0,-1));
  }
- options.push(['Zurück zum Stammtisch',()=>travel('regulars',regulars)]);
- return options;
+ return [...repeatedTopicsLast(options),['Zurück zum Stammtisch',()=>travel('regulars',regulars)]];
 }
 function advanceTvScene(t){
  if(state.node!=='chair'||state.room!=='ground'||!eveningScenes.tvSeated||eveningScenes.tvSnoozed||!wernerSleepAtTv(t))return;

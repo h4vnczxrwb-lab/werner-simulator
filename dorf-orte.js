@@ -470,6 +470,9 @@ function advanceGralleErrand(t){
  showSceneSpeech('Werner',gralleRequest,7,{nearby:canAskWernerForKeg,onStart:startGralleErrand});
 }
 function gralleErrandActions(){
+ if(ledger.stories.gralleErrand==='erledigt'&&!personAsleep('Werner'))return [[
+   repeatConversationLabel('Elkes Bierfass'),()=>villagePubScene('Werner','Das Fass von der Elke hast du mir gebracht. Damit war der Abend gerettet.'),
+ ]];
  if(ledger.stories.gralleErrand==='fass'&&!personAsleep('Werner'))return [['Werner Elkes Bierfass bringen',deliverGralleKeg]];
  if(canAskWernerForKeg())return [['Werner nach dem Biervorrat fragen',askGralleErrand]];
  return [];

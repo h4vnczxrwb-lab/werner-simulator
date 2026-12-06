@@ -55,6 +55,9 @@ function asbachCounterActions(name=host()){
  const stock=ledger.asbach;
  const options=[['Asbach-Wandspender ansehen',asbachStockStatus]];
  if(stock.phase==='flasche')options.unshift(['Drei-Liter-Flasche abgeben',()=>deliverSportAsbach(name)]);
+ else if(stock.phase==='erledigt')options.unshift([
+   repeatConversationLabel('Asbach-Nachschub'),()=>villagePubScene(name,'Die Drei-Liter-Flasche vom Sportheim hast du schon abgeliefert.'),
+ ]);
  else if(stock.phase!=='erledigt'&&questAccess('asbach'))options.unshift([
    stock.hinted?repeatConversationLabel('Asbach-Nachschub'):'Nach Asbach-Nachschub fragen',()=>askSportAsbach(name),
  ]);

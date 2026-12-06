@@ -313,19 +313,27 @@ function inventoryItems(){
  return items;
 }
 function lissyInventoryAdvice(){
- if(!pubEveningOpen()||personAsleep('Lissy')||!inventoryItems().some(item=>item[3]))return [];
- return [['Lissy einen Fund zeigen',showLissyInventoryAdvice]];
+ if(!pubEveningOpen()||personAsleep('Lissy'))return [];
+ if(inventoryItems().some(item=>item[3]&&!ledger.stories.lissyAdvice.finds.includes(item[1])))
+   return [['Lissy einen Fund zeigen',showLissyInventoryAdvice]];
+ return ledger.stories.lissyAdvice.finds.length?[[repeatConversationLabel('Funde bei Lissy'),showLissyInventoryAdvice]]:[];
 }
 function showLissyInventoryAdvice(){
  if(!pubEveningOpen()||personAsleep('Lissy'))return;
  const back=['Zurück',()=>setActionMenu(locationActions)];
- const options=inventoryItems().filter(item=>item[3]).map(([,name,,hint])=>[
-   ledger.stories.lissyAdvice.finds.includes(name)?repeatConversationLabel(name):name,()=>{
-   if(!pubEveningOpen()||personAsleep('Lissy')||!inventoryItems().some(item=>item[1]===name&&item[3]))return;
-   rememberLissyAdvice('finds',name);
-   speak('Lissy',hint,[['Noch einen Fund zeigen',showLissyInventoryAdvice],back]);
- }]);
- speak('Lissy','Was hast du denn da gefunden?',[...options,back]);
+ const seen=ledger.stories.lissyAdvice.finds;
+ const finds=new Map(inventoryItems().filter(item=>item[3]).map(([,name,,hint])=>[name,hint]));
+ const options=[...new Set([...finds.keys(),...seen])].map(name=>[
+   seen.includes(name)?repeatConversationLabel(name):name,()=>{
+     if(!pubEveningOpen()||personAsleep('Lissy'))return;
+     const item=inventoryItems().find(item=>item[1]===name&&item[3]);
+     if(!item&&!seen.includes(name))return;
+     if(item)rememberLissyAdvice('finds',name);
+     speak('Lissy',item?.[3]??'Darüber haben wir schon gesprochen. Den Fund hast du nicht mehr dabei.',
+       [['Zu den Funden',showLissyInventoryAdvice],back]);
+   },
+ ]);
+ speak('Lissy','Was hast du denn da gefunden?',[...repeatedTopicsLast(options),back]);
 }
 function openInventory(){
  if(!gameStarted||inventoryDialog.open)return;
