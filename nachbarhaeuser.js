@@ -4,6 +4,7 @@ const neighborHouses=document.querySelector('#neighbor-houses');
 const neighborWalker=document.querySelector('#neighbor-walker');
 const iddeHomeDoor=document.querySelector('#idde-home-door');
 const toadyHomeDoor=document.querySelector('#toady-home-door');
+const petraShout=document.querySelector('#petra-shout');
 const neighborReducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const neighborSidewalk=[50,83];
 const iddeDoorPath=[[73,83],[72.4,78],[71.4,69.5],[70.7,66.1]];
@@ -74,6 +75,7 @@ function resetNeighborHouses(){
  clearTimeout(neighborTimer);
  clearTimeout(petraCallTimer);
  petraCallTimer=null;
+ petraShout.hidden=true;
  cancelAnimationFrame(neighborFrame);
  neighborTimer=null;
  neighborFrame=null;
@@ -122,22 +124,18 @@ function schedulePetraCall(delay,next){
  clearTimeout(petraCallTimer);
  petraCallTimer=setTimeout(()=>{
    petraCallTimer=null;
-   if(villageDialog.open&&!neighborHouses.hidden&&!iddeHomeDoor.hidden)next();
+   if(villageDialog.open&&!neighborHouses.hidden)next();
  },delay);
 }
 function petraCallsMarkus(){
- setVillageScene('Petra','Maaaaaaarguuuuuuss!!!!');
+ petraShout.hidden=false;
  schedulePetraCall(4400,()=>{
-   villageDialog.dataset.petraQuiet='';
+   petraShout.hidden=true;
    schedulePetraCall(6500,petraCallsMarkus);
  });
 }
 function setNeighborDoors(enabled){
  gardenGate.hidden=iddeHomeDoor.hidden=toadyHomeDoor.hidden=!enabled;
- if(!enabled){
-   clearTimeout(petraCallTimer);
-   petraCallTimer=null;
- }
 }
 function visitNeighborHouses(){
  neighborHouses.hidden=false;
@@ -145,6 +143,7 @@ function visitNeighborHouses(){
  neighborFacing=1;
  placeNeighborWalker(neighborSidewalk);
  setNeighborDoors(true);
+ setVillageScene('','');
  petraCallsMarkus();
 }
 function walkToIddesDoor(){
@@ -164,14 +163,6 @@ function walkToIddesDoor(){
      stepAsideAtNeighborDoor(iddeDoorPath,-1);
      setVillageScene('','Ding Dong!');
      waitAtNeighborHouses(1500,()=>meetKeepsakeHost('brotdose'));
-   }else if(playerName()==='Idde'){
-     playDoorbell();
-     stepAsideAtNeighborDoor(iddeDoorPath,-1);
-     setVillageScene('','Ding Dong!');
-     waitAtNeighborHouses(1500,()=>{
-       showOwnHomeReply('Idde');
-       waitAtNeighborHouses(3400,()=>returnFromNeighborDoor(iddeDoorPath));
-     });
    }else{
      setVillageScene(playerName(),'Lieber nicht. Petra scheint sauer zu sein.');
      waitAtNeighborHouses(2500,()=>returnFromNeighborDoor(iddeDoorPath));
@@ -180,6 +171,7 @@ function walkToIddesDoor(){
 }
 function returnFromNeighborDoor(path,callOnWalk=false){
  clearVillageDoorFocus();
+ setVillageScene('','');
  if(callOnWalk)petraCallsMarkus();
  walkAtNeighborHouses([...path.slice(0,-1).reverse(),neighborSidewalk],()=>{
    setNeighborDoors(true);

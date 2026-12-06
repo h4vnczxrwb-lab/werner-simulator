@@ -280,7 +280,6 @@ function showVillageItem(asset,name){
 function setVillageScene(speaker,words,action='',next=null,alternative=null,extra=null){
  villageItemPreview.hidden=true;
  showVillageErrandActions([]);
- delete villageDialog.dataset.petraQuiet;
  villageSpeaker.textContent=speaker;
  villageDialogue.textContent=words;
  villageAction.textContent=action;
