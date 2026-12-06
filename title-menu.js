@@ -10,6 +10,11 @@ const titleScreen=document.querySelector('#title-screen');
 const gameScreen=document.querySelector('#game-screen');
 const loadButton=document.querySelector('#load-game');
 const savedGameList=document.querySelector('#saved-games');
+const savedGameRows=document.querySelector('#saved-game-rows');
+const savedGameSort=document.querySelector('#saved-game-sort');
+const savedGameCount=document.querySelector('#saved-game-count');
+const savedGameMessage=document.querySelector('#saved-game-message');
+const saveDateFormat=new Intl.DateTimeFormat('de-DE',{dateStyle:'short',timeStyle:'short'});
 const titleMusicButton=document.querySelector('#title-music');
 const newGameButton=document.querySelector('#new-game');
 const newKerbButton=document.querySelector('#new-kerb');
@@ -30,8 +35,8 @@ function saveRead(key){
 }
 function saveWrite(key,value){
  temporarySaves.set(key,value);
- try{localStorage.setItem(key,value);}
- catch{/* The local fallback keeps this visit playable. */}
+ try{localStorage.setItem(key,value);return true;}
+ catch{return false; /* The local fallback keeps this visit playable. */}
 }
 function saveJson(key,fallback){
  try{return JSON.parse(saveRead(key))??fallback;}catch{return fallback;}
@@ -63,34 +68,94 @@ function currentCheckpoint(id){
    minutes:evening.minutes,late:state.late,selfServiceFrom:evening.selfServiceFrom,shirtOn:state.shirtOn,boxers:evening.autoBoxers,lampDents:pubLamps.map(shade=>shade.dents.slice()),streetReturn:returningFromPub(),kerb:kerb.active};
 }
 function writeCheckpoint(checkpoint){
- saveWrite(saveIndexKey,JSON.stringify([checkpoint,...savedRuns().filter(game=>game.id!==checkpoint.id)]));
+ return saveWrite(saveIndexKey,JSON.stringify([checkpoint,...savedRuns().filter(game=>game.id!==checkpoint.id)]));
 }
 function saveGameCheckpoint(){
  if(activeRun)writeCheckpoint(currentCheckpoint(activeRun));
 }
 function copyGameLedgers(from,to,current=null){
+ let written=0,persisted=true;
  for(const role of roles){
    const value=current&&role===playerName()?current:checkedLedger(saveJson(gameLedgerKey(from,role),null),role);
-   if(value)saveWrite(gameLedgerKey(to,role),JSON.stringify(value));
+   if(value){
+     written++;
+     if(!saveWrite(gameLedgerKey(to,role),JSON.stringify(value)))persisted=false;
+   }
  }
+ return written>0&&persisted;
+}
+const saveSnapshotError='Der Browser konnte die Sicherung nicht speichern. Deine bisherigen Spielstände sind weiter da.';
+
+function createSaveSnapshot(checkpoint,current=null){
+ const id=newSaveId();
+ const from=checkpoint.id;
+ const before=temporarySaves.get(saveIndexKey);
+ const copy={...checkpoint,id,seed:checkpoint.seed??checkpoint.manualOf??from,
+   manual:true,manualOf:from,updated:Date.now()};
+ if(copyGameLedgers(from,id,current)&&writeCheckpoint(copy))return true;
+ // Only discard the new, incomplete copy.
+ for(const role of roles){
+   const key=gameLedgerKey(id,role);
+   temporarySaves.delete(key);
+   try{localStorage.removeItem(key);}catch{/* Browser storage may be unavailable. */}
+ }
+ if(before===undefined)temporarySaves.delete(saveIndexKey);
+ else temporarySaves.set(saveIndexKey,before);
+ return false;
 }
 function saveGameNow(){
  if(!gameStarted||!activeRun)return;
- const existing=savedRuns().find(game=>game.manualOf===activeRun);
- const id=existing?.id??newSaveId();
- copyGameLedgers(activeRun,id,ledger);
- writeCheckpoint({...currentCheckpoint(id),manual:true,manualOf:activeRun});
- document.querySelector('#save-game-status').textContent='Gespeichert · Abend '+ledger.day+' · '+formatHour(evening.minutes);
+ const saved=createSaveSnapshot(currentCheckpoint(activeRun),ledger);
+ document.querySelector('#save-game-status').textContent=saved?
+   'Neue Sicherung gespeichert · Abend '+ledger.day+' · '+formatHour(evening.minutes):saveSnapshotError;
+}
+function saveListProgress(game){
+ let xp=0,bestRole=game.role,finished=false;
+ for(const role of roles){
+   const progress=saveJson(gameLedgerKey(game.id,role),null)?.progress;
+   const points=progressCount(progress?.xp);
+   const score=progress?.xpVersion===2?points:upgradeRankXp(points);
+   if(score>xp||score===xp&&role===game.role){
+     xp=score;
+     bestRole=role;
+   }
+   finished||=progress?.finaleSeen===true;
+ }
+ return {xp,bestRole,finished};
+}
+function renderSavedGameList(games=gameCheckpoints()){
+ const rows=games.map(game=>({game,...saveListProgress(game)}));
+ if(savedGameSort.value==='xp')rows.sort((a,b)=>b.xp-a.xp);
+ savedGameCount.textContent=games.length===1?'1 Spielstand':games.length+' Spielstände';
+ savedGameRows.replaceChildren();
+ for(const {game,xp,bestRole,finished} of rows){
+   const row=document.createElement('div');
+   row.className='saved-game-row';
+   const label=game.id==='legacy'?'Bisheriger Spielstand':game.manual?'Sicherung':'Automatisch gespeichert';
+   const stamp=game.updated>0&&game.updated<=8.64e15?saveDateFormat.format(game.updated):'';
+   const parts=[label,game.leaderboardName,displayGuestName(game.role),'Abend '+game.day,
+     Number.isInteger(game.minutes)?formatHour(game.minutes):'',
+     xp+' XP'+(bestRole===game.role?'':' ('+displayGuestName(bestRole)+')'),rankForExperience(xp).title,
+     finished?'Finale freigeschaltet':'',stamp];
+   const load=addButton(row,parts.filter(Boolean).join(' · '),()=>enterGame(game));
+   if(!game.manual)addButton(row,'Sicherungskopie anlegen',()=>{
+     const saved=createSaveSnapshot(game);
+     savedGameMessage.textContent=saved?'Sicherungskopie angelegt.':saveSnapshotError;
+     savedGameMessage.hidden=false;
+     if(saved){
+       renderSavedGameList();
+       savedGameRows.querySelector('button')?.focus();
+     }else load?.focus();
+   });
+   savedGameRows.append(row);
+ }
 }
 function updateMenu(){
  const games=gameCheckpoints();
  loadButton.disabled=games.length===0;
  document.querySelector('#resume-game').disabled=!games.length;
- savedGameList.replaceChildren();
- for(const game of games){
-   const label=game.id==='legacy'?'Bisheriger Spielstand':game.manual?'Manuell gespeichert':'Automatisch gespeichert';
-   addButton(savedGameList,label+(game.leaderboardName?' · '+game.leaderboardName:'')+' · '+displayGuestName(game.role)+' · Abend '+game.day+(Number.isInteger(game.minutes)?' · '+formatHour(game.minutes):''),()=>enterGame(game));
- }
+ renderSavedGameList(games);
+ savedGameMessage.hidden=true;
  savedGameList.hidden=true;
  loadButton.setAttribute('aria-expanded','false');
 }
@@ -228,7 +293,8 @@ function initTitleMenu(){
  initRanking();
  updateMenu();
  document.querySelector('#resume-game').addEventListener('click',()=>{
-   const game=gameCheckpoints()[0];
+   const games=gameCheckpoints();
+   const game=games.find(entry=>!entry.manual)??games[0];
    if(game)enterGame(game);
  });
  const options=document.querySelector('#new-run-options');
@@ -259,7 +325,15 @@ function initTitleMenu(){
  loadButton.addEventListener('click',()=>{
    savedGameList.hidden=!savedGameList.hidden;
    loadButton.setAttribute('aria-expanded',String(!savedGameList.hidden));
-   if(!savedGameList.hidden)savedGameList.querySelector('button')?.focus();
+   if(!savedGameList.hidden){
+     renderSavedGameList();
+     savedGameRows.scrollTop=0;
+     (savedGameRows.querySelector('button')??savedGameSort).focus();
+   }
+ });
+ savedGameSort.addEventListener('change',()=>{
+   renderSavedGameList();
+   savedGameRows.scrollTop=0;
  });
  titleMusicButton.addEventListener('click',()=>{
    musicWanted=!titleMusicRunning;

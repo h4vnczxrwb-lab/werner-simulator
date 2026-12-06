@@ -49,12 +49,12 @@ function validateSaveBackup(backup){
    }));
    if(!Object.hasOwn(ledgers,role))return null;
    const {room,node,seat,returnNode,minutes,late,shirtOn,streetReturn,kerb,x,y,facing,seatIndex}=checkpoint;
-   const restored={role,day:ledgers[role].day};
+   const restored={role,day:ledgers[role].day,manual:checkpoint.manual===true};
    if(typeof checkpoint.seed==='string'&&checkpoint.seed.length<=120)restored.seed=checkpoint.seed;
    if(typeof node==='string'&&Object.hasOwn(nodes,node)&&Number.isInteger(minutes)){
      Object.assign(restored,{room:['basement','street'].includes(room)?room:'ground',node,minutes,
        seat:typeof seat==='string'?seat:null,returnNode:typeof returnNode==='string'?returnNode:null,
-       late:late===true,shirtOn:shirtOn!==false,streetReturn:streetReturn===true,kerb:kerb===true,manual:checkpoint.manual===true});
+       late:late===true,shirtOn:shirtOn!==false,streetReturn:streetReturn===true,kerb:kerb===true});
      if(Number.isFinite(x)&&Number.isFinite(y)&&x>=0&&x<=440&&y>=0&&y<=330)Object.assign(restored,{x,y,facing:facing===-1?-1:1});
      if(Number.isInteger(seatIndex)&&seatIndex>=0&&seatIndex<(seating[seat]?.length??0))restored.seatIndex=seatIndex;
    }

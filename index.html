@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="446">
+<meta name="werner-build" content="447">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -56,8 +56,13 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 .title-actions:has(#new-run-options:not([hidden])) > :not(#new-run-options):not(#start-status){display:none}
 #start-status:empty{display:none}
 .title-actions #new-game:hover,.title-actions #new-game:focus-visible{background:#ffda91}
-.saved-games{display:grid;gap:5px;max-height:160px;overflow:auto}
-.saved-games button{font-size:.8rem}
+.saved-games{grid-column:1/-1;width:100%;display:grid;gap:8px;min-width:0}
+.saved-games label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.8rem;color:#edd0aa}
+.saved-games select{min-width:0;min-height:44px;background:#30252d;color:#ffe4ad;border:1px solid #906951}
+.saved-game-rows{display:grid;align-content:start;gap:7px;max-height:min(60dvh,38rem);overflow:auto;overscroll-behavior:contain}
+.saved-game-row{display:grid;gap:4px;padding:4px;border:1px solid #69505e}
+.saved-game-row button{font-size:.8rem;white-space:normal;overflow-wrap:anywhere}
+.saved-games p{margin:0}
 .title-scene{margin:0;min-width:0;display:grid;align-items:center;background:#261d2a}
 .title-scene img{aspect-ratio:3/2;display:block;width:100%;height:auto;object-fit:cover;image-rendering:pixelated}
 #rimhorn-intro{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#15121a;color:#fff0d4;overflow:hidden}
@@ -855,7 +860,14 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 <p class="title-intro">Ein Point-and-Click-Adventure mit vielen kleinen Minispielen und einer gehörigen Portion Humor. <strong>Schaffst du es, Werners großes Geheimnis zu lüften?</strong></p>
 <div class="title-actions">
 <button id="load-game" type="button" aria-expanded="false" aria-controls="saved-games">Spiel laden</button>
-<div id="saved-games" class="saved-games" hidden></div>
+<div id="saved-games" class="saved-games" hidden>
+<p id="saved-game-count" class="hint"></p>
+<label for="saved-game-sort">Sortierung
+<select id="saved-game-sort"><option value="recent">Zuletzt gespeichert</option><option value="xp">Meiste XP</option></select>
+</label>
+<div id="saved-game-rows" class="saved-game-rows" role="region" aria-label="Gespeicherte Spielstände" tabindex="0"></div>
+<p id="saved-game-message" class="hint" role="status" hidden></p>
+</div>
 <button type="button" id="resume-game" disabled>Spiel fortsetzen</button>
 <button id="new-game" type="button" disabled>Neues Spiel</button>
 <button id="new-kerb" type="button" disabled>Rimmener Kerb starten</button>
@@ -1023,7 +1035,7 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 </section>
 <button id="kerb-sick" type="button" class="game-button" hidden>Mich draußen übergeben</button>
 <button type="button" id="bladder-wc" hidden>Blase voll · Jetzt aufs WC</button>
-<div class="game-audio"><button type="button" id="save-game-now">Spiel speichern</button><span id="save-game-status" role="status"></span></div>
+<div class="game-audio"><button type="button" id="save-game-now">Sicherung speichern</button><span id="save-game-status" role="status"></span></div>
 <div id="online-room" hidden><span id="online-presence" role="status"></span> <button type="button" id="online-copy">Einladung kopieren</button><input id="online-invite" aria-label="Einladungslink" readonly hidden></div>
 <p id="game-update-note" class="hint" role="status" hidden>Ein Update ist verfügbar. Im Hauptmenü wird es geladen.</p>
 <div class="layout">
@@ -3125,9 +3137,9 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./stammtisch-95.js?v=440"></script>
 <script src="./kerb.js?v=432"></script>
 <script src="./kerb-puppe.js?v=378"></script>
-<script src="./title-menu.js?v=446"></script>
+<script src="./title-menu.js?v=447"></script>
 <script src="./rimhorn-intro.js?v=353"></script>
-<script src="./save-transfer.js?v=320"></script>
+<script src="./save-transfer.js?v=447"></script>
 <script src="./front.js?v=444"></script>
 <script src="./haschert.js?v=444"></script>
 <script src="./kneipensprueche.js?v=184"></script>
