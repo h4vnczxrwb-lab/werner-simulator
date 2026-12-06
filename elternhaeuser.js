@@ -10,8 +10,9 @@ const kaiGrandmotherCall=document.querySelector('#kai-grandmother-call');
 const leoOnBalcony=document.querySelector('#leo-on-balcony');
 const leoWindowPennant=document.querySelector('#leo-window-pennant');
 const timGardenFlag=document.querySelector('#tim-garden-flag');
-const timFlagPaint=timGardenFlag.getContext('2d');
+const timFlagPaint=timGardenFlag.querySelector('canvas').getContext('2d');
 const thaiFlagStripes=['#a72f3c','#f0eadc','#333556','#333556','#f0eadc','#a72f3c'];
+const mexicanFlagStripes=['#287455','#eee2cc','#bb3d3a'];
 const timFlagQuestion=['Leo nach der Flagge fragen',askLeoAboutOn];
 const leoCanvas=leoOnBalcony.getContext('2d');
 const leoSprites=new Image();
@@ -89,7 +90,7 @@ function refreshTimHomePennant(){
 }
 function paintTimGardenFlag(now){
  if(timGardenFlag.hidden)return;
- timFlagPaint.clearRect(0,0,timGardenFlag.width,timGardenFlag.height);
+ timFlagPaint.clearRect(0,0,timFlagPaint.canvas.width,timFlagPaint.canvas.height);
  timFlagPaint.fillStyle='#594337';
  timFlagPaint.fillRect(2,2,2,33);
  timFlagPaint.fillStyle='#b89963';
@@ -238,11 +239,11 @@ function visitRaymundosHome(){
  setVillageScene(playerName(),'Ob der Raymundo daheim ist?','Klingeln',ringAtRaymundosHome);
 }
 function drawRaymundoFlag(){
- const paint=raymundoFlag.getContext('2d');
+ const paint=raymundoFlag.querySelector('canvas').getContext('2d');
  paint.clearRect(0,0,26,20);
  paint.fillStyle='#4b342e';
  paint.fillRect(1,2,24,2);
- ['#287455','#eee2cc','#bb3d3a'].forEach((color,index)=>{
+ mexicanFlagStripes.forEach((color,index)=>{
    paint.fillStyle=color;
    paint.fillRect(2+index*7,4,7,14);
  });
@@ -258,6 +259,79 @@ function drawRaymundoFlag(){
  paint.fillRect(16,12,1,2);
  paint.fillStyle='#211a2140';
  paint.fillRect(2,16,21,2);
+}
+function paintMexicanFlagEmblem(paint,x,y){
+ const ink={b:'#593a2a',a:'#b18546',g:'#40704b',l:'#72864f',r:'#87443d'};
+ const emblem=[
+   '....b................', '...bbb.......aa......', '..bbab......abaa.....',
+   '.bbabbb....abbaggg...', '.bbbabbb..abbab..g...', '..bbabbbbabbbb...gg..',
+   '..bababbbbbb......g..', '...bababbbb...gggg...',
+   '....babbbb...gg..g...', '.....bbbbaagg.....g..', '......bbabbaggg..g...',
+   '......ab.ba...ggg....', '.....aaggaggg........', '....gggggggggg.......',
+   '.l....ggggggg....l...', '.gl...g.ggg.g...lg...', '..gl...ggg.g...lg....',
+   '...gl...ggg...lg.....', '.....lllggglll.......', '........rgr..........',
+ ];
+ emblem.forEach((row,dy)=>[...row].forEach((pixel,dx)=>{
+   if(!ink[pixel])return;
+   paint.fillStyle=ink[pixel];
+   paint.fillRect(x+dx,y+dy,1,1);
+ }));
+}
+function familyFlagImage(mexican){
+ const art=document.createElement('canvas');
+ art.width=176;
+ art.height=128;
+ const paint=art.getContext('2d');
+ const x=17,y=19,width=mexican?140:126,height=mexican?80:84;
+ paint.fillStyle=mexican?'#56443a':'#38463b';
+ paint.fillRect(0,0,art.width,art.height);
+ paint.fillStyle=mexican?'#645044':'#465347';
+ for(let row=0;row<8;row++){
+   for(let col=0;col<11;col++){
+     if((col*7+row*11)%5<2)paint.fillRect(col*16+(row%2)*8,row*16,13,12);
+   }
+ }
+ paint.fillStyle='#241c23';
+ paint.fillRect(x-5,y-7,5,height+26);
+ paint.fillStyle='#ae885b';
+ paint.fillRect(x-4,y-8,2,height+26);
+ paint.fillStyle='#e7bb73';
+ paint.fillRect(x-5,y-9,5,3);
+ const cloth=document.createElement('canvas');
+ cloth.width=width;
+ cloth.height=height;
+ const flag=cloth.getContext('2d');
+ const stripes=mexican?mexicanFlagStripes:thaiFlagStripes;
+ stripes.forEach((color,index)=>{
+   flag.fillStyle=color;
+   if(mexican){
+     const edge=Math.round(index*width/3);
+     flag.fillRect(edge,0,Math.round((index+1)*width/3)-edge,height);
+   }else flag.fillRect(0,index*14,width,14);
+ });
+ if(mexican)paintMexicanFlagEmblem(flag,Math.floor(width/2)-10,Math.floor(height/2)-10);
+ for(let col=0;col<width;col++){
+   const fold=Math.round(Math.sin(col/11)*Math.min(5,col/12));
+   paint.drawImage(cloth,col,0,1,height,x+col,y+fold,1,height);
+   const shadow=Math.sin(col/9+.8);
+   paint.fillStyle=shadow>0?'#281c2b'+(shadow>.55?'27':'13'):'#ffe3c3'+(shadow<-.55?'23':'12');
+   paint.fillRect(x+col,y+fold,1,height);
+   paint.fillStyle='#281c2b54';
+   paint.fillRect(x+col,y+fold+height-2,1,2);
+ }
+ return art.toDataURL();
+}
+function inspectTimGardenFlag(){
+ if(timGardenFlag.hidden)return;
+ openQuestItemDetail(()=>familyFlagImage(false),'Thailand-Flagge',
+   'Oh, eine Thailand-Flagge. Leos Frau On ist aus Thailand. Tim sagt immer, er muss manchmal draußen im Auto schlafen, weil die beiden so viel Krach machen. Was er damit wohl meint?',
+   null,'Thailand-Flagge mit rot-weiß-blauen Streifen am Gartenmast.');
+}
+function inspectRaymundoFlag(){
+ if(raymundoFlag.hidden)return;
+ openQuestItemDetail(()=>familyFlagImage(true),'Mexiko-Flagge',
+   'Raymundo ist halb Mexikaner. Seine Mama stammt aus Mexiko. Das muss irgendwo kurz hinter Italien sein.',
+   null,'Mexiko-Flagge mit grünen, weißen und roten Streifen und einem Adler auf einem Kaktus.');
 }
 function ringAtRaymundosHome(){
  playDoorbell();
@@ -321,7 +395,9 @@ function answerKaiParents(){
  });
 }
 timHomeBell.addEventListener('click',()=>villageAction.click());
+timGardenFlag.addEventListener('click',inspectTimGardenFlag);
 patrickManuelHomeBell.addEventListener('click',()=>villageAction.click());
 michaelHomeBell.addEventListener('click',()=>villageAction.click());
 raymundoHomeBell.addEventListener('click',()=>villageAction.click());
+raymundoFlag.addEventListener('click',inspectRaymundoFlag);
 kaiHomeBell.addEventListener('click',()=>villageAction.click());

@@ -1,6 +1,11 @@
 'use strict';
 
 const periodStories = [
+ ['Heiße Hexe', [
+  'Eigentlich müsst der Werner Heiße-Hexe-Pizza haben. So wie im Schwimmbad. Die schmeckt richtig gut.',
+  'Wir könnten ihn mal fragen. Aber dann will ich die auch aus der Pappschachtel essen.',
+  'Und wenn du aufs Klo rennst, pfeift Werner und ruft: Am Beckenrand wird net gerannt!',
+ ]],
  ['Windows 95', [
   'Wie läuft bei euch Win95? Ich hab noch 3.11 drauf.',
   'Ganz gut. Aber wenn ich »Start« drücke, ist da auch »Beenden«.',

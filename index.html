@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="468">
+<meta name="werner-build" content="469">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -493,16 +493,20 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 #patrick-manuel-home-bell{left:33%;top:48%;width:13%;height:20%}
 #michael-home-bell{left:52%;top:47%;width:12%;height:20%}
 #raymundo-home-bell{left:52%;top:54%;width:14%;height:30%}
-#tim-garden-flag{position:absolute;left:36%;top:56%;width:5.5%;height:auto;image-rendering:pixelated;pointer-events:none}
+#village-place-picture .family-flag{position:absolute;min-height:0;padding:0;border:0;background:transparent;cursor:zoom-in}
+.family-flag canvas{display:block;width:100%;height:auto;image-rendering:pixelated;pointer-events:none}
+.family-flag::after{content:'';position:absolute;inset:-6px}
+#tim-garden-flag{left:36%;top:56%;width:5.5%}
 #village-place #leo-window-pennant{position:absolute;left:56%;top:44%;width:4%;min-height:0;padding:0;border:0;background:transparent;cursor:zoom-in;filter:brightness(.88) drop-shadow(1px 1px 0 #46271988)}
 #village-place-picture #lupita-window-cassette{position:absolute;left:36%;top:55%;width:max(11%,44px);min-height:44px;transform:translate(-50%,-50%);padding:0 10px;background:transparent;border:0}
 #village-place-picture #lupita-window-cassette:focus-visible img{outline:2px solid #ffdd9c}
-#raymundo-home-flag{position:absolute;left:62%;top:46%;width:5.8%;height:auto;image-rendering:pixelated;filter:drop-shadow(1px 2px 1px #211a2170);pointer-events:none}
+#raymundo-home-flag{left:62%;top:46%;width:5.8%;filter:drop-shadow(1px 2px 1px #211a2170)}
 #kai-home-bell{left:38%;top:42%;width:12%;height:16%}
 #kai-grandmother-call{margin-inline-start:auto;background:#f3e1c7;overflow-wrap:anywhere}
 #fire-station-bell{left:49%;top:55%;width:10%;height:23%}
 #leo-on-balcony{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}
 #village-place-picture button:is(:hover,:active,:focus-visible){outline:none;border-color:transparent;background:transparent;box-shadow:none}
+#village-place-picture button.family-flag:focus-visible{outline:2px solid #ffdd9c;outline-offset:3px}
 #village-place-picture button{-webkit-tap-highlight-color:transparent}
 #village-place .speech-bubble{margin-bottom:.75rem}
 #sport-shout:not([hidden]) + #village-place-dialogue{display:none}
@@ -1409,7 +1413,7 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 <button type="button" class="pub-yard-wc" id="pub-yard-men" aria-label="Linke WC-Tür" hidden></button>
 <button type="button" class="pub-yard-wc" id="pub-yard-women" aria-label="Rechte WC-Tür" hidden></button>
 <button id="leo-window-pennant" type="button" aria-label="Leos Köln-Wimpel am Balkon ansehen" hidden><img src="./wimpel-koeln.png" alt=""></button>
-<canvas id="tim-garden-flag" width="32" height="36" role="img" aria-label="Kleine Thailandflagge im Garten" hidden></canvas>
+<button id="tim-garden-flag" class="family-flag" type="button" aria-label="Thailand-Flagge ansehen" aria-haspopup="dialog" hidden><canvas width="32" height="36" aria-hidden="true"></canvas></button>
 <canvas id="leo-on-balcony" width="640" height="480" role="img" aria-label="Leo läuft auf den Balkon" hidden></canvas>
 <button type="button" id="tim-home-bell" aria-label="Bei Tim klingeln" hidden></button>
 <button type="button" id="patrick-manuel-home-bell" aria-label="Bei Patrick und Manuel klingeln" hidden></button>
@@ -1419,7 +1423,7 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 <button type="button" id="michael-home-bell" aria-label="Bei Michael klingeln" hidden></button>
 <button type="button" id="raymundo-home-bell" aria-label="Bei Raymundo klingeln" hidden></button>
 <button type="button" id="lupita-window-cassette" aria-label="Das Fenster genauer ansehen" hidden></button>
-<canvas id="raymundo-home-flag" width="26" height="20" role="img" aria-label="Kleine Mexiko-Flagge an Raymundos Haus" hidden></canvas>
+<button id="raymundo-home-flag" class="family-flag" type="button" aria-label="Mexiko-Flagge ansehen" aria-haspopup="dialog" hidden><canvas width="26" height="20" aria-hidden="true"></canvas></button>
 <button type="button" id="kai-home-bell" aria-label="Bei Kai klingeln" hidden></button>
 <canvas id="gerd-pigeon" width="1536" height="1024" aria-hidden="true" hidden></canvas>
 <button type="button" id="gerd-nameplate" aria-label="Namensschild Lissy lesen" hidden>Lissy</button>
@@ -3184,7 +3188,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./phone.js?v=379"></script>
 <script src="./pub-details.js?v=455"></script>
 <script src="./corner-table.js?v=420"></script>
-<script src="./stammtisch-95.js?v=440"></script>
+<script src="./stammtisch-95.js?v=469"></script>
 <script src="./kerb.js?v=432"></script>
 <script src="./kerb-puppe.js?v=378"></script>
 <script src="./title-menu.js?v=463"></script>
@@ -3220,7 +3224,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./dorfgeschichten.js?v=453"></script>
 <script src="./kneipenabende.js?v=246"></script>
 <script src="./kneipen-szenen.js?v=407"></script>
-<script src="./abendgeschichten.js?v=464"></script>
+<script src="./abendgeschichten.js?v=469"></script>
 <script src="./kerb-dartturnier.js?v=332"></script>
 <script src="./zapfanlage-nahaufnahme.js?v=347"></script>
 <script src="./thekendienst.js?v=347"></script>
@@ -3275,7 +3279,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./holger-heimweg.js?v=252"></script>
 <script src="./werner-hof.js?v=453"></script>
 <script src="./nachbarhaeuser.js?v=460"></script>
-<script src="./elternhaeuser.js?v=411"></script>
+<script src="./elternhaeuser.js?v=469"></script>
 <script src="./dorf-orte.js?v=463"></script>
 <script src="./dorf-jahreszeiten.js?v=426"></script>
 <script src="./minigame-audio.js?v=343"></script>
