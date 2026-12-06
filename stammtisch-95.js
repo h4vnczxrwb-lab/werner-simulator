@@ -1,6 +1,13 @@
 'use strict';
 
 const periodStories = [
+ ['James Bond · GoldenEye', [
+  'Habt ihr den neuen James Bond gesehen? GoldenEye. Da fährt der Bond einen BMW Z3 Roadster.',
+  'So einen wollte de Sascha sich doch irgendwann mal kaufen.',
+  'Und? Spart er noch drauf?',
+  'Der hat gemeint, er hätt das ganze Geld anders angelegt. Jetzt redet er dauernd von seiner großen Tour.',
+  'Was auch immer er damit meint.',
+ ], 'Sascha'],
  ['Boybands', [
   'Warum stehen die Mädels eigentlich so auf Caught in the Act und *NSYNC?',
   'Die sollen lieber einen von uns nehmen.',
