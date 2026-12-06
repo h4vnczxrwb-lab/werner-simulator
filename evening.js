@@ -715,7 +715,6 @@ function counterActions(){
  if(host()==='Werner')actions.push(...wernerKerbTreeActions(counterActions),...wernerSecretTrade(),...erwinWernerActions());
  if(keg?.phase==='empty'&&host()==='Werner')actions.unshift(['Beim Fasswechsel helfen',openKeg]);
  if(cdSkip)actions.unshift(['Nach der springenden CD schauen',cdSkipMenu]);
- actions.push(...wernerMemoryActions());
  if(!ledger.servings.stools&&(!evening.order&&(selfServiceOpen()||ledger.selfTapPending))){
    actions.unshift([ledger.selfTapPending?'Über den Strich entscheiden':'Selbst ein Bier zapfen',openSelfTap]);
  }
@@ -725,6 +724,7 @@ function counterActions(){
  const slip=deckSlipAction();
  if(slip)actions.unshift(slip);
  else if(ledger.day%3===1&&!ledger.stories.deckSlip&&ledger.stories.deck?.day!==ledger.day&&playerName()!=='Toady'&&host()==='Werner')actions.push(['Bierdeckel ansehen',offerWrongCoaster]);
+ actions.push(...wernerMemoryActions());
  return repeatedTopicsLast(actions);
 }
 function tableActions(at){
