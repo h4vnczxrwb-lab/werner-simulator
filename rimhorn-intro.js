@@ -1,6 +1,6 @@
 'use strict';
 
-function enableFilmRotation(dialog){
+function enableFilmRotation(dialog,onTurn){
  const button=dialog.querySelector('.film-turn');
  const canTurn=matchMedia('(orientation: portrait) and (pointer: coarse)');
  const setTurned=turned=>{
@@ -8,7 +8,11 @@ function enableFilmRotation(dialog){
    button.textContent=turned?'Hochformat':'Querformat';
    button.setAttribute('aria-pressed',String(turned));
  };
- button.addEventListener('click',()=>setTurned(canTurn.matches&&!dialog.hasAttribute('data-sideways')));
+ button.addEventListener('click',()=>{
+   const turned=canTurn.matches&&!dialog.hasAttribute('data-sideways');
+   setTurned(turned);
+   onTurn?.(turned);
+ });
  canTurn.addEventListener('change',()=>{if(!canTurn.matches)setTurned(false);});
  dialog.addEventListener('close',()=>setTurned(false));
 }

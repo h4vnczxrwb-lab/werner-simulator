@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="466">
+<meta name="werner-build" content="467">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -567,6 +567,10 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 #pub-yard-barrow span{position:absolute;bottom:2%;right:2%;background:#30252d;color:#ffe0a2;border:1px solid #ae8254;padding:.2rem .35rem;font-size:clamp(.65rem,2vw,.9rem)}
 #mario-film[open]{position:fixed;inset:auto;margin:0;padding:0;max-width:none;max-height:none;box-sizing:border-box;display:flex;flex-direction:column;background:#211a21;color:#ffe4ad;border:1px solid #ad8763;overflow:auto}
 #mario-film::backdrop{background:transparent}
+#mario-film .film-screen{display:flex;flex-direction:column;justify-content:center}
+#mario-film[open]:is([data-fullscreen],[data-sideways]){inset:0!important;width:100%!important;height:100%!important;border:0}
+#mario-film:is([data-fullscreen],[data-sideways])::backdrop{background:#090911}
+#mario-film .film-turn{position:static;align-self:start;margin:5px max(5px,var(--film-left))}
 #mario-film video,#mario-film canvas{width:100%;min-height:0;flex:1;object-fit:contain;background:#211a21}
 #mario-film [hidden]{display:none}
 #mario-film p{margin:.25rem .5rem;font-size:clamp(.8rem,2.8vw,1rem)}
@@ -579,7 +583,6 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 #unlocked-films button{min-height:44px}
 #unlocked-film-list{display:grid;gap:.4rem;margin-top:.75rem}
 #unlocked-film-list button{text-align:left}
-#unlocked-films video:not([hidden]){display:block;width:100%;aspect-ratio:16/9;max-height:48dvh;background:#090911;margin:.75rem 0}
 #detail-envelope-writing{display:none}
 #dorf-detail[data-scene="lohn"] #detail-envelope-writing{display:block;position:absolute;top:51%;left:44%;color:#293957;font:italic clamp(14px,3vw,26px) Georgia,serif;transform:rotate(-8deg)}
 #detail-line{line-height:1.45;min-height:2em}
@@ -961,9 +964,12 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 </figure>
 </section>
 </main>
+<dialog id="mario-film" aria-label="Werner erzählt von Marios Schubkarrenfahrt"><div class="film-screen"><button type="button" class="film-turn" aria-pressed="false">Querformat</button><video playsinline disablepictureinpicture preload="none" aria-label="Marios Schubkarrenfahrt mit lesbarem Dialog"></video>
+
+<p id="mario-film-status" role="status" hidden>Der Film konnte nicht geladen werden. Tippe auf Abspielen, um es erneut zu versuchen.</p>
+<footer><button type="button" data-next>Weiter</button><button id="mario-film-quest-clue" type="button" hidden>Werner nach dem Hinweis fragen</button><button id="mario-film-close" type="button">Zurück</button></footer></div></dialog>
 <dialog id="unlocked-films" aria-labelledby="unlocked-films-title">
 <header><h2 id="unlocked-films-title">Freigeschaltete Videos</h2><form method="dialog"><button autofocus>Schließen</button></form></header>
-<video controls playsinline preload="none" hidden></video>
 <p id="unlocked-film-status" role="status"></p>
 <div id="unlocked-film-list"></div>
 </dialog>
@@ -1480,10 +1486,7 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 <h2 id="detail-title"></h2><div id="detail-stage"><canvas id="detail-terrace" width="864" height="576" aria-label="Oberer Treppenabsatz zwischen Eingangstür und Kneipenfenster" hidden></canvas><img id="detail-image" alt=""><canvas id="detail-season-art" aria-hidden="true" hidden></canvas><img id="detail-motion" alt="" hidden><img id="detail-prop" alt="" hidden><img id="detail-hand" src="./blick-hand.webp" alt="" hidden><span id="detail-envelope-writing" aria-hidden="true">Für de Führerschein</span><span id="detail-inscription" aria-hidden="true">Bezahlt mit<br>einem Lied.</span><span id="detail-call" aria-hidden="true">Aaaaah! Ihr Kerle!</span><span id="detail-fire-locker-number" aria-hidden="true">3</span><button type="button" id="detail-spot" hidden></button><button type="button" id="detail-extra-spot" hidden></button></div>
 <div id="detail-dials" role="group" aria-label="Die drei Zahlenräder" hidden><button type="button">0</button><button type="button">0</button><button type="button">0</button></div>
 <p id="detail-line" role="status"></p><button id="barrow-lift" type="button">Griff anheben</button> <button id="detail-action" type="button" hidden></button> <button id="detail-extra-action" type="button" hidden></button> <button id="detail-close" type="button">Zurück</button></dialog>
-<dialog id="mario-film" aria-label="Werner erzählt von Marios Schubkarrenfahrt"><video playsinline disablepictureinpicture preload="none" aria-label="Marios Schubkarrenfahrt mit lesbarem Dialog"></video>
 
-<p id="mario-film-status" role="status" hidden>Der Film konnte nicht geladen werden. Tippe auf Abspielen, um es erneut zu versuchen.</p>
-<footer><button type="button" data-next>Weiter</button><button id="mario-film-quest-clue" type="button" hidden>Werner nach dem Hinweis fragen</button><button id="mario-film-close" type="button">Zurück</button></footer></dialog>
 <dialog id="bravo-hits" aria-labelledby="bravo-heading">
 <h2 id="bravo-heading">Bravo Hits an Werners Anlage</h2>
 <div class="bravo-covers">
@@ -1805,7 +1808,7 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 <button id="credits-replay-finale" type="button">Finale und Credits ansehen</button>
 </div>
 </div>
-<form id="finale-exit" method="dialog"><button id="finale-close" type="submit" value="title" autofocus>Überspringen</button> <button id="finale-continue" type="submit" value="continue" hidden>Weiterspielen</button> <button id="finale-music-retry" type="button" hidden>Abspannmusik starten</button></form>
+<form id="finale-exit" method="dialog"><button id="finale-film-start" type="button" hidden>Video starten</button> <button id="finale-close" type="submit" value="title" autofocus>Überspringen</button> <button id="finale-continue" type="submit" value="continue" hidden>Weiterspielen</button> <button id="finale-music-retry" type="button" hidden>Abspannmusik starten</button></form>
 </div>
 </dialog>
 <dialog id="leaderboard" aria-labelledby="leaderboard-title">
@@ -3185,7 +3188,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kerb.js?v=432"></script>
 <script src="./kerb-puppe.js?v=378"></script>
 <script src="./title-menu.js?v=463"></script>
-<script src="./rimhorn-intro.js?v=458"></script>
+<script src="./rimhorn-intro.js?v=467"></script>
 <script src="./save-transfer.js?v=447"></script>
 <script src="./front.js?v=457"></script>
 <script src="./haschert.js?v=444"></script>
@@ -3221,7 +3224,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kerb-dartturnier.js?v=332"></script>
 <script src="./zapfanlage-nahaufnahme.js?v=347"></script>
 <script src="./thekendienst.js?v=347"></script>
-<script src="./werner-geschichten.js?v=464"></script>
+<script src="./werner-geschichten.js?v=467"></script>
 <script src="./spaet-in-der-kneipe.js?v=246"></script>
 <script src="./kleine-alltagsszenen.js?v=285"></script>
 <script src="./wuerfel-und-muenze.js?v=409"></script>
@@ -3260,7 +3263,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./abendbilanz.js?v=348"></script>
 <script src="./skilltree.js?v=412"></script>
 <script src="./kneipenskills.js?v=462"></script>
-<script src="./rigel-finale.js?v=466"></script>
+<script src="./rigel-finale.js?v=467"></script>
 <script src="./heimtraum.js?v=457"></script>
 <script src="./kneipen-geheimnisse.js?v=425"></script>
 <script src="./tuerklopfen.js?v=444"></script>

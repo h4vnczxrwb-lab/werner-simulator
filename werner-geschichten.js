@@ -239,7 +239,7 @@ const filmInfo={
  kerb:{file:'kerb-erinnerung.mp4?v=420',title:'Grünewald auf der Kerb',finish:()=>rewardWernerStory(3)},
  puma:{file:'puma-erinnerung.mp4?v=430',title:'Haschert und der Puma',finish:()=>rewardWernerStory(5)},
  furth:{file:'furth-erinnerung.mp4?v=420',title:'Die Furthstraße',finish:()=>toldAnecdotes.add(kneipenAnekdoten.find(s=>s.narrator==='Manu'))},
- schnee:{file:'elleg-im-schnee.mp4?v=420',title:'Elleg im Schnee',finish:()=>toldAnecdotes.add(kneipenAnekdoten.find(s=>s.narrator==='Raymundo'))},
+ schnee:{file:'elleg-im-schnee.mp4?v=420',title:'Elek im Schnee',finish:()=>toldAnecdotes.add(kneipenAnekdoten.find(s=>s.narrator==='Raymundo'))},
  mario:{file:'marios-schubkarrenfahrt.mp4',title:'Marios Schubkarrenfahrt',finish:()=>rewardWernerStory(4)},
  marco:{file:'fussnaeschels-marco-stammtisch.mp4',title:'Fußnäschels Marco · Mallorca 1993',finish:completeMarcoStory},
 };
@@ -270,10 +270,13 @@ function unlockedStoryFilmKeys(stories){
    ...(Array.isArray(heard)?heard.map(key=>wernerFilmKeys[key]):[]),
    ...(errands?.pokalschild?.step>=2?['trinkolympiade']:[]),
    ...(stories?.photoClues?.marcofoto==='done'?['marco']:[]),
+   ...(stories?.pubFinds?.schneepackung?['schnee']:[]),
+   ...(stories?.pubFinds?.scheinwerfer?['furth']:[]),
+   ...(errands?.dachball?.step===villageErrandFinished?['wernerelfmeter','klauselfmeter']:[]),
+   ...(errands?.haschertkanister?.step===villageErrandFinished?['haschertkanister','haschertabfahrt']:[]),
  ]);
 }
 const unlockedFilms=document.querySelector('#unlocked-films');
-const unlockedFilmPlayer=unlockedFilms.querySelector('video');
 const unlockedFilmStatus=document.querySelector('#unlocked-film-status');
 let resumeTitleAfterFilms=false;
 function unlockedFilmsForRuns(runs){
@@ -284,33 +287,23 @@ function unlockedFilmsForRuns(runs){
 }
 function openUnlockedFilms(){
  if(unlockedFilms.open)return;
- const keys=unlockedFilmsForRuns(gameStarted?[{id:activeRun}]:gameCheckpoints());
+ const runs=gameStarted?[{id:activeRun}]:gameCheckpoints();
+ const keys=unlockedFilmsForRuns(runs);
+ const finaleUnlocked=gameStarted&&eveningProgress().finaleSeen||runs.some(({id})=>roles.some(role=>
+   saveJson(gameLedgerKey(id,role),null)?.progress?.finaleSeen===true));
  const list=document.querySelector('#unlocked-film-list');
  list.replaceChildren();
- unlockedFilmStatus.textContent=keys.size?'':'Hier erscheinen deine entdeckten Rückblenden.';
- for(const [key,{title,file}] of Object.entries(filmInfo)){
-   if(!keys.has(key))continue;
-   addButton(list,title,()=>{
-     unlockedFilmStatus.textContent='';
-     unlockedFilmPlayer.setAttribute('aria-label',title);
-     unlockedFilmPlayer.hidden=false;
-     unlockedFilmPlayer.src='./'+file;
-     unlockedFilmPlayer.play().catch(()=>{});
-   });
+ unlockedFilmStatus.textContent=keys.size||finaleUnlocked?'':'Hier erscheinen deine entdeckten Rückblenden.';
+ for(const [key,{title}] of Object.entries(filmInfo)){
+   if(keys.has(key))addButton(list,title,()=>openStoryFilm(key,{replay:true,fullScreen:true}));
  }
+ if(finaleUnlocked)addButton(list,'Finale ansehen',openFinaleFilmOnly);
  resumeTitleAfterFilms=!gameStarted&&titleMusicRunning;
  if(resumeTitleAfterFilms)stopTitleMusic();
  unlockedFilms.showModal();
 }
-unlockedFilmPlayer.addEventListener('error',()=>{
- if(unlockedFilms.open&&!unlockedFilmPlayer.hidden)unlockedFilmStatus.textContent='Der Film konnte nicht geladen werden. Wähle ihn erneut aus.';
-});
 unlockedFilms.addEventListener('close',()=>{
  if(unlockedFilms.open)return;
- unlockedFilmPlayer.pause();
- unlockedFilmPlayer.hidden=true;
- unlockedFilmPlayer.removeAttribute('src');
- unlockedFilmPlayer.load();
  if(resumeTitleAfterFilms&&!gameStarted&&musicWanted&&!externalGameMusic)startTitleMusic();
  resumeTitleAfterFilms=false;
 });
@@ -325,13 +318,24 @@ function rewardStoryFilm(key){
 }
 
 function positionStoryFilm(){
- if(!marioFilm.open)return;
+ if(!marioFilm.open||marioFilm.hasAttribute('data-fullscreen'))return;
  const box=document.querySelector('#world').getBoundingClientRect();
  Object.assign(marioFilm.style,{left:box.left+'px',top:box.top+'px',width:box.width+'px',height:box.height+'px'});
 }
 window.addEventListener('resize',positionStoryFilm);
 window.addEventListener('scroll',positionStoryFilm,true);
-function openStoryFilm(key,{replay=false}={}){
+let storyFilmStartTimer=null,storyFilmStarted=false;
+enableFilmRotation(marioFilm,turned=>{
+ if(!turned||marioVideo.ended)return;
+ clearTimeout(storyFilmStartTimer);
+ marioVideo.pause();
+ filmNext.textContent='Video starten';
+ storyFilmStartTimer=setTimeout(()=>{
+   storyFilmStartTimer=null;
+   if(marioFilm.open)playStoryFilm();
+ },1000);
+});
+function openStoryFilm(key,{replay=false,fullScreen=false}={}){
  const film=filmInfo[key];
  if(!film||marioFilm.open)return;
  dismissSceneActions();
@@ -339,15 +343,17 @@ function openStoryFilm(key,{replay=false}={}){
  marioFilm.dataset.story=key;
  marioFilm.setAttribute('aria-label',film.title);
  marioVideo.setAttribute('aria-label',film.title);
- filmNext.textContent='Pause';
+ storyFilmStarted=false;
+ marioFilm.toggleAttribute('data-fullscreen',fullScreen);
+ filmNext.textContent='Video starten';
  filmClose.textContent=!replay&&film.finishAfterSkip?'Abfahrt überspringen':'Zurück';
  filmStatus.hidden=filmQuestClue.hidden=true;
- document.querySelector('#world').scrollIntoView({block:'nearest'});
- if(!onlineSession)filmPauseAt=performance.now()/1000;
+ if(!fullScreen)document.querySelector('#world').scrollIntoView({block:'nearest'});
+ if(gameStarted&&!onlineSession)filmPauseAt=performance.now()/1000;
  marioFilm.showModal();
  positionStoryFilm();
  marioVideo.src='./'+film.file;
- playStoryFilm();
+ if(!fullScreen&&!matchMedia('(orientation: portrait) and (pointer: coarse)').matches)playStoryFilm();
 }
 function showStoryFilmError(){
  if(!marioFilm.open)return;
@@ -364,6 +370,8 @@ function playStoryFilm(){
  });
 }
 filmNext.onclick=()=>{
+ clearTimeout(storyFilmStartTimer);
+ storyFilmStartTimer=null;
  if(marioVideo.error)marioVideo.load();
  if(marioVideo.paused)playStoryFilm();
  else marioVideo.pause();
@@ -374,8 +382,8 @@ filmQuestClue.onclick=()=>{
  marioFilm.close();
  speak('Werner','Des W steht für Werners Trinkolympiade. Gewonnen hat de Thomas. Sag’s em Stanges Klaus fürs neue Schild.',locationActions);
 };
-marioVideo.onpause=()=>{if(!marioVideo.ended)filmNext.textContent='Abspielen';};
-marioVideo.onplay=()=>{filmNext.textContent='Pause';};
+marioVideo.onpause=()=>{if(!marioVideo.ended)filmNext.textContent=storyFilmStarted?'Abspielen':'Video starten';};
+marioVideo.onplay=()=>{storyFilmStarted=true;filmNext.textContent='Pause';};
 marioVideo.addEventListener('playing',()=>{
  if(!marioFilm.open)return;
  filmStatus.hidden=filmQuestClue.hidden=true;
@@ -399,11 +407,15 @@ marioVideo.addEventListener('ended',()=>{
 marioVideo.addEventListener('error',showStoryFilmError);
 marioFilm.addEventListener('close',()=>{
  if(marioFilm.open)return;
+ clearTimeout(storyFilmStartTimer);
+ storyFilmStartTimer=null;
  marioVideo.pause();
+ marioVideo.removeAttribute('src');
+ marioVideo.load();
 
  if(filmPauseAt!==null)evening.clockStart+=performance.now()/1000-filmPauseAt;
  filmPauseAt=null;
- refreshLocationMenu();
+ if(gameStarted)refreshLocationMenu();
 });
 filmClose.onclick=()=>{
  const film=filmInfo[marioFilm.dataset.story];

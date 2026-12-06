@@ -1,13 +1,18 @@
 'use strict';
 
 const finaleDialog=document.querySelector('#rigel-finale');
-enableFilmRotation(finaleDialog);
+enableFilmRotation(finaleDialog,turned=>{
+ if(!turned||!finaleFilmOnly||finaleFilmStart.hidden)return;
+ clearTimeout(finaleFilmStartTimer);
+ finaleFilmStartTimer=setTimeout(beginRigelFilm,1000);
+});
 const finaleCanvas=finaleDialog.querySelector('canvas');
 const finaleCaption=finaleDialog.querySelector('#finale-caption');
 const finaleCredits=finaleDialog.querySelector('#finale-credits');
 const finaleExit=finaleDialog.querySelector('#finale-exit');
 const finaleClose=finaleExit.querySelector('#finale-close');
 const finaleContinue=finaleExit.querySelector('#finale-continue');
+const finaleFilmStart=finaleExit.querySelector('#finale-film-start');
 const finaleMusicRetry=finaleExit.querySelector('#finale-music-retry');
 const finalePaint=finaleCanvas.getContext('2d');
 const creditsControls=finaleDialog.querySelector('#credits-menu-controls');
@@ -62,6 +67,7 @@ const finaleLines=[
 ];
 let finaleFrame=0,finaleDreamTimer=null;
 let finaleFromTitle=false,creditsMusicWanted=false,creditsMusicExplicit=false;
+let finaleFilmOnly=false,finaleFilmStartTimer=null;
 
 function finaleAvailable(){
  return !onlineSession&&eveningProgress().xp>=eveningRanks.at(-1)[0];
@@ -182,22 +188,37 @@ function openRigelFinale(){
  finaleFromTitle=false;
  startRigelFinale();
 }
+function openFinaleFilmOnly(){
+ if(finaleDialog.open)return;
+ finaleFilmOnly=true;
+ startRigelFinale();
+}
 function startRigelFinale(){
  finaleDialog.dataset.mode='finale';
- finaleDialog.setAttribute('aria-label','Abspann');
+ finaleDialog.setAttribute('aria-label',finaleFilmOnly?'Finale':'Abspann');
  creditsControls.hidden=true;
  loadFinaleMedia();
- stopStereo();
+ if(!finaleFilmOnly)stopStereo();
  finaleCredits.hidden=true;
  renderRigelOpening(0,false);
  finaleExit.classList.remove('finale-finished');
- finaleClose.textContent='Überspringen';
+ finaleClose.textContent=finaleFilmOnly?'Zurück':'Überspringen';
  finaleContinue.hidden=true;
  finaleMusicRetry.hidden=true;
+ finaleFilmStart.hidden=!finaleFilmOnly;
  finaleDialog.returnValue='';
  if(!finaleDialog.open)finaleDialog.showModal();
  else finaleClose.focus();
- prepareFinaleSoundtrack();
+ if(!finaleFilmOnly){
+   prepareFinaleSoundtrack();
+   beginRigelFilm();
+ }
+}
+function beginRigelFilm(){
+ clearTimeout(finaleFilmStartTimer);
+ finaleFilmStartTimer=null;
+ if(!finaleDialog.open)return;
+ finaleFilmStart.hidden=true;
  if(!externalGameMusic||externalAudioCanMix()){
    finaleFilmSound.play().catch(()=>{});
  }
@@ -209,6 +230,7 @@ function startRigelFinale(){
    if(elapsed<finaleLeadIn)renderRigelOpening(elapsed,reduce);
    else renderRigelFinale(elapsed-finaleLeadIn,reduce);
    if(elapsed<finaleLeadIn+finaleCreditsAt)finaleFrame=requestAnimationFrame(advance);
+   else if(finaleFilmOnly)finaleDialog.close();
    else startFinaleCredits();
  }
  finaleFrame=requestAnimationFrame(advance);
@@ -271,6 +293,8 @@ function finishClosingRigelFinale(){
  if(finaleDialog.open)return;
  stopObservingFinaleCredits();
  cancelAnimationFrame(finaleFrame);
+ clearTimeout(finaleFilmStartTimer);
+ finaleFilmStartTimer=null;
  clearTimeout(finaleDreamTimer);
  finaleDreamTimer=null;
  finaleDreamHost.replaceChildren();
@@ -280,6 +304,10 @@ function finishClosingRigelFinale(){
  finaleOutro.pause();
  if(finaleOutro.readyState)finaleOutro.currentTime=0;
  stopFinaleFilmSound();
+ if(finaleFilmOnly){
+   finaleFilmOnly=false;
+   return;
+ }
  if(finaleFromTitle){
    finaleFromTitle=false;
    if(musicWanted&&!externalGameMusic)startTitleMusic();
@@ -302,6 +330,7 @@ creditsPauseButton.addEventListener('click',()=>{
  creditsPauseButton.setAttribute('aria-pressed',String(paused));
 });
 creditsReplayButton.addEventListener('click',replayFinaleFromTitle);
+finaleFilmStart.addEventListener('click',beginRigelFilm);
 finaleMusicRetry.addEventListener('click',()=>playFinaleSoundtrack(true));
 finaleDialog.addEventListener('close',finishClosingRigelFinale);
 document.querySelector('#replay-rigel-finale').addEventListener('click',()=>{
