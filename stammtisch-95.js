@@ -1,6 +1,18 @@
 'use strict';
 
 const periodStories = [
+ ['Boybands', [
+  'Warum stehen die Mädels eigentlich so auf Caught in the Act und *NSYNC?',
+  'Die sollen lieber einen von uns nehmen.',
+  'Eben. Wir können zwar nicht singen, aber dafür vertragen wir ganz schön viel Bier.',
+  'Dann bestell schon mal die Zugabe.',
+ ]],
+ ['Spice Girls', [
+  'Also bei den Spice Girls mag ich die Geri am liebsten.',
+  'Ich mag die Victoria.',
+  'Nee, ich mag die kaffeebraune Schönheit.',
+  'Und de Idde steht auf Sporty Spice.',
+ ], 'Idde'],
  ['Heiße Hexe', [
   'Eigentlich müsst der Werner Heiße-Hexe-Pizza haben. So wie im Schwimmbad. Die schmeckt richtig gut.',
   'Wir könnten ihn mal fragen. Aber dann will ich die auch aus der Pappschachtel essen.',
@@ -236,7 +248,7 @@ const pubJokes=[
  ]},
 ];
 const tableStories = [
- ...periodStories.map(([topic,lines])=>({voices:2,lines,topic,period:true,when:'all'})),
+ ...periodStories.map(([topic,lines,mentionedGuest])=>({voices:2,lines,topic,mentionedGuest,period:true,when:'all'})),
  ...shortTableStories.map(lines=>({voices:2,lines,when:'all'})),
  ...[
  [2, 'Das schiefe Dartbrett', 'all', [
@@ -500,8 +512,9 @@ function tableTalkBlocked(){
  return state.room!=='ground'||sockScene!==null||dartFocus()||activities.cards?.at===state.seat||kneipenAnekdote?.returnAt===null;
 }
 
-function storyFits(story,count){
- return story.voices<=count&&(story.when==='all'||(story.when==='kerb'&&kerb.active)||
+function storyFits(story,count,pair){
+ return story.voices<=count&&!pair.some(guest=>guest.name===story.mentionedGuest)&&
+   (story.when==='all'||(story.when==='kerb'&&kerb.active)||
    (story.when==='late'&&(state.late||evening.minutes>=22*60)));
 }
 function pickTableStory(count,[questioner,respondent]){
@@ -523,7 +536,7 @@ function pickTableStory(count,[questioner,respondent]){
      return wwfStory;
    }
  }
- const options=tableStories.filter(story=>storyFits(story,count));
+ const options=tableStories.filter(story=>storyFits(story,count,[questioner,respondent]));
  let unread=options.filter(story=>!tableTalk.heard.has(story));
  if(!unread.length){
    for(const story of options)tableTalk.heard.delete(story);
