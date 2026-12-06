@@ -125,15 +125,13 @@ function openTitleCredits(){
  creditsPauseButton.hidden=matchMedia('(prefers-reduced-motion: reduce)').matches;
  creditsPauseButton.textContent='Rolltext anhalten';
  creditsPauseButton.setAttribute('aria-pressed','false');
- finaleCreditRoll.style.animationPlayState='';
  finaleCredits.hidden=false;
  finaleExit.classList.remove('finale-finished');
  finaleClose.textContent='Schließen';
  finaleContinue.hidden=true;
  finaleDialog.returnValue='';
  finaleDialog.showModal();
- finaleCreditWindow.scrollTop=0;
- observeFinaleCreditRoll();
+ restartFinaleCreditRoll();
  playCreditsMusic();
 }
 function replayFinaleFromTitle(){
@@ -153,7 +151,6 @@ function startRigelFinale(){
  finaleDialog.dataset.mode='finale';
  finaleDialog.setAttribute('aria-label','Abspann');
  creditsControls.hidden=true;
- finaleCreditRoll.style.animationPlayState='';
  loadFinaleMedia();
  stopStereo();
  finaleCredits.hidden=true;
@@ -208,8 +205,13 @@ const finaleThanksFade=typeof IntersectionObserver==='function'?new Intersection
  finaleThanks.style.setProperty('--thanks-opacity',String(room*room));
  finaleThanks.style.setProperty('--thanks-saturation',String(.25+.75*room));
 },{root:finaleCreditWindow,threshold:Array.from({length:21},(_,i)=>i/20)}):null;
-function observeFinaleCreditRoll(){
+function restartFinaleCreditRoll(){
+ // Apply the animation reset before restoring the stylesheet's roll and delay.
+ finaleCreditRoll.style.animationName='none';
+ finaleCreditRoll.style.animationPlayState='';
+ finaleCreditWindow.scrollTop=0;
  placeFinaleCreditPause();
+ finaleCreditRoll.style.removeProperty('animation-name');
  finaleCreditResize.observe(finaleCreditRoll);
  if(finaleThanksFade&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
    finaleThanks.style.setProperty('--thanks-opacity','0');
@@ -226,7 +228,7 @@ function stopObservingFinaleCredits(){
 function startFinaleCredits(){
  stopFinaleFilmSound();
  finaleCredits.hidden=false;
- observeFinaleCreditRoll();
+ restartFinaleCreditRoll();
  finaleCaption.textContent='';
  finaleExit.classList.add('finale-finished');
  finaleClose.textContent='Zum Hauptmenü';
