@@ -4,7 +4,8 @@ const finaleDialog=document.querySelector('#rigel-finale');
 const finaleCanvas=finaleDialog.querySelector('canvas');
 const finaleCaption=finaleDialog.querySelector('#finale-caption');
 const finaleCredits=finaleDialog.querySelector('#finale-credits');
-const finaleClose=finaleDialog.querySelector('#finale-close');
+const finaleExit=finaleDialog.querySelector('#finale-exit');
+const finaleClose=finaleExit.querySelector('#finale-close');
 const finalePaint=finaleCanvas.getContext('2d');
 const creditsControls=finaleDialog.querySelector('#credits-menu-controls');
 const creditsMusicButton=creditsControls.querySelector('#credits-music');
@@ -110,7 +111,7 @@ function openTitleCredits(){
  creditsPauseButton.setAttribute('aria-pressed','false');
  finaleCreditRoll.style.animationPlayState='';
  finaleCredits.hidden=false;
- finaleClose.classList.remove('finale-finished');
+ finaleExit.classList.remove('finale-finished');
  finaleClose.textContent='Schließen';
  finaleDialog.showModal();
  finaleCreditWindow.scrollTop=0;
@@ -142,7 +143,7 @@ function startRigelFinale(){
  const laugh=audio&&loadRoomSound('./werner-lachen.wav');
  finaleCredits.hidden=true;
  finaleCaption.textContent='';
- finaleClose.classList.remove('finale-finished');
+ finaleExit.classList.remove('finale-finished');
  finaleClose.textContent='Überspringen';
  if(!finaleDialog.open)finaleDialog.showModal();
  else finaleClose.focus();
@@ -156,6 +157,7 @@ function startRigelFinale(){
  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
  let laughed=false;
  function advance(now){
+   if(!finaleDialog.open)return;
    const seconds=(now-start)/1000;
    renderRigelFinale(seconds,reduce);
    if(seconds>=finaleLaughAt&&!laughed){
@@ -204,14 +206,14 @@ function startFinaleCredits(){
  placeFinaleCreditPause();
  finaleCreditResize.observe(finaleCreditRoll);
  finaleCaption.textContent='';
- finaleClose.classList.add('finale-finished');
+ finaleExit.classList.add('finale-finished');
  finaleClose.textContent='Zum Hauptmenü';
  if(finaleOutro.readyState)finaleOutro.currentTime=0;
  playCreditsMusic();
  showFinaleDream(0);
 }
-function closeRigelFinale(){
- if(!finaleDialog.open)return;
+function finishClosingRigelFinale(){
+ if(finaleDialog.open)return;
  finaleCreditResize.disconnect();
  cancelAnimationFrame(finaleFrame);
  clearTimeout(finaleDreamTimer);
@@ -225,7 +227,6 @@ function closeRigelFinale(){
  }
  finaleLaugh.pause();
  if(finaleLaugh.readyState)finaleLaugh.currentTime=0;
- finaleDialog.close();
  if(finaleFromTitle){
    finaleFromTitle=false;
    if(musicWanted&&!externalGameMusic)startTitleMusic();
@@ -246,11 +247,7 @@ creditsPauseButton.addEventListener('click',()=>{
  creditsPauseButton.setAttribute('aria-pressed',String(paused));
 });
 creditsReplayButton.addEventListener('click',replayFinaleFromTitle);
-finaleClose.addEventListener('click',closeRigelFinale);
-finaleDialog.addEventListener('cancel',event=>{
- event.preventDefault();
- closeRigelFinale();
-});
+finaleDialog.addEventListener('close',finishClosingRigelFinale);
 document.querySelector('#replay-rigel-finale').addEventListener('click',()=>{
  if(!eveningSummary.open||!finaleAvailable())return;
  eveningSummary.close();

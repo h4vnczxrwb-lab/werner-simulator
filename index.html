@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="447">
+<meta name="werner-build" content="448">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -677,8 +677,9 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 #finale-dream-title{margin:0;font:700 clamp(14px,2.4vw,19px)/1.2 Georgia,serif;color:#eabbab}
 #finale-dream{width:min(100%,520px);margin:0 auto}
 #finale-dream .dream-stage{height:min(32dvh,240px);min-height:0;margin:0;border:1px solid #69505e}
-#finale-close{position:absolute;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));z-index:1}
-#finale-close.finale-finished{top:auto;bottom:max(10px,env(safe-area-inset-bottom))}
+#finale-exit{position:absolute;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));z-index:1}
+#finale-close{min-height:44px}
+#finale-exit.finale-finished{top:auto;bottom:max(10px,env(safe-area-inset-bottom))}
 #evening-summary{width:min(calc(100vw - 24px),590px);max-height:calc(100dvh - 24px);overflow:auto;
  padding:clamp(12px,4vw,25px);background:#29202b;color:#f5d6ac;border:2px solid #9a706d}
 #evening-summary::backdrop{background:#100c19eb}
@@ -1544,84 +1545,6 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 <button id="show-evening-dream" type="button" autofocus>Weiter zum Traum</button>
 <button id="replay-rigel-finale" type="button" hidden>Abspann erneut ansehen</button>
 </dialog>
-<dialog id="rigel-finale" aria-label="Abspann">
-<div class="finale-stage">
-<canvas width="320" height="180" aria-label="Animierte Pixelgrafik"></canvas>
-<p id="finale-caption" aria-live="polite" aria-atomic="true"></p>
-</div>
-<section id="finale-credits" hidden aria-labelledby="finale-credits-title">
-<div id="finale-credit-window">
-<div id="finale-credit-roll">
-<h2 id="finale-credits-title">Idee und Entwicklung</h2>
-<p class="credit-author">Tim Hallstein</p>
-<h3>Starring (the best people ever):</h3>
-<ul role="list">
-<li>Werner</li>
-<li>Lissy</li>
-<li>Hogan</li>
-<li>Elleg</li>
-<li>Idde</li>
-<li>Michael</li>
-<li>Raymundo</li>
-<li>Kai</li>
-<li>Toady</li>
-<li>Patrick</li>
-<li>Manuel</li>
-<li>Holger</li>
-<li>Grünewald</li>
-<li>Haschert</li>
-<li>Die Flintenweiber</li>
-<li>Und alle Gäste beim Werner</li>
-</ul>
-<h3 id="guest-credits-title" class="guest-credits-title">Guest Appearance</h3>
-<ul class="guest-credits" role="list" aria-labelledby="guest-credits-title">
-<li>Edwin</li>
-<li>Erwin</li>
-<li>Thomas</li>
-<li>Elke</li>
-<li>Stanges Klaus</li>
-<li>Jugendwart</li>
-<li>Leo</li>
-<li>On</li>
-<li>Petra</li>
-<li>Gerd</li>
-<li>Seppel</li>
-<li>Merle</li>
-<li>Ronny</li>
-<li>Lotte</li>
-<li>Pedi</li>
-<li>Lupita</li>
-<li>Anke</li>
-<li>Andreas</li>
-<li>Kais Oma</li>
-</ul>
-<p>Musik im Abspann · Tim Hallstein</p>
-<p>Vorspann · „Heart of Courage“ · Two Steps From Hell</p>
-<p>Gruppenlachen · freesound_community, „Laughter2“ (43821).</p>
-<p class="credit-myself">And myself.</p>
-<p>In dieser Story wurden wahre Begebenheiten mit frei erfundenem Content willkürlich durch mich, den Entwickler, vermischt. Was davon wahr ist und was Fiktion, soll jeder für sich entscheiden.</p>
-<p>Die Erinnerungen werden bleiben in diesem Spiel. Und in den Herzen der Protagonisten.</p>
-<p>Ich hatte das Glück und die Ehre, dabei zu sein und diese unvergessliche Zeit mitzugestalten.</p>
-<footer>
-<p>Danke von Herzen. An alle!</p>
-<p>Euer Tim</p>
-</footer>
-</div>
-</div>
-<h3 id="finale-dream-title"></h3>
-<div id="finale-dream"></div>
-</section>
-<div id="credits-menu-controls" hidden>
-<button id="credits-music" type="button" aria-pressed="false">Musik starten</button>
-<button id="credits-roll-pause" type="button" aria-pressed="false">Rolltext anhalten</button>
-<div id="credits-replay-controls" hidden>
-<label for="credits-replay-save">Abgeschlossener Spielstand</label>
-<select id="credits-replay-save"></select>
-<button id="credits-replay-finale" type="button">Finale und Credits ansehen</button>
-</div>
-</div>
-<button id="finale-close" type="button" autofocus>Überspringen</button>
-</dialog>
 <dialog id="home-dream" aria-labelledby="dream-heading">
 <h2 id="dream-heading">Daheim · Im Traum</h2>
 <div class="dream-stage" role="img" aria-label="Werner und Lissy im Traum.">
@@ -1774,6 +1697,84 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 </div>
 <div id="play-share-note" class="hint" hidden><span id="play-share-message">Diesen Link können eingeladene Personen öffnen.</span> <input id="play-share-address" type="text" aria-label="Spiellink" readonly hidden></div>
 </main>
+<dialog id="rigel-finale" aria-label="Abspann">
+<div class="finale-stage">
+<canvas width="320" height="180" aria-label="Animierte Pixelgrafik"></canvas>
+<p id="finale-caption" aria-live="polite" aria-atomic="true"></p>
+</div>
+<section id="finale-credits" hidden aria-labelledby="finale-credits-title">
+<div id="finale-credit-window">
+<div id="finale-credit-roll">
+<h2 id="finale-credits-title">Idee und Entwicklung</h2>
+<p class="credit-author">Tim Hallstein</p>
+<h3>Starring (the best people ever):</h3>
+<ul role="list">
+<li>Werner</li>
+<li>Lissy</li>
+<li>Hogan</li>
+<li>Elleg</li>
+<li>Idde</li>
+<li>Michael</li>
+<li>Raymundo</li>
+<li>Kai</li>
+<li>Toady</li>
+<li>Patrick</li>
+<li>Manuel</li>
+<li>Holger</li>
+<li>Grünewald</li>
+<li>Haschert</li>
+<li>Die Flintenweiber</li>
+<li>Und alle Gäste beim Werner</li>
+</ul>
+<h3 id="guest-credits-title" class="guest-credits-title">Guest Appearance</h3>
+<ul class="guest-credits" role="list" aria-labelledby="guest-credits-title">
+<li>Edwin</li>
+<li>Erwin</li>
+<li>Thomas</li>
+<li>Elke</li>
+<li>Stanges Klaus</li>
+<li>Jugendwart</li>
+<li>Leo</li>
+<li>On</li>
+<li>Petra</li>
+<li>Gerd</li>
+<li>Seppel</li>
+<li>Merle</li>
+<li>Ronny</li>
+<li>Lotte</li>
+<li>Pedi</li>
+<li>Lupita</li>
+<li>Anke</li>
+<li>Andreas</li>
+<li>Kais Oma</li>
+</ul>
+<p>Musik im Abspann · Tim Hallstein</p>
+<p>Vorspann · „Heart of Courage“ · Two Steps From Hell</p>
+<p>Gruppenlachen · freesound_community, „Laughter2“ (43821).</p>
+<p class="credit-myself">And myself.</p>
+<p>In dieser Story wurden wahre Begebenheiten mit frei erfundenem Content willkürlich durch mich, den Entwickler, vermischt. Was davon wahr ist und was Fiktion, soll jeder für sich entscheiden.</p>
+<p>Die Erinnerungen werden bleiben in diesem Spiel. Und in den Herzen der Protagonisten.</p>
+<p>Ich hatte das Glück und die Ehre, dabei zu sein und diese unvergessliche Zeit mitzugestalten.</p>
+<footer>
+<p>Danke von Herzen. An alle!</p>
+<p>Euer Tim</p>
+</footer>
+</div>
+</div>
+<h3 id="finale-dream-title"></h3>
+<div id="finale-dream"></div>
+</section>
+<div id="credits-menu-controls" hidden>
+<button id="credits-music" type="button" aria-pressed="false">Musik starten</button>
+<button id="credits-roll-pause" type="button" aria-pressed="false">Rolltext anhalten</button>
+<div id="credits-replay-controls" hidden>
+<label for="credits-replay-save">Abgeschlossener Spielstand</label>
+<select id="credits-replay-save"></select>
+<button id="credits-replay-finale" type="button">Finale und Credits ansehen</button>
+</div>
+</div>
+<form id="finale-exit" method="dialog"><button id="finale-close" type="submit" autofocus>Überspringen</button></form>
+</dialog>
 <dialog id="leaderboard" aria-labelledby="leaderboard-title">
 <h2 id="leaderboard-title">Bestenliste</h2>
 <div class="ranking-controls">
@@ -3213,7 +3214,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./abendbilanz.js?v=348"></script>
 <script src="./skilltree.js?v=412"></script>
 <script src="./kneipenskills.js?v=433"></script>
-<script src="./rigel-finale.js?v=446"></script>
+<script src="./rigel-finale.js?v=448"></script>
 <script src="./heimtraum.js?v=444"></script>
 <script src="./kneipen-geheimnisse.js?v=425"></script>
 <script src="./tuerklopfen.js?v=444"></script>
