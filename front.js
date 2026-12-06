@@ -136,7 +136,7 @@ function outdoorChatters(t){
  return streetActors.filter(guest=>guest.pause&&t>=guest.pauseAt&&t<guest.resumeAt);
 }
 function pubClosedForNight(){return evening.minutes>=closingTimeFor();}
-function homeDayAction(){return [haschertFuelWaiting()?'Erst Haschert beim Mofa helfen':homeDayLabel,finishDayHome];}
+function homeDayAction(){return [homeDayLabel,finishDayHome];}
 const peekWindowAction=['Vorsichtig durchs Fenster schauen',peekThroughPubWindow];
 function peekThroughPubWindow(){
  if(state.room!=='street'||playerAsleep()||mustUseWc()||eveningScenes.homeward)return;
@@ -160,8 +160,7 @@ function finishDayHome(){
  if(!pubClosedForNight()||eveningScenes.homeward||mustUseWc())return;
  if(evening.order?.phase!=='return')evening.order=null;
  if(playerAsleep()){
-   if(haschertFuelWaiting())resumeHaschertFuelAfterNap();
-   else startHomeDream();
+   startHomeDream();
    return;
  }
  if(state.room==='street'){
@@ -182,11 +181,6 @@ function finishDayHome(){
  }
 }
 function walkHomeFromStreet(){
- if(state.room==='street'&&haschertFuelWaiting()){
-   speakStreet(playerName(),'Haschert kommt mit dem Mofa noch nicht weg. Ich helf ihm erst.');
-   actionsMenu.open=true;
-   return;
- }
  if(state.room!=='street'||playerAsleep()||mustUseWc()||frontEntry.disabled||eveningScenes.homeward)return;
  walkOnFloor(16,288,'frontStreet',()=>{
    if(evening.order?.playerTray){evening.order=null;status('');}

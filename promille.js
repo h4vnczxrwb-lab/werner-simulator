@@ -134,8 +134,9 @@ function advancePromille(t){
    state.trail=[];state.freeTarget=null;state.queued=null;
    closeDart3d();
    storeLedger();
-   speak(playerName(),'Ich … mach kurz die Augen zu.',[haschertFuelWaiting()?
-     ['Kurz ausruhen und dann Haschert helfen',resumeHaschertFuelAfterNap]:['Nächster Abend',startHomeDream]]);
+   const options=[['Nächster Abend',startHomeDream]];
+   if(haschertFuelWaiting())options.unshift(['Kurz ausruhen und dann Haschert helfen',resumeHaschertFuelAfterNap]);
+   speak(playerName(),'Ich … mach kurz die Augen zu.',options);
    return;
  }
  if(playerAsleep())return;

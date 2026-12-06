@@ -181,10 +181,6 @@ function prepareHomeDream(dream){
 }
 
 function startHomeDream(){
- if(haschertFuelWaiting()){
-   if(playerAsleep())resumeHaschertFuelAfterNap();
-   return;
- }
  if(homeDream.open||eveningSummary.open||!onlineSession&&mustUseWc())return;
  if(!onlineSession&&evening.order&&evening.order.phase!=='return'&&!(eveningScenes.homeward&&evening.order.payment==='gift')){
    speak(playerName(),'Ich warte noch auf meine Bestellung.',locationActions);
