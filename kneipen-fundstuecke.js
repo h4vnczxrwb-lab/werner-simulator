@@ -7,7 +7,10 @@ const pubFindSpots={
  dartzettel:{hit:[142,145,10,19],at:'dart',action:'Hinter den Dartautomaten schauen'},
  kerbfoto:{hit:[278,1,16,10],at:'hall',action:'Kerbfoto ansehen'},
  ellegkarte:{hit:[188,84,12,16],at:'stools',action:'Unter Ellegs Hocker schauen'},
+ rimhorn2026:{hit:[197,128,12,10],at:'stools',action:'Zettel bei den Getränkekarten ansehen'},
 };
+const rimhornNotice={title:'Aushang aus Rimhorn · 2026',front:'rimhorn-2026-vorn.webp',
+ back:'rimhorn-2026-hinten.webp',question:'Wo kommt nur dieser Zettel her?'};
 const inventoryDialog=document.querySelector('#inventory');
 const photoDialog=document.querySelector('#pub-photo');
 const photoCanvas=document.querySelector('#pub-photo-picture');
@@ -15,7 +18,7 @@ const photoFlip=document.querySelector('#pub-photo-flip');
 const photoBack=document.querySelector('#pub-photo-back');
 
 function checkedPubFinds(source,day){
- return Object.fromEntries([...Object.keys(pubFindSpots),'ellegkarteZurueck','elkedeckel','dartzettelGezeigt','kerbfotoGezeigt','kerbkassetteGespielt'].flatMap(id=>{
+ return Object.fromEntries([...Object.keys(pubFindSpots),'ellegkarteZurueck','elkedeckel','dartzettelGezeigt','kerbfotoGezeigt','kerbkassetteGespielt','rimhorn2026Gezeigt'].flatMap(id=>{
    const value=source?.[id];
    return Number.isSafeInteger(value)&&value>=1&&value<=day?[[id,value]]:[];
  }));
@@ -67,6 +70,12 @@ function drawPubFindSpots(){
    box(190,95,5,4,'#e1c49b');
    box(192,96,1,1,'#963e4a');
  }
+ if(!pubFinds().rimhorn2026){
+   box(197,131,12,6,'#653e30');
+   box(199,131,10,5,'#aa8e65');
+   box(200,129,8,7,'#e1c49b');
+   box(201,130,6,1,'#975044');box(201,132,5,1,'#876849');
+ }
 }
 function clickPubFind(x,y){
  if(state.room!=='ground'||hallwayVisible()||playerAsleep()||mustUseWc())return false;
@@ -110,6 +119,12 @@ function inspectPubFind(id){
    return;
  }
  if(pubFinds()[id])return;
+ if(id==='rimhorn2026'){
+   markInventoryClueUsed(id);
+   refreshLocationMenu();
+   inspectRimhornNotice(false,true);
+   return;
+ }
  if(id==='scheinwerfer'){
    collectPubFind(id);
    storeLedger();
@@ -277,10 +292,25 @@ function inspectInventoryCoaster(back=false){
    back?'Zwischen den Strichen steht: „Bezahlt mit einem Lied.“':'',
    [back?'Vorderseite ansehen':'Bierdeckel umdrehen',()=>inspectInventoryCoaster(!back)]);
 }
+function inspectRimhornNotice(back=false,firstFind=false){
+ const {title,front,back:reverse,question}=rimhornNotice;
+ openQuestItemDetail(back?reverse:front,title,
+   firstFind?'Ein Aushang aus Rimhorn. Da steht wirklich 2026. Den sollte ich Werner zeigen.':question,
+   [back?'Vorderseite ansehen':'Zettel umdrehen',()=>inspectRimhornNotice(!back,firstFind)]);
+}
+function showRimhornNoticeToWerner(){
+ if(!pubFinds().rimhorn2026||!canAskWernerAboutFilms()||playerAsleep()||mustUseWc())return;
+ if(pubFinds().rimhorn2026Gezeigt){
+   speak(playerName(),'Den Zettel hab ich Werner schon gezeigt. '+rimhornNotice.question,locationActions);
+   return;
+ }
+ openStoryFilm('rimhorn2026');
+}
 function inventoryItems(){
  const items=[];
  const add=(icon,name,asset,hint=null,inspect=null)=>items.push([icon,name,asset,hint,inspect]);
  const finds=pubFinds();
+ if(finds.rimhorn2026)add('📄',rimhornNotice.title,rimhornNotice.front,null,()=>inspectRimhornNotice());
  if(mowerQuest().stage==='buch')add('📒','Werners Telefonbuch',mowerBookCover,mowerQuestHint(),
    ()=>openQuestItemDetail(()=>mowerBookPage(3),'Werners Telefonbuch',mowerQuestHint()));
  if(mowerQuest().stage==='paket')add('📦','Paket mit Mähmessern',mowerParcel,mowerQuestHint(),()=>inspectMowerPackage());

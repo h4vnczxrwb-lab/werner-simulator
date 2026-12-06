@@ -531,7 +531,7 @@ function locationActions(){
  }
  if(state.room==='ground'&&!playerAsleep()&&!mustUseWc()&&pubEveningOpen()){
    if(!personAsleep('Lissy'))fixed.push(['Mit Lissy sprechen',talkToLissy]);
-   fixed.push(...pubFindAction('scheinwerfer'));
+   fixed.push(...pubFindAction('scheinwerfer'),...pubFindAction('rimhorn2026'));
  }
  if(state.room==='ground'&&!playerAsleep())fixed.push(['Orte und Spiele',()=>{
    placesMenu.open=true;

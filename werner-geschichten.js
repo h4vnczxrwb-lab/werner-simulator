@@ -98,6 +98,11 @@ function wernerMemoryActions(){
        key==='marco'&&questProgress('marcofoto')==='active';
      openStoryFilm(key,{replay:!pendingClue});
    }]);
+ if(pubFinds().rimhorn2026){
+   const shown=pubFinds().rimhorn2026Gezeigt;
+   (shown?repeats:open).push([shown?repeatConversationLabel('Zettel von 2026'):
+     'Werner den Zettel von 2026 zeigen',showRimhornNoticeToWerner]);
+ }
  return [...open,...repeats];
 }
 const wernerStoryClues={2:'elkedeckel',5:'pumafigur'};
@@ -226,6 +231,8 @@ function rewardWernerStory(key){
 const marioFilm=document.querySelector('#mario-film'),marioVideo=marioFilm.querySelector('video');
 const wernerFilmKeys={1:'simone',2:'elke',3:'kerb',4:'mario',5:'puma'};
 const filmInfo={
+ rimhorn2026:{file:'rimhorn-2026-szene.mp4',title:'Der Zettel von 2026',storyXp:false,
+   startOnce:()=>markInventoryClueUsed('rimhorn2026Gezeigt')},
  wernerelfmeter:{file:'Werner-Elfmeter-Rueckblende.mp4',title:'Werners Elfmeter',storyXp:false},
  klauselfmeter:{file:'Klaus-Fehlschuss.mp4',title:'Stanges Klaus tritt an',storyXp:false},
  haschertkanister:{file:'Haschert-Kanister-Rueckblende.mp4',title:'Hascherts Kanister am Sportheim',storyXp:false},
@@ -249,7 +256,7 @@ const filmStatus=document.querySelector('#mario-film-status');
 const filmQuestClue=document.querySelector('#mario-film-quest-clue');
 let filmPauseAt=null, storyFilmReplay=false;
 function checkedStoryFilmKeys(source){
- return Array.isArray(source)?[...new Set(source.filter(key=>typeof key==='string'&&Object.hasOwn(filmInfo,key)))]:[];
+ return Array.isArray(source)?[...new Set(source.filter(key=>typeof key==='string'&&Object.hasOwn(filmInfo,key)&&!filmInfo[key].startOnce))]:[];
 }
 function checkedSeenStoryFilms(stories){
  if(Array.isArray(stories?.seenStoryFilms))return checkedStoryFilmKeys(stories.seenStoryFilms);
@@ -388,12 +395,15 @@ marioVideo.addEventListener('playing',()=>{
  if(!marioFilm.open)return;
  filmStatus.hidden=filmQuestClue.hidden=true;
  if(storyFilmReplay)return;
+ const film=filmInfo[marioFilm.dataset.story];
+ if(film?.startOnce){film.startOnce();return;}
  rememberLissyAdvice('topics','film.'+marioFilm.dataset.story);
  rewardStoryFilm(marioFilm.dataset.story);
 });
 marioVideo.addEventListener('ended',()=>{
  const key=marioFilm.dataset.story;
  if(!marioFilm.open||!Object.hasOwn(filmInfo,key))return;
+ if(filmInfo[key].startOnce){marioFilm.close();return;}
  if(!storyFilmReplay){
    const seen=ledger.stories.seenStoryFilms;
    if(!seen.includes(key)){
