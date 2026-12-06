@@ -8,6 +8,7 @@ const finaleCredits=finaleDialog.querySelector('#finale-credits');
 const finaleExit=finaleDialog.querySelector('#finale-exit');
 const finaleClose=finaleExit.querySelector('#finale-close');
 const finaleContinue=finaleExit.querySelector('#finale-continue');
+const finaleMusicRetry=finaleExit.querySelector('#finale-music-retry');
 const finalePaint=finaleCanvas.getContext('2d');
 const creditsControls=finaleDialog.querySelector('#credits-menu-controls');
 const creditsMusicButton=creditsControls.querySelector('#credits-music');
@@ -23,6 +24,8 @@ finaleFilmSound.preload='auto';
 const finaleOutro=new Audio();
 finaleOutro.preload='none';
 finaleOutro.loop=true;
+const finaleSoundtrackFile='./rimhorn-abspann.mp3';
+let finaleSoundtrack=null;
 const finaleLeadIn=3.4;
 const finaleFadeInStart=1;
 const finaleFadeInEnd=2.15;
@@ -96,7 +99,7 @@ function renderCreditsReplayOptions(){
  creditsReplayControls.hidden=creditsSave.options.length===0;
 }
 function ensureFinaleMusic(){
- if(!finaleOutro.getAttribute('src'))finaleOutro.src='./rimhorn-abspann.mp3';
+ if(!finaleOutro.getAttribute('src'))finaleOutro.src=finaleSoundtrackFile;
 }
 function finaleMusicEnabled(){
  return finaleFromTitle?creditsMusicWanted&&(creditsMusicExplicit||!externalGameMusic):gameMusicWanted&&!externalGameMusic;
@@ -111,6 +114,38 @@ function playCreditsMusic(){
  if(!finaleMusicEnabled()){finaleOutro.pause();reflectCreditsMusic();return;}
  finaleOutro.muted=false;
  finaleOutro.play().then(reflectCreditsMusic,reflectCreditsMusic);
+}
+function prepareFinaleSoundtrack(){
+ const context=prepareRoomAudio({allowExclusive:true});
+ const cue={context,buffer:null,source:null};
+ finaleSoundtrack=cue;
+ if(context)loadRoomSound(finaleSoundtrackFile).then(buffer=>{cue.buffer=buffer;});
+ ensureFinaleMusic();
+ finaleOutro.preload='auto';
+}
+function playFinaleSoundtrack(forceNative=false){
+ const cue=finaleSoundtrack;
+ if(!cue)return;
+ if(!forceNative&&cue.buffer&&cue.context.state==='running'){
+   try{
+     const source=cue.context.createBufferSource();
+     source.buffer=cue.buffer;
+     source.loop=true;
+     source.connect(cue.context.destination);
+     source.start(0,0);
+     cue.source=source;
+     return;
+   }catch{/* Fall back to the media player. */}
+ }
+ finaleOutro.muted=false;
+ if(finaleOutro.readyState)finaleOutro.currentTime=0;
+ finaleOutro.play().then(()=>{
+   if(finaleSoundtrack!==cue)return;
+   finaleMusicRetry.hidden=true;
+   if(forceNative)restartFinaleCreditRoll();
+ },()=>{
+   if(finaleSoundtrack===cue)finaleMusicRetry.hidden=false;
+ });
 }
 function openTitleCredits(){
  if(gameStarted||finaleDialog.open)return;
@@ -158,15 +193,11 @@ function startRigelFinale(){
  finaleExit.classList.remove('finale-finished');
  finaleClose.textContent='Überspringen';
  finaleContinue.hidden=true;
+ finaleMusicRetry.hidden=true;
  finaleDialog.returnValue='';
  if(!finaleDialog.open)finaleDialog.showModal();
  else finaleClose.focus();
- if(finaleMusicEnabled()){
-   // Prime playback in the same gesture that opened the film. The cue starts at the credits.
-   ensureFinaleMusic();
-   finaleOutro.muted=true;
-   finaleOutro.play().catch(()=>{});
- }
+ prepareFinaleSoundtrack();
  if(!externalGameMusic||externalAudioCanMix()){
    finaleFilmSound.play().catch(()=>{});
  }
@@ -233,8 +264,7 @@ function startFinaleCredits(){
  finaleExit.classList.add('finale-finished');
  finaleClose.textContent='Zum Hauptmenü';
  finaleContinue.hidden=finaleFromTitle;
- if(finaleOutro.readyState)finaleOutro.currentTime=0;
- playCreditsMusic();
+ playFinaleSoundtrack();
  showFinaleDream(0);
 }
 function finishClosingRigelFinale(){
@@ -244,6 +274,9 @@ function finishClosingRigelFinale(){
  clearTimeout(finaleDreamTimer);
  finaleDreamTimer=null;
  finaleDreamHost.replaceChildren();
+ finaleSoundtrack?.source?.stop();
+ finaleSoundtrack=null;
+ finaleMusicRetry.hidden=true;
  finaleOutro.pause();
  if(finaleOutro.readyState)finaleOutro.currentTime=0;
  stopFinaleFilmSound();
@@ -269,6 +302,7 @@ creditsPauseButton.addEventListener('click',()=>{
  creditsPauseButton.setAttribute('aria-pressed',String(paused));
 });
 creditsReplayButton.addEventListener('click',replayFinaleFromTitle);
+finaleMusicRetry.addEventListener('click',()=>playFinaleSoundtrack(true));
 finaleDialog.addEventListener('close',finishClosingRigelFinale);
 document.querySelector('#replay-rigel-finale').addEventListener('click',()=>{
  if(!eveningSummary.open||!finaleAvailable())return;
