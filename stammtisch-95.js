@@ -1,6 +1,14 @@
 'use strict';
 
 const periodStories = [
+ ['Die nächste LAN-Party', [
+  'Wollen wir mal wieder ’ne LAN-Party machen? Ich wär für Command & Conquer.',
+  'Ich wär für Warcraft II. Aber bei wem machen wir’s?',
+  'Bei dir? Dann musst du wenigstens deinen Rechner net schleppen.',
+  'Sehr witzig. Letztes Mal hab ich den Röhrenmonitor allein die Kellertreppe runtergewuchtet.',
+  'Rechner, Monitor, die ganzen Kabel … Für einen Abend mach ich das net noch mal.',
+  'Dann machen wir mindestens drei Tage. Sonst lohnt sich die Schlepperei gar net.',
+ ]],
  ['James Bond · GoldenEye', [
   'Habt ihr den neuen James Bond gesehen? GoldenEye. Da fährt der Bond einen BMW Z3 Roadster.',
   'So einen wollte de Sascha sich doch irgendwann mal kaufen.',
