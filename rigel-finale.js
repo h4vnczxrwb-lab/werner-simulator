@@ -15,6 +15,7 @@ const creditsSave=creditsControls.querySelector('#credits-replay-save');
 const creditsReplayButton=creditsControls.querySelector('#credits-replay-finale');
 const finaleCreditWindow=finaleCredits.querySelector('#finale-credit-window');
 const finaleCreditRoll=finaleCreditWindow.querySelector('#finale-credit-roll');
+const finaleThanks=finaleCreditRoll.querySelector('footer');
 const finaleLaugh=new Audio();
 const finaleOutro=new Audio();
 finaleOutro.preload='none';
@@ -115,14 +116,13 @@ function openTitleCredits(){
  finaleClose.textContent='Schließen';
  finaleDialog.showModal();
  finaleCreditWindow.scrollTop=0;
- placeFinaleCreditPause();
- finaleCreditResize.observe(finaleCreditRoll);
+ observeFinaleCreditRoll();
  playCreditsMusic();
 }
 function replayFinaleFromTitle(){
  if(!finaleFromTitle||finaleDialog.dataset.mode!=='credits'||
     !completedCreditsRuns().some(({game})=>game.id===creditsSave.value))return;
- finaleCreditResize.disconnect();
+ stopObservingFinaleCredits();
  finaleOutro.pause();
  if(finaleOutro.readyState)finaleOutro.currentTime=0;
  startRigelFinale();
@@ -201,10 +201,30 @@ function placeFinaleCreditPause(){
  finaleCreditRoll.style.setProperty('--myself-center',(line.offsetTop+line.offsetHeight/2)+'px');
 }
 const finaleCreditResize=new ResizeObserver(placeFinaleCreditPause);
-function startFinaleCredits(){
- finaleCredits.hidden=false;
+const finaleThanksFade=typeof IntersectionObserver==='function'?new IntersectionObserver(([entry])=>{
+ if(!entry||!finaleDialog.open||finaleCredits.hidden)return;
+ const room=Math.max(0,Math.min(1,(entry.intersectionRatio-.42)/.55));
+ finaleThanks.style.setProperty('--thanks-opacity',String(room*room));
+ finaleThanks.style.setProperty('--thanks-saturation',String(.25+.75*room));
+},{root:finaleCreditWindow,threshold:Array.from({length:21},(_,i)=>i/20)}):null;
+function observeFinaleCreditRoll(){
  placeFinaleCreditPause();
  finaleCreditResize.observe(finaleCreditRoll);
+ if(finaleThanksFade&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+   finaleThanks.style.setProperty('--thanks-opacity','0');
+   finaleThanks.style.setProperty('--thanks-saturation','.25');
+   finaleThanksFade.observe(finaleThanks);
+ }
+}
+function stopObservingFinaleCredits(){
+ finaleCreditResize.disconnect();
+ finaleThanksFade?.disconnect();
+ finaleThanks.style.removeProperty('--thanks-opacity');
+ finaleThanks.style.removeProperty('--thanks-saturation');
+}
+function startFinaleCredits(){
+ finaleCredits.hidden=false;
+ observeFinaleCreditRoll();
  finaleCaption.textContent='';
  finaleExit.classList.add('finale-finished');
  finaleClose.textContent='Zum Hauptmenü';
@@ -214,7 +234,7 @@ function startFinaleCredits(){
 }
 function finishClosingRigelFinale(){
  if(finaleDialog.open)return;
- finaleCreditResize.disconnect();
+ stopObservingFinaleCredits();
  cancelAnimationFrame(finaleFrame);
  clearTimeout(finaleDreamTimer);
  finaleDreamTimer=null;

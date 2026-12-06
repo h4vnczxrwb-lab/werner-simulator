@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="448">
+<meta name="werner-build" content="449">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -660,9 +660,9 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 #finale-credits{position:absolute;inset:0;display:grid;grid-template-rows:minmax(0,1fr) auto auto;gap:clamp(6px,1.8dvh,18px);overflow:hidden;background:radial-gradient(ellipse at 50% 20%,#2d2028,#0c0a12 72%);text-align:center;padding:clamp(10px,3dvh,28px) 16px calc(54px + env(safe-area-inset-bottom))}
 #finale-credits[hidden]{display:none}
 #finale-credit-window{overflow:hidden;container-type:size;mask-image:linear-gradient(transparent,#000 7%,#000 93%,transparent)}
-#finale-credit-roll{position:relative;width:min(100%,36rem);margin:auto;padding-top:24cqh;box-sizing:border-box;font:clamp(16px,2.4vw,21px)/1.6 Georgia,serif;animation:finale-roll 128s linear both}
+#finale-credit-roll{position:relative;width:min(100%,36rem);margin:auto;padding-top:24cqh;box-sizing:border-box;font:clamp(19px,3vw,26px)/1.48 Georgia,serif;animation:finale-roll 138s linear 3.2s both}
 @keyframes finale-roll{from{transform:translateY(0)}52%,55%{transform:translateY(calc(50cqh - var(--myself-center)))}to{transform:translateY(calc(100cqh - 100%))}}
-#finale-credit-roll h2{color:#f6ce84;margin:0 0 .8em;font:700 clamp(25px,4vw,46px)/1.15 Georgia,serif}
+#finale-credit-roll h2{color:#f6ce84;margin:0 0 .8em;font:700 clamp(29px,4.6vw,50px)/1.15 Georgia,serif}
 #finale-credit-roll h3{margin:0 0 1em;color:#eac48b;font-size:1.04em}
 #finale-credit-roll .credit-author{margin:-.35em 0 1.65em;font-size:1.18em;font-weight:700;color:#f6ce84}
 #finale-credit-roll ul{list-style:none;padding:0;margin:0}
@@ -672,7 +672,8 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 #finale-credit-roll p{margin:1.65em auto;text-wrap:pretty}
 #finale-credit-roll .credit-myself{font-size:1.45em;font-weight:bold;color:#f6ce84;margin:2.4em auto}
 #finale-credit-roll footer p:last-child{font-size:1.3em;font-style:italic}
-#finale-credit-roll footer{height:100cqh;display:flex;flex-direction:column;justify-content:center;gap:1em;color:#f6ce84;font-weight:bold}
+#finale-credit-roll footer{height:64cqh;display:flex;flex-direction:column;justify-content:center;gap:.65em;color:#f6ce84;font-weight:bold;
+ opacity:var(--thanks-opacity,1);filter:saturate(var(--thanks-saturation,1));transition:opacity .75s ease,filter .75s ease}
 #finale-credit-roll footer p{margin:0}
 #finale-dream-title{margin:0;font:700 clamp(14px,2.4vw,19px)/1.2 Georgia,serif;color:#eabbab}
 #finale-dream{width:min(100%,520px);margin:0 auto}
@@ -1733,7 +1734,6 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 <li>Thomas</li>
 <li>Elke</li>
 <li>Stanges Klaus</li>
-<li>Jugendwart</li>
 <li>Leo</li>
 <li>On</li>
 <li>Petra</li>
@@ -1748,7 +1748,7 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 <li>Andreas</li>
 <li>Kais Oma</li>
 </ul>
-<p>Musik im Abspann · Tim Hallstein</p>
+<p>Musik im Abspann<br>Tim Hallstein · „Umbrella in the Desert“</p>
 <p>Vorspann · „Heart of Courage“ · Two Steps From Hell</p>
 <p>Gruppenlachen · freesound_community, „Laughter2“ (43821).</p>
 <p class="credit-myself">And myself.</p>
@@ -3214,7 +3214,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./abendbilanz.js?v=348"></script>
 <script src="./skilltree.js?v=412"></script>
 <script src="./kneipenskills.js?v=433"></script>
-<script src="./rigel-finale.js?v=448"></script>
+<script src="./rigel-finale.js?v=449"></script>
 <script src="./heimtraum.js?v=444"></script>
 <script src="./kneipen-geheimnisse.js?v=425"></script>
 <script src="./tuerklopfen.js?v=444"></script>
