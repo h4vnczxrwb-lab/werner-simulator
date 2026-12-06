@@ -154,7 +154,7 @@ function walkToIddesDoor(){
      playDoorbell();
      stepAsideAtNeighborDoor(iddeDoorPath,-1);
      setVillageScene('','Ding Dong!');
-     waitAtNeighborHouses(1500,()=>setVillageScene('Petra','Was gibts? Ich hab grad zu tun.',
+     waitAtNeighborHouses(1500,()=>setVillageScene('Petra',playerName()==='Idde'?'Markus, bist du das? Ich hab grad zu tun.':'Was gibts? Ich hab grad zu tun.',
        'Petra nach dem Telefonbuch fragen',askPetraForMowerBook,
        keepsakeAtDoor('brotdose')?['Petra den Keuschheitsgürtel zeigen',()=>meetKeepsakeHost('brotdose')]:null,
        ['Zurück zur Straße',()=>returnFromNeighborDoor(iddeDoorPath)]));
@@ -163,6 +163,13 @@ function walkToIddesDoor(){
      stepAsideAtNeighborDoor(iddeDoorPath,-1);
      setVillageScene('','Ding Dong!');
      waitAtNeighborHouses(1500,()=>meetKeepsakeHost('brotdose'));
+   }else if(playerName()==='Idde'){
+     playDoorbell();
+     stepAsideAtNeighborDoor(iddeDoorPath,-1);
+     setVillageScene('','Ding Dong!');
+     waitAtNeighborHouses(1500,()=>{
+       showOwnHomeReply('Idde','Zurück zur Straße',()=>returnFromNeighborDoor(iddeDoorPath));
+     });
    }else{
      setVillageScene(playerName(),'Lieber nicht. Petra scheint sauer zu sein.');
      waitAtNeighborHouses(2500,()=>returnFromNeighborDoor(iddeDoorPath));

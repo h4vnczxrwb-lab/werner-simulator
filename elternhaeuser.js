@@ -28,7 +28,15 @@ for(const [x,width] of [[275,2],[283,2],[291,2],[300,2],[310,2],[319,3],[329,2]]
  leoBalconyOpenings.rect(x,215,width,31);
 }
 const ronnyIntercom='Ronny · Sprechanlage';
-const homeParents={Tim:'Leo',Idde:'Petra',Toady:'Gerd',Holger:'Seppel',Patrick:ronnyIntercom,Manu:ronnyIntercom};
+const homeParents={Tim:'Leo',Idde:'Petra',Toady:'Gerd',Holger:'Merle · Sprechanlage',Patrick:ronnyIntercom,Manu:ronnyIntercom};
+const ownHomeGreetings={
+ Tim:'Ah, de Tim. Hast du deinen Schlüssel net dabei?',
+ Toady:'Tobias, bist du’s? Hast du deinen Schlüssel net dabei?',
+ Patrick:'Paddrigg, bist du’s? Hast du deinen Schlüssel schon wieder net dabei?',
+ Manu:'Manuel, du brauchst doch net zu klingeln. Wo hast du deinen Schlüssel?',
+ Holger:'Holger, bist du das? Hast du deinen Schlüssel nicht dabei?',
+ Idde:'Maaarkus! Bist du das? Hast du deinen Schlüssel schon wieder vergessen?',
+};
 const homeReplies=[
  'Hast du so viel getrunken, dass du deinen Schlüssel nicht benutzen kannst?',
  'Wie oft hab ich dir gesagt, du sollst deinen Schlüssel mitnehmen?',
@@ -45,7 +53,8 @@ function showOwnHomeReply(owner,action='',next=null){
  const previous=lastHomeReply.get(owner);
  const index=previous===undefined?(ledger.alcohol>=80?0:1):(previous+1)%homeReplies.length;
  lastHomeReply.set(owner,index);
- const reply=owner==='Toady'&&!action?homeReplies[index]+' '+gerdFarewell():homeReplies[index];
+ const firstReply=(previous===undefined?ownHomeGreetings[owner]:null)??homeReplies[index];
+ const reply=owner==='Toady'&&!action?firstReply+' '+gerdFarewell():firstReply;
  setVillageScene(homeParents[owner],reply,action,next);
  return true;
 }
@@ -212,7 +221,7 @@ function thankRonny(){
 }
 function visitMichaelsHome(){
  const tape=canInspectTapeWindow();
- setVillageScene(playerName(),tape?'Lupitas Kassette … Ich schau mal ins Fenster links von Michaels Haustür.':'Ob der Michael da ist?',
+ setVillageScene(playerName(),playerName()==='Michael'?'Daheim.':tape?'Lupitas Kassette … Ich schau mal ins Fenster links von Michaels Haustür.':'Ob der Michael da ist?',
    'Klingeln',ringAtMichaelsHome,tape?['Ins Fenster links von der Haustür schauen',inspectLupitaCassette]:null);
  lupitaWindowCassette.hidden=!canInspectTapeWindow();
 }
@@ -220,14 +229,15 @@ function ringAtMichaelsHome(){
  playDoorbell();
  setVillageScene('','Ding Dong!');
  waitAtFamilyHome(1400,()=>{
-   setVillageScene('Lotte','Pedi, es had geklingelt!');
+   const own=playerName()==='Michael';
+   setVillageScene('Lotte',own?'Michael, bist du das? Hast du deinen Schlüssel nicht dabei? Pedi, mach deinem Bruder mal auf!':'Pedi, es had geklingelt!');
    waitAtFamilyHome(2000,()=>{
      const controller=keepsakeDoorAction('controller');
      if(canInspectTapeWindow()){
-       setVillageScene('Pedi','Ich kann grad nid, ich spiel Super Nintendo! Wenn’s um die Kassette geht: Guck links von der Haustür hinter die Gardine!',
+       setVillageScene('Pedi',(own?'Michael, ich kann grad nid. Ich spiel Super Nintendo!':'Ich kann grad nid, ich spiel Super Nintendo!')+' Wenn’s um die Kassette geht: Guck links von der Haustür hinter die Gardine!',
          'Das Fenster genauer ansehen',inspectLupitaCassette,controller);
      }else{
-       setVillageScene('Pedi','Ich kann grad nid ich Spiel Super Nintendo!',controller?.[0],controller?.[1]);
+       setVillageScene('Pedi',own?'Michael, ich kann grad nid aufmache, ich spiel Super Nintendo!':'Ich kann grad nid, ich spiel Super Nintendo!',controller?.[0],controller?.[1]);
        if(!controller)finishVillageDoorVisit(4400);
      }
    });
@@ -236,7 +246,7 @@ function ringAtMichaelsHome(){
 function visitRaymundosHome(){
  drawRaymundoFlag();
  raymundoFlag.hidden=false;
- setVillageScene(playerName(),'Ob der Raymundo daheim ist?','Klingeln',ringAtRaymundosHome);
+ setVillageScene(playerName(),playerName()==='Raymundo'?'Daheim.':'Ob der Raymundo daheim ist?','Klingeln',ringAtRaymundosHome);
 }
 function drawRaymundoFlag(){
  const paint=raymundoFlag.querySelector('canvas').getContext('2d');
@@ -324,13 +334,15 @@ function familyFlagImage(mexican){
 function inspectTimGardenFlag(){
  if(timGardenFlag.hidden)return;
  openQuestItemDetail(()=>familyFlagImage(false),'Thailand-Flagge',
-   'Oh, eine Thailand-Flagge. Leos Frau On ist aus Thailand. Tim sagt immer, er muss manchmal draußen im Auto schlafen, weil die beiden so viel Krach machen. Was er damit wohl meint?',
+   playerName()==='Tim'?'Die Thailand-Flagge ist wegen On. Leo redet über nichts anderes mehr als über Thailand. Das geht so weit, dass ich manchmal sogar draußen im Auto schlafen muss, weil die beiden sich nicht zurückhalten können.':
+     'Oh, eine Thailand-Flagge. Leos Frau On ist aus Thailand. Tim sagt immer, er muss manchmal draußen im Auto schlafen, weil die beiden so viel Krach machen. Was er damit wohl meint?',
    null,'Thailand-Flagge mit rot-weiß-blauen Streifen am Gartenmast.');
 }
 function inspectRaymundoFlag(){
  if(raymundoFlag.hidden)return;
  openQuestItemDetail(()=>familyFlagImage(true),'Mexiko-Flagge',
-   'Raymundo ist halb Mexikaner. Seine Mama stammt aus Mexiko. Das muss irgendwo kurz hinter Italien sein.',
+   playerName()==='Raymundo'?'Ah, unsere Mexiko-Flagge. Da kommt meine Mama her. Wenn ihr wüsstet, wie weit Mexiko weg ist! Wir sind ja regelmäßig da. Einmal im Jahr fliegen wir zu Mama nach Hause.':
+     'Raymundo ist halb Mexikaner. Seine Mama stammt aus Mexiko. Das muss irgendwo kurz hinter Italien sein.',
    null,'Mexiko-Flagge mit grünen, weißen und roten Streifen und einem Adler auf einem Kaktus.');
 }
 function ringAtRaymundosHome(){
@@ -338,7 +350,7 @@ function ringAtRaymundosHome(){
  setVillageScene('','Ding Dong!');
  waitAtFamilyHome(1400,()=>{
    if(playerName()==='Raymundo'){
-     setVillageScene('Lupita','Rayyyymuuundo!!!','Lupita antworten',answerLupitaAsRaymundo);
+     setVillageScene('Lupita','¡Rayyyymuuundo! ¿Otra vez sin llave?','Lupita antworten',answerLupitaAsRaymundo);
      return;
    }
    setVillageScene('Lupita','Rayyyymuuundo!!!');
@@ -358,13 +370,13 @@ function answerLupitaAsRaymundo(){
  });
 }
 function visitKaisHome(){
- setVillageScene(playerName(),'Ob der Kai da ist?','Klingeln',ringAtKaisHome);
+ setVillageScene(playerName(),playerName()==='Kai'?'Daheim.':'Ob der Kai da ist?','Klingeln',ringAtKaisHome);
 }
 function ringAtKaisHome(){
  playDoorbell();
  setVillageScene('','Ding Dong!');
  waitAtFamilyHome(1400,()=>{
-   setVillageScene('Anke','Hallo! Der Kai, der ist gerade beim Fußball, glaube ich.',
+   setVillageScene('Anke',playerName()==='Kai'?'Kai, bist du das? Ist dein Schlüssel noch in der Fußballtasche?':'Hallo! Der Kai, der ist gerade beim Fußball, glaube ich.',
      'Wie geht’s euch denn?',askHowKaiParentsAre,
      canAskOmaAboutBreakfast()?['Kais Oma nach dem alten Kerb-Zettel fragen',askOmaAboutBreakfast]:null,
      questAccess('kai')&&!houseQuests().kai?['Nach dem Spielbericht fragen',offerKaiHomeChoice]:null);
@@ -388,6 +400,11 @@ function answerKaiParents(){
  waitAtFamilyHome(1100,()=>{
    if(questAccess('kai')&&!houseQuests().kai){
      offerKaiHomeChoice();
+     return;
+   }
+   if(playerName()==='Kai'){
+     setVillageScene('Andreas','Guck nachher noch mal in deiner Fußballtasche. Da steckt dein Schlüssel bestimmt drin.');
+     finishVillageDoorVisit();
      return;
    }
    setVillageScene('Andreas','Ja, der Kai ist beim Fußball. Sollen wir ihm was ausrichten?',
