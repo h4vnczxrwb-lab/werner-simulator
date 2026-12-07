@@ -37,6 +37,10 @@ function markInventoryClueUsed(id){
  storeLedger();
 }
 const mallorcaPhotoSpot=[106,208,5,12];
+const deerPaintingSpot=[106,225,5,12];
+const deerPaintingAsset='hirschgemaelde.webp';
+const deerPainting=new Image();
+deerPainting.src='./'+deerPaintingAsset;
 const mallorcaPhoto=new Image();
 mallorcaPhoto.src='./mallorca-1993-v367.webp';
 function inspectMallorcaPhoto(){
@@ -47,11 +51,17 @@ function inspectMallorcaPhoto(){
      openQuestItemDetail(asset,title,'Unter dem Foto steht mit Kuli „Fußnäschels Marco“. Warum ausgerechnet Fußnägel? Das weiß bestimmt Werner.');
    }]);
 }
+function inspectDeerPainting(){
+ openQuestItemDetail(deerPaintingAsset,'Hirschgemälde','Ein Rothirsch in der Brunft. Werner hat ihn neben das Mallorca-Foto gehängt.');
+}
 function drawPubFindSpots(){
  const [mx,my,mw,mh]=mallorcaPhotoSpot;
  box(mx,my,mw,mh,'#583824');
  box(mx+1,my+1,mw-2,mh-2,'#d4b68b');
  if(mallorcaPhoto.naturalWidth)ctx.drawImage(mallorcaPhoto,mx+1,my+1,mw-2,mh-2);
+ const [dx,dy,dw,dh]=deerPaintingSpot;
+ box(dx,dy,dw,dh,'#805536');
+ if(deerPainting.naturalWidth)ctx.drawImage(deerPainting,dx,dy,dw,dh);
  const {hit:[x,y,w,h]}=pubFindSpots.kerbfoto;
  box(x,y,w,h,'#442d28');
  box(x+1,y+1,w-2,h-2,'#c7a982');
@@ -85,6 +95,12 @@ function clickPubFind(x,y){
    return true;
  }
  if(dartFocus())return false;
+ const [dx,dy,dw,dh]=deerPaintingSpot;
+ if(hitRegion([dx-3,dy-2,dw+6,dh+4],x,y)){
+   if(readyAt('regulars'))inspectDeerPainting();
+   else travel('regulars',inspectDeerPainting);
+   return true;
+ }
  if(hitRegion([mallorcaPhotoSpot[0]-3,mallorcaPhotoSpot[1]-2,mallorcaPhotoSpot[2]+6,mallorcaPhotoSpot[3]+4],x,y)){
    if(readyAt('regulars'))inspectMallorcaPhoto();
    else travel('regulars',inspectMallorcaPhoto);

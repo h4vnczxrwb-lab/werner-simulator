@@ -732,7 +732,8 @@ function tableActions(at){
  actions.push(...glaserActions(at),...storySkillActions(at),...(at==='regulars'?[...marioTableActions(),...houseQuestTableActions(),...kaiReportTableActions(),...anonymousGiftActions(),...ellegClosingActions(),...finalCutletActions()]:[]));
  if(at==='regulars'){
    actions.push(...pubFindAction('schneepackung'));
-   actions.push(['Mallorca-Foto an der Wand betrachten',inspectMallorcaPhoto]);
+   actions.push(['Mallorca-Foto an der Wand betrachten',inspectMallorcaPhoto],
+     ['Hirschgemälde an der Wand betrachten',inspectDeerPainting]);
    if(canTellBreakfastStory())actions.unshift(['Vom verschobenen Frühschoppen erzählen',tellBreakfastStory]);
    actions.push(...aceClueActions(playerName()),...keepsakePubActions(playerName()),...villageErrandTalkActions(playerName()));
  }
