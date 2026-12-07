@@ -282,7 +282,7 @@ function noteRows(paint,lines,font,width){
    return [...rows,row];
  });
 }
-function openQuestItemDetail(asset,name,description='',action=null,alt='',reaction=null,extraAction=null){
+function openQuestItemDetail(asset,name,description='',action=null,alt='',reaction=null,extraAction=null,winterView=null){
  if(questItemDetail.open)return;
  const caption=document.querySelector('#quest-item-description');
  caption.textContent=description;
@@ -304,8 +304,10 @@ function openQuestItemDetail(asset,name,description='',action=null,alt='',reacti
  const art=document.querySelector('#quest-item-art');
  art.alt=alt;
  art.hidden=!asset;
- if(asset)art.src=questItemImage(asset);
- else art.removeAttribute('src');
+ if(asset){
+   art.src=questItemImage(asset);
+   if(winterView)winterQuestItemArt(art,winterView);
+ }else art.removeAttribute('src');
  questItemDetail.showModal();
  discoverDetail(name);
 }

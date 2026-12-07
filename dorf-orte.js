@@ -172,6 +172,11 @@ function showVillagePlace(place,arrive=place.arrive,fromVillage=false){
  villageArt.src='./'+place.path;
  villageArt.alt=place.image;
  showVillageSeason(place);
+ if(place===villagePlaces.youthClub){
+   const paint=youthCrates.querySelector('canvas').getContext('2d');
+   paint.clearRect(0,0,paint.canvas.width,paint.canvas.height);
+   drawYouthCrates(paint,villageSeason()==='Winter');
+ }
  villageClose.textContent=place===villagePlaces.pubYard?'Vorne herum':
    place===villagePlaces.pitch&&haschertFuelNightPitch()?'Zurück zu Hascherts Mofa':'Zum Werner';
  if(place.door){
@@ -365,16 +370,18 @@ function youthCratesCloseup(){
  const p=art.getContext('2d');
  p.fillStyle='#59463e';
  p.fillRect(0,0,art.width,art.height);
+ const winter=villageSeason()==='Winter';
  if(villageArt.naturalWidth){
-   p.drawImage(villageArt,villageArt.naturalWidth*.54,villageArt.naturalHeight*.65,
-     villageArt.naturalWidth*.36,villageArt.naturalHeight*.35,0,0,art.width,art.height);
+   const background=winter?villageSeasonArt(villageArt,'youthClub'):villageArt;
+   const width=background.naturalWidth??background.width,height=background.naturalHeight??background.height;
+   p.drawImage(background,width*.54,height*.65,width*.36,height*.35,0,0,art.width,art.height);
  }
  p.fillStyle='#31271f30';
  p.fillRect(0,0,art.width,art.height);
  const stackStep=43;
  for(const [x,y] of [[-86,35],[60,47]]){
    for(let level=youthCratesPerStack-1;level>=0;level--){
-     drawMcTwoCrateDetail(p,x,y+level*stackStep,level===0);
+     drawMcTwoCrateDetail(p,x,y+level*stackStep,level===0,winter);
    }
  }
  const canvas=document.createElement('canvas');
@@ -413,7 +420,7 @@ const mcTwoCaptionGlyphs={
  n:['000','110','101','101','101'],
  k:['100','101','110','101','101'],
 };
-function drawMcTwoCrateDetail(p,x,y,stocked){
+function drawMcTwoCrateDetail(p,x,y,stocked,winter){
  const fill=(color,left,top,width,height)=>{
    p.fillStyle=color;
    p.fillRect(x+left,y+top,width,height);
@@ -445,6 +452,12 @@ function drawMcTwoCrateDetail(p,x,y,stocked){
  }
  fill('#a3a776',22,0,110,1);
  fill('#4c6243',21,1,112,3);
+ if(winter&&stocked){
+   fill('#a6bac7',21,0,112,2);
+   fill('#e5edf1',24,-1,47,2);
+   fill('#d7e5ed',73,0,46,2);
+   fill('#eef3f6',120,-1,12,2);
+ }
  if(stocked){
    for(let i=0;i<6;i++)bottle(24+i*17,-28+(i%2),true);
    for(let i=0;i<6;i++)bottle(8+i*17,-16+(i%2),false);
@@ -465,6 +478,12 @@ function drawMcTwoCrateDetail(p,x,y,stocked){
  fill('#24362a',0,18,112,43);
  fill('#61754c',2,19,108,39);
  fill('#91a474',3,19,107,2);
+ if(winter&&stocked){
+   fill('#a6bac7',2,18,108,2);
+   fill('#e0eaf0',5,17,28,2);
+   fill('#e7eff3',39,18,45,1);
+   fill('#e0eaf0',88,17,20,2);
+ }
  fill('#405739',4,23,104,10);
  fill('#1d2c24',41,24,30,7);
  fill('#87996a',42,31,28,1);
@@ -504,7 +523,7 @@ function drawMcTwoCrateDetail(p,x,y,stocked){
    letterX+=glyph[0].length+1;
  }
 }
-function drawYouthCrates(p){
+function drawYouthCrates(p,winter){
  const fill=(color,x,y,w,h)=>{p.fillStyle=color;p.fillRect(x,y,w,h);};
  const stacks=[[6,12],[53,18]];
  const crateStep=21;
@@ -541,6 +560,11 @@ function drawYouthCrates(p){
    fill('#233527',x,y+7,33,20);
    fill('#566d44',x+1,y+8,31,17);
    fill('#889962',x+2,y+8,29,1);
+   if(winter&&stocked){
+     fill('#a6bac7',x+1,y+7,31,1);
+     fill('#e0eaf0',x+2,y+6,10,1);
+     fill('#e0eaf0',x+21,y+6,10,1);
+   }
    fill('#304532',x+3,y+10,27,6);
    fill('#1e3024',x+12,y+11,9,3);
    fill('#748753',x+13,y+14,7,1);
@@ -574,7 +598,6 @@ function drawYouthCrates(p){
    }
  }
 }
-drawYouthCrates(youthCrates.querySelector('canvas').getContext('2d'));
 function canGoToBushalle(){
  if(state.room==='street')return canVisitVillagePlaces(villagePlaces.bushalle);
  return gameStarted&&['ground','basement'].includes(state.room)&&!pubClosedForNight()&&

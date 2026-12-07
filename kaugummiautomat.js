@@ -20,13 +20,13 @@ function canLookFromWerner(){
 function lookUpWernerHill(){
  if(!canLookFromWerner())return;
  openQuestItemDetail('rathausstrasse-buckel.webp','Der steile Buckel',
-   'Das ist der steilste Buckel auf der Welt. Da wünscht man sich sofort einen Treppenlift bis nach Hause.');
+   'Das ist der steilste Buckel auf der Welt. Da wünscht man sich sofort einen Treppenlift bis nach Hause.',null,'',null,null,'buckel');
 }
 function lookAcrossFromWerner(){
  if(!canLookFromWerner())return;
  openQuestItemDetail('rathausstrasse-gegenueber.webp','Gegenüber vom Werner',
    'Am Geländer hängt der Kaugummiautomat.', ['Zum Kaugummiautomaten',openGumMachine],'',null,
-   canVisitVillagePlaces()?['↗ Kirchstraße',()=>openVillageRoute(churchStreetRoute)]:null);
+   canVisitVillagePlaces()?['↗ Kirchstraße',()=>openVillageRoute(churchStreetRoute)]:null,'across');
 }
 function wernerStreetViewActions(){
  return canLookFromWerner()?[
@@ -111,6 +111,11 @@ function drawGumMachine(elapsed=0){
  gumBox(12,13,284,190,'#421e27');
  gumBox(15,9,284,190,'#972e35');
  gumBox(17,9,280,4,'#c8564d');
+ if(villageSeason()==='Winter'){
+   for(const [x,y,w,h] of [[15,8,284,3],[20,7,92,2],[118,6,74,3],[197,7,96,2],[19,10,14,2],[272,10,19,1]]){
+     gumBox(x,y,w,h,y<9?'#dce7ed':'#a0b7c8');
+   }
+ }
  gumBox(26,21,261,165,'#54262d');
  gumBox(29,23,255,158,'#cbb195');
  gumBox(30,24,253,154,'#e1cbb0');
