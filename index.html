@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="504">
+<meta name="werner-build" content="505">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -513,8 +513,8 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 #village-place-picture button:is(:hover,:active,:focus-visible){outline:none;border-color:transparent;background:transparent;box-shadow:none}
 #village-place-picture button.family-flag:focus-visible{outline:2px solid #ffdd9c;outline-offset:3px}
 #church-wine{position:absolute;left:35%;top:85%;width:2.1%;height:auto;pointer-events:none;image-rendering:pixelated}
-#village-place-picture #church-bell{position:absolute;left:40%;top:56%;width:13%;height:17%;min-height:0;border:0;background:transparent;cursor:pointer}
-#village-place-picture #church-bell:focus-visible{outline:2px solid #ffdd9c}
+#village-place-picture #church-door{position:absolute;left:40%;top:56%;width:13%;height:17%;min-height:0;border:0;background:transparent;cursor:pointer}
+#village-place-picture #church-door:focus-visible{outline:2px solid #ffdd9c}
 #village-place-picture #youth-club-crates{position:absolute;left:61%;top:65%;width:12.5%;min-height:0;padding:0;border:0;background:transparent;cursor:pointer}
 #youth-club-stream{position:absolute;z-index:5;pointer-events:none;width:4.2%;height:3.3%;min-height:5px;background:#edd05a;clip-path:polygon(0 0,32% 0,32% 10%,57% 10%,57% 27%,74% 27%,74% 46%,88% 46%,88% 64%,100% 64%,100% 90%,87% 90%,87% 73%,74% 73%,74% 56%,58% 56%,58% 40%,32% 40%,32% 28%,0 28%)}
 #youth-club-crates canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
@@ -617,6 +617,13 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 #quest-item-detail{width:min(calc(100vw - 24px),38rem);max-height:calc(100dvh - 24px);overflow:auto;background:#2c222c;color:#ffe4ae;border:1px solid #98715c;padding:1rem}
 #max-promille-home{position:sticky;top:0;z-index:14;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.45rem;background:#412928;color:#ffe9bd;padding:.5rem .65rem;margin-bottom:.6rem;border:1px solid #d5a367;border-radius:4px}
 #max-promille-home button{min-height:44px}
+.dialog-xp-popup{position:absolute;z-index:16;pointer-events:none;color:#b6e4a4;text-shadow:1px 1px #201823,-1px -1px #201823;font:700 clamp(.85rem,2.4vw,1.05rem) monospace}
+.dialog-xp-popup span{position:absolute;white-space:nowrap;transform:translate(-50%,calc(-100% - var(--xp-stack,0px)));animation:dialog-xp-rise 1.55s ease-out both}
+.dialog-xp-with-actor{position:fixed;left:50%;bottom:.75rem}
+.dialog-xp-with-actor img{display:block;width:auto;height:42px;transform:translateX(-50%);image-rendering:pixelated;filter:drop-shadow(1px 1px 1px #201823)}
+.dialog-xp-with-actor span{top:0}
+@keyframes dialog-xp-rise{to{transform:translate(-50%,calc(-100% - var(--xp-stack,0px) - 30px));opacity:0}}
+@media(prefers-reduced-motion:reduce){.dialog-xp-popup span{animation:none}}
 .dialog-xp-heading{position:sticky;top:0;z-index:12;display:flex;align-items:flex-start;justify-content:space-between;gap:.55rem;background:#2c222c}
 .dialog-xp-heading [data-current-xp]{flex:none;white-space:nowrap;margin-top:.18rem;padding:.2rem .48rem;border:1px solid #a87b50;border-radius:4px;color:#ffe4ae;background:#443229;font-size:.81rem;font-variant-numeric:tabular-nums}
 #quest-item-title{margin:0 0 .6rem}
@@ -1458,7 +1465,7 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 <button type="button" id="bushalle-trip-sign" aria-label="Südtirol-Plakat ansehen" hidden><img alt=""></button>
 <button type="button" id="bushalle-swing" aria-label="Schiffschaukel ansehen" hidden></button>
 <img id="church-wine" alt="Abgestellte Rotweinflasche" hidden>
-<button type="button" id="church-bell" aria-label="An der Kirche klingeln" hidden></button>
+<button type="button" id="church-door" aria-label="In die Kirche gehen" hidden></button>
 <div id="youth-club-stream" aria-hidden="true" hidden></div>
 <button type="button" id="youth-club-crates" aria-label="Zwei Stapel mit je fünf McTwo-Kisten ansehen" hidden><canvas width="104" height="136" aria-hidden="true"></canvas></button>
 <button type="button" id="raymundo-home-bell" aria-label="Bei Raymundo klingeln" hidden></button>
@@ -3242,7 +3249,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./trinken.js?v=420"></script>
 <script src="./seated-figures.js?v=436"></script>
 <script src="./tablett.js?v=435"></script>
-<script src="./laughter.js?v=432"></script>
+<script src="./laughter.js?v=505"></script>
 <script src="./table-scenes.js?v=421"></script>
 <script src="./geschirr.js?v=433"></script>
 <script src="./abräumrunde.js?v=433"></script>
@@ -3326,7 +3333,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./bestenliste.js?v=503"></script>
 <script src="./verstecke.js?v=453"></script>
 <script src="./kondomautomat.js?v=266"></script>
-<script src="./abendbilanz.js?v=501"></script>
+<script src="./abendbilanz.js?v=505"></script>
 <script src="./skilltree.js?v=412"></script>
 <script src="./kneipenskills.js?v=462"></script>
 <script src="./rigel-finale.js?v=468"></script>
@@ -3342,7 +3349,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./werner-hof.js?v=453"></script>
 <script src="./nachbarhaeuser.js?v=474"></script>
 <script src="./elternhaeuser.js?v=490"></script>
-<script src="./dorf-orte.js?v=504"></script>
+<script src="./dorf-orte.js?v=505"></script>
 <script src="./dorf-jahreszeiten.js?v=495"></script>
 <script src="./minigame-audio.js?v=343"></script>
 <script src="./evening.js?v=489"></script>

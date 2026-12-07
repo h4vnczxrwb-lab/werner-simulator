@@ -144,6 +144,37 @@ function progressMoney(delta){
 function progressFloat(words,color){
  progressPopups.push({words,color,room:state.room,begin:performance.now()/1000});
 }
+function showXpPopup(amount){
+ const words='+'+amount+' XP',color='#b6e4a4';
+ requestAnimationFrame(()=>{
+   if(!gameStarted)return;
+   const focused=document.activeElement?.closest('dialog[open]');
+   const dialog=focused??[...document.querySelectorAll('dialog:modal')].at(-1);
+   if(!dialog){progressFloat(words,color);return;}
+   const actor=dialog.querySelector('#village-walker:not([hidden])');
+   const burst=document.createElement('div');
+   burst.className='dialog-xp-popup';
+   const label=document.createElement('span');
+   label.textContent=words;
+   if(actor?.offsetHeight){
+     const picture=actor.parentElement,zone=picture.getBoundingClientRect(),figure=actor.getBoundingClientRect();
+     burst.style.left=((figure.left+figure.width/2-zone.left)/zone.width*100)+'%';
+     burst.style.top=((figure.top-zone.top)/zone.height*100)+'%';
+     picture.append(burst);
+   }else{
+     const sprite=document.createElement('img');
+     sprite.alt='';
+     sprite.src=outdoorPlayerSource();
+     burst.classList.add('dialog-xp-with-actor');
+     burst.append(sprite);
+     dialog.append(burst);
+   }
+   const index=burst.parentElement.querySelectorAll('.dialog-xp-popup').length-1;
+   label.style.setProperty('--xp-stack',Math.min(index,3)*16+'px');
+   burst.append(label);
+   setTimeout(()=>burst.remove(),1600);
+ });
+}
 function drawProgressPopups(t){
  while(progressPopups.length&&t-progressPopups[0].begin>=1.55)progressPopups.shift();
  if(!playerProgressAnchor||!progressPopups.length)return;
@@ -171,7 +202,7 @@ function addEveningXp(amount,{story=false,workBonus=true}={}){
  }
  progress.xp+=amount;
  progress.stats.xp+=amount;
- progressFloat('+'+amount+' XP','#b6e4a4');
+ showXpPopup(amount);
  refreshKneipenrang();
 }
 function progressConsumption(key,volume=null){

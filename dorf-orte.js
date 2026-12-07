@@ -5,7 +5,7 @@ const villagePicture=document.querySelector('#village-place-picture');
 const villageWalker=document.querySelector('#village-walker');
 const villageContinue=document.querySelector('#village-place-continue');
 const fireStationBell=document.querySelector('#fire-station-bell');
-const churchBell=document.querySelector('#church-bell');
+const churchDoor=document.querySelector('#church-door');
 const churchWine=document.querySelector('#church-wine');
 const churchTowerSpeaker='Schott’s Inge · aus dem Glockenturm';
 const youthClubSpeaker='Otto · aus dem Jugendtreff';
@@ -342,6 +342,7 @@ function setVillageScene(speaker,words,action='',next=null,alternative=null,extr
  villageItemPreview.hidden=true;
  showVillageErrandActions([]);
  positionVillageSpeech(speechOrigin);
+ villageSpeech.hidden=!speaker&&!words;
  villageSpeaker.textContent=speaker;
  villageDialogue.textContent=words;
  villageAction.textContent=action;
@@ -351,7 +352,7 @@ function setVillageScene(speaker,words,action='',next=null,alternative=null,extr
  if(next===knockAtGralle)alternative=['Vorsichtig durchs Fenster schauen',peekIntoGralle];
  document.querySelector('#fire-board').hidden=currentVillagePlace!==villagePlaces.fire;
  fireStationBell.hidden=next!==ringAtFireStation;
- churchBell.hidden=churchInside||next!==enterVillageChurch;
+ churchDoor.hidden=churchInside||next!==enterVillageChurch;
  villageAct=next;
  villageAlternative.textContent=alternative?.[0]??'';
  villageAlternative.hidden=!alternative;
@@ -384,7 +385,7 @@ villageClose.addEventListener('click',goToWernerFromVillage);
 gralleWindow.addEventListener('click',()=>performVillageAction(peekIntoGralle));
 gralleDoor.addEventListener('click',()=>villageAction.click());
 fireStationBell.addEventListener('click',()=>villageAction.click());
-churchBell.addEventListener('click',()=>performVillageAction(enterVillageChurch));
+churchDoor.addEventListener('click',()=>performVillageAction(enterVillageChurch));
 bushalleSwing.addEventListener('click',()=>performVillageAction(inspectBushalleSwing));
 bushalleTripSign.addEventListener('click',()=>performVillageAction(inspectBushalleTripPoster));
 youthCrates.addEventListener('click',()=>performVillageAction(inspectYouthCrates));
@@ -432,10 +433,7 @@ function returnMcTwoBottle(){
  const crate=ledger.stories.mcTwoCrate;
  if(!crate.holdingEmpty)return;
  crate.holdingEmpty=false;
- const clink='./glas-abstellen.wav';
- playRoomSoundDirect(clink,0,.75).then(played=>{
-   if(!played)playRoomSound(clink,0,.75);
- });
+ playActionSound('./glas-abstellen.wav',.84);
  const empty=crate.drunk===mcTwoBottleCount;
  if(empty)progressAchievement('Alle 20 McTwo-Flaschen ausgetrunken',30,true,false);
  else storeLedger();
@@ -513,12 +511,8 @@ function walkUpToChurch(){
 function visitVillageChurch(){
  discoverDetail('Rimhorner Kirche');
  setVillageScene(playerName(),'Hier wurden wir konfirmiert. Die Lizenz zum Alkohol gab’s von Schott’s Inge.',
-   'In die Kirche gehen',enterVillageChurch,['An der Kirche klingeln',ringAtVillageChurch],
+   'In die Kirche gehen',enterVillageChurch,
    ['Runter zum Jugendtreff',()=>showVillagePlace(villagePlaces.youthClub,visitYouthClub,true)]);
-}
-function ringAtVillageChurch(){
- playDoorbell();
- enterVillageChurch();
 }
 function speakFromChurchTower(words){
  if(!window.speechSynthesis||!window.SpeechSynthesisUtterance||externalGameMusic&&!externalAudioCanMix())return;
@@ -557,6 +551,11 @@ function enterVillageChurch(){
  villageTitle.textContent='In der Rimhorner Kirche';
  villageArt.src='./rimhorner-kirche-innen.webp';
  villageArt.alt='Kirchenraum mit Orgel, Taufstein und rotbraunem Steinboden.';
+ showChurchInterior('','','Bei Inge klingeln',ringAtVillageChurch);
+}
+function ringAtVillageChurch(){
+ if(currentVillagePlace!==villagePlaces.church||!churchInside)return;
+ playDoorbell();
  const {step}=villageErrandState('messwein');
  if(step===0){
    const [label,accept]=openVillageErrandActions('Schott’s Inge')[0];

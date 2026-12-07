@@ -17,6 +17,7 @@ function externalAudioCanMix(){
  try{return navigator.audioSession?.type==='ambient';}catch{return false;}
 }
 const roomSounds=new Map();
+const activeRoomMedia=new Set();
 document.addEventListener('click',()=>{
  if(!externalGameMusic&&roomAudio?.state!=='running')prepareRoomAudio();
 },true);
@@ -29,9 +30,9 @@ function configureAudioMixing(){
  }catch{/* AudioSession is optional. */}
 }
 function prepareRoomAudio({allowExclusive=false}={}){
- const Audio=window.AudioContext||window.webkitAudioContext;
+ const AudioContext=window.AudioContext||window.webkitAudioContext;
  configureAudioMixing();
- if(!Audio||externalGameMusic&&!externalAudioCanMix()&&!allowExclusive)return;
+ if(!AudioContext||externalGameMusic&&!externalAudioCanMix()&&!allowExclusive)return;
  try{
    if(roomAudio?.state==='closed'){
      roomAudio=null;
@@ -51,7 +52,7 @@ function prepareRoomAudio({allowExclusive=false}={}){
      }
    }
    if(!roomAudio){
-     roomAudio=new Audio();
+     roomAudio=new AudioContext();
      effectsOutput=roomAudio.createGain();
      effectsOutput.gain.value=.65;
      effectsOutput.connect(roomAudio.destination);
@@ -66,11 +67,13 @@ function prepareRoomAudio({allowExclusive=false}={}){
  return roomAudio;
 }
 function loadRoomSound(file){
+ const room=roomAudio;
+ if(!room)return Promise.resolve(null);
  if(!roomSounds.has(file)){
    const audio=fetch(roomSoundUrl(file)).then(reply=>{
      if(!reply.ok)throw new Error('Ton nicht verfügbar');
      return reply.arrayBuffer();
-   }).then(bytes=>roomAudio.decodeAudioData(bytes)).catch(()=>{
+   }).then(bytes=>room.decodeAudioData(bytes)).catch(()=>{
      roomSounds.delete(file);
      return null;
    });
@@ -81,10 +84,11 @@ function loadRoomSound(file){
 const roomSoundUrl=file=>typeof standaloneAsset==='function'?standaloneAsset(file):file;
 async function playRoomSound(file,delay=0,volume=1,rate=1,duration){
  const room=roomAudio;
+ const output=effectsOutput;
  const startAt=(room?.currentTime??0)+delay;
  const buffer=room?await loadRoomSound(file):null;
  if(externalGameMusic&&!externalAudioCanMix())return false;
- if(!buffer||room.state!=='running')return playRoomSoundDirect(file,delay,volume,rate,duration);
+ if(!buffer||room!==roomAudio||room.state!=='running')return playRoomSoundDirect(file,delay,volume,rate,duration);
  try{
    const player=room.createBufferSource();
    player.buffer=buffer;
@@ -92,7 +96,7 @@ async function playRoomSound(file,delay=0,volume=1,rate=1,duration){
    const level=room.createGain();
    level.gain.value=volume;
    player.connect(level);
-   level.connect(effectsOutput);
+   level.connect(output);
    player.onended=()=>{player.disconnect();level.disconnect();};
    const when=Math.max(startAt,room.currentTime+.005);
    if(duration)player.start(when,0,duration);
@@ -101,24 +105,36 @@ async function playRoomSound(file,delay=0,volume=1,rate=1,duration){
  }catch{return playRoomSoundDirect(file,delay,volume,rate,duration);}
 }
 async function playRoomSoundDirect(file,delay,volume,rate,duration){
+ let media;
  try{
    if(delay)await new Promise(resolve=>setTimeout(resolve,delay*1000));
-   if(externalGameMusic||document.querySelector('#fire-practice[open]'))return false;
-   const media=new Audio(roomSoundUrl(file));
+   if(externalGameMusic&&!externalAudioCanMix()||document.querySelector('#fire-practice[open]'))return false;
+   media=new Audio(roomSoundUrl(file));
+   activeRoomMedia.add(media);
+   const release=()=>activeRoomMedia.delete(media);
+   for(const event of ['ended','pause','error'])media.addEventListener(event,release,{once:true});
    media.volume=Math.min(1,.65*volume);
    media.playbackRate=rate;
    await media.play();
    if(duration)setTimeout(()=>media.pause(),duration*1000);
    return true;
- }catch{return false;}
+ }catch{
+   if(media)activeRoomMedia.delete(media);
+   return false;
+ }
+}
+async function playActionSound(file,volume=1){
+ const room=prepareRoomAudio();
+ if(room?.state==='running')return playRoomSound(file,0,volume);
+ // Start the fallback during the click while the room audio context is resuming.
+ return await playRoomSoundDirect(file,0,volume,1)||playRoomSound(file,0,volume);
 }
 function playWallPhoneRing(){
  prepareRoomAudio();
  playRoomSound('./werner-wandtelefon.wav',0,.62);
 }
 function playDoorbell(volume=1){
- prepareRoomAudio();
- playRoomSound('./holger-klingel.wav',0,volume);
+ playActionSound('./holger-klingel.wav',volume);
 }
 function playDoorKnock(){
  prepareRoomAudio();
