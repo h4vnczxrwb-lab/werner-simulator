@@ -3,14 +3,14 @@
 const mayVisitorCanvas=document.querySelector('#bushalle-fest-crowd');
 const mayVisitorPaint=mayVisitorCanvas.getContext('2d');
 const mayVisitorMotion=matchMedia('(prefers-reduced-motion: reduce)');
-let mayVisitorFrame=0,mayVisitorSince=null,mayVisitors=null;
+let mayVisitorFrame=0,mayVisitorSince=null,mayVisitors=null,mayVisibleGuests=[];
 
 // Each guest walks to a stall, waits there and then walks back out into the crowd.
 const mayVisitorGroups=[
  {wait:6,activity:'booth',paths:[
-   [[171,427],[131,420],[91,413],[61,407]],
-   [[159,386],[126,393],[103,404],[77,421]],
-   [[123,461],[105,440],[90,433],[79,437]],
+   [[176,469],[139,471],[105,478],[57,484]],
+   [[146,454],[123,456],[97,463],[76,467]],
+   [[142,491],[113,490],[95,491],[36,491]],
  ]},
  {wait:6,activity:'swing',paths:[
    [[292,341],[241,349],[216,352],[201,350]],
@@ -58,6 +58,7 @@ function showMayFestVisitors(visible){
    cancelAnimationFrame(mayVisitorFrame);
    mayVisitorFrame=0;
    mayVisitorSince=null;
+   mayVisibleGuests=[];
    return;
  }
  mayVisitors??=createMayVisitors();
@@ -194,10 +195,41 @@ function paintMaySwingVisitors(p,t){
    p.restore();
  }
 }
+// Foot positions in the swing photograph, before the rider's camera transform.
+const maySwingCrowdPaths=[
+ [[46,400],[101,378],[151,367],[191,354]],
+ [[235,361],[221,369],[164,376],[98,404]],
+ [[378,379],[310,375],[259,369],[215,352]],
+ [[456,367],[498,373],[543,384],[593,393]],
+ [[174,358],[190,370],[239,377],[288,391]],
+ [[589,403],[541,388],[460,383],[413,372]],
+ [[337,361],[378,372],[438,382],[481,395]],
+ [[292,374],[320,385],[359,388],[403,395]],
+];
+let maySwingCrowdPlans=null;
+function paintMaySwingCrowd(p,time){
+ maySwingCrowdPlans??=maySwingCrowdPaths.map(path=>walkPlan(path,17));
+ const guests=maySwingCrowdPlans.map((plan,sprite)=>{
+   const period=plan.duration+2.6;
+   const age=(time+sprite*2.39)%(2*period);
+   const coming=age<period;
+   const elapsed=coming?age:age-period;
+   const fraction=Math.min(1,elapsed/plan.duration);
+   const progress=coming?fraction:1-fraction;
+   const [x,y]=along(plan,progress);
+   const [nextX]=along(plan,progress+(coming?.018:-.018));
+   return {x,y,sprite,walking:fraction<1,face:nextX<x?-1:1,drink:!coming&&sprite%3===0?'beer':null};
+ });
+ guests.sort((a,b)=>a.y-b.y).forEach(guest=>paintMayVisitor(p,guest,time));
+}
 function paintMayFestVisitors(now){
  mayVisitorFrame=0;
  if(mayVisitorCanvas.hidden||!villageDialog.open)return;
  mayVisitorSince??=now;
+ if(mayFestDialog.open||mayCartDialog.open){
+   mayVisitorFrame=requestAnimationFrame(paintMayFestVisitors);
+   return;
+ }
  const t=mayVisitorMotion.matches?0:(now-mayVisitorSince)/1000;
  const p=mayVisitorPaint;
  p.clearRect(0,0,mayVisitorCanvas.width,mayVisitorCanvas.height);
@@ -205,6 +237,19 @@ function paintMayFestVisitors(now){
  paintMaySwingVisitors(p,t);
  const friends=mayVisitorFriends.filter(([name])=>name!==playerName()).map(([name,x,y])=>({name,x,y,face:1}));
  const visitors=mayVisitors.map(guest=>mayVisitorAt(guest,t)).filter(guest=>!guest.hidden);
- [...friends,...mayVisitorHangouts,...visitors].sort((a,b)=>a.y-b.y).forEach(guest=>paintMayVisitor(p,guest,t));
+ mayVisibleGuests=[...friends,...mayVisitorHangouts,...visitors].sort((a,b)=>a.y-b.y);
+ mayVisibleGuests.forEach(guest=>paintMayVisitor(p,guest,t));
  mayVisitorFrame=requestAnimationFrame(paintMayFestVisitors);
 }
+
+document.querySelector('#village-place-picture').addEventListener('click',event=>{
+ if(event.target.closest('button')||!atMayFest())return;
+ const rect=mayVisitorCanvas.getBoundingClientRect();
+ if(!rect.width||!rect.height)return;
+ const x=(event.clientX-rect.left)*660/rect.width,y=(event.clientY-rect.top)*495/rect.height;
+ const guest=mayVisibleGuests.findLast(({x:gx,y:gy})=>Math.abs(gx-x)<=13&&y<=gy&&y>=gy-(36+(gy-280)*.14));
+ if(!guest)return;
+ const name=guest.name??kerbGuests[guest.sprite]?.name;
+ const person=festivalPeople('may').find(contact=>contact.name===name);
+ if(person)openFestivalPerson('may',person);
+});

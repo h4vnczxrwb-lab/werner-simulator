@@ -206,6 +206,7 @@ function resetVillagePlace(){
  currentVillagePlace=null;
  positionVillageSpeech(null);
  villagePicture.removeAttribute('data-may-fest');
+ villagePicture.removeAttribute('data-may-hall');
  showMayCartCrew(false);
  showMayFestVisitors(false);
  churchInside=false;
@@ -374,7 +375,9 @@ function setVillageScene(speaker,words,action='',next=null,alternative=null,extr
  const festivalOpen=!bushalleSwing.hidden&&mayFestUnlocked();
  bushalleSwing.setAttribute('aria-label',festivalOpen?'Schiffschaukel fahren':'Schiffschaukel ansehen');
  bushalleBooth.hidden=!festivalOpen;
- bushalleTripSign.hidden=bushalleSwing.hidden;
+ bushalleTripSign.hidden=bushalleSwing.hidden||festivalOpen;
+ document.querySelector('#village-may-inventory').hidden=!festivalOpen;
+ document.querySelector('#village-may-quests').hidden=!festivalOpen;
  if(!bushalleTripSign.hidden&&!bushalleTripPrint.hasAttribute('src')){
    bushalleTripPrint.src=bushalleTripPoster().toDataURL();
  }
@@ -389,6 +392,7 @@ function setVillageScene(speaker,words,action='',next=null,alternative=null,extr
  kaiHomeBell.hidden=next!==ringAtKaisHome;
  hidePubYardControls();
 }
+document.querySelector('#village-may-quests').addEventListener('click',()=>document.querySelector('#quest-journal-open').click());
 villageAction.addEventListener('click',()=>performVillageAction(villageAct));
 villageAlternative.addEventListener('click',()=>performVillageAction(villageOtherAct));
 villageExtra.addEventListener('click',()=>performVillageAction(villageExtraAct));
@@ -759,6 +763,7 @@ function bushalleTripPoster(){
  return art;
 }
 function inspectBushalleTripPoster(back=null){
+ if(atMayFest())return;
  const action=back?['Zurück zu den Reifen',back]:null;
  openQuestItemDetail(()=>bushalleTripPoster().toDataURL(),'Busreise nach Südtirol','',action,
    'Plakat mit einem Reisebus von Omnibus Friedrich vor den Alpen. Eine Woche Wasser und Brot für 199 DM. Teilnehmer: Ellek, Ralfi, Schuhbeddsches und fünf freie Zeilen.');
@@ -1036,7 +1041,8 @@ function showBushalleMemory(words){
  setVillageScene(playerName(),words,festivalOpen?'Schiffschaukel fahren':'Schiffschaukel ansehen',
    useBushalleSwing,festivalOpen?['An der Schießbude spielen',()=>openMayFestGame('booth')]:
      ['An das Maifest denken',recallBushalleMayDay],openVillageErrandActions('Bushalle')[0]);
- showVillageErrandActions([...mayCartBushalleActions(),['Südtirol-Plakat ansehen',inspectBushalleTripPoster]]);
+ showVillageErrandActions([...mayCartBushalleActions(),festivalOpen?['Leute ansprechen',()=>openFestivalContacts('may')]:
+   ['Südtirol-Plakat ansehen',inspectBushalleTripPoster],...(festivalOpen?[['In die Festhalle gehen',openFestivalHall]]:[])]);
 }
 function refreshMayFestVenue(){
  if(currentVillagePlace!==villagePlaces.bushalle)return;

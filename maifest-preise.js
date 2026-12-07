@@ -2,9 +2,9 @@
 
 const mayBoothShotPrice=50,mayBoothBottleMl=750,mayBoothGlassMl=125;
 const mayBoothPrizes={
- baer:{cost:10,name:'Plüschbär',icon:'',art:'maifest-plueschbaer.webp'},
- blume:{cost:10,name:'Jahrmarktsblume',icon:'🌼'},
- schraubenzieher:{cost:10,name:'Schraubenzieher',icon:'🪛'},
+ baer:{name:'Plüschbär',icon:'',art:'maifest-plueschbaer.webp'},
+ blume:{name:'Rose',icon:'',art:()=>mayBoothGiftArt('blume')},
+ schraubenzieher:{name:'Schraubenzieher',icon:'',art:()=>mayBoothGiftArt('schraubenzieher')},
  sekt:{cost:15,name:'Fürst von Rimhorn',icon:'',art:'maifest-sekt.webp'},
 };
 const mayBoothShop=document.querySelector('#may-booth-shop');
@@ -19,9 +19,35 @@ mayBoothBearAsset.src='./'+mayBoothPrizes.baer.art;
 const mayBoothSektAsset=new Image();
 mayBoothSektAsset.src='./'+mayBoothPrizes.sekt.art;
 
+function mayBoothGiftArt(key){
+ const canvas=document.createElement('canvas');
+ canvas.width=64;canvas.height=80;
+ const p=canvas.getContext('2d');
+ p.translate(32,40);p.rotate(.48);p.scale(2,2);
+ if(key==='blume'){
+   mayVisitorPixels(p,'#35503b',[[-1,-5,2,21],[-6,1,6,2],[0,6,5,3],[-7,0,3,2]]);
+   mayVisitorPixels(p,'#779455',[[0,-5,1,20],[-5,1,4,1],[1,6,4,1]]);
+   mayVisitorPixels(p,'#4e2a35',[[-5,-12,10,5],[-4,-14,8,2],[-3,-7,7,3]]);
+   mayVisitorPixels(p,'#b64457',[[-4,-12,8,4],[-3,-14,7,3],[-1,-7,4,2]]);
+   mayVisitorPixels(p,'#de7480',[[-3,-13,4,2],[1,-10,3,2]]);
+   mayVisitorPixels(p,'#873645',[[-1,-11,3,2],[-3,-8,3,1]]);
+ }else{
+   mayVisitorPixels(p,'#51525a',[[-1,-16,2,19],[-2,-16,4,3]]);
+   mayVisitorPixels(p,'#d7cabe',[[0,-15,1,16]]);
+   mayVisitorPixels(p,'#552f36',[[-4,1,8,16],[-3,0,6,1],[-3,17,6,1]]);
+   mayVisitorPixels(p,'#a74e43',[[-3,2,6,14]]);
+   mayVisitorPixels(p,'#dc8065',[[-2,3,1,12],[0,3,1,11]]);
+ }
+ return canvas.toDataURL();
+}
+
 function checkedMayBoothSave(saved){
  const remaining=progressCount(saved?.openSekt);
+ const orders=Object.fromEntries(Object.keys(festHallMenu).map(key=>[key,progressCount(saved?.orders?.[key])]));
  return {
+   festivalDay:progressCount(saved?.festivalDay),orders,
+   sharedDay:progressCount(saved?.sharedDay),
+   quietDay:Object.fromEntries(['may','kerb'].map(key=>[key,progressCount(saved?.quietDay?.[key])])),
    shots:progressCount(saved?.shots),
    hits:progressCount(saved?.hits),
    prizes:Object.fromEntries(Object.keys(mayBoothPrizes).map(key=>[key,progressCount(saved?.prizes?.[key])])),
@@ -55,7 +81,7 @@ function buyMayBoothShots(shots){
 function redeemMayBoothPrize(key){
  if(!mayBoothShopAvailable()||!Object.hasOwn(mayBoothPrizes,key))return;
  const bank=mayBoothSave(),prize=mayBoothPrizes[key];
- if(bank.hits<prize.cost)return;
+ if(!prize.cost||bank.hits<prize.cost)return;
  bank.hits-=prize.cost;
  bank.prizes[key]++;
  storeLedger();
@@ -72,7 +98,9 @@ function mayBoothInventoryItems(){
 function inspectMayBoothPrize(key){
  const {name,art}=mayBoothPrizes[key];
  if(key!=='sekt'){
-   openQuestItemDetail(art,name,'Ein Gewinn von der Schießbude an der Bushalle.');
+   const gift=key!=='baer'&&!mayRace?.running&&festivalContext();
+   openQuestItemDetail(art,name,'Ein Gewinn von der Schießbude an der Bushalle.',
+     gift?['Verschenken',()=>openFestivalContacts(gift,key)]:null);
    return;
  }
  const bank=mayBoothSave();
@@ -81,16 +109,29 @@ function inspectMayBoothPrize(key){
    'Vom Fürst von Rimhorn sind noch '+bank.openSekt+' ml in der geöffneten Flasche.':
    'Eine ungeöffnete Flasche Sekt von der Schießbude an der Bushalle.';
  openQuestItemDetail(art,name,description,[bank.openSekt?'Ein Glas Sekt trinken':'Flasche öffnen',useMayBoothSekt],
-   'Grüne Flasche Fürst von Rimhorn mit goldener Folie.');
+   'Grüne Flasche Fürst von Rimhorn mit goldener Folie.',null,
+   atMayFest()?['Eine Runde Sekt ausgeben',shareMayBoothSekt]:null);
+}
+function drinkMayBoothGlass(){
+ recordPlayerDrink(27);
+ recordPlayerFluid(mayBoothGlassMl);
+ progressConsumption('maifest:sekt',mayBoothGlassMl);
+}
+function refreshMayBoothInventory(){
+ if(inventoryDialog.open)renderInventoryItems();
+ if(maxPromilleHomeAvailable()){
+   if(inventoryDialog.open)inventoryDialog.close();
+   if(mayFestDialog.open)mayFestDialog.close();
+   updateMaxPromilleHome();
+ }else if(mayBoothSave().openSekt||mayBoothSave().prizes.sekt)inspectMayBoothPrize('sekt');
+ else openQuestItemDetail(mayBoothPrizes.sekt.art,mayBoothPrizes.sekt.name,'Der letzte Schluck ist weg. Die Flasche ist leer.');
 }
 function useMayBoothSekt(){
  if(!gameStarted||playerAsleep()||maxPromilleHomeAvailable())return;
  const bank=mayBoothSave();
  if(bank.openSekt){
    bank.openSekt-=mayBoothGlassMl;
-   recordPlayerDrink(27);
-   recordPlayerFluid(mayBoothGlassMl);
-   progressConsumption('maifest:sekt',mayBoothGlassMl);
+   drinkMayBoothGlass();
  }else{
    if(!bank.prizes.sekt)return;
    bank.prizes.sekt--;
@@ -98,13 +139,32 @@ function useMayBoothSekt(){
    playActionSound('./glas-abstellen.wav',.5);
  }
  storeLedger();
+ refreshMayBoothInventory();
+}
+function shareMayBoothSekt(){
+ if(!atMayFest())return;
+ const bank=mayBoothSave();
+ if(!bank.openSekt){
+   if(!bank.prizes.sekt)return;
+   bank.prizes.sekt--;
+   bank.openSekt=mayBoothBottleMl;
+ }
+ const glasses=bank.openSekt/mayBoothGlassMl;
+ const guests=festivalRoundGuests().slice(0,glasses-1);
+ bank.openSekt-=(guests.length+1)*mayBoothGlassMl;
+ for(const {name} of guests)changeFestivalRelationship(name,1);
+ drinkMayBoothGlass();
+ playActionSound('./glas-abstellen.wav',.54);
+ if(guests.length&&bank.sharedDay!==ledger.day){
+   bank.sharedDay=ledger.day;
+   progressAchievement('Eine Runde Sekt am Maifest ausgegeben',5,true,false);
+ }else storeLedger();
+ if(maxPromilleHomeAvailable()){refreshMayBoothInventory();return;}
  if(inventoryDialog.open)renderInventoryItems();
- if(maxPromilleHomeAvailable()){
-   if(inventoryDialog.open)inventoryDialog.close();
-   if(mayFestDialog.open)mayFestDialog.close();
-   updateMaxPromilleHome();
- }else if(bank.openSekt||bank.prizes.sekt)inspectMayBoothPrize('sekt');
- else openQuestItemDetail(mayBoothPrizes.sekt.art,mayBoothPrizes.sekt.name,'Der letzte Schluck ist weg. Die Flasche ist leer.');
+ const words=guests.length?'Ein Glas für dich, je eins für '+guests.map(({name})=>name.split(' ')[0]).join(', ')+'.':
+   'Das letzte Glas hast du dir selbst eingeschenkt.';
+ openQuestItemDetail(mayBoothPrizes.sekt.art,mayBoothPrizes.sekt.name,
+   words+(bank.openSekt?' Noch '+bank.openSekt+' ml in der Flasche.':' Die Flasche ist leer.'));
 }
 for(const button of mayBoothBuyButtons)button.addEventListener('click',()=>buyMayBoothShots(Number(button.dataset.shots)));
 for(const button of mayBoothPrizeButtons)button.addEventListener('click',()=>redeemMayBoothPrize(button.dataset.prize));

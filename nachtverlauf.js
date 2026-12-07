@@ -1,12 +1,12 @@
 'use strict';
 
 const closingTime=27*60+15;
-function closingTimeFor(isKerb=kerb.active,role=playerName()){
- return (isKerb?30*60:closingTime)+(roleBonus(role).closingMinutes??0);
+function closingTimeFor(isKerb=kerb.active,role=playerName(),isMay=mayFestivalDayActive()){
+ return (isKerb||isMay?30*60:closingTime)+(roleBonus(role).closingMinutes??0);
 }
 function lastCallFor(){return closingTimeFor()-15;}
-function lastClockTimeFor(isKerb=kerb.active,role=playerName()){
- return closingTimeFor(isKerb,role)+(isKerb?15:0);
+function lastClockTimeFor(isKerb=kerb.active,role=playerName(),isMay=mayFestivalDayActive()){
+ return closingTimeFor(isKerb,role,isMay)+(isKerb?15:0);
 }
 const wernerSleepTime=23*60+18;
 const wernerBeerSchedule=[1224,1244,1265,1286,1307,1328,1347,1374];

@@ -369,7 +369,7 @@ function inventoryItems(){
  if(finds.schneepackung&&pendingStory('schnee'))add('✉️','Ellegs Nachricht an Mundi',ellegsSchneenotiz,'Mundi war dabei. Frag ihn nach Elleg im Schnee.');
  if(finds.kerbfoto&&!finds.kerbfotoGezeigt)add('🖼️','Falsches Kerbfoto',()=>{renderPubPhoto();return photoCanvas.toDataURL();},'Zeig das Foto Werner. Der kennt die Geschichte mit der Puppe am Zapfhahn.');
  if(finds.ellegkarte&&!finds.ellegkarteZurueck)add('🂱','Ellegs Herz-Ass','herz-ass.png','Bring Elleg das Herz-Ass, wenn er am nächsten Abend wieder da und wach ist.');
- items.push(...houseQuestItems(),...mayBoothInventoryItems());
+ items.push(...houseQuestItems());
  if(ledger.stories.edwin.stage==='camera')add('📷','Edwins Sofortbildkamera',edwinCameraArt,edwinQuestHint());
  if(ledger.stories.edwin.stage==='photo')add('📷','Sofortbild vom Rekordzettel',edwinScorePhoto,edwinQuestHint());
  if(hasFireKey())add('🔑','Alter Schlüssel mit Feuerwehranhänger','feuerwehrschluessel.png',baseQuestJournalHint('feuerschluessel'));
@@ -407,7 +407,12 @@ function showLissyInventoryAdvice(){
  speak('Lissy','Was hast du denn da gefunden?',[...repeatedTopicsLast(options),back]);
 }
 function renderInventoryItems(){
- const list=document.querySelector('#inventory-items'),items=inventoryItems();
+ const list=document.querySelector('#inventory-items');
+ const festival=mayFestivalInventoryActive();
+ const items=festival?[...mayBoothInventoryItems(),...festHallInventoryItems()]:
+   [...inventoryItems(),...(kerb.active?mayBoothInventoryItems():[])];
+ document.querySelector('#inventory-title').textContent=festival?'Maifest-Inventar':'Inventar';
+ document.querySelector('#inventory-empty').textContent=festival?'Dein Maifest-Inventar ist noch leer.':'Du hast noch keine Gegenstände gefunden.';
  document.querySelector('#inventory-empty').hidden=items.length>0;
  list.replaceChildren(...items.map(([symbol,name,asset,,showItem])=>{
    const row=document.createElement('li'),icon=document.createElement('span'),title=document.createElement('strong');
@@ -434,4 +439,5 @@ function openInventory(){
  renderInventoryItems();
  inventoryDialog.showModal();
 }
-document.querySelector('#inventory-open').addEventListener('click',openInventory);
+for(const id of ['#inventory-open','#village-may-inventory','#may-game-inventory','#may-cart-inventory'])
+ document.querySelector(id).addEventListener('click',openInventory);

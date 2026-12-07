@@ -116,7 +116,8 @@ function advanceHaschert(t){
  const phase=haschertPhase(t);
  if(phase!==visit.phase){
    visit.phase=phase;
-   if(phase==='riding')playRoomSound('./haschert-mofa-anrollen.wav',0,1.05);
+   if(phase==='riding'&&state.room==='street'&&!villageDialog.open)
+     playRoomSound('./haschert-mofa-anrollen.wav',0,1.05);
    if(state.room==='street'){
      if(phase==='parked')showSceneAside(haschertName,'Eisatz!');
      if(actionMenuSource===streetOptions)setActionMenu(streetOptions);

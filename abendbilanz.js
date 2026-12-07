@@ -207,11 +207,12 @@ function addEveningXp(amount,{story=false,workBonus=true}={}){
 function progressConsumption(key,volume=null){
  const {stats}=eveningProgress();
  const list=volume===null?stats.food:stats.drinks;
- const name=drinks[key]?.name??specialDrinks[key];
+ const festivalItem=key.startsWith('maifest:')?festHallMenu[key.slice(8)]:null;
+ const name=drinks[key]?.name??specialDrinks[key]??festivalItem?.name;
  if(!name)return;
  const first=!Object.hasOwn(list,name);
  list[name]=(first?0:list[name])+(volume===null?1:volume);
- if(volume>0&&(drinks[key]?.alcohol||key==='mctwo'||key==='maiwagen:asbach'||key==='maifest:sekt'))stats.alcoholServings++;
+ if(volume>0&&(drinks[key]?.alcohol||festivalItem?.alcohol||key==='mctwo'||key==='maiwagen:asbach'||key==='maifest:sekt'))stats.alcoholServings++;
  if(first)addRoutineXp(stats,2);
 }
 function firstEveningDrinkCount(){

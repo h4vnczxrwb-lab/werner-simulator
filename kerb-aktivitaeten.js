@@ -252,6 +252,7 @@ function kerbTalkAvailable(){
 function kerbTalkMenu(){
  if(!kerbTalkAvailable())return;
  const options=Object.keys(kerbFlirts).map(name=>[name,()=>openKerbFlirt(name)]);
+ options.push(['Mit Leuten reden und Gewinne verschenken',()=>openFestivalContacts('kerb')]);
  speak(playerName(),'Wen willst du ansprechen?',options);
  actionsMenu.open=true;
 }

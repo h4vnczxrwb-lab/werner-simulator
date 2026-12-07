@@ -27,10 +27,6 @@ const mayCartBuilders=[
 ];
 const mayCartShotMl=20;
 const mayCartToastAsbach=['Toady','Idde','Holger','Raymundo'];
-const mayCartDrinkAnchors={
- Kai:[29,64],Toady:[21,61],Michael:[30,65],Raymundo:[8,66],Tim:[23,55],
- Patrick:[32,66],Idde:[34,66],Holger:[34,66],
-};
 function checkedMayCart(saved){
  const invited=saved?.invited===true;
  const savedBuilt=saved?.assemblyVersion===1?saved.built:[0,1,2,mayCartStage.beer,mayCartStage.flag][saved?.built];
@@ -44,7 +40,8 @@ function checkedMayCart(saved){
    mayCartToastAsbach.filter(name=>saved.toastShots.includes(name)):null;
  return {invited,built,assemblyVersion:1,won,asbachMl,
    asbachPoured:asbachMl<asbachCapacity&&saved?.asbachPoured===true,
-   toastDrink,toastShots,toasted:toastDrink!==null&&saved?.toasted===true};
+   toastDrink,toastShots,toasted:toastDrink!==null&&saved?.toasted===true,
+   toastPlayerDrank:toastDrink!==null&&(saved?.toastPlayerDrank===true||saved?.toasted===true)};
 }
 function mayCartState(){return ledger.stories.mayCart;}
 function mayFestUnlocked(){return mayCartState().built===mayCartParts.length;}
@@ -75,7 +72,7 @@ mayCartBackdrop.src='./'+mayCartVenuePath;
 const mayCartAsbach=new Image();
 mayCartAsbach.src='./asbach-drei-liter.png';
 const mayCartHumps=[20,42,64,87];
-let mayRace=null,mayRaceFrame=0,mayCartPourTimer=null,mayCartToastStage=0,mayCartToastStart=null,mayCartToastFrame=0;
+let mayRace=null,mayRaceFrame=0,mayCartPourTimer=null,mayCartToastStage=0;
 
 function mayCartGuestActions(name){
  if(!['Manu','Patrick'].includes(name)||!pubEveningOpen())return [];
@@ -147,9 +144,11 @@ function openMayCart(){
  mayCartText.textContent=mayCartParts[cart.built]?.tip??
    (mayCartToastStage?'Patrick: „Jeder hat was. Dann hoch damit!“':
      cart.won&&!cart.toasted?'Patrick: „Die Probefahrt ist geschafft. Auf den Wagen trinken wir einen!“':
+     cart.toasted?'Die Jungs stehen noch am Bollerwagen.':
      'Die Fahne sitzt. '+mayCartPassenger()+' ist schon ordentlich angetrunken. Na, wer zieht?');
  paintMayCart();
  mayCartDialog.showModal();
+ if(cart.toastDrink)startMayCartParty();
 }
 function fitMayCartPart(id){
  if(!mayCartDialog.open||mayRace?.running||mayCartPourTimer!==null)return;
@@ -176,7 +175,9 @@ function mayCartPassenger(){return playerName()==='Patrick'?'Manu':'Patrick';}
 function refreshMayCartControls(){
  const cart=mayCartState(),built=cart.built;
  const toasting=mayCartToastStage>0;
- mayCartToastChoice.hidden=!cart.won||cart.toastDrink!==null||mayRace?.running===true;
+ mayCartToastChoice.hidden=!cart.won||toasting||mayRace?.running===true;
+ mayCartToastBeer.textContent=cart.toasted?'Noch ein Urquell nehmen':'Ein Urquell nehmen';
+ mayCartToastShot.textContent=cart.toasted?'Noch einen Asbach zapfen':'Asbach zum Anstoßen zapfen';
  mayCartToastBeer.disabled=mayCartPourTimer!==null;
  mayCartToastShot.disabled=mayCartPourTimer!==null||(cart.asbachMl<mayCartShotMl&&!cart.asbachPoured);
  mayCartToastNext.hidden=!toasting;
@@ -230,64 +231,80 @@ function useMayCartTap(){
 }
 function inspectMayCartBeer(){
  if(!mayCartDialog.open||mayRace?.running||mayCartState().built<mayCartStage.beer)return;
- openQuestItemDetail(mayCartBeerInspection,'Bierkasten · Rimmener Urquell','Aus frischem Goldbachwasser gebraut.',
-   ['Urquell-Plakat ansehen',openUrquellPoster],
-   'Roter Bierkasten mit braunen Flaschen und der Seitenwerbung für Rimmener Urquell.',null,null,null,
-   {label:'Werbung für Rimmener Urquell ansehen',bounds:[.41,.56,.45,.16],open:openUrquellPoster});
+ openQuestItemDetail(mayCartBeerInspection,'Bierkasten · Rimmener Urquell','',
+   null,'Roter Bierkasten mit braunen Flaschen und der Aufschrift Rimmener Urquell.');
+}
+function drinkAtMayCart(drink){
+ const item=drinks[drink];
+ const volume=drink==='asbach'?mayCartShotMl:item.ml;
+ const serving=drink==='asbach'?asbachServing:item.ml;
+ recordPlayerDrink(Math.round(item.alcohol*volume/serving));
+ recordPlayerFluid(volume);
+ progressConsumption(drink==='asbach'?'maiwagen:asbach':'beer',volume);
+ storeLedger();
+ if(maxPromilleHomeAvailable()){
+   mayCartDialog.close();
+   updateMaxPromilleHome();
+ }
 }
 function takeMayCartToastDrink(drink){
  const cart=mayCartState();
- if(!mayCartDialog.open||!cart.won||cart.toastDrink||mayRace?.running||mayCartPourTimer!==null||
+ if(!mayCartDialog.open||!cart.won||mayCartToastStage||mayRace?.running||mayCartPourTimer!==null||
    !canVisitVillagePlaces(villagePlaces.bushalle)||maxPromilleHomeAvailable())return;
  if(drink==='asbach'){
    if(cart.asbachPoured)cart.asbachPoured=false;
    else if(cart.asbachMl>=mayCartShotMl)cart.asbachMl-=mayCartShotMl;
    else return;
  }
+ mayRace=null;
+ if(cart.toasted){
+   cart.toastDrink=drink;
+   startMayCartParty();
+   cueMayCartSip();
+   drinkAtMayCart(drink);
+   paintMayCart();
+   refreshMayCartControls();
+   return;
+ }
  cart.toastDrink=drink;
  cart.toastShots=mayCartToastAsbach.filter(name=>name!==playerName()).slice(0,cart.asbachMl/mayCartShotMl);
  cart.asbachMl-=cart.toastShots.length*mayCartShotMl;
  storeLedger();
- mayRace=null;
  mayCartToastStage=1;
- const shots=cart.toastShots.length+Number(drink==='asbach');
- playActionSound(shots?'./fass-zapfkopf.wav':'./glas-abstellen.wav',.5);
- mayCartText.textContent=shots?'Patrick: „Die einen nehmen sich ein Urquell, die andern zapfen Asbach. Hat jeder was? Dann hoch damit!“':
-   'Patrick: „Die Asbach-Bombe ist leer. Ein Urquell ist noch für jeden da. Dann hoch damit!“';
+ playActionSound(drink==='asbach'?'./fass-zapfkopf.wav':'./glas-abstellen.wav',.5);
+ mayCartText.textContent='Patrick: „Jeder holt sich was. Das Urquell steht im Kasten, Asbach ist am Hahn.“';
+ startMayCartParty();
  refreshMayCartControls();
  paintMayCart();
  mayCartToastNext.focus();
 }
 function advanceMayCartToast(){
  if(!mayCartDialog.open||!mayCartToastStage)return;
+ const cart=mayCartState();
  if(mayCartToastStage===3){
    mayCartToastStage=0;
-   cancelAnimationFrame(mayCartToastFrame);
-   mayCartToastStart=null;
-   mayCartText.textContent='Manu: „Die Fahne bleibt oben. Die nehmen wir nächstes Jahr wieder.“';
+   sayAtMayCart('Manu: „Die Fahne bleibt oben. Die nehmen wir nächstes Jahr wieder.“');
  }else{
    mayCartToastStage++;
-   mayCartToastStart=performance.now();
-   cancelAnimationFrame(mayCartToastFrame);
-   mayCartToastFrame=requestAnimationFrame(animateMayCartToast);
-   playActionSound('./glas-abstellen.wav',.68);
-   if(mayCartToastStage===2)mayCartText.textContent='Patrick: „Auf den Bollerwagen!“';
-   else{
-     mayCartText.textContent='Manu: „Und vor allem auf die Fahne!“ Die ganze Runde stößt mit an.';
-     mayCartState().toasted=true;
+   const onCart=mayCartToastStage===2;
+   sayAtMayCart(onCart?'Patrick: „Auf den Bollerwagen!“':'Manu: „Und vor allem auf die Fahne!“');
+   cueMayCartSip();
+   if(!cart.toastPlayerDrank){
+     cart.toastPlayerDrank=true;
+     drinkAtMayCart(cart.toastDrink);
+     if(maxPromilleHomeAvailable())return;
+   }
+   if(!onCart){
+     cart.toasted=true;
      storeLedger();
    }
  }
  refreshMayCartControls();
  paintMayCart();
 }
-function animateMayCartToast(now){
- if(!mayCartDialog.open||mayCartToastStage<2||mayCartToastStart===null)return;
- paintMayCart();
- if(now-mayCartToastStart<520)mayCartToastFrame=requestAnimationFrame(animateMayCartToast);
-}
 function startMayCartRace(){
  if(!mayCartDialog.open||mayCartState().built!==mayCartParts.length||mayRace?.running||mayCartToastStage||mayCartPourTimer!==null)return;
+ stopMayCartParty();
  mayRace={running:true,distance:0,speed:5,wobble:0,hump:0,last:performance.now()};
  mayCartText.textContent='Zieh an. Brems vor den Bodenwellen, damit '+mayCartPassenger()+' sitzen bleibt.';
  refreshMayCartControls();
@@ -340,8 +357,7 @@ function finishMayCartRace(won){
 }
 function closeMayCart(){
  mayCartToastStage=0;
- cancelAnimationFrame(mayCartToastFrame);
- mayCartToastStart=null;
+ stopMayCartParty();
  clearTimeout(mayCartPourTimer);
  mayCartPourTimer=null;
  cancelAnimationFrame(mayRaceFrame);
@@ -362,7 +378,7 @@ mayCartToastBeer.addEventListener('click',()=>takeMayCartToastDrink('beer'));
 mayCartToastShot.addEventListener('click',()=>takeMayCartToastDrink('asbach'));
 mayCartToastNext.addEventListener('click',advanceMayCartToast);
 mayCartCanvas.addEventListener('click',event=>{
- if(mayRace?.running)return;
+ if(mayRace)return;
  const rect=mayCartCanvas.getBoundingClientRect();
  const pose=mayCartPose();
  const x=((event.clientX-rect.left)*mayCartCanvas.width/rect.width-pose.x)/pose.depth;
@@ -657,7 +673,7 @@ function paintMayCartBottle(p,fill){
  fill('#b4a58c',123,-11,11,3);
  fill('#ad9b81',131,-9,4,4);
  fill('#e2c6a0',134,-9,2,4);
- if(mayCartPourTimer!==null){
+ if(mayCartPourTimer!==null||mayCartParty?.now.some(guest=>guest.atTap)){
    fill('#a74438',128,-14,8,2);
    fill('#c0804d',134,-5,2,9);
  }else{
@@ -771,87 +787,11 @@ function mayCartPose(){
  const bob=mayRace?.running?Math.round(Math.sin(mayRace.distance*.8)*Math.min(2,mayRace.wobble/32)):0;
  return {x:188+21*distance,y:224-73*distance+bob,depth};
 }
-function drawMayCartToastDrink(p,x,y,drink,scale=1){
- p.save();
- p.translate(Math.round(x),Math.round(y));
- p.scale(scale,scale);
- if(drink==='beer'){
-   p.fillStyle='#372824';
-   p.fillRect(-2,-4,5,11);
-   p.fillRect(-1,-9,3,6);
-   p.fillStyle='#b75743';
-   p.fillRect(-1,-10,3,2);
-   p.fillStyle='#ead3a1';
-   p.fillRect(-2,0,5,4);
-   p.fillStyle='#8c4937';
-   p.fillRect(-1,1,3,1);
- }else{
-   p.fillStyle='#bcb8a4';
-   p.fillRect(-3,-3,6,6);
-   p.fillStyle='#ad683b';
-   p.fillRect(-2,-1,4,3);
-   p.fillStyle='#f0dbbb';
-   p.fillRect(-3,-3,6,1);
-   p.fillRect(-2,2,4,1);
- }
- p.restore();
-}
-function paintMayCartToast(p,name,image,x,y,height){
- const cart=mayCartState();
- const drink=name===playerName()?cart.toastDrink:cart.toastShots?.includes(name)?'asbach':'beer';
- const wrist=mayCartDrinkAnchors[name];
- if(wrist&&image.naturalHeight){
-   const scale=height/image.naturalHeight;
-   const left=x-image.naturalWidth*scale/2;
-   drawMayCartToastDrink(p,left+wrist[0]*scale,y-height+wrist[1]*scale,drink,.95);
- }else if(name==='Manu'){
-   // His regular pose keeps both hands behind his back. His drink stands on the crate beside him.
-   p.fillStyle='#6f4939';
-   p.fillRect(x+11,y-20,13,16);
-   p.fillStyle='#b78754';
-   p.fillRect(x+11,y-20,13,3);
-   drawMayCartToastDrink(p,x+17,y-(drink==='beer'?27:23),drink);
- }
-}
-function paintMayCartClink(p){
- if(mayCartToastStage<2||mayCartToastStart===null)return;
- const elapsed=Math.max(0,performance.now()-mayCartToastStart);
- const approach=Math.min(1,elapsed/240);
- const gap=Math.round(23*(1-approach)+Math.max(0,Math.min(1,(elapsed-300)/220))*4);
- const left=393-gap,right=406+gap,y=230;
- p.save();
- p.fillStyle='#372a2e';
- p.fillRect(331,200,138,63);
- p.strokeStyle='#b78461';
- p.strokeRect(331.5,200.5,137,62);
- p.beginPath();
- p.rect(333,202,134,59);
- p.clip();
- const first=mayCartState().toastDrink;
- drawMayCartToastDrink(p,left,y,first,2.1);
- drawMayCartToastDrink(p,right,y,first==='beer'&&mayCartState().toastShots.length?'asbach':'beer',2.1);
- // The cropped close-up shows only the grips; sleeves run out of frame.
- p.fillStyle='#6b514e';
- p.fillRect(333,y+8,left-333,9);
- p.fillStyle='#b77c58';
- p.fillRect(left-10,y+3,11,10);
- p.fillStyle='#6a5660';
- p.fillRect(right+4,y+8,467-right-4,9);
- p.fillStyle='#d59a70';
- p.fillRect(right,y+3,10,10);
- if(elapsed>=240&&elapsed<345){
-   p.fillStyle='#ffe3a1';
-   p.fillRect(398,208,2,7);
-   p.fillRect(394,211,2,5);
-   p.fillRect(402,212,2,5);
- }
- p.restore();
-}
 function paintMayCart(){
  const p=mayCartPaint,w=mayCartCanvas.width,h=mayCartCanvas.height,step=mayCartState().built;
- function figure(context,image,x,y,height,upper=false){
+ function figure(context,image,x,y,height){
    if(!image?.naturalWidth)return;
-   const sourceHeight=image.naturalHeight*(upper ? .56 : 1),width=height*image.naturalWidth/sourceHeight;
+   const sourceHeight=image.naturalHeight,width=height*image.naturalWidth/sourceHeight;
    context.drawImage(image,0,0,image.naturalWidth,sourceHeight,Math.round(x-width/2),Math.round(y-height),Math.round(width),height);
  }
  p.fillStyle='#3b3038';
@@ -862,11 +802,11 @@ function paintMayCart(){
    const cropHeight=art.naturalWidth*h/w;
    p.drawImage(art,0,(art.naturalHeight-cropHeight)*.55,art.naturalWidth,cropHeight,0,0,w,h);
  }
- if(!mayRace){
+ if(mayCartParty)paintMayCartParty(p,false);
+ if(!mayRace&&!mayCartParty){
    mayCartBuilders.forEach(([name,x,y,height])=>{
      const image=characterArt[name];
      figure(p,image,x,y,height);
-     if(mayCartToastStage)paintMayCartToast(p,name,image,x,y,height);
    });
    if(step===mayCartStage.paint){
      // Manu's freshly painted cloth rests across the trestle beside him.
@@ -881,6 +821,7 @@ function paintMayCart(){
      p.fillRect(102,181,2,5);
    }
  }
+ if(mayRace){paintMayCartFromBehind(p);return;}
  const {x,y,depth}=mayCartPose();
  p.save();
  p.translate(x,y);
@@ -897,14 +838,110 @@ function paintMayCart(){
  sprite.save();
  sprite.scale(.5,.5);
  sprite.translate(44,100);
- paintMayCartBox(sprite,step,()=>{
-   if(!mayRace)return;
-   if(!mayRace.running&&mayRace.wobble>=100)figure(p,characterArt[mayCartPassenger()],-34,19,50);
-   else figure(sprite,characterArt[mayCartPassenger()],38+Math.floor(mayRace.wobble/7),-20,41,true);
- });
+ paintMayCartBox(sprite,step,()=>{});
  sprite.restore();
  p.drawImage(mayCartSprite,-44,-100,224,136);
- if(mayRace)figure(p,outdoorPlayerArt(),166,23,68);
  p.restore();
- paintMayCartClink(p);
+ if(mayCartParty)paintMayCartParty(p,true);
+}
+
+function paintMayCartRearFigure(p,name,x,y,height,step=0,seated=false){
+ const width=height*.36,top=y-height;
+ const column=seatedRoles.indexOf(name);
+ p.save();
+ p.translate(Math.round(x),Math.round(top));
+ const draw=(color,x,y,w,h)=>{p.fillStyle=color;p.fillRect(x,y,w,h);};
+ const shirt=seatedSleeves[name]??['#41343b','#645665'];
+ if(!seated){
+   for(const direction of [-1,1]){
+     const stride=Math.round(step*direction*2);
+     draw('#383247',direction*width*.17-width*.12,height*.54,width*.24,height*.35+stride);
+     draw('#25262d',direction*width*.17-width*.15,height*.9+stride,width*.29,height*.1);
+     draw('#6b6056',direction*width*.17-width*.14,height*.97+stride,width*.26,1);
+   }
+ }
+ if(column>=0&&verticalSeatArt.naturalWidth){
+   p.drawImage(verticalSeatArt,column*verticalSeatTileWidth+12,108,40,59,
+     -width*.59,0,width*1.18,height*.62);
+ }else{
+   draw(shirt[0],-width*.48,height*.22,width*.96,height*.40);
+   draw(shirt[1],-width*.4,height*.25,width*.78,height*.25);
+   draw('#754f40',-width*.19,2,width*.38,height*.19);
+   draw('#3d2c2d',-width*.22,0,width*.44,height*.15);
+ }
+ if(!seated){
+   draw(shirt[0],width*.34,height*.30,width*.17,height*.22);
+   draw('#bb8563',width*.42,height*.52,width*.14,height*.17);
+   draw('#d59f77',width*.39,height*.66,width*.17,height*.072);
+ }
+ p.restore();
+}
+function paintMayCartFromBehind(p){
+ const distance=mayRace.distance/100,depth=1-distance*.49;
+ const moving=mayRace.running&&mayRace.speed>.3;
+ const step=moving?Math.sin(mayRace.distance*1.3):0;
+ const sway=step*Math.min(3,mayRace.wobble*.05);
+ p.save();
+ p.translate(Math.round(251-33*distance),Math.round(247-84*distance));
+ p.scale(depth,depth);
+ const fill=(color,x,y,w,h)=>{p.fillStyle=color;p.fillRect(x,y,w,h);};
+ const pixel=(color,points)=>{
+   p.beginPath();p.moveTo(...points[0]);points.slice(1).forEach(point=>p.lineTo(...point));
+   p.closePath();p.fillStyle=color;p.fill();
+ };
+ p.beginPath();p.ellipse(0,0,45,11,0,0,Math.PI*2);p.fillStyle='#24202b82';p.fill();
+ const pullingX=15,gripX=23;
+ // The shaft joins the centre of the front axle to the puller's hand up the road.
+ p.lineCap='round';
+ for(const [color,width] of [['#422e2c',5],['#ab7950',2]]){
+   p.beginPath();p.moveTo(0,-29);p.lineTo(gripX,-79);p.strokeStyle=color;p.lineWidth=width;p.stroke();
+ }
+ paintMayCartRearFigure(p,playerName(),pullingX,-57,62,step);
+ fill('#967958',gripX-2,-80,5,3);
+ fill('#c49973',gripX-1,-79,3,2);
+ for(const x of [-35,24]){
+   fill('#2d2931',x,-17,12,24);
+   fill('#474049',x+2,-15,8,21);
+   for(const y of [-12,-6,0])fill('#5b5256',x+1,y+Math.round(step),10,1);
+ }
+ pixel('#3c2d2b',[[-34,-16],[33,-16],[25,-53],[-24,-53]]);
+ pixel('#8b5636',[[-31,-17],[29,-17],[22,-48],[-21,-48]]);
+ pixel('#5a3b2e',[[-29,-22],[27,-22],[20,-48],[-19,-48]]);
+ fill('#b48056',-23,-53,47,5);
+ fill('#edb978',-23,-53,47,2);
+ fill('#4b3331',11,-62,5,14);
+ fill('#b5985d',12,-59,3,8);
+ p.save();
+ p.translate(-16,-44);p.scale(.22,.22);paintMayCartBeerCase(p);p.restore();
+ if(!mayRace.running&&mayRace.wobble>=100)paintMayCartRearFigure(p,mayCartPassenger(),-56,-2,49);
+ else paintMayCartRearFigure(p,mayCartPassenger(),7+sway,-29,46,0,true);
+ pixel('#ad764b',[[-34,-27],[-23,-53],[-19,-51],[-29,-24]]);
+ pixel('#a96f46',[[33,-27],[24,-53],[20,-51],[27,-24]]);
+ fill('#55382f',-35,-28,71,29);
+ for(const [y,color] of [[-25,'#b67c4e'],[-16,'#a96b43'],[-7,'#995e3c']]){
+   fill(color,-32,y,65,8);
+   fill('#cd9562',-31,y,63,1);
+   fill('#805135',-23,y+4,15,1);
+   fill('#885838',13,y+5,16,1);
+ }
+ fill('#d2a270',-35,-29,71,3);
+ for(const x of [-30,28]){
+   fill('#56494b',x,-25,4,27);
+   fill('#a38f7c',x,-23,1,23);
+   fill('#cfae88',x+1,-20,2,2);
+   fill('#cfae88',x+1,-4,2,2);
+ }
+ fill('#4a3635',-37,0,75,3);
+ fill('#b65b45',-25,-5,9,3);
+ fill('#b65b45',18,-5,9,3);
+ fill('#ece0c7',-9,-6,19,5);
+ fill('#6d5149',-6,-4,13,1);
+ p.save();p.translate(-35,-12);p.scale(.7,.7);p.translate(16,0);paintMayCartRoll(p);p.restore();
+ fill('#54494a',35,-18,13,9);
+ fill('#9c9084',36,-18,10,2);
+ for(const [x,y] of [[38,-12],[42,-14],[45,-11]])fill('#e19c63',x,y,2,2);
+ fill('#523221',-28,-100,3,74);
+ fill('#d4a36a',-27,-100,1,74);
+ paintMayCartFlag(p,-25,-98,.57,step*2.4);
+ p.restore();
 }

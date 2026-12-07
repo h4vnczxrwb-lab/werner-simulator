@@ -122,7 +122,7 @@ function gameCheckpoints(){
 function currentCheckpoint(id){
  return {id,seed:activeRunSeed,role:playerName(),day:ledger.day,updated:Date.now(),leaderboardName:rankingProfile?.name??null,
    room:state.room,node:state.node,seat:state.seat,seatIndex:seating[state.seat]?.indexOf(state.seatChoice)??-1,
-   x:state.x,y:state.y,facing:state.facing,returnNode:state.returnNode,
+   x:state.x,y:state.y,facing:state.facing,returnNode:state.returnNode,mayVenue:atMayFest(),
    minutes:evening.minutes,late:state.late,selfServiceFrom:evening.selfServiceFrom,shirtOn:state.shirtOn,boxers:evening.autoBoxers,lampDents:pubLamps.map(shade=>shade.dents.slice()),streetReturn:returningFromPub(),kerb:kerb.active};
 }
 function writeCheckpoint(checkpoint){
@@ -222,7 +222,7 @@ function updateMenu(){
  loadButton.setAttribute('aria-expanded','false');
 }
 function restoreCheckpoint(game,localEvening=true){
- if(!game||!Number.isInteger(game.minutes)||game.minutes<0||game.minutes>lastClockTimeFor(game.kerb===true,'Toady'))return;
+ if(!game||!Number.isInteger(game.minutes)||game.minutes<0||game.minutes>lastClockTimeFor(game.kerb===true,'Toady',mayFestivalDayActive()))return;
  const lower=['landing','lower','wcDoor1','wcDoor2','wc1','wc2'];
  const outside=['frontStreet','frontSteps','frontDoor','frontYard'];
  if(typeof game.node!=='string'||!Object.hasOwn(nodes,game.node))return;
@@ -345,6 +345,9 @@ function startGame(game,roomSession,festival){
  if(festival==='kerb')startKerbDay();
  if(festival==='may'){
    ledger.stories.mayCart=checkedMayCart({invited:true,built:mayCartParts.length,assemblyVersion:1});
+   mayBoothSave().festivalDay=ledger.day;
+   jumpTo(kerbStartTime);
+   document.querySelector('#evening-year').textContent='1. Mai · 1995';
    state.room='street';
    placeTim(villagePlaces.bushalle.anchor);
  }
@@ -353,6 +356,7 @@ function startGame(game,roomSession,festival){
    arrangeGuestTables(roomSession.invite??activeRun);
    startOnlineEvening(performance.now()/1000);
  }
+ if(game&&mayBoothSave().festivalDay===ledger.day)document.querySelector('#evening-year').textContent='1. Mai · 1995';
  syncEveningSpeedPicker();
  refresh();
  if(game&&state.room==='street'&&ledger.stories.home?.day===ledger.day){
@@ -371,7 +375,8 @@ function startGame(game,roomSession,festival){
  else if(state.seat)tableVisit(state.seat);
  else if(game)speak(playerName(),'Wieder beim Werner.');
  else speak(playerName(),'Tür auf. Links der Stammtisch, rechts die Vierertische.');
- if(festival==='may')showVillagePlace(villagePlaces.bushalle);
+ if(festival==='may'||game?.mayVenue===true&&mayFestUnlocked()&&canVisitVillagePlaces(villagePlaces.bushalle))
+   showVillagePlace(villagePlaces.bushalle);
  else document.querySelector('#game-heading').focus();
  if(gameMusicWanted&&!stereo.on){
    try{startPubPlaylist();}

@@ -3,7 +3,7 @@
 const mayBoothStations={
  keiler:{title:'Keilerjagd',rule:'Triff die laufenden Keiler und die sitzenden Hasen.'},
  sterne:{title:'Sternscheibe',rule:'Schieß die acht Plastiksterne einzeln von der drehenden Scheibe.'},
- huelsen:{title:'Hülsen',rule:'Triff die sechs Hülsen unter Blumen und Schraubenziehern. Sind alle sechs weg, fällt der Plüschbär.'},
+ huelsen:{title:'Hülsen',rule:'Triff die sechs Hülsen unter Rosen und Schraubenziehern. Der getroffene Preis gehört dir. Sind alle sechs weg, fällt der Plüschbär.'},
 };
 const mayBoothSequence=['boar','boar','hare','boar','hare','boar','hare'];
 const mayBoothColors=['#f3d87c','#ece1b5','#dc8084','#87b8bd','#f2ca78','#c5b6dc','#ece1b5','#a6c589'];
@@ -25,7 +25,7 @@ function updateMayBoothStatus(game,remark){
 function finishMayBooth(game){
  const prize=game.station==='huelsen'&&game.hits===6;
  const allStars=game.station==='sterne'&&game.hits===mayBoothColors.length;
- mayFestStatus.textContent=prize?'Alle sechs Hülsen sind weg. Der Plüschbär ist runtergefallen!':
+ mayFestStatus.textContent=prize?'Alle sechs Hülsen sind weg. Der Plüschbär ist runtergefallen und im Inventar!':
    allStars?'Alle acht Sterne getroffen!':game.hits+' Treffer bei '+mayBoothStations[game.station].title+'.';
 }
 function mayBoothSwineTargets(age){
@@ -74,15 +74,22 @@ function shootMayFestBooth(now=performance.now()){
  game.lastShot=now;
  bank.shots--;
  const target=mayBoothTargets(game,now).reverse().find(item=>mayBoothHit(item,game.aim));
+ let prizeText='';
  if(target){
    game.hits++;
    bank.hits++;
    game.removed.add(target.id);
    game.falling.push({...target,at:now});
+   if(target.type==='tube'){
+     const prize=target.id%2===0?'blume':'schraubenzieher';
+     bank.prizes[prize]++;
+     prizeText=' '+mayBoothPrizes[prize].name+' eingesammelt.';
+     if(game.hits===6)bank.prizes.baer++;
+   }
  }
  game.flash={x:game.aim.x,y:game.aim.y,at:now,hit:!!target};
  playActionSound(target?'./glas-abstellen.wav':'./tuerklopfen.wav',target ? .66 : .43);
- updateMayBoothStatus(game,target?'Treffer!':'Daneben.');
+ updateMayBoothStatus(game,target?'Treffer!'+prizeText:'Daneben.');
  storeLedger();
  refreshMayBoothShop();
  if(!bank.shots||game.station==='sterne'&&game.hits===mayBoothColors.length||game.station==='huelsen'&&game.hits===6)
@@ -127,14 +134,14 @@ function paintMayBoothTube(id){
  if(id%2===0){
    mayFestLine('#719353',3,[[0,-26],[-2,-54],[-5,-65]]);
    mayFestShape('#859954',[[-3,-39],[-18,-52],[-7,-52],[0,-43],[12,-49],[9,-42],[0,-38]]);
-   const color=id===2?'#e59294':'#e9b65f';
+   const color=id===2?'#e59294':'#c94d5e';
    for(const [x,y] of [[-12,-74],[-3,-78],[5,-72],[-9,-66],[1,-64]]){
      p.beginPath();
      p.ellipse(x,y,6,5,.25,0,Math.PI*2);
      p.fillStyle=color;
      p.fill();
    }
-   mayFestRect('#f2d394',-8,-74,7,7);
+   mayFestRect('#863649',-8,-74,7,7);
  }else{
    p.save();
    p.rotate(.12);

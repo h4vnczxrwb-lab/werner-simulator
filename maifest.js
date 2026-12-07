@@ -14,7 +14,7 @@ const mayFestWidth=mayFestCanvas.width,mayFestHeight=mayFestCanvas.height;
 const mayFestSwingArt=new Image(),mayFestBoothArt=new Image();
 mayFestSwingArt.src='./maifest-schiffschaukel-ego.webp';
 mayFestBoothArt.src='./maifest-schiessbude-innen.webp';
-const maySwingGravity=2.7,maySwingLimit=1.04,maySwingGoal=6;
+const maySwingGravity=2.7,maySwingLimit=1.04,maySwingGoal=4,maySwingFare=100;
 let mayFestRound=null,mayFestFrame=0;
 
 function openMayFestGame(kind){
@@ -27,7 +27,7 @@ function openMayFestGame(kind){
 function resetMayFestGame(kind,station='keiler'){
  cancelAnimationFrame(mayFestFrame);
  const swing=kind==='swing';
- mayFestRound=swing?{kind,start:null,last:0,done:false,angle:0,velocity:0,finishAt:null,initialPushes:0,boosts:0,boostedSide:0,lastPush:-Infinity}:
+ mayFestRound=swing?{kind,start:null,last:0,done:false,angle:0,velocity:0,finishAt:null,initialPushes:0,boosts:0,boostedSide:0,lastPush:-Infinity,queuedUntil:0}:
    createMayBoothRound(station);
  mayFestTitle.textContent=swing?'Schiffschaukel':'Schießbude';
  mayFestCanvas.dataset.game=kind;
@@ -36,7 +36,7 @@ function resetMayFestGame(kind,station='keiler'){
  mayFestCanvas.tabIndex=swing?-1:0;
  mayFestRestart.hidden=false;
  mayFestRestart.disabled=false;
- mayFestRestart.textContent='Runde starten';
+ mayFestRestart.textContent=swing?'Fahrt starten · '+mark(maySwingFare):'Runde starten';
  mayFestPump.hidden=true;
  mayFestPump.removeAttribute('data-turn');
  mayFestShoot.hidden=true;
@@ -45,7 +45,8 @@ function resetMayFestGame(kind,station='keiler'){
  if(!swing)refreshMayBoothShop();
  showMayFestStations(!swing,station);
  mayFestStatus.textContent=swing?
-   'Drück dreimal für den Anschwung. Drück danach immer am höchsten Punkt, kurz bevor das Boot zurückschwingt.':
+   (orderCashAvailable()<maySwingFare?'Die Fahrt kostet '+mark(maySwingFare)+'. Dafür fehlt dir Bargeld.':
+     'Dreimal antippen zum Anschaukeln. Danach zeigt dir die helle Taste, wann du Schwung geben kannst.'):
    mayBoothRules(station);
  drawMayFestRound(performance.now());
  mayFestRestart.focus();
@@ -59,8 +60,13 @@ function startMayFestRound(){
  if(mayFestRound.done)resetMayFestGame(mayFestRound.kind,mayFestRound.station);
  const game=mayFestRound;
  if(game.start!==null||game.kind==='booth'&&mayBoothSave().shots===0)return;
- game.start=game.last=performance.now();
  const swing=game.kind==='swing';
+ if(swing){
+   if(orderCashAvailable()<maySwingFare){mayFestStatus.textContent='Die Fahrt kostet '+mark(maySwingFare)+'. Dafür fehlt dir Bargeld.';return;}
+   changeCash(-maySwingFare);
+   storeLedger();
+ }
+ game.start=game.last=performance.now();
  mayFestRestart.hidden=true;
  mayFestPump.hidden=!swing;
  mayFestShoot.hidden=swing;
@@ -76,6 +82,7 @@ function runMayFestRound(now){
  if(!mayFestDialog.open||!game||game.start===null||game.done)return;
  if((game.finishAt!==null&&now>=game.finishAt)||now-game.start>=35000){finishMayFestRound(now);return;}
  if(game.kind==='swing')advanceMaySwing(game,now);
+ if(game.done)return;
  drawMayFestRound(now);
  mayFestFrame=requestAnimationFrame(runMayFestRound);
 }
@@ -87,10 +94,13 @@ function finishMayFestRound(now){
  mayFestRestart.hidden=false;
  mayFestRestart.textContent='Nochmal spielen';
  showMayFestStations(game.kind==='booth',game.station);
- if(game.kind==='swing')mayFestStatus.textContent=game.boosts>=maySwingGoal?
-   'Bis ganz nach oben geschaukelt. '+game.boosts+' gute Anschwünge!':
-   'Die Runde ist vorbei. '+game.boosts+' gute Anschwünge von '+maySwingGoal+'.';
- else finishMayBooth(game);
+ if(game.kind==='swing'){
+   const xp=game.boosts>=maySwingGoal?5:game.initialPushes===3?2:0;
+   mayFestRestart.textContent='Noch eine Fahrt · '+mark(maySwingFare);
+   if(xp)progressAchievement('Schiffschaukel am Maifest gefahren',xp,true,false);
+   mayFestStatus.textContent=(game.boosts>=maySwingGoal?'Bis ganz nach oben geschaukelt!':'Die Fahrt ist vorbei.')+
+     (xp?' +'+xp+' XP':'');
+ } else finishMayBooth(game);
  drawMayFestRound(now);
  mayFestRestart.focus();
 }
@@ -101,15 +111,19 @@ function advanceMaySwing(game,now){
  game.velocity+=(-maySwingGravity*Math.sin(game.angle)-game.velocity*.22)*dt;
  game.angle+=game.velocity*dt;
  if(previous*game.angle<=0)game.boostedSide=0;
- mayFestPump.toggleAttribute('data-turn',maySwingAtTurn(game));
+ const ready=maySwingAtTurn(game);
+ if(ready&&now<=game.queuedUntil){game.queuedUntil=0;boostMaySwing(game,now);}
+ const canPush=maySwingAtTurn(game);
+ mayFestPump.toggleAttribute('data-turn',canPush);
+ if(game.initialPushes===3)mayFestPump.textContent=canPush?'Jetzt Schwung geben!':'Schwung geben';
 }
 function maySwingAtTurn(game){
- return game.initialPushes===3&&Math.abs(game.angle)>.19&&Math.abs(game.velocity)<.43+Math.abs(game.angle)*.13&&
+ return game.finishAt===null&&game.initialPushes===3&&Math.abs(game.angle)>.14&&Math.abs(game.velocity)<.69+Math.abs(game.angle)*.24&&
    game.boostedSide!==Math.sign(game.angle);
 }
 function pumpMayFestSwing(now=performance.now()){
  const game=mayFestRound;
- if(!mayFestDialog.open||game?.kind!=='swing'||game.start===null||game.done||now-game.lastPush<140)return;
+ if(!mayFestDialog.open||game?.kind!=='swing'||game.start===null||game.done||game.finishAt!==null||game.initialPushes<3&&now-game.lastPush<140)return;
  game.lastPush=now;
  if(game.initialPushes<3){
    game.initialPushes++;
@@ -119,20 +133,30 @@ function pumpMayFestSwing(now=performance.now()){
      'Anschwung '+game.initialPushes+' / 3';
    if(game.initialPushes===3)mayFestPump.textContent='Schwung geben';
  }else if(maySwingAtTurn(game)){
-   const side=Math.sign(game.angle);
-   game.boostedSide=side;
-   const limit=Math.sqrt(Math.max(0,2*maySwingGravity*(Math.cos(game.angle)-Math.cos(maySwingLimit))));
-   game.velocity=-side*Math.min(limit,Math.abs(game.velocity)+1.08);
-   game.boosts++;
-   mayFestStatus.textContent='Der Schwung sitzt! '+game.boosts+' / '+maySwingGoal;
-   if(game.boosts===maySwingGoal){finishMayFestRound(now);return;}
+   boostMaySwing(game,now);
+   return;
+ }else if(Math.abs(game.angle)<.14&&Math.abs(game.velocity)<.19){
+   game.velocity=.74;
+   mayFestStatus.textContent='Noch mal Anschwung geholt. Warte jetzt auf die helle Taste.';
  }else{
-   mayFestStatus.textContent=game.boostedSide===Math.sign(game.angle)?
-     'Warte auf den höchsten Punkt auf der anderen Seite.':
-     'Noch nicht am Umkehrpunkt. Warte, bis das Boot kurz stillsteht.';
+   game.queuedUntil=now+2200;
+   mayFestStatus.textContent='Bereit. Der nächste Schwung kommt am höchsten Punkt.';
    return;
  }
  playActionSound('./tuerklopfen.wav',.27);
+}
+function boostMaySwing(game,now){
+ game.queuedUntil=0;
+ const side=Math.sign(game.angle);
+ game.boostedSide=side;
+ const limit=Math.sqrt(Math.max(0,2*maySwingGravity*(Math.cos(game.angle)-Math.cos(maySwingLimit))));
+ game.velocity=-side*Math.min(limit,Math.abs(game.velocity)+1.08);
+ game.boosts++;
+ mayFestPump.removeAttribute('data-turn');
+ mayFestPump.textContent='Schwung geben';
+ mayFestStatus.textContent='Der Schwung sitzt! '+game.boosts+' / '+maySwingGoal;
+ playActionSound('./tuerklopfen.wav',.27);
+ if(game.boosts===maySwingGoal)game.finishAt=now+1250;
 }
 function mayFestRect(color,x,y,w,h){
  mayFestPaint.fillStyle=color;
@@ -156,7 +180,7 @@ function mayFestLine(color,width,points){
  p.strokeStyle=color;
  p.stroke();
 }
-function paintMayFestSwing(game){
+function paintMayFestSwing(game,now){
  const p=mayFestPaint,w=mayFestWidth,h=mayFestHeight;
  p.fillStyle='#322e43';
  p.fillRect(0,0,w,h);
@@ -168,6 +192,15 @@ function paintMayFestSwing(game){
    const left=(art.naturalWidth-fullWidth)*.98;
    const top=(art.naturalHeight-fullHeight)*(.58-pitch*.33);
    p.drawImage(art,left,top,fullWidth,fullHeight,0,0,w,h);
+   if(art===mayFestSwingArt){
+     p.save();
+     p.scale(w/fullWidth,h/fullHeight);
+     p.translate(-left,-top);
+     p.scale(art.naturalWidth/660,art.naturalHeight/495);
+     const crowdTime=mayVisitorMotion.matches?0:(now-(mayVisitorSince??now))/1000;
+     paintMaySwingCrowd(p,crowdTime);
+     p.restore();
+   }
  }
  // The braces and boat rim remain in the rider's frame while the hall rises and recedes.
  for(const side of [-1,1]){
@@ -191,7 +224,7 @@ function paintMayFestSwing(game){
 }
 function drawMayFestRound(now){
  mayFestPaint.imageSmoothingEnabled=false;
- if(mayFestRound.kind==='swing')paintMayFestSwing(mayFestRound);
+ if(mayFestRound.kind==='swing')paintMayFestSwing(mayFestRound,now);
  else paintMayFestBooth(mayFestRound,now);
 }
 mayFestPump.addEventListener('click',()=>pumpMayFestSwing());

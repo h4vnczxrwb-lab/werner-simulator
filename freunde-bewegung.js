@@ -59,7 +59,7 @@ function friendBodyLayers(art,rig,bare,both){
  return layers;
 }
 
-function paintFriendArmContour(shoulder,elbow,hand,width,colors){
+function paintFriendArmContour(shoulder,elbow,hand,width,colors,paint=ctx){
  const upperLength=pointDistance(shoulder,elbow);
  const lowerLength=pointDistance(elbow,hand);
  if(upperLength<.1||lowerLength<.1)return;
@@ -80,36 +80,36 @@ function paintFriendArmContour(shoulder,elbow,hand,width,colors){
  const beforeRight=sidePoint(before,upper,-width*.35);
  const cap=shoulder.map((value,i)=>value-upper[i]*width*.32);
  const [shade,skin,light]=colors;
- const tone=ctx.createLinearGradient(shoulder[0],shoulder[1],elbow[0]-upper[1]*width,elbow[1]+upper[0]*width);
+ const tone=paint.createLinearGradient(shoulder[0],shoulder[1],elbow[0]-upper[1]*width,elbow[1]+upper[0]*width);
  tone.addColorStop(0,skin);
  tone.addColorStop(.65,skin);
  tone.addColorStop(1,shade);
- ctx.save();
- ctx.beginPath();
- ctx.moveTo(...shoulderLeft);
- ctx.lineTo(...beforeLeft);
- ctx.quadraticCurveTo(...sidePoint(elbow,bend,width*.57),...afterLeft);
- ctx.lineTo(...wristLeft);
- ctx.lineTo(...wristRight);
- ctx.lineTo(...afterRight);
- ctx.quadraticCurveTo(...sidePoint(elbow,bend,-width*.57),...beforeRight);
- ctx.lineTo(...shoulderRight);
- ctx.quadraticCurveTo(...cap,...shoulderLeft);
- ctx.closePath();
- ctx.fillStyle=tone;
- ctx.fill();
- ctx.clip();
- ctx.beginPath();
- ctx.moveTo(...sidePoint(shoulder,upper,-width*.12));
- ctx.lineTo(...sidePoint(before,upper,-width*.12));
- ctx.quadraticCurveTo(...sidePoint(elbow,bend,-width*.13),...sidePoint(after,lower,-width*.12));
- ctx.lineTo(...sidePoint(hand,lower,-width*.11));
- ctx.strokeStyle=light;
- ctx.globalAlpha*=.46;
- ctx.lineWidth=width*.21;
- ctx.lineCap='round';
- ctx.stroke();
- ctx.restore();
+ paint.save();
+ paint.beginPath();
+ paint.moveTo(...shoulderLeft);
+ paint.lineTo(...beforeLeft);
+ paint.quadraticCurveTo(...sidePoint(elbow,bend,width*.57),...afterLeft);
+ paint.lineTo(...wristLeft);
+ paint.lineTo(...wristRight);
+ paint.lineTo(...afterRight);
+ paint.quadraticCurveTo(...sidePoint(elbow,bend,-width*.57),...beforeRight);
+ paint.lineTo(...shoulderRight);
+ paint.quadraticCurveTo(...cap,...shoulderLeft);
+ paint.closePath();
+ paint.fillStyle=tone;
+ paint.fill();
+ paint.clip();
+ paint.beginPath();
+ paint.moveTo(...sidePoint(shoulder,upper,-width*.12));
+ paint.lineTo(...sidePoint(before,upper,-width*.12));
+ paint.quadraticCurveTo(...sidePoint(elbow,bend,-width*.13),...sidePoint(after,lower,-width*.12));
+ paint.lineTo(...sidePoint(hand,lower,-width*.11));
+ paint.strokeStyle=light;
+ paint.globalAlpha*=.46;
+ paint.lineWidth=width*.21;
+ paint.lineCap='round';
+ paint.stroke();
+ paint.restore();
 }
 
 function friendArmJoints(rig,shoulder,target,side){
