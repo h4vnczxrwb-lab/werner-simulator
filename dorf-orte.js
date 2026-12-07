@@ -503,7 +503,8 @@ function drawMcTwoCrateDetail(p,x,y,stocked){
 }
 function drawYouthCrates(p){
  const fill=(color,x,y,w,h)=>{p.fillStyle=color;p.fillRect(x,y,w,h);};
- const stacks=[[4,9],[46,14],[88,7],[131,12],[173,17]];
+ const stacks=[[6,12],[53,18]];
+ const levels=5, crateStep=21;
  function drawBottle(x,y,backRow){
    fill('#202b1b',x+2,y,4,8);
    fill(backRow?'#475d32':'#668345',x+3,y+1,2,7);
@@ -560,12 +561,14 @@ function drawYouthCrates(p){
    fill('#6c7849',x+30,y+22,2,1);
  }
  for(const [x,y] of stacks){
-   fill('#332b2370',x-2,y+50,43,4);
-   fill('#29231db0',x+1,y+50,34,2);
+   const ground=y+(levels-1)*crateStep+26;
+   fill('#332b2370',x-2,ground,43,4);
+   fill('#29231db0',x+1,ground,34,2);
  }
  for(const [x,y] of stacks){
-   drawCrate(x,y+24,false);
-   drawCrate(x,y+3,true);
+   for(let level=levels-1;level>=0;level--){
+     drawCrate(x,y+level*crateStep,level===0);
+   }
  }
 }
 drawYouthCrates(youthCrates.querySelector('canvas').getContext('2d'));
