@@ -201,9 +201,11 @@ function showVillagePlace(place,arrive=place.arrive,fromVillage=false){
  arrive();
  if(!fromVillage)villageDialog.showModal();
  else villageContinue.focus();
+ refreshMayHallWc();
 }
 function resetVillagePlace(){
  currentVillagePlace=null;
+ resetMayHallWc();
  positionVillageSpeech(null);
  villagePicture.removeAttribute('data-may-fest');
  villagePicture.removeAttribute('data-may-hall');
@@ -301,7 +303,7 @@ function finishVillageDoorVisit(pause=4000){
  },pause);
 }
 function performVillageAction(action){
- if(!villageDialog.open||!action||villageWalkFrame!==null||youthClubReliefTimer!==null)return;
+ if(!villageDialog.open||!action||villageWalkFrame!==null||youthClubReliefTimer!==null||mayHallWcTimer!==null)return;
  if(action===finishDayHome){action();return;}
  if(currentVillagePlace===villagePlaces.youthClub&&(action===useYouthClubWall||action===returnMcTwoBottle)){
    action();
@@ -378,6 +380,7 @@ function setVillageScene(speaker,words,action='',next=null,alternative=null,extr
  bushalleTripSign.hidden=bushalleSwing.hidden||festivalOpen;
  document.querySelector('#village-may-inventory').hidden=!festivalOpen;
  document.querySelector('#village-may-quests').hidden=!festivalOpen;
+ refreshMayHallWc();
  if(!bushalleTripSign.hidden&&!bushalleTripPrint.hasAttribute('src')){
    bushalleTripPrint.src=bushalleTripPoster().toDataURL();
  }

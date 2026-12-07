@@ -436,6 +436,9 @@ function renderInventoryItems(){
 }
 function openInventory(){
  if(!gameStarted||inventoryDialog.open)return;
+ const feedback=document.querySelector('#inventory-feedback');
+ feedback.hidden=true;
+ feedback.textContent='';
  renderInventoryItems();
  inventoryDialog.showModal();
 }

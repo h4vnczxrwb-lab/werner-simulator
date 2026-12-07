@@ -72,6 +72,7 @@ function reflectBladder(){
  document.querySelector('#role').disabled=locked;
  document.querySelector('#setup-menu').inert=locked;
  document.querySelector('#destinations').inert=locked;
+ refreshMayHallWc();
 }
 function urgentRestroomActions(){
  return [

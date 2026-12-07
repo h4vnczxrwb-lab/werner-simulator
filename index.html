@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="532">
+<meta name="werner-build" content="533">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -1556,6 +1556,7 @@ dialog #player-hud{position:sticky;top:0;z-index:14;background:#2c222c;padding-b
 <div class="village-place-links">
 <button type="button" id="village-may-inventory" aria-haspopup="dialog" aria-controls="inventory" hidden>Inventar</button>
 <button type="button" id="village-may-quests" aria-haspopup="dialog" aria-controls="quest-journal" hidden>Quests</button>
+<button type="button" id="village-may-wc" hidden>Aufs WC in der Halle</button>
 <button type="button" id="village-place-continue">Weitergehen</button>
 <button type="button" id="village-place-bushalle" hidden>Zur Bushalle</button>
 <button type="button" id="village-place-close" autofocus>Zum Werner</button>
@@ -1672,6 +1673,7 @@ dialog #player-hud{position:sticky;top:0;z-index:14;background:#2c222c;padding-b
 </dialog>
 <dialog id="inventory" aria-labelledby="inventory-title">
 <h2 id="inventory-title">Inventar</h2>
+<p id="inventory-feedback" class="speech-bubble" role="status" hidden></p>
 <p id="inventory-empty">Du hast noch keine Gegenstände gefunden.</p>
 <ul id="inventory-items"></ul>
 <form method="dialog"><button>Schließen</button></form>
@@ -3383,7 +3385,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./erwin.js?v=453"></script>
 <script src="./fire-practice.js?v=430"></script>
 <script src="./urinal-game.js?v=438"></script>
-<script src="./toiletten.js?v=438"></script>
+<script src="./toiletten.js?v=533"></script>
 <script src="./bildaktionen.js?v=464"></script>
 <script src="./nachtverlauf.js?v=531"></script>
 <script src="./abendlauf.js?v=250"></script>
@@ -3445,7 +3447,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kneipen-geheimnisse.js?v=425"></script>
 <script src="./tuerklopfen.js?v=444"></script>
 <script src="./elleg-dekorieren.js?v=295"></script>
-<script src="./kneipen-fundstuecke.js?v=531"></script>
+<script src="./kneipen-fundstuecke.js?v=533"></script>
 <script src="./asbach-vorrat.js?v=463"></script>
 <script src="./dorf-nahansichten.js?v=454"></script>
 <script src="./sportheim.js?v=444"></script>
@@ -3455,12 +3457,12 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./elternhaeuser.js?v=490"></script>
 <script src="./maiwagen.js?v=532"></script>
 <script src="./maiwagen-runde.js?v=530"></script>
-<script src="./maifest-preise.js?v=531"></script>
-<script src="./maifest-festtag.js?v=531"></script>
+<script src="./maifest-preise.js?v=533"></script>
+<script src="./maifest-festtag.js?v=533"></script>
 <script src="./maifest.js?v=531"></script>
 <script src="./maifest-gaeste.js?v=531"></script>
 <script src="./maifest-schiessbude.js?v=531"></script>
-<script src="./dorf-orte.js?v=531"></script>
+<script src="./dorf-orte.js?v=533"></script>
 <script src="./dorf-jahreszeiten.js?v=495"></script>
 <script src="./minigame-audio.js?v=343"></script>
 <script src="./evening.js?v=489"></script>

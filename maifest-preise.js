@@ -160,11 +160,26 @@ function shareMayBoothSekt(){
    progressAchievement('Eine Runde Sekt am Maifest ausgegeben',5,true,false);
  }else storeLedger();
  if(maxPromilleHomeAvailable()){refreshMayBoothInventory();return;}
- if(inventoryDialog.open)renderInventoryItems();
- const words=guests.length?'Ein Glas für dich, je eins für '+guests.map(({name})=>name.split(' ')[0]).join(', ')+'.':
+ const names=guests.map(({name})=>displayGuestName(name).split(' ')[0]);
+ const lastName=names.pop();
+ const recipients=names.length?names.join(', ')+' und '+lastName:lastName;
+ const words=recipients?'Ein Glas für dich, je eins für '+recipients+'.':
    'Das letzte Glas hast du dir selbst eingeschenkt.';
- openQuestItemDetail(mayBoothPrizes.sekt.art,mayBoothPrizes.sekt.name,
-   words+(bank.openSekt?' Noch '+bank.openSekt+' ml in der Flasche.':' Die Flasche ist leer.'));
+ const report=words+(bank.openSekt?' Noch '+bank.openSekt+' ml in der Flasche.':' Die Flasche ist leer.');
+ if(inventoryDialog.open){
+   renderInventoryItems();
+   const feedback=document.querySelector('#inventory-feedback');
+   feedback.textContent=report;
+   feedback.hidden=false;
+ }else if(mayCartDialog.open){
+   if(mayCartParty)sayAtMayCart(report);
+   else mayCartText.textContent=report;
+ }else if(mayFestDialog.open)mayFestStatus.textContent=report;
+ else{
+   villageSpeech.hidden=false;
+   villageSpeaker.textContent=playerName();
+   villageDialogue.textContent=report;
+ }
 }
 for(const button of mayBoothBuyButtons)button.addEventListener('click',()=>buyMayBoothShots(Number(button.dataset.shots)));
 for(const button of mayBoothPrizeButtons)button.addEventListener('click',()=>redeemMayBoothPrize(button.dataset.prize));

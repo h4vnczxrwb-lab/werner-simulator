@@ -9,10 +9,49 @@ const festHallMenu={
  bratwurst:{name:'Bratwurst im Brötchen',cost:250},
  fries:{name:'Portion Pommes',cost:150},
 };
-function atMayFest(){
- return gameStarted&&villageDialog.open&&currentVillagePlace===villagePlaces.bushalle&&
-   mayFestUnlocked()&&canVisitVillagePlaces(villagePlaces.bushalle);
+const mayHallWc=document.querySelector('#village-may-wc');
+const mayHallWcPath=[[72,73],[78,62],[74,60],[70,58]];
+let mayHallWcTimer=null;
+function atMayFestVenue(){
+ return gameStarted&&villageDialog.open&&currentVillagePlace===villagePlaces.bushalle&&mayFestUnlocked();
 }
+function atMayFest(){
+ return atMayFestVenue()&&mayHallWcTimer===null&&canVisitVillagePlaces(villagePlaces.bushalle);
+}
+function refreshMayHallWc(){
+ mayHallWc.hidden=!atMayFestVenue()||pubClosedForNight();
+ mayHallWc.disabled=!ledger.bladder||mayHallWcTimer!==null||villageWalkFrame!==null||playerAsleep();
+ mayHallWc.textContent=mustUseWc()?'Blase voll · Aufs WC in der Halle':'Aufs WC in der Halle';
+}
+function resetMayHallWc(){
+ clearTimeout(mayHallWcTimer);
+ mayHallWcTimer=null;
+ mayHallWc.hidden=true;
+}
+function useMayHallWc(){
+ if(!atMayFestVenue()||pubClosedForNight()||!ledger.bladder||mayHallWcTimer!==null||
+   villageWalkFrame!==null||playerAsleep()||maxPromilleHomeAvailable())return;
+ villagePicture.removeAttribute('data-may-hall');
+ villageTitle.textContent='Bushalle · 1. Mai';
+ setVillageScene(playerName(),'Ich geh kurz in die Halle. Links sind die Toiletten.');
+ walkAtVillagePlace(mayHallWcPath,()=>{
+   villageWalker.hidden=true;
+   mayHallWcTimer=setTimeout(()=>{
+     mayHallWcTimer=null;
+     if(!atMayFestVenue())return;
+     ledger.bladder=0;
+     nextBladderWarning=0;
+     showVillageWalker(mayHallWcPath.at(-1));
+     walkAtVillagePlace(mayHallWcPath.slice(0,-1).reverse(),()=>
+       showBushalleMemory('So, wieder draußen. Das musste raus.'));
+     progressRoutineAction('wc');
+     storeLedger();
+   },1200);
+   refreshMayHallWc();
+ });
+ refreshMayHallWc();
+}
+mayHallWc.addEventListener('click',useMayHallWc);
 function mayFestivalDayActive(){
  return gameStarted&&mayBoothSave().festivalDay===ledger.day;
 }
