@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="503">
+<meta name="werner-build" content="504">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -516,7 +516,7 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 #village-place-picture #church-bell{position:absolute;left:40%;top:56%;width:13%;height:17%;min-height:0;border:0;background:transparent;cursor:pointer}
 #village-place-picture #church-bell:focus-visible{outline:2px solid #ffdd9c}
 #village-place-picture #youth-club-crates{position:absolute;left:61%;top:65%;width:12.5%;min-height:0;padding:0;border:0;background:transparent;cursor:pointer}
-#youth-club-stream{position:absolute;z-index:5;pointer-events:none;left:82%;top:81.7%;width:4.2%;height:3.3%;min-height:5px;background:#edd05a;clip-path:polygon(0 10%,32% 10%,32% 20%,57% 20%,57% 37%,74% 37%,74% 56%,88% 56%,88% 74%,100% 74%,100% 100%,87% 100%,87% 83%,74% 83%,74% 66%,58% 66%,58% 50%,32% 50%,32% 38%,0 38%)}
+#youth-club-stream{position:absolute;z-index:5;pointer-events:none;width:4.2%;height:3.3%;min-height:5px;background:#edd05a;clip-path:polygon(0 0,32% 0,32% 10%,57% 10%,57% 27%,74% 27%,74% 46%,88% 46%,88% 64%,100% 64%,100% 90%,87% 90%,87% 73%,74% 73%,74% 56%,58% 56%,58% 40%,32% 40%,32% 28%,0 28%)}
 #youth-club-crates canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
 #village-place-picture #youth-club-crates:focus-visible{outline:2px solid #ffdd9c}
 #village-place-picture button{-webkit-tap-highlight-color:transparent}
@@ -615,6 +615,8 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 #inventory,#pub-photo,#group-photo,#story-choice,#quest-journal{width:min(calc(100vw - 24px),27rem);max-height:calc(100dvh - 24px);overflow:auto;background:#2c222c;color:#ffe4ae;border:1px solid #98715c;padding:1rem}
 #inventory::backdrop,#pub-photo::backdrop,#group-photo::backdrop,#story-choice::backdrop,#quest-journal::backdrop,#quest-item-detail::backdrop{background:#100c19eb}
 #quest-item-detail{width:min(calc(100vw - 24px),38rem);max-height:calc(100dvh - 24px);overflow:auto;background:#2c222c;color:#ffe4ae;border:1px solid #98715c;padding:1rem}
+#max-promille-home{position:sticky;top:0;z-index:14;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.45rem;background:#412928;color:#ffe9bd;padding:.5rem .65rem;margin-bottom:.6rem;border:1px solid #d5a367;border-radius:4px}
+#max-promille-home button{min-height:44px}
 .dialog-xp-heading{position:sticky;top:0;z-index:12;display:flex;align-items:flex-start;justify-content:space-between;gap:.55rem;background:#2c222c}
 .dialog-xp-heading [data-current-xp]{flex:none;white-space:nowrap;margin-top:.18rem;padding:.2rem .48rem;border:1px solid #a87b50;border-radius:4px;color:#ffe4ae;background:#443229;font-size:.81rem;font-variant-numeric:tabular-nums}
 #quest-item-title{margin:0 0 .6rem}
@@ -1078,6 +1080,7 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 </div>
 </dialog>
 <main id="game-screen" hidden>
+<div id="max-promille-home" hidden><span role="status">Maximale Promille erreicht. Du hast viel zu viel getrunken.</span><button type="button" id="max-promille-home-button">Jetzt nach Hause gehen</button></div>
 <header><h1 id="game-heading" tabindex="-1">Werner Simulator</h1><div class="time"><span id="evening-year">1995</span> · <span id="time">20:15 Uhr</span></div><div class="game-audio"><button id="game-music" type="button" aria-pressed="false">Musik an</button> <button id="game-sound-test" type="button">Ton testen</button><span id="game-audio-status" role="status"></span><label id="game-time-setting">Zeittempo
 <select id="game-time-speed"><option value="0.25">¼×</option><option value="0.5">½×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label></div><div id="rank-hud"><button id="rank-hud-title" type="button" data-open-rank-list aria-haspopup="dialog" aria-controls="rank-list">Auswärtiger · 0 XP</button>
 <progress id="rank-hud-progress" value="0" max="20" aria-label="Fortschritt zum nächsten Kneipenrang"></progress>
@@ -2588,6 +2591,7 @@ function clickFloor(x,y){
  return true;
 }
 function tick(now){
+ updateMaxPromilleHome();
  syncMinigameAudio();
  if(!gameStarted||homeDream.open||eveningSummary.open||finaleDialog.open||!onlineSession&&(storyChoiceDialog.open||marioFilm.open)){state.last=undefined;requestAnimationFrame(tick);return;}
  const t=now/1000,first=state.last===undefined;
@@ -3256,7 +3260,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./haschert.js?v=444"></script>
 <script src="./kneipensprueche.js?v=490"></script>
 <script src="./statistik.js?v=218"></script>
-<script src="./promille.js?v=457"></script>
+<script src="./promille.js?v=504"></script>
 <script src="./werner-outfit.js?v=172"></script>
 <script src="./saufmaschine.js?v=318"></script>
 <script src="./kneipenspiele.js?v=418"></script>
@@ -3338,7 +3342,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./werner-hof.js?v=453"></script>
 <script src="./nachbarhaeuser.js?v=474"></script>
 <script src="./elternhaeuser.js?v=490"></script>
-<script src="./dorf-orte.js?v=503"></script>
+<script src="./dorf-orte.js?v=504"></script>
 <script src="./dorf-jahreszeiten.js?v=495"></script>
 <script src="./minigame-audio.js?v=343"></script>
 <script src="./evening.js?v=489"></script>

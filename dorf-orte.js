@@ -445,8 +445,16 @@ function returnMcTwoBottle(){
 function useYouthClubWall(){
  if(!atYouthClub()||!mustUseWc()||villageWalkFrame!==null||youthClubReliefTimer!==null)return;
  showVillageWalker(villageWalkerPosition??[65,87]);
+ prepareRoomAudio();
  walkAtVillagePlace([[74,88],[81,87]],()=>{
+   const picture=villagePicture.getBoundingClientRect();
+   const actor=villageWalker.getBoundingClientRect();
+   const hipX=actor.left+actor.width*.58;
+   const hipY=actor.top+actor.height*.57;
+   youthClubStream.style.left=((hipX-picture.left)/picture.width*100)+'%';
+   youthClubStream.style.top=((hipY-picture.top)/picture.height*100)+'%';
    youthClubStream.hidden=false;
+   playRoomSound('./pissoir-strahl.wav',0,.28,1,.95);
    youthClubReliefTimer=setTimeout(()=>{
      youthClubReliefTimer=null;
      youthClubStream.hidden=true;
