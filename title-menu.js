@@ -217,15 +217,42 @@ function stopTitleMusic(){
  titleMusicButton.setAttribute('aria-pressed','false');
 }
 function enterGame(game,roomSession=null,kerbDay=false){
- if(startStatus)startStatus.textContent='';
- try{startGame(game,roomSession,kerbDay);}
- catch(error){
+ startStatus.textContent='';
+ savedGameMessage.hidden=true;
+ startingGame=true;
+ try{
+   startGame(game,roomSession,kerbDay);
+   storeLedger();
+   persistLedger();
+ }catch(error){
    console.error('Spielstart fehlgeschlagen',error);
    gameStarted=false;
+   activeRun=activeRunSeed=null;
    titleScreen.hidden=false;
    gameScreen.hidden=true;
-   if(startStatus)startStatus.textContent='Der Spielstart ist fehlgeschlagen. Tippe erneut auf „Neues Spiel“ oder lade die Seite neu.';
+   if(game&&!savedGameList.hidden){
+     savedGameMessage.textContent='Dieser Spielstand konnte nicht geladen werden. Deine gespeicherten Daten bleiben erhalten.';
+     savedGameMessage.hidden=false;
+   }else{
+     startStatus.textContent=game?'Dieser Spielstand konnte nicht geladen werden. Deine gespeicherten Daten bleiben erhalten.':
+       'Der Spielstart ist fehlgeschlagen. Lade die Seite neu und versuche es erneut.';
+   }
+ }finally{
+   startingGame=false;
  }
+}
+let startingGame=false;
+function restoreGameScene(game,localEvening){
+ try{
+   restoreCheckpoint(game,localEvening);
+ }catch(error){
+   console.warn('Gespeicherte Szene konnte nicht wiederhergestellt werden',error);
+   resetRoom(false);
+   const {minutes,kerb,late,selfServiceFrom}=game;
+   restoreCheckpoint({node:'entry',room:'ground',minutes,kerb,late,selfServiceFrom},localEvening);
+   return false;
+ }
+ return true;
 }
 function startGame(game,roomSession,kerbDay){
  stopTitleMusic();
@@ -236,7 +263,6 @@ function startGame(game,roomSession,kerbDay){
  }
  activeRun=game?.manual?newSaveId():game?.id??newSaveId();
  activeRunSeed=game?.seed??game?.manualOf??activeRun;
- if(game?.manual)copyGameLedgers(game.id,activeRun);
  document.querySelector('#save-game-status').textContent='';
  const requestedRole=game?.role??rankingRoleField.value;
  selectedRole=roles.includes(requestedRole)?requestedRole:'Tim';
@@ -244,12 +270,15 @@ function startGame(game,roomSession,kerbDay){
  beginRankingProfile(onlineAlias??(Object.hasOwn(game??{},'leaderboardName')?game.leaderboardName:rankingNameField.value));
  rolePicker.value=selectedRole;
  showRoleBonus();
- ledger=readLedger();
+ const saved=game?checkedLedger(saveJson(gameLedgerKey(game.id,selectedRole),null),selectedRole):null;
+ if(game&&!saved&&!roomSession)throw new Error('Gespeicherte Spielfigurdaten fehlen oder sind ungültig');
+ if(game?.manual)copyGameLedgers(game.id,activeRun);
+ ledger=saved?roleCashGift(saved):readLedger();
  gameStarted=true;
  titleScreen.hidden=true;
  gameScreen.hidden=false;
  resetRoom(!game);
- restoreCheckpoint(game,!roomSession);
+ const sceneRestored=!game||restoreGameScene(game,!roomSession);
  if(kerbDay)startKerbDay();
  if(roomSession){
    onlineSession=roomSession;
@@ -257,9 +286,7 @@ function startGame(game,roomSession,kerbDay){
    startOnlineEvening(performance.now()/1000);
  }
  syncEveningSpeedPicker();
- if(gameMusicWanted&&!stereo.on)startPubPlaylist();
  refresh();
- storeLedger();
  if(game&&state.room==='street'&&ledger.stories.home?.day===ledger.day){
    eveningScenes.homeward=true;
    stopStereo();
@@ -267,7 +294,8 @@ function startGame(game,roomSession,kerbDay){
    else startHomeDream();
    return;
  }
- if(state.room==='street')eveningGreeting();
+ if(!sceneRestored)speak(playerName(),'Ich bin wieder am Eingang beim Werner.');
+ else if(state.room==='street')eveningGreeting();
  else if(state.node==='foyer')speakFoyer();
  else if(oldTab())tabReminder();
  else if(state.seat==='stools')bar();
@@ -275,6 +303,10 @@ function startGame(game,roomSession,kerbDay){
  else if(game)speak(playerName(),'Wieder beim Werner.');
  else speak(playerName(),'Tür auf. Links der Stammtisch, rechts die Vierertische.');
  document.querySelector('#game-heading').focus();
+ if(gameMusicWanted&&!stereo.on){
+   try{startPubPlaylist();}
+   catch(error){console.warn('Musik konnte beim Laden nicht starten',error);}
+ }
 }
 function returnToTitle(){
  closeHomeDream();

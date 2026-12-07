@@ -148,9 +148,9 @@ const emptyLedger=()=>({day:1,asbach:checkedAsbachStock(null,1),progress:{xp:0,x
 function checkedLedger(saved,role=playerName()){
  if(!saved||!['day','cash','tab','tabSince','alcohol'].every(key=>Number.isSafeInteger(saved[key])&&saved[key]>=0)||
    saved.day<1||saved.promilleVersion!==1&&saved.alcohol>100)return null;
- const alcohol=saved.promilleVersion===1?saved.alcohol:saved.alcohol*3;
- const progress=checkedEveningProgress(saved.progress,saved.day,alcohol);
- if(alcohol>playerSleepThreshold(progress,role))return null;
+ const savedAlcohol=saved.promilleVersion===1?saved.alcohol:saved.alcohol*3;
+ const progress=checkedEveningProgress(saved.progress,saved.day,savedAlcohol);
+ const alcohol=Math.min(savedAlcohol,playerSleepThreshold(progress,role));
  const servings=Object.fromEntries(Object.entries(saved.servings??{}).filter(([at,item])=>Object.hasOwn(seats,at)&&typeof item==='string'&&Object.hasOwn(drinks,item)));
  const jars=Object.fromEntries(Object.entries(saved.jars??{}).filter(([at,amount])=>servings[at]==='machine'&&Number.isInteger(amount)&&amount>0&&amount<=1000));
  for(const at of Object.keys(servings))if(servings[at]==='machine'&&!jars[at])delete servings[at];
@@ -193,16 +193,18 @@ function readLedger(){
 }
 let ledger=readLedger();
 const evening={order:null,sip:null,arrived:[],guestStart:performance.now()/1000,leaving:null,reminderDay:0,lateStart:null,clockStart:performance.now()/1000,clockBase:20*60+15,minutes:20*60+15,ellegLeaving:null,smoke:null,group:null,laughAt:null};
+function persistLedger(){
+ if(!activeRun)return;
+ const progress=eveningProgress();
+ if(gameStarted)syncQuestRewards(progress);
+ noteHighScore('werner',ledger.wernerMood);
+ noteHighScore('deckel',ledger.tab);
+ noteHighScore('bier',ledger.rankingBeer);
+ saveWrite(ledgerKey(),JSON.stringify(ledger));
+ saveGameCheckpoint();
+}
 function storeLedger(){
- if(activeRun){
-   const progress=eveningProgress();
-   if(gameStarted)syncQuestRewards(progress);
-   noteHighScore('werner',ledger.wernerMood);
-   noteHighScore('deckel',ledger.tab);
-   noteHighScore('bier',ledger.rankingBeer);
-   saveWrite(ledgerKey(),JSON.stringify(ledger));
-   saveGameCheckpoint();
- }
+ if(!startingGame)persistLedger();
  document.querySelector('#day').textContent=ledger.day;
  document.querySelector('#cash').textContent=mark(ledger.cash);
  document.querySelector('#debt').textContent=mark(ledger.tab);
