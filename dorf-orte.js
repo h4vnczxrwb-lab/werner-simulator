@@ -33,6 +33,7 @@ const villageRouteChoices=document.querySelector('#village-route-choices');
 const villageBushalle=document.querySelector('#village-place-bushalle');
 const bushalleSwing=document.querySelector('#bushalle-swing');
 const youthCrates=document.querySelector('#youth-club-crates');
+const youthCratesPerStack=5;
 const villagePlaces={
  gralle:{title:'Café zur schönen Aussicht · Die Gralle',path:'gralle-rimhorn.webp',
    image:'Die Gralle mit cremefarbener Fassade, brauner Klinkerseite und Eingang an der Straße.',
@@ -354,24 +355,28 @@ function visitYouthClub(){
    ['McTwo-Kisten ansehen',inspectYouthCrates],['Hoch zur Kirche',walkUpToChurch]);
 }
 function inspectYouthCrates(){
- openQuestItemDetail(youthCratesCloseup,'Zehn McTwo-Kisten','',null,'Nahaufnahme eines grünen McTwo-Kastens mit gelben Flaschenetiketten und dem Schriftzug Biermixgetränk',
+ openQuestItemDetail(youthCratesCloseup,'Zehn McTwo-Kisten','',null,'Nahaufnahme zweier Stapel grüner McTwo-Kästen mit gelben Flaschenetiketten und dem Schriftzug Biermixgetränk',
    {speaker:playerName(),words:'Hmmmm, McTwo. Das haben wir getrunken, bevor wir Alkohol trinken durften.'});
 }
 function youthCratesCloseup(){
  const art=document.createElement('canvas');
  art.width=256;
- art.height=152;
+ art.height=187;
  const p=art.getContext('2d');
  p.fillStyle='#59463e';
  p.fillRect(0,0,art.width,art.height);
  if(villageArt.naturalWidth){
-   p.drawImage(villageArt,villageArt.naturalWidth*.55,villageArt.naturalHeight*.73,
-     villageArt.naturalWidth*.37,villageArt.naturalHeight*.27,0,0,art.width,art.height);
+   p.drawImage(villageArt,villageArt.naturalWidth*.54,villageArt.naturalHeight*.65,
+     villageArt.naturalWidth*.36,villageArt.naturalHeight*.35,0,0,art.width,art.height);
  }
  p.fillStyle='#31271f30';
  p.fillRect(0,0,art.width,art.height);
- drawMcTwoCrateDetail(p,-73,54,false);
- drawMcTwoCrateDetail(p,60,67,true);
+ const stackStep=43;
+ for(const [x,y] of [[-86,35],[60,47]]){
+   for(let level=youthCratesPerStack-1;level>=0;level--){
+     drawMcTwoCrateDetail(p,x,y+level*stackStep,level===0);
+   }
+ }
  const canvas=document.createElement('canvas');
  canvas.width=art.width*3;
  canvas.height=art.height*3;
@@ -434,8 +439,6 @@ function drawMcTwoCrateDetail(p,x,y,stocked){
    fill('#627443',left+6,top+27,4,1);
  }
  // The far rim and pockets sit behind the two rows of bottles.
- fill('#352b2355',1,59,139,7);
- fill('#211c1966',4,60,125,4);
  for(let row=0;row<20;row++){
    fill('#293e2d',21-row,row,111,1);
    fill('#15261e',24-row,row+3,105,1);
@@ -504,7 +507,7 @@ function drawMcTwoCrateDetail(p,x,y,stocked){
 function drawYouthCrates(p){
  const fill=(color,x,y,w,h)=>{p.fillStyle=color;p.fillRect(x,y,w,h);};
  const stacks=[[6,12],[53,18]];
- const levels=5, crateStep=21;
+ const crateStep=21;
  function drawBottle(x,y,backRow){
    fill('#202b1b',x+2,y,4,8);
    fill(backRow?'#475d32':'#668345',x+3,y+1,2,7);
@@ -561,12 +564,12 @@ function drawYouthCrates(p){
    fill('#6c7849',x+30,y+22,2,1);
  }
  for(const [x,y] of stacks){
-   const ground=y+(levels-1)*crateStep+26;
+   const ground=y+(youthCratesPerStack-1)*crateStep+26;
    fill('#332b2370',x-2,ground,43,4);
    fill('#29231db0',x+1,ground,34,2);
  }
  for(const [x,y] of stacks){
-   for(let level=levels-1;level>=0;level--){
+   for(let level=youthCratesPerStack-1;level>=0;level--){
      drawCrate(x,y+level*crateStep,level===0);
    }
  }
