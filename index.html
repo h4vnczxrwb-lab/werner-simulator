@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="484">
+<meta name="werner-build" content="485">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -620,6 +620,7 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 .restroom-bin-actions{display:flex;flex-wrap:wrap;gap:.45rem}
 #village-item-preview[hidden]{display:none}
 #quest-item-description{text-align:center;margin:0 0 .75rem}
+#quest-item-reaction{margin:0 auto .75rem}
 #village-item-preview{display:grid;place-items:center;width:min(100%,20rem);margin:.5rem auto .75rem;padding:.65rem;gap:.45rem}
 #village-place #village-item-art{height:clamp(7rem,25dvh,12rem);object-fit:contain}
 #village-item-preview span{font-size:.85rem}
@@ -1511,6 +1512,7 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 <h2 id="quest-item-title"></h2>
 <img id="quest-item-art" alt="">
 <p id="quest-item-description" hidden></p>
+<div id="quest-item-reaction" class="speech-bubble" role="status" hidden><strong></strong><span></span></div>
 <p id="werner-crystal-warning" role="status" hidden></p>
 <button type="button" id="quest-item-action" hidden></button>
 <form method="dialog"><button>Schließen</button></form>
@@ -3292,7 +3294,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kneipen-geheimnisse.js?v=425"></script>
 <script src="./tuerklopfen.js?v=444"></script>
 <script src="./elleg-dekorieren.js?v=295"></script>
-<script src="./kneipen-fundstuecke.js?v=484"></script>
+<script src="./kneipen-fundstuecke.js?v=485"></script>
 <script src="./asbach-vorrat.js?v=463"></script>
 <script src="./dorf-nahansichten.js?v=454"></script>
 <script src="./sportheim.js?v=444"></script>

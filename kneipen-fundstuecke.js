@@ -52,7 +52,8 @@ function inspectMallorcaPhoto(){
    }]);
 }
 function inspectDeerPainting(){
- openQuestItemDetail(deerPaintingAsset,'Hirschgemälde','ein hirschpenis');
+ openQuestItemDetail(deerPaintingAsset,'Hirschgemälde','',null,'Rothirsch in der Brunft',
+   {speaker:playerName(),words:'ein hirschpenis'});
 }
 function drawPubFindSpots(){
  const [mx,my,mw,mh]=mallorcaPhotoSpot;
@@ -281,11 +282,15 @@ function noteRows(paint,lines,font,width){
    return [...rows,row];
  });
 }
-function openQuestItemDetail(asset,name,description='',action=null,alt=''){
+function openQuestItemDetail(asset,name,description='',action=null,alt='',reaction=null){
  if(questItemDetail.open)return;
  const caption=document.querySelector('#quest-item-description');
  caption.textContent=description;
  caption.hidden=!description;
+ const bubble=document.querySelector('#quest-item-reaction');
+ bubble.hidden=!reaction;
+ bubble.querySelector('strong').textContent=reaction?.speaker??'';
+ bubble.querySelector('span').textContent=reaction?.words??'';
  const button=document.querySelector('#quest-item-action');
  button.hidden=!action;
  button.textContent=action?.[0]??'';
