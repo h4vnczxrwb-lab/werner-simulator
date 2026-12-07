@@ -25,7 +25,8 @@ function lookUpWernerHill(){
 function lookAcrossFromWerner(){
  if(!canLookFromWerner())return;
  openQuestItemDetail('rathausstrasse-gegenueber.webp','Gegenüber vom Werner',
-   'Am Geländer hängt der Kaugummiautomat.', ['Zum Kaugummiautomaten',openGumMachine]);
+   'Am Geländer hängt der Kaugummiautomat.', ['Zum Kaugummiautomaten',openGumMachine],'',null,
+   canVisitVillagePlaces()?['↗ Kirchstraße',()=>openVillageRoute(churchStreetRoute)]:null);
 }
 function wernerStreetViewActions(){
  return canLookFromWerner()?[

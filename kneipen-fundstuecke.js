@@ -282,7 +282,7 @@ function noteRows(paint,lines,font,width){
    return [...rows,row];
  });
 }
-function openQuestItemDetail(asset,name,description='',action=null,alt='',reaction=null){
+function openQuestItemDetail(asset,name,description='',action=null,alt='',reaction=null,extraAction=null){
  if(questItemDetail.open)return;
  const caption=document.querySelector('#quest-item-description');
  caption.textContent=description;
@@ -291,13 +291,15 @@ function openQuestItemDetail(asset,name,description='',action=null,alt='',reacti
  bubble.hidden=!reaction;
  bubble.querySelector('strong').textContent=reaction?.speaker??'';
  bubble.querySelector('span').textContent=reaction?.words??'';
- const button=document.querySelector('#quest-item-action');
- button.hidden=!action;
- button.textContent=action?.[0]??'';
- button.onclick=action?()=>{
-   questItemDetail.close();
-   action[1]();
- }:null;
+ for(const [id,choice] of [['#quest-item-action',action],['#quest-item-extra-action',extraAction]]){
+   const button=document.querySelector(id);
+   button.hidden=!choice;
+   button.textContent=choice?.[0]??'';
+   button.onclick=choice?()=>{
+     questItemDetail.close();
+     choice[1]();
+   }:null;
+ }
  document.querySelector('#quest-item-title').textContent=name;
  const art=document.querySelector('#quest-item-art');
  art.alt=alt;

@@ -32,6 +32,7 @@ const villageRouteTitle=document.querySelector('#village-route-title');
 const villageRouteChoices=document.querySelector('#village-route-choices');
 const villageBushalle=document.querySelector('#village-place-bushalle');
 const bushalleSwing=document.querySelector('#bushalle-swing');
+const youthCrates=document.querySelector('#youth-club-crates');
 const villagePlaces={
  gralle:{title:'Café zur schönen Aussicht · Die Gralle',path:'gralle-rimhorn.webp',
    image:'Die Gralle mit cremefarbener Fassade, brauner Klinkerseite und Eingang an der Straße.',
@@ -59,6 +60,12 @@ const villagePlaces={
  bushalle:{title:'Bushalle',path:'bushalle-rimhorn.webp',
    image:'Die Bushalle mit ihren Holztoren. Auf dem Platz davor steht eine rote Schiffschaukel.',
    option:'Zur Bushalle',walk:[420,294],anchor:'frontSteps',arrive:visitBushalle},
+ youthClub:{title:'Ottos Jugendtreff',path:'ottos-jugendtreff.webp',
+   image:'Helles Eckhaus mit grünen Fensterläden, gepflastertem Hof und dunklem Holzzaun.',
+   option:'Zu Ottos Jugendtreff',walk:[312,287],anchor:'frontSteps',arrive:visitYouthClub},
+ church:{title:'Rimhorner Kirche',path:'rimhorner-kirche.webp',
+   image:'Kopfsteinpflaster und Treppen führen durch einen steinernen Torbogen zur Kirche hinauf.',
+   option:'Hoch zur Rimhorner Kirche',walk:[312,287],anchor:'frontSteps',arrive:visitVillageChurch},
  home:{title:'Holgers Elternhaus',path:'holgers-elternhaus.webp',
    image:'Helles Klinkerhaus mit rotem Ziegeldach und einem schmalen Weg am bewaldeten Hang.',
    door:{actions:[ringToFindHolger,ringWithHolger,takeHolgerUpstairs],focus:[32,60],path:[[24,93],[26,81],[29,72],[31,67]]},
@@ -78,8 +85,12 @@ const villagePlaces={
    door:{actions:[ringAtPatrickManuelHome],focus:[34,58],path:[[46,91],[39,81],[36,73],[34,70]]},
    option:'Zu Patrick und Manuel',walk:[22,289],anchor:'frontStreet',arrive:visitPatrickManuelHome},
 };
+const churchStreetRoute={title:'Kirchstraße · am Kaugummiautomaten',arrow:'↗',sign:'↗ Kirchstraße',
+ hit:[273,284,103,32],walk:[312,287],anchor:'frontSteps',
+ places:['youthClub','church','bushalle','raymundoHome','neighbors','michaelHome','timHome']};
 const villageRoutes=[
  {title:'Bergauf',arrow:'↖',hit:[8,284,49,32],places:['gralle','fire','neighbors','timHome','patrickManuelHome','michaelHome','raymundoHome','kaiHome']},
+ churchStreetRoute,
  {title:'Bergab',arrow:'↘',hit:[384,284,49,32],places:['bushalle','pitch','home','pubYard']},
 ];
 const walletFindCash=500;
@@ -110,12 +121,12 @@ function openVillageRoute(route=null){
    if(canVisitVillagePlaces())action();
  });
  if(fromVillage)add('Zum Werner',goToWernerFromVillage);
- for(const key of route?.places??villageRoutes.flatMap(({places})=>places)){
+ for(const key of route?.places??new Set(villageRoutes.flatMap(({places})=>places))){
    const place=villagePlaces[key];
    if(place===currentVillagePlace)continue;
    add(!route&&place===villagePlaces.pubYard?'In Werners Hof':place.option,()=>{
      if(fromVillage)showVillagePlace(place,place.arrive,true);
-     else walkToVillagePlace(place);
+     else walkToVillagePlace(place,place.arrive,route);
    });
  }
  villageRouteDialog.showModal();
@@ -134,17 +145,18 @@ function clickVillageRoute(x,y){
 function drawVillageArrows(){
  const nightOnly=pubClosedForNight();
  if(nightOnly&&(!haschertFuelNightPitch()||villageErrandState('haschertkanister').step!==2))return;
- for(const {hit:[x,y,w,h],arrow,places} of villageRoutes){
+ for(const {hit:[x,y,w,h],arrow,sign,places} of villageRoutes){
    if(nightOnly&&!places.includes('pitch'))continue;
    box(x,y,w,h,'#30252d');
    outline(x,y,w,h,'#ce9e63');
-   label(arrow,x+w/2,y+23,'#ffe0a2',19);
+   label(sign??arrow,x+w/2,y+(sign?20:23),'#ffe0a2',sign?10:19);
  }
 }
-function walkToVillagePlace(place,arrive=place.arrive){
+function walkToVillagePlace(place,arrive=place.arrive,route=null){
  if(!canVisitVillagePlaces(place)||villageDialog.open)return;
  const show=()=>showVillagePlace(place,arrive);
- if(place.walk)walkOnFloor(...place.walk,place.anchor,show);
+ const walk=route?.walk??place.walk;
+ if(walk)walkOnFloor(...walk,route?.anchor??place.anchor,show);
  else travel(place.anchor,show);
 }
 function showVillagePlace(place,arrive=place.arrive,fromVillage=false){
@@ -173,6 +185,7 @@ function showVillagePlace(place,arrive=place.arrive,fromVillage=false){
 function resetVillagePlace(){
  currentVillagePlace=null;
  bushalleSwing.hidden=true;
+ youthCrates.hidden=true;
  villageBushalle.hidden=true;
  villageItemPreview.hidden=true;
  cancelAnimationFrame(villageWalkFrame);
@@ -305,6 +318,7 @@ function setVillageScene(speaker,words,action='',next=null,alternative=null,extr
  villageExtra.hidden=!extra;
  villageExtraAct=extra?.[1]??null;
  bushalleSwing.hidden=currentVillagePlace!==villagePlaces.bushalle;
+ youthCrates.hidden=currentVillagePlace!==villagePlaces.youthClub;
  villageBushalle.hidden=!currentVillagePlace||currentVillagePlace===villagePlaces.bushalle||pubClosedForNight();
  holgerHomeDoor.hidden=next!==ringToFindHolger&&next!==ringWithHolger;
  timHomeBell.hidden=next!==ringAtTimsHome;
@@ -325,12 +339,54 @@ gralleWindow.addEventListener('click',()=>performVillageAction(peekIntoGralle));
 gralleDoor.addEventListener('click',()=>villageAction.click());
 fireStationBell.addEventListener('click',()=>villageAction.click());
 bushalleSwing.addEventListener('click',()=>performVillageAction(inspectBushalleSwing));
+youthCrates.addEventListener('click',()=>performVillageAction(inspectYouthCrates));
 villageDialog.addEventListener('close',()=>{
  if(!villageDialog.open)resetVillagePlace();
 });
 function visitBushalle(){
  showBushalleMemory('Das ist die Bushalle. Hier feiern wir jedes Jahr den Ersten Mai.');
 }
+function visitYouthClub(){
+ showYouthClubScene('Hier ist Otto’s Jugendtreff. Eine alkohol- und nikotinfreie Veranstaltung.');
+}
+function showYouthClubScene(words){
+ setVillageScene(playerName(),words,'Spöttisch kommentieren',mockYouthClub,
+   ['McTwo-Kisten ansehen',inspectYouthCrates],['Hoch zur Kirche',walkUpToChurch]);
+}
+function mockYouthClub(){
+ showYouthClubScene('Na wunderbar. Fehlt bloß noch ein Verbot für gute Laune.');
+}
+function inspectYouthCrates(){
+ showYouthClubScene('Hmmmm, McTwo. Das haben wir getrunken, bevor wir Alkohol trinken durften.');
+}
+function walkUpToChurch(){
+ showVillagePlace(villagePlaces.church,visitVillageChurch,true);
+}
+function visitVillageChurch(){
+ setVillageScene(playerName(),'Hier wurden wir konfirmiert. Die Lizenz zum Alkohol gab’s von Schott’s Inge.',
+   'Runter zum Jugendtreff',()=>showVillagePlace(villagePlaces.youthClub,visitYouthClub,true));
+}
+function drawYouthCrates(){
+ const canvas=youthCrates.querySelector('canvas'),p=canvas.getContext('2d');
+ const fill=(color,x,y,w,h)=>{p.fillStyle=color;p.fillRect(x,y,w,h);};
+ for(let stack=0;stack<5;stack++){
+   const x=2+stack*22,y=stack%2;
+   fill('#332d2580',x-1,31+y,23,3);
+   for(let level=1;level>=0;level--){
+     const top=2+y+level*14;
+     fill('#293f28',x,top+3,19,12);
+     fill('#799258',x+2,top,17,3);
+     fill('#455e37',x+17,top+3,4,11);
+     fill('#a7ae69',x+1,top+4,15,1);
+     fill('#1b2f24',x+6,top+5,7,2);
+     fill('#daca69',x+2,top+8,15,5);
+     p.font='bold 4px monospace';
+     p.fillStyle='#2d452b';
+     p.fillText('McTwo',x+3,top+12);
+   }
+ }
+}
+drawYouthCrates();
 function canGoToBushalle(){
  if(state.room==='street')return canVisitVillagePlaces(villagePlaces.bushalle);
  return gameStarted&&['ground','basement'].includes(state.room)&&!pubClosedForNight()&&
