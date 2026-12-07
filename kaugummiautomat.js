@@ -32,6 +32,8 @@ function wernerStreetViewActions(){
    ['Den steilen Buckel links hochschauen',lookUpWernerHill],
    ['Gegenüber zum Kaugummiautomaten schauen',lookAcrossFromWerner],
    ['Kaugummi ziehen · 10 Pf',openGumMachine],
+   ...(canVisitVillagePlaces(villagePlaces.bushalle)?
+     [['Am Kaugummiautomaten vorbei zur Bushalle',()=>walkToVillagePlace(villagePlaces.bushalle)]]:[]),
  ]:[];
 }
 function openGumMachine(){

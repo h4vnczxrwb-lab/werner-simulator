@@ -30,6 +30,7 @@ let villageWalkerPosition=null,villageWalkerFacing=1;
 const villageRouteDialog=document.querySelector('#village-route');
 const villageRouteTitle=document.querySelector('#village-route-title');
 const villageRouteChoices=document.querySelector('#village-route-choices');
+const bushalleSwing=document.querySelector('#bushalle-swing');
 const villagePlaces={
  gralle:{title:'Café zur schönen Aussicht · Die Gralle',path:'gralle-rimhorn.webp',
    image:'Die Gralle mit cremefarbener Fassade, brauner Klinkerseite und Eingang an der Straße.',
@@ -54,6 +55,9 @@ const villagePlaces={
  pitch:{title:'Sportplatz des 1. FC Rimhorn',path:'sportplatz-rimhorn.webp',
    image:'Fußballplatz vor dem Vereinsheim mit bewaldetem Hang dahinter.',
    option:'Zum Sportplatz',walk:[420,294],anchor:'frontSteps',arrive:visitFootballPitch},
+ bushalle:{title:'Bushalle',path:'bushalle-rimhorn.webp',
+   image:'Die Bushalle mit ihren Holztoren. Auf dem Platz davor steht eine rote Schiffschaukel.',
+   option:'Zur Bushalle',walk:[420,294],anchor:'frontSteps',arrive:visitBushalle},
  home:{title:'Holgers Elternhaus',path:'holgers-elternhaus.webp',
    image:'Helles Klinkerhaus mit rotem Ziegeldach und einem schmalen Weg am bewaldeten Hang.',
    door:{actions:[ringToFindHolger,ringWithHolger,takeHolgerUpstairs],focus:[32,60],path:[[24,93],[26,81],[29,72],[31,67]]},
@@ -75,7 +79,7 @@ const villagePlaces={
 };
 const villageRoutes=[
  {title:'Bergauf',arrow:'↖',hit:[8,284,49,32],places:['gralle','fire','neighbors','timHome','patrickManuelHome','michaelHome','raymundoHome','kaiHome']},
- {title:'Bergab',arrow:'↘',hit:[384,284,49,32],places:['pitch','home','pubYard']},
+ {title:'Bergab',arrow:'↘',hit:[384,284,49,32],places:['bushalle','pitch','home','pubYard']},
 ];
 const walletFindCash=500;
 const gralleErrandCash=1000;
@@ -166,6 +170,7 @@ function showVillagePlace(place,arrive=place.arrive,fromVillage=false){
 }
 function resetVillagePlace(){
  currentVillagePlace=null;
+ bushalleSwing.hidden=true;
  villageItemPreview.hidden=true;
  cancelAnimationFrame(villageWalkFrame);
  clearTimeout(villagePauseTimer);
@@ -296,6 +301,7 @@ function setVillageScene(speaker,words,action='',next=null,alternative=null,extr
  villageExtra.textContent=extra?.[0]??'';
  villageExtra.hidden=!extra;
  villageExtraAct=extra?.[1]??null;
+ bushalleSwing.hidden=currentVillagePlace!==villagePlaces.bushalle;
  holgerHomeDoor.hidden=next!==ringToFindHolger&&next!==ringWithHolger;
  timHomeBell.hidden=next!==ringAtTimsHome;
  patrickManuelHomeBell.hidden=next!==ringAtPatrickManuelHome;
@@ -313,9 +319,23 @@ villageClose.addEventListener('click',goToWernerFromVillage);
 gralleWindow.addEventListener('click',()=>performVillageAction(peekIntoGralle));
 gralleDoor.addEventListener('click',()=>villageAction.click());
 fireStationBell.addEventListener('click',()=>villageAction.click());
+bushalleSwing.addEventListener('click',()=>performVillageAction(inspectBushalleSwing));
 villageDialog.addEventListener('close',()=>{
  if(!villageDialog.open)resetVillagePlace();
 });
+function visitBushalle(){
+ showBushalleMemory('Das ist die Bushalle. Hier feiern wir jedes Jahr den Ersten Mai.');
+}
+function showBushalleMemory(words){
+ setVillageScene(playerName(),words,'Schiffschaukel ansehen',inspectBushalleSwing,
+   ['An das Maifest denken',recallBushalleMayDay]);
+}
+function inspectBushalleSwing(){
+ showBushalleMemory('Auf der Schiffschaukel hat sich de Schuhbeddsches mal das Bein gebrochen. Der war völlig besoffen und hat beim Schaukeln den Fuß rausgehängt. Seitdem muss ich beim Anblick von dem Ding immer an den Ersten Mai denken.');
+}
+function recallBushalleMayDay(){
+ showBushalleMemory('Am Ersten Mai steht draußen die Schießbude, und drinnen in der Bushalle ist Fest mit Musik. Da kommen die Leute von überall her. Das Fest wird’s immer geben.');
+}
 function visitFireStation(){
  const wallet=ledger.stories.fireStationWallet;
  const canRing=!wallet||hasFireKey()||keepsakeFireStationAction()||fireBellActions().length>0||openVillageErrandActions('Jugendwart').length>0;
