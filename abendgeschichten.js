@@ -254,8 +254,8 @@ function showLastRound(){
  if(ledger.tab&&cashAvailable())choices.push(['Deckel begleichen',()=>travel('stools',()=>{
    state.seat='stools';settle();
  })]);
- const friends=companyTonight(t);
- const companion=friends[0]??roles.find(name=>isHere(name,t));
+ const sameWay=name=>walksHomeDownhill(name)===walksHomeDownhill(playerName());
+ const companion=companyTonight(t).find(sameWay)??roles.find(name=>sameWay(name)&&isHere(name,t));
  if(pubClosedForNight()){
    if(companion)choices.push(['Mit '+companion+' heimlaufen',()=>finishEveningWith(companion)]);
    choices.push(['Allein heimlaufen',()=>finishEveningWith(null)]);
@@ -265,6 +265,7 @@ function showLastRound(){
 }
 function finishEveningWith(name){
  if(!pubClosedForNight()||eveningScenes.homeward||state.room!=='ground'||!canFinishEvening()&&!canLeaveWithIdde(name))return;
+ if(name&&walksHomeDownhill(name)!==walksHomeDownhill(playerName()))return;
  if(evening.order&&evening.order.payment!=='gift'&&evening.order.phase!=='return'){
    speak(playerName(),'Ich warte noch auf meine Bestellung.',[['Zur letzten Runde',showLastRound]]);
    return;
@@ -277,6 +278,7 @@ function finishEveningWith(name){
  eveningScenes.homeward=true;
  const lastSeat=state.seat??eveningScenes.lastSeat;
  leavePub(()=>{
+   eveningScenes.homeward=false;
    ledger.stories.home={day:ledger.day,name,mentioned:false};
    recordForgottenItem(lastSeat);
    storeLedger();
@@ -285,12 +287,12 @@ function finishEveningWith(name){
      name?'Komm, wir laufen zusammen. Ich hätt da noch eine Geschichte.':'Na dann. Bis morgen beim Werner.';
    const back=forgottenReturnActions();
    const note=back.length?' Wart mal, ich hab meine '+lostItemNames[ledger.stories.lost.item]+' liegen lassen.':'';
-   speak(name??playerName(),line+note,[...back,['Nächster Abend',startHomeDream]]);
+   speak(name??playerName(),line+note,[...back,['Nächster Abend',walkHomeFromStreet]]);
    actionsMenu.open=true;
- },name);
+ },{companion:name,homeward:true});
 }
 function canLeaveWithIdde(name,t=performance.now()/1000){
- return pubClosedForNight()&&name==='Idde'&&evening.leaving&&state.node==='entry'&&
+ return pubClosedForNight()&&name==='Idde'&&!walksHomeDownhill(playerName())&&evening.leaving&&state.node==='entry'&&
    t<evening.leaving.leaveAt&&ledger.stories.home?.day!==ledger.day;
 }
 function lissyAtStereo(){

@@ -16,7 +16,7 @@ function holgerEscortAction(t=performance.now()/1000){
 }
 function escortHolgerHome(){
  if(!holgerEscortAction())return;
- leavePub(()=>walkToVillagePlace(villagePlaces.home,arriveWithHolger),'Holger',true);
+ leavePub(()=>walkToVillagePlace(villagePlaces.home,arriveWithHolger),{companion:'Holger',escort:true});
 }
 function resetHolgersHome(){
  clearTimeout(holgerHomeTimeout);

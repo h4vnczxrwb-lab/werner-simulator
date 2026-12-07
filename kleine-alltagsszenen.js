@@ -126,7 +126,7 @@ function takeForgottenItem(){
  ledger.stories.lost=null;
  storeLedger();
  const paths=ledger.stories.home?.day===ledger.day?
-   [['Jetzt heimgehen',()=>leavePub(()=>speak(playerName(),'Jetzt hab ich alles. Bis morgen beim Werner.',[['Nächster Abend',startHomeDream]]))]]:locationActions;
+   [['Jetzt heimgehen',()=>leavePub(walkHomeFromStreet,{homeward:true})]]:locationActions;
  speak(item.day===ledger.day?playerName():'Lissy',item.day===ledger.day?
    'Wieder eingesteckt. Jetzt hab ich alles.':'Da, bitteschön. Hat seit gestern hinterm Tresen gelegen.',paths);
  actionsMenu.open=true;

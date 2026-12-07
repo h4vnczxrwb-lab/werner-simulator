@@ -35,6 +35,7 @@ const coldGuestLines={
  Kai:'Ei, wir wollten dich schon mit der Jacke draußen abholen!',
 };
 const streetActors=[];
+const streetHomeDepartures=new Set();
 const streetArrivals=new Map();
 const holgerPaydayLine='Heute hau ich mein gesamtes erstes Lehrlingsgehalt auf den Kopf!';
 const streetSchedule=[
@@ -65,6 +66,7 @@ function resetFront(){
  nextKerbSick=0;
  resetStreetCold();
  streetActors.length=0;
+ streetHomeDepartures.clear();
  streetArrivals.clear();
  resetHaschert();
 }
@@ -89,7 +91,27 @@ function hitFrontDoor(x,y){
  if(x>=54&&x<=131&&y>=178&&y<=280)enterPub();
  else if(!frontEntry.disabled)clickFloor(x,y);
 }
-function leavePub(after,companion=null,downhill=false){
+function walksHomeDownhill(name){
+ return name==='Holger';
+}
+function sendGuestHome(name,begin){
+ if(name===playerName()||streetHomeDepartures.has(name))return;
+ const downhill=walksHomeDownhill(name);
+ const path=walkPlan(downhill?[nodes.frontDoor,[115,274],[225,295],[445,294]]:
+   [nodes.frontDoor,[86,269],[45,282],[-16,286]],53);
+ streetActors.push({name,path,begin,end:begin+path.duration,greeted:true,fromRight:!downhill});
+ streetVisitSeen.add(name);
+ streetHomeDepartures.add(name);
+}
+function sendClosingGuestsHome(t){
+ const names=new Set([...evening.arrived,'Kai','Raymundo']);
+ if(holgerAtTable(t))names.add('Holger');
+ if(evening.minutes>=hoganStart())names.add('Hogan');
+ const remote=onlineGuest()?.role;
+ [...names].filter(name=>name!==playerName()&&name!==remote&&
+   (name!=='Holger'||!holgerWasEscorted())).forEach((name,index)=>sendGuestHome(name,t+.26+index*.8));
+}
+function leavePub(after,{companion=null,homeward=false,escort=false}={}){
  if(state.room!=='ground'||mustUseWc())return;
  if(evening.order&&!evening.order.guest&&evening.order.payment!=='gift'&&evening.order.phase!=='return'){
    speak(playerName(),'Ich warte noch auf meine Bestellung.',locationActions);
@@ -102,23 +124,18 @@ function leavePub(after,companion=null,downhill=false){
    streetVisitSeen.clear();
    const names=guestRoutes.filter(guest=>canJoinTable(guest.name)).map(guest=>guest.name);
    if(holgerAtTable(now))names.unshift('Holger');
-   if(companion){
-     const index=names.indexOf(companion);
-     if(index>=0)names.splice(index,1);
-     const path=walkPlan(downhill?[nodes.frontDoor,[115,274],[225,295],[445,294]]:
-       [nodes.frontDoor,[86,269],[45,282],[-16,286]],53);
-     const begin=now+.26;
-     streetActors.push({name:companion,path,begin,end:begin+path.duration,greeted:true,fromRight:true});
-     streetVisitSeen.add(companion);
-   }
-   for(const [i,name] of names.slice(0,2).entries())spawnStreetGuest(name,now+2+i*1.1,false,true,true);
+   if(companion)sendGuestHome(companion,now+.26);
+   if(pubClosedForNight())sendClosingGuestsHome(now);
+   else for(const [i,name] of names.filter(name=>name!==companion).slice(0,2).entries())
+     spawnStreetGuest(name,now+2+i*1.1,false,true,true);
    state.room='street';
    offerHaschertFuelQuest();
    eveningStoryNote.hidden=true;
    placeTim('frontDoor');
    state.facing=-1;
    refresh();
-   travel('frontStreet',()=>{
+   const downhill=escort||homeward&&walksHomeDownhill(playerName());
+   travel(downhill?'frontSteps':'frontStreet',()=>{
      speakStreet(playerName(),kerb.active?'Vor der Tür ist schon ordentlich was los.':'Erst mal frische Luft.');
      storeLedger();
      if(typeof after==='function')after();
@@ -172,7 +189,7 @@ function finishDayHome(){
    leavePub(()=>{
      recordForgottenItem(seat);
      walkHomeFromStreet();
-   });
+   },{homeward:true});
  }else if(state.room==='basement'){
    travel('landing',()=>{
      returnToPubYard();
@@ -182,9 +199,12 @@ function finishDayHome(){
 }
 function walkHomeFromStreet(){
  if(state.room!=='street'||playerAsleep()||mustUseWc()||frontEntry.disabled||eveningScenes.homeward)return;
- walkOnFloor(16,288,'frontStreet',()=>{
+ const downhill=walksHomeDownhill(playerName());
+ const [x,y]=downhill?villagePlaces.home.walk:[16,288];
+ const anchor=downhill?villagePlaces.home.anchor:'frontStreet';
+ walkOnFloor(x,y,anchor,()=>{
    if(evening.order?.playerTray){evening.order=null;status('');}
-   ledger.stories.home={day:ledger.day,name:null,mentioned:false};
+   if(ledger.stories.home?.day!==ledger.day)ledger.stories.home={day:ledger.day,name:null,mentioned:false};
    eveningScenes.homeward=true;
    stopStereo();
    storeLedger();
@@ -317,6 +337,15 @@ function advanceFront(t){
  advanceWindowKnock(t);
  const entranceLabel=pubClosedForNight()&&!mustUseWc()?'Geschlossen':'Kneipe betreten';
  if(frontEntry.textContent!==entranceLabel)frontEntry.textContent=entranceLabel;
+ if(evening.leaving&&t>=evening.leaving.leaveAt+evening.leaving.depart.duration){
+   if(t<evening.leaving.leaveAt+evening.leaving.depart.duration+10)sendGuestHome('Idde',t);
+   else streetHomeDepartures.add('Idde');
+ }
+ if(evening.ellegLeaving!==null&&t>=evening.ellegLeaving+ellegExit.duration){
+   if(t<evening.ellegLeaving+ellegExit.duration+10)sendGuestHome('Elleg',t);
+   else streetHomeDepartures.add('Elleg');
+ }
+ if(pubClosedForNight()&&frontDoorAt===null)sendClosingGuestsHome(t);
  if(frontDoorAt===null&&(ledger.stories.home?.day===ledger.day||pubClosedForNight()&&!mustUseWc()))return;
  advanceKerb(t);
  advanceKerbRumorOffer();
