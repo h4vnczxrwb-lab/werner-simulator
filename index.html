@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="505">
+<meta name="werner-build" content="506">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -615,7 +615,7 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 #inventory,#pub-photo,#group-photo,#story-choice,#quest-journal{width:min(calc(100vw - 24px),27rem);max-height:calc(100dvh - 24px);overflow:auto;background:#2c222c;color:#ffe4ae;border:1px solid #98715c;padding:1rem}
 #inventory::backdrop,#pub-photo::backdrop,#group-photo::backdrop,#story-choice::backdrop,#quest-journal::backdrop,#quest-item-detail::backdrop{background:#100c19eb}
 #quest-item-detail{width:min(calc(100vw - 24px),38rem);max-height:calc(100dvh - 24px);overflow:auto;background:#2c222c;color:#ffe4ae;border:1px solid #98715c;padding:1rem}
-#max-promille-home{position:sticky;top:0;z-index:14;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.45rem;background:#412928;color:#ffe9bd;padding:.5rem .65rem;margin-bottom:.6rem;border:1px solid #d5a367;border-radius:4px}
+#max-promille-home{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.45rem;background:#412928;color:#ffe9bd;padding:.5rem .65rem;margin-bottom:.6rem;border:1px solid #d5a367;border-radius:4px}
 #max-promille-home button{min-height:44px}
 .dialog-xp-popup{position:absolute;z-index:16;pointer-events:none;color:#b6e4a4;text-shadow:1px 1px #201823,-1px -1px #201823;font:700 clamp(.85rem,2.4vw,1.05rem) monospace}
 .dialog-xp-popup span{position:absolute;white-space:nowrap;transform:translate(-50%,calc(-100% - var(--xp-stack,0px)));animation:dialog-xp-rise 1.55s ease-out both}
@@ -624,8 +624,9 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 .dialog-xp-with-actor span{top:0}
 @keyframes dialog-xp-rise{to{transform:translate(-50%,calc(-100% - var(--xp-stack,0px) - 30px));opacity:0}}
 @media(prefers-reduced-motion:reduce){.dialog-xp-popup span{animation:none}}
-.dialog-xp-heading{position:sticky;top:0;z-index:12;display:flex;align-items:flex-start;justify-content:space-between;gap:.55rem;background:#2c222c}
-.dialog-xp-heading [data-current-xp]{flex:none;white-space:nowrap;margin-top:.18rem;padding:.2rem .48rem;border:1px solid #a87b50;border-radius:4px;color:#ffe4ae;background:#443229;font-size:.81rem;font-variant-numeric:tabular-nums}
+#player-hud .ledger{align-items:center;margin:0 0 .45rem;padding:.38rem .55rem;border:1px solid #765542;border-radius:4px;background:#302329;font-variant-numeric:tabular-nums}
+dialog #player-hud{position:sticky;top:0;z-index:14;background:#2c222c;padding-bottom:.12rem}
+#player-hud-xp{color:#d7e9ac;white-space:nowrap}
 #quest-item-title{margin:0 0 .6rem}
 #werner-crystal-warning{padding:.65rem .8rem;border-left:3px solid #e28973;background:#44272d;color:#ffe0c5;font-weight:bold}
 #bravo-hits{width:min(92vw,34rem)}
@@ -1087,12 +1088,17 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 </div>
 </dialog>
 <main id="game-screen" hidden>
-<div id="max-promille-home" hidden><span role="status">Maximale Promille erreicht. Du hast viel zu viel getrunken.</span><button type="button" id="max-promille-home-button">Jetzt nach Hause gehen</button></div>
 <header><h1 id="game-heading" tabindex="-1">Werner Simulator</h1><div class="time"><span id="evening-year">1995</span> · <span id="time">20:15 Uhr</span></div><div class="game-audio"><button id="game-music" type="button" aria-pressed="false">Musik an</button> <button id="game-sound-test" type="button">Ton testen</button><span id="game-audio-status" role="status"></span><label id="game-time-setting">Zeittempo
 <select id="game-time-speed"><option value="0.25">¼×</option><option value="0.5">½×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label></div><div id="rank-hud"><button id="rank-hud-title" type="button" data-open-rank-list aria-haspopup="dialog" aria-controls="rank-list">Auswärtiger · 0 XP</button>
 <progress id="rank-hud-progress" value="0" max="20" aria-label="Fortschritt zum nächsten Kneipenrang"></progress>
 <span id="rank-hud-next">20 XP bis Kneipenneuling</span></div></header>
-<div class="ledger" aria-label="Geld und Zustand"><label class="role-picker"><span>Spielen als</span> <select id="role" aria-label="Spielen als"><option>Tim</option><option>Idde</option><option>Manu</option><option>Toady</option><option>Patrick</option><option>Holger</option><option>Kai</option><option value="Raymundo">Mundi</option><option>Michael</option></select></label><span>Abend <strong id="day">1</strong></span><span>Bargeld <strong id="cash">20,00 DM</strong></span><span>Deckel <strong id="debt">0,00 DM</strong></span><span id="drunkenness">0,00 ‰ · Nüchtern</span><span id="bladder-status">Blase <strong id="bladder-value">0 %</strong></span></div>
+<div class="ledger"><label class="role-picker"><span>Spielen als</span> <select id="role" aria-label="Spielen als"><option>Tim</option><option>Idde</option><option>Manu</option><option>Toady</option><option>Patrick</option><option>Holger</option><option>Kai</option><option value="Raymundo">Mundi</option><option>Michael</option></select></label></div>
+<div id="player-hud-dock">
+<div id="player-hud">
+<div id="max-promille-home" hidden><span role="status">Maximale Promille erreicht. Du hast viel zu viel getrunken.</span><button type="button" id="max-promille-home-button">Jetzt nach Hause gehen</button></div>
+<div class="ledger" aria-label="Spielerstatus"><span>Abend <strong id="day">1</strong></span><span>Bargeld <strong id="cash">20,00 DM</strong></span><span>Deckel <strong id="debt">0,00 DM</strong></span><span id="drunkenness">0,00 ‰ · Nüchtern</span><span id="bladder-status">Blase <strong id="bladder-value">0 %</strong></span><strong id="player-hud-xp">0 XP</strong></div>
+</div>
+</div>
 <div id="kerb-side-actions" hidden>
 <button type="button" id="kerb-meet">Kerbgäste ansprechen</button>
 <button type="button" id="kerb-chant">Kerbruf anstimmen</button>
@@ -1434,12 +1440,12 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 <form method="dialog"><button type="submit" autofocus>Schließen</button></form>
 </dialog>
 <dialog id="village-route" aria-labelledby="village-route-title">
-<div class="dialog-xp-heading"><h2 id="village-route-title"></h2><span data-current-xp>0 XP</span></div>
+<h2 id="village-route-title"></h2>
 <div id="village-route-choices"></div>
 <form method="dialog"><button>Zurück</button></form>
 </dialog>
 <dialog id="village-place" aria-labelledby="village-place-title">
-<div class="dialog-xp-heading"><h2 id="village-place-title"></h2><span data-current-xp>0 XP</span></div>
+<h2 id="village-place-title"></h2>
 <div id="village-place-photo"><div id="village-place-picture">
 <img id="village-place-art" width="640" height="480" alt="">
 <canvas id="village-season-art" aria-hidden="true" hidden></canvas>
@@ -1548,7 +1554,7 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 <form method="dialog"><button>Zurück zur Kneipe</button></form>
 </dialog>
 <dialog id="quest-item-detail" aria-labelledby="quest-item-title">
-<div class="dialog-xp-heading"><h2 id="quest-item-title"></h2><span data-current-xp>0 XP</span></div>
+<h2 id="quest-item-title"></h2>
 <div id="quest-item-picture">
 <img id="quest-item-art" alt="">
 <button type="button" id="quest-item-hotspot" aria-haspopup="dialog" hidden></button>
@@ -1583,7 +1589,7 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 <form method="dialog"><button>Schließen</button></form>
 </dialog>
 <dialog id="inventory" aria-labelledby="inventory-title">
-<div class="dialog-xp-heading"><h2 id="inventory-title">Inventar</h2><span data-current-xp>0 XP</span></div>
+<h2 id="inventory-title">Inventar</h2>
 <p id="inventory-empty">Du hast noch keine Gegenstände gefunden.</p>
 <ul id="inventory-items"></ul>
 <form method="dialog"><button>Schließen</button></form>
@@ -1594,7 +1600,7 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 <form method="dialog"><button>Schließen</button></form>
 </dialog>
 <dialog id="story-choice" aria-labelledby="story-choice-speaker" aria-describedby="story-choice-line">
-<div class="dialog-xp-heading"><h2 id="story-choice-speaker"></h2><span data-current-xp>0 XP</span></div>
+<h2 id="story-choice-speaker"></h2>
 <p id="story-choice-line"></p>
 <div id="story-choice-actions"></div>
 </dialog>
@@ -2597,8 +2603,21 @@ function clickFloor(x,y){
  walkOnFloor(...point,null);
  return true;
 }
-function tick(now){
+const playerHud=document.querySelector('#player-hud');
+const playerHudDock=document.querySelector('#player-hud-dock');
+function activeGameDialog(){
+ const focused=document.activeElement?.closest('dialog[open]');
+ return focused??[...document.querySelectorAll('dialog:modal')].at(-1);
+}
+function updatePlayerHud(){
+ const dialog=gameStarted?activeGameDialog():null;
+ const cinematic=dialog===homeDream||dialog===finaleDialog||dialog===eveningSummary||dialog===marioFilm;
+ const host=dialog&&(!cinematic||maxPromilleHomeAvailable())?dialog:playerHudDock;
+ if(playerHud.parentNode!==host)host.prepend(playerHud);
  updateMaxPromilleHome();
+}
+function tick(now){
+ updatePlayerHud();
  syncMinigameAudio();
  if(!gameStarted||homeDream.open||eveningSummary.open||finaleDialog.open||!onlineSession&&(storyChoiceDialog.open||marioFilm.open)){state.last=undefined;requestAnimationFrame(tick);return;}
  const t=now/1000,first=state.last===undefined;
@@ -3267,7 +3286,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./haschert.js?v=444"></script>
 <script src="./kneipensprueche.js?v=490"></script>
 <script src="./statistik.js?v=218"></script>
-<script src="./promille.js?v=504"></script>
+<script src="./promille.js?v=506"></script>
 <script src="./werner-outfit.js?v=172"></script>
 <script src="./saufmaschine.js?v=318"></script>
 <script src="./kneipenspiele.js?v=418"></script>
@@ -3330,10 +3349,10 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kneipenbetrieb.js?v=365"></script>
 <script src="./michael.js?v=415"></script>
 <script src="./kneipen-anekdoten.js?v=419"></script>
-<script src="./bestenliste.js?v=503"></script>
+<script src="./bestenliste.js?v=506"></script>
 <script src="./verstecke.js?v=453"></script>
 <script src="./kondomautomat.js?v=266"></script>
-<script src="./abendbilanz.js?v=505"></script>
+<script src="./abendbilanz.js?v=506"></script>
 <script src="./skilltree.js?v=412"></script>
 <script src="./kneipenskills.js?v=462"></script>
 <script src="./rigel-finale.js?v=468"></script>

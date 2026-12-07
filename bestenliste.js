@@ -267,9 +267,8 @@ function refreshKneipenrang(){
  const {title,next,value,max}=rankForExperience(xp);
  const points=xp+' XP';
  const caption=title+' · '+points;
- for(const display of document.querySelectorAll('[data-current-xp]')){
-   if(display.textContent!==points)display.textContent=points;
- }
+ const display=document.querySelector('#player-hud-xp');
+ if(display.textContent!==points)display.textContent=points;
  document.querySelector('#kneipenrang').textContent=caption;
  document.querySelector('#rank-hud-title').textContent=caption;
  const bar=document.querySelector('#rank-hud-progress');

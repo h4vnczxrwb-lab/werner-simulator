@@ -148,8 +148,7 @@ function showXpPopup(amount){
  const words='+'+amount+' XP',color='#b6e4a4';
  requestAnimationFrame(()=>{
    if(!gameStarted)return;
-   const focused=document.activeElement?.closest('dialog[open]');
-   const dialog=focused??[...document.querySelectorAll('dialog:modal')].at(-1);
+   const dialog=activeGameDialog();
    if(!dialog){progressFloat(words,color);return;}
    const actor=dialog.querySelector('#village-walker:not([hidden])');
    const burst=document.createElement('div');

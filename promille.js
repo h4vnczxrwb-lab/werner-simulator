@@ -127,23 +127,13 @@ function resumeHaschertFuelAfterNap(){
 }
 const maxPromilleMessage='Maximale Promille erreicht. Du hast viel zu viel getrunken.';
 const maxPromillePanel=document.querySelector('#max-promille-home');
-const maxPromilleHomeDock=maxPromillePanel.parentNode;
 function maxPromilleHomeAvailable(){
  return gameStarted&&ledger.alcohol>=playerSleepThreshold()&&
    !eveningSummary.open&&!homeDream.open&&!finaleDialog.open;
 }
 function updateMaxPromilleHome(){
  const available=maxPromilleHomeAvailable();
- if(!available){
-   maxPromillePanel.hidden=true;
-   if(maxPromillePanel.parentNode!==maxPromilleHomeDock)maxPromilleHomeDock.prepend(maxPromillePanel);
-   return;
- }
- const currentDialog=document.activeElement?.closest('dialog[open]')??
-   [...document.querySelectorAll('dialog:modal')].at(-1);
- const container=currentDialog??maxPromilleHomeDock;
- if(maxPromillePanel.parentNode!==container)container.prepend(maxPromillePanel);
- maxPromillePanel.hidden=false;
+ if(maxPromillePanel.hidden===available)maxPromillePanel.hidden=!available;
 }
 function goHomeAtMaxPromille(){
  if(!maxPromilleHomeAvailable())return;
@@ -152,7 +142,6 @@ function goHomeAtMaxPromille(){
  eveningScenes.homeward=true;
  if(ledger.stories.home?.day!==ledger.day)ledger.stories.home={day:ledger.day,name:null,mentioned:false};
  maxPromillePanel.hidden=true;
- maxPromilleHomeDock.prepend(maxPromillePanel);
  for(const dialog of [...document.querySelectorAll('dialog[open]')].reverse())dialog.close();
  stopStereo();
  storeLedger();
