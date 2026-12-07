@@ -3,6 +3,7 @@
 const timHomeBell=document.querySelector('#tim-home-bell');
 const patrickManuelHomeBell=document.querySelector('#patrick-manuel-home-bell');
 const michaelHomeBell=document.querySelector('#michael-home-bell');
+const michaelBarnGate=document.querySelector('#michael-barn-gate');
 const raymundoHomeBell=document.querySelector('#raymundo-home-bell');
 const raymundoFlag=document.querySelector('#raymundo-home-flag');
 const kaiHomeBell=document.querySelector('#kai-home-bell');
@@ -74,6 +75,7 @@ function resetFamilyHomes(){
  timHomeBell.hidden=true;
  patrickManuelHomeBell.hidden=true;
  michaelHomeBell.hidden=true;
+ michaelBarnGate.hidden=true;
  raymundoHomeBell.hidden=true;
  raymundoFlag.hidden=true;
  lupitaWindowCassette.hidden=true;
@@ -219,10 +221,27 @@ function thankRonny(){
    finishVillageDoorVisit();
  });
 }
-function visitMichaelsHome(){
+const confirmationGateRemarks={
+ Tim:'Au ja. An meiner Konfirmation bin ich genau gegen das Tor gerannt. Ich weiß noch, wie das geknallt hat.',
+ Idde:'De Tim hat an seiner Konfirmation gemeint, da geht’s durch. Des Tor war anderer Meinung.',
+ Manu:'De Tim an seiner Konfirmation. Erst rennt er gegen das Tor, dann guckt er, ob’s einer gesehen hat.',
+ Toady:'Wenn einer fragt, warum das Tor hier so stabil ist: Das hat sogar Tims Konfirmation überstanden.',
+ Patrick:'An seiner Konfirmation hat de Tim das Tor hier mit der Stirn angeklopft.',
+ Holger:'Beim Tim war an seiner Konfirmation der kürzeste Weg heim offenbar mitten durchs Tor.',
+ Kai:'Wenn das ein Fußballtor wär, hätt de Tim an seiner Konfirmation wenigstens getroffen.',
+ Raymundo:'Wegen Tims Konfirmation kenn ich die Geschichte von dem Tor. Dabei ist das Tor die ganze Zeit bloß dagestanden.',
+ Michael:'Das Tor kenn ich. Gehört praktisch zum Inventar. Seit Tims Konfirmation kennt er’s auch.',
+};
+function inspectConfirmationGate(){
+ if(currentVillagePlace!==villagePlaces.michaelHome||michaelBarnGate.hidden)return;
+ visitMichaelsHome(confirmationGateRemarks[playerName()]);
+}
+function visitMichaelsHome(remark){
  const tape=canInspectTapeWindow();
- setVillageScene(playerName(),playerName()==='Michael'?'Daheim.':tape?'Lupitas Kassette … Ich schau mal ins Fenster links von Michaels Haustür.':'Ob der Michael da ist?',
-   'Klingeln',ringAtMichaelsHome,tape?['Ins Fenster links von der Haustür schauen',inspectLupitaCassette]:null);
+ const welcome=playerName()==='Michael'?'Daheim.':tape?'Lupitas Kassette … Ich schau mal ins Fenster links von Michaels Haustür.':'Ob der Michael da ist?';
+ setVillageScene(playerName(),remark??welcome,'Klingeln',ringAtMichaelsHome,
+   tape?['Ins Fenster links von der Haustür schauen',inspectLupitaCassette]:null,
+   ['Scheunentor ansehen',inspectConfirmationGate]);
  lupitaWindowCassette.hidden=!canInspectTapeWindow();
 }
 function ringAtMichaelsHome(){
@@ -415,6 +434,7 @@ timHomeBell.addEventListener('click',()=>villageAction.click());
 timGardenFlag.addEventListener('click',inspectTimGardenFlag);
 patrickManuelHomeBell.addEventListener('click',()=>villageAction.click());
 michaelHomeBell.addEventListener('click',()=>villageAction.click());
+michaelBarnGate.addEventListener('click',inspectConfirmationGate);
 raymundoHomeBell.addEventListener('click',()=>villageAction.click());
 raymundoFlag.addEventListener('click',inspectRaymundoFlag);
 kaiHomeBell.addEventListener('click',()=>villageAction.click());

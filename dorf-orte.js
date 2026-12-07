@@ -300,6 +300,7 @@ function setVillageScene(speaker,words,action='',next=null,alternative=null,extr
  timHomeBell.hidden=next!==ringAtTimsHome;
  patrickManuelHomeBell.hidden=next!==ringAtPatrickManuelHome;
  michaelHomeBell.hidden=next!==ringAtMichaelsHome;
+ michaelBarnGate.hidden=michaelHomeBell.hidden;
  raymundoHomeBell.hidden=next!==ringAtRaymundosHome;
  kaiHomeBell.hidden=next!==ringAtKaisHome;
  hidePubYardControls();
