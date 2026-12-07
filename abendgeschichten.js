@@ -106,6 +106,8 @@ function checkedEveningStories(source,day){
  const lastDart=source?.lastDart;
  return {
    mcTwoCrate:checkedMcTwoCrate(source?.mcTwoCrate),
+   mayCart:checkedMayCart(source?.mayCart),
+   mayBooth:checkedMayBoothSave(source?.mayBooth),
    edwin:checkedEdwinQuest(source?.edwin,day),
    lissyAdvice:checkedLissyAdvice(source?.lissyAdvice),
    plan:plan&&name(plan.name)&&validDay(plan.day)&&Number.isInteger(plan.kind)&&Object.hasOwn(plansForTomorrow,plan.kind)

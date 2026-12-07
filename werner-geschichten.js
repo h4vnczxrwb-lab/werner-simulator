@@ -85,6 +85,7 @@ function wernerMemoryActions(){
    ['elke',wernerClueUnlocked(2),wernerStories[2].option],
    ['puma',wernerClueUnlocked(5),wernerStories[5].option],
    ['kerb',ledger.stories.yardCarvingSeen,wernerStories[3].option],
+   ['marcoschaukel',eveningProgress().discoveries?.includes('Schiffschaukel'),'Werner nach Marco auf der Schiffschaukel fragen'],
    ['marco',questProgress('marcofoto')==='active','Werner nach dem Fußnagel auf dem Foto fragen'],
    ['trinkolympiade',villageErrandState('pokalschild').step>=1,'Werner nach dem W unter dem Pokal fragen'],
    ['wernerelfmeter',villageErrandState('dachball').step>=1,filmInfo.wernerelfmeter.title+' ansehen'],
@@ -248,6 +249,7 @@ const filmInfo={
  furth:{file:'furth-erinnerung.mp4?v=420',title:'Die Furthstraße',finish:()=>toldAnecdotes.add(kneipenAnekdoten.find(s=>s.narrator==='Manu'))},
  schnee:{file:'elleg-im-schnee.mp4?v=420',title:'Elek im Schnee',finish:()=>toldAnecdotes.add(kneipenAnekdoten.find(s=>s.narrator==='Raymundo'))},
  mario:{file:'marios-schubkarrenfahrt.mp4',title:'Marios Schubkarrenfahrt',finish:()=>rewardWernerStory(4)},
+ marcoschaukel:{file:'marco-schiffschaukel-rueckblende.mp4?v=523',title:'Schuhbeddsches Marco und die Schiffschaukel',archiveAfterPlayback:true},
  marco:{file:'fussnaeschels-marco-stammtisch.mp4',title:'Fußnäschels Marco · Mallorca 1993',finish:completeMarcoStory},
 };
 const filmNext=marioFilm.querySelector('[data-next]');
@@ -260,7 +262,7 @@ function checkedStoryFilmKeys(source){
 }
 function checkedSeenStoryFilms(stories){
  if(Array.isArray(stories?.seenStoryFilms))return checkedStoryFilmKeys(stories.seenStoryFilms);
- const history=checkedStoryFilmKeys(stories?.rewardedFilms);
+ const history=checkedStoryFilmKeys(stories?.rewardedFilms).filter(key=>!filmInfo[key].archiveAfterPlayback);
  const errands=stories?.villageStories?.houseQuests?.errands;
  if(errands?.dachball?.step===villageErrandFinished)history.push('wernerelfmeter');
  if(errands?.haschertkanister?.step===villageErrandFinished)history.push('haschertkanister');
@@ -270,8 +272,9 @@ function unlockedStoryFilmKeys(stories){
  const errands=stories?.villageStories?.houseQuests?.errands;
  const topics=stories?.lissyAdvice?.topics;
  const heard=stories?.heardWernerStories;
+ const seen=checkedSeenStoryFilms(stories);
  return checkedStoryFilmKeys([
-   ...checkedSeenStoryFilms(stories),
+   ...seen,
    ...checkedStoryFilmKeys(stories?.rewardedFilms),
    ...(Array.isArray(topics)?topics.filter(topic=>typeof topic==='string'&&topic.startsWith('film.')).map(topic=>topic.slice(5)):[]),
    ...(Array.isArray(heard)?heard.map(key=>wernerFilmKeys[key]):[]),
@@ -281,14 +284,14 @@ function unlockedStoryFilmKeys(stories){
    ...(stories?.pubFinds?.scheinwerfer?['furth']:[]),
    ...(errands?.dachball?.step===villageErrandFinished?['wernerelfmeter','klauselfmeter']:[]),
    ...(errands?.haschertkanister?.step===villageErrandFinished?['haschertkanister','haschertabfahrt']:[]),
- ]);
+ ]).filter(key=>!filmInfo[key].archiveAfterPlayback||seen.includes(key));
 }
 const unlockedFilms=document.querySelector('#unlocked-films');
 const unlockedFilmStatus=document.querySelector('#unlocked-film-status');
 let resumeTitleAfterFilms=false;
 function unlockedFilmsForRuns(runs){
- const keys=new Set(runs.flatMap(({id})=>roles.flatMap(role=>
-   unlockedStoryFilmKeys(saveJson(gameLedgerKey(id,role),null)?.stories))));
+ const keys=new Set(runs.flatMap(run=>roles.flatMap(role=>
+   unlockedStoryFilmKeys(readSavedLedger(run,role)?.stories))));
  if(gameStarted)for(const key of unlockedStoryFilmKeys(ledger.stories))keys.add(key);
  return keys;
 }
@@ -370,6 +373,7 @@ function showStoryFilmError(){
 }
 function playStoryFilm(){
  const key=marioFilm.dataset.story;
+ if(marioVideo.ended)marioVideo.currentTime=0;
  marioVideo.play().catch(error=>{
    if(!marioFilm.open||marioFilm.dataset.story!==key)return;
    if(error.name==='NotSupportedError'||marioVideo.error)showStoryFilmError();
@@ -395,10 +399,10 @@ marioVideo.addEventListener('playing',()=>{
  if(!marioFilm.open)return;
  filmStatus.hidden=filmQuestClue.hidden=true;
  if(storyFilmReplay)return;
- const film=filmInfo[marioFilm.dataset.story];
+ const key=marioFilm.dataset.story,film=filmInfo[key];
  if(film?.startOnce){film.startOnce();return;}
- rememberLissyAdvice('topics','film.'+marioFilm.dataset.story);
- rewardStoryFilm(marioFilm.dataset.story);
+ if(!film?.archiveAfterPlayback)rememberLissyAdvice('topics','film.'+key);
+ rewardStoryFilm(key);
 });
 marioVideo.addEventListener('ended',()=>{
  const key=marioFilm.dataset.story;

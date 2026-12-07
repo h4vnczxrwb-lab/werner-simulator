@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="506">
+<meta name="werner-build" content="527">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -488,14 +488,34 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 #toady-home-door{left:33.2%;top:50%;width:7%;height:17%}
 #idde-home-door{left:70.8%;top:49%;width:7%;height:17%}
 #village-place #neighbor-walker{position:absolute;width:auto;height:16%;transform:translate(-50%,-100%);pointer-events:none}
+#bushalle-may-crew{position:absolute;inset:0;pointer-events:none;z-index:3}
+#village-place #bushalle-may-crew img{position:absolute;width:auto;transform:translate(-50%,-100%);filter:drop-shadow(1px 1px 1px #34232b88)}
+#may-cart,#may-fest-game{width:min(calc(100vw - 24px),43rem);max-height:calc(100dvh - 24px);overflow:auto;background:#2c222c;color:#ffe4ae;border:1px solid #98715c;padding:1rem}
+#may-cart::backdrop,#may-fest-game::backdrop{background:#100c19eb}
+#may-cart h2{margin:0 0 .55rem}
+#may-cart-art,#may-fest-art{display:block;width:100%;height:auto;image-rendering:pixelated}
+#may-fest-art[data-game=booth]{cursor:crosshair;touch-action:none}
+#may-booth-hud{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem;margin:0 0 .45rem}
+#may-booth-hud span{display:grid;gap:.05rem;align-content:center;justify-items:center;min-height:44px;padding:.2rem;background:#3d282e;border:1px solid #98715c;text-align:center}
+#may-booth-hud strong{color:#ffe0a2;font-size:clamp(.95rem,3.8vw,1.35rem);font-variant-numeric:tabular-nums}
+#may-booth-hud small{color:#dfba92;font-size:clamp(.63rem,2.4vw,.78rem)}
+#may-booth-shop details{margin:.35rem 0}
+#may-booth-shop details .actions{margin-top:.25rem}
+
+#may-fest-pump[data-turn],#may-fest-stations button[aria-pressed=true]{background:#e8c181;color:#34232b;border-color:#ffc47b}
+#may-cart button,#may-fest-game button{min-height:44px}
+#may-cart footer{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.65rem}
 #village-place #village-walker{position:absolute;width:auto;transform:translate(-50%,-100%);pointer-events:none;z-index:4;filter:drop-shadow(1px 1px 1px #34232b88)}
 #tim-home-bell,#patrick-manuel-home-bell,#michael-home-bell,#raymundo-home-bell,#kai-home-bell,#fire-station-bell{position:absolute;left:30.6%;top:65%;width:8%;height:12%;min-width:44px;background:transparent;border:0;padding:0;transform:translateX(-50%)}
 #patrick-manuel-home-bell{left:33%;top:48%;width:13%;height:20%}
 #michael-home-bell{left:52%;top:47%;width:12%;height:20%}
 #michael-barn-gate{position:absolute;left:0;top:40%;width:max(8%,44px);height:40%;padding:0;background:transparent;border:0}
 #bushalle-trip-sign{position:absolute;left:85%;top:37%;width:7%;min-height:0;padding:0;border:0;background:transparent;cursor:zoom-in}
+#village-place-picture[data-may-fest] #bushalle-trip-sign{left:92%;top:48%;width:5%}
 #bushalle-trip-sign img{display:block;width:100%;height:auto;image-rendering:pixelated;transform:rotate(-2deg)}
 #village-place-picture #bushalle-trip-sign:focus-visible{outline:2px solid #ffdd9c}
+#bushalle-booth{position:absolute;left:0;top:56%;width:15%;height:34%;padding:0;background:transparent;border:0;z-index:4}
+#village-place-picture[data-may-fest] #bushalle-swing{left:15%;width:23%}
 #bushalle-swing{position:absolute;left:2%;top:34%;width:38%;height:40%;padding:0;background:transparent;border:0}
 #raymundo-home-bell{left:52%;top:54%;width:14%;height:30%}
 #village-place-picture .family-flag{position:absolute;min-height:0;padding:0;border:0;background:transparent;cursor:zoom-in}
@@ -1463,6 +1483,7 @@ dialog #player-hud{position:sticky;top:0;z-index:14;background:#2c222c;padding-b
 <canvas id="leo-on-balcony" width="640" height="480" role="img" aria-label="Leo läuft auf den Balkon" hidden></canvas>
 <button type="button" id="tim-home-bell" aria-label="Bei Tim klingeln" hidden></button>
 <button type="button" id="patrick-manuel-home-bell" aria-label="Bei Patrick und Manuel klingeln" hidden></button>
+<div id="bushalle-may-crew" hidden></div>
 <img id="village-walker" alt="" hidden>
 <button type="button" id="fire-board" aria-label="Schaukasten ansehen" hidden><img src="./blick-tafel.webp" alt=""></button>
 <button type="button" id="fire-station-bell" aria-label="Am Feuerwehrhaus klingeln" hidden></button>
@@ -1470,6 +1491,7 @@ dialog #player-hud{position:sticky;top:0;z-index:14;background:#2c222c;padding-b
 <button type="button" id="michael-barn-gate" aria-label="Scheunentor ansehen" hidden></button>
 <button type="button" id="bushalle-trip-sign" aria-label="Südtirol-Plakat ansehen" hidden><img alt=""></button>
 <button type="button" id="bushalle-swing" aria-label="Schiffschaukel ansehen" hidden></button>
+<button type="button" id="bushalle-booth" aria-label="An der Schießbude spielen" hidden></button>
 <img id="church-wine" alt="Abgestellte Rotweinflasche" hidden>
 <button type="button" id="church-door" aria-label="In die Kirche gehen" hidden></button>
 <div id="youth-club-stream" aria-hidden="true" hidden></div>
@@ -1526,6 +1548,56 @@ dialog #player-hud{position:sticky;top:0;z-index:14;background:#2c222c;padding-b
 <button type="button" id="village-place-bushalle" hidden>Zur Bushalle</button>
 <button type="button" id="village-place-close" autofocus>Zum Werner</button>
 </div>
+</dialog>
+<dialog id="may-cart" aria-labelledby="may-cart-title">
+<h2 id="may-cart-title">Bollerwagen zum Ersten Mai</h2>
+<canvas id="may-cart-art" width="472" height="268" role="img" aria-label="Die Jungs bauen den Bollerwagen an der geschmückten Bushalle"></canvas>
+<p id="may-cart-line" class="speech-bubble" role="status"></p>
+<div id="may-cart-build" class="actions">
+<button type="button" id="may-cart-assign"></button>
+</div>
+<p id="may-cart-race-status" hidden></p>
+<div id="may-cart-race-controls" class="actions" hidden><button type="button" id="may-cart-pull">Ziehen</button><button type="button" id="may-cart-brake">Abbremsen</button></div>
+<div class="actions" id="may-cart-toast-choice" hidden>
+<button type="button" id="may-cart-toast-beer">Ein Urquell nehmen</button>
+<button type="button" id="may-cart-toast-shot">Asbach zum Anstoßen zapfen</button>
+</div>
+<button type="button" id="may-cart-toast-next" hidden>Auf den Bollerwagen anstoßen</button>
+<footer><button type="button" id="may-cart-race-start" hidden>Bollerwagen-Rennen starten</button><button type="button" id="may-cart-flag" hidden>Fahne groß ansehen</button><button type="button" id="may-cart-beer" hidden>Bierkasten ansehen</button><button type="button" id="may-cart-tap" hidden>Asbach zapfen</button><form method="dialog"><button>Zurück zur Bushalle</button></form></footer>
+</dialog>
+<dialog id="may-fest-game" aria-labelledby="may-fest-title">
+<h2 id="may-fest-title">Erster Mai</h2>
+<div id="may-booth-hud" hidden>
+<span><strong id="may-booth-shot-count">0</strong><small>Schuss</small></span>
+<span><strong id="may-booth-hit-count">0</strong><small>Gesammelte Treffer</small></span>
+<span><strong id="may-booth-cash">0,00 DM</strong><small>Bargeld</small></span>
+</div>
+<canvas id="may-fest-art" width="720" height="405" aria-describedby="may-fest-status"></canvas>
+<p id="may-fest-status" class="speech-bubble" role="status"></p>
+<div class="actions" id="may-fest-stations" aria-label="Ziele der Schießbude" hidden>
+<button type="button" data-station="keiler" aria-pressed="true">Keilerjagd</button>
+<button type="button" data-station="sterne" aria-pressed="false">Sternscheibe</button>
+<button type="button" data-station="huelsen" aria-pressed="false">Hülsen</button>
+</div>
+<div id="may-booth-shop" hidden>
+<div class="actions">
+<button type="button" data-shots="1">1 Schuss für 50 Pfennig</button>
+<button type="button" data-shots="10">10 Schuss für 5 Mark</button>
+</div>
+<details>
+<summary>Preise für gesammelte Treffer</summary>
+<div class="actions">
+<button type="button" data-prize="baer">Plüschbär · 10 Treffer</button>
+<button type="button" data-prize="blume">Blume · 10 Treffer</button>
+<button type="button" data-prize="schraubenzieher">Schraubenzieher · 10 Treffer</button>
+<button type="button" data-prize="sekt">Fürst von Rimhorn · 15 Treffer</button>
+</div>
+</details>
+</div>
+<button type="button" id="may-fest-shoot" hidden>Schießen</button>
+<button type="button" id="may-fest-pump" hidden>Schwung geben</button>
+<button type="button" id="may-fest-restart" hidden>Nochmal spielen</button>
+<form method="dialog"><button>Zurück zum Maifest</button></form>
 </dialog>
 <dialog id="fire-practice" aria-labelledby="fire-practice-title">
 <h2 id="fire-practice-title">Die erste Feuerwehrübung</h2>
@@ -3307,16 +3379,16 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./weitere-hausquests.js?v=455"></script>
 <script src="./weitere-dorfauftraege.js?v=498"></script>
 <script src="./foto-geschichten.js?v=464"></script>
-<script src="./quest-telefon.js?v=463"></script>
+<script src="./quest-telefon.js?v=517"></script>
 <script src="./maehmesser.js?v=462"></script>
 <script src="./dorfgeschichten.js?v=453"></script>
 <script src="./kneipenabende.js?v=246"></script>
 <script src="./kneipen-szenen.js?v=407"></script>
-<script src="./abendgeschichten.js?v=496"></script>
+<script src="./abendgeschichten.js?v=527"></script>
 <script src="./kerb-dartturnier.js?v=332"></script>
 <script src="./zapfanlage-nahaufnahme.js?v=347"></script>
 <script src="./thekendienst.js?v=347"></script>
-<script src="./werner-geschichten.js?v=476"></script>
+<script src="./werner-geschichten.js?v=524"></script>
 <script src="./spaet-in-der-kneipe.js?v=246"></script>
 <script src="./kleine-alltagsszenen.js?v=478"></script>
 <script src="./wuerfel-und-muenze.js?v=409"></script>
@@ -3348,11 +3420,11 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./freunde-bewegung.js?v=432"></script>
 <script src="./kneipenbetrieb.js?v=365"></script>
 <script src="./michael.js?v=415"></script>
-<script src="./kneipen-anekdoten.js?v=419"></script>
+<script src="./kneipen-anekdoten.js?v=507"></script>
 <script src="./bestenliste.js?v=506"></script>
 <script src="./verstecke.js?v=453"></script>
 <script src="./kondomautomat.js?v=266"></script>
-<script src="./abendbilanz.js?v=506"></script>
+<script src="./abendbilanz.js?v=527"></script>
 <script src="./skilltree.js?v=412"></script>
 <script src="./kneipenskills.js?v=462"></script>
 <script src="./rigel-finale.js?v=468"></script>
@@ -3360,7 +3432,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kneipen-geheimnisse.js?v=425"></script>
 <script src="./tuerklopfen.js?v=444"></script>
 <script src="./elleg-dekorieren.js?v=295"></script>
-<script src="./kneipen-fundstuecke.js?v=501"></script>
+<script src="./kneipen-fundstuecke.js?v=527"></script>
 <script src="./asbach-vorrat.js?v=463"></script>
 <script src="./dorf-nahansichten.js?v=454"></script>
 <script src="./sportheim.js?v=444"></script>
@@ -3368,7 +3440,11 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./werner-hof.js?v=453"></script>
 <script src="./nachbarhaeuser.js?v=474"></script>
 <script src="./elternhaeuser.js?v=490"></script>
-<script src="./dorf-orte.js?v=505"></script>
+<script src="./maiwagen.js?v=516"></script>
+<script src="./maifest-preise.js?v=527"></script>
+<script src="./maifest.js?v=527"></script>
+<script src="./maifest-schiessbude.js?v=527"></script>
+<script src="./dorf-orte.js?v=524"></script>
 <script src="./dorf-jahreszeiten.js?v=495"></script>
 <script src="./minigame-audio.js?v=343"></script>
 <script src="./evening.js?v=489"></script>

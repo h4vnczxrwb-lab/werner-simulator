@@ -311,6 +311,36 @@ function baseQuestJournalHint(id){
  return questCallText(id);
 }
 
+function lissyVillageLeads(){
+ const leads=[];
+ const wine=villageErrandState('messwein').step;
+ const wineHints=[
+   'Guck doch mal oben in der Kirche. Ich meine, die Schott’s Inge wollte was. Geh rein und klingel bei ihr.',
+   'Der Werner weiß, wo der Messwein geblieben ist. Frag ihn mal persönlich danach.',
+   'Guck unten an der Bushalle hinter dem alten Reifenstapel am Ausschanktisch. Da könnte vom Ersten Mai noch Rotwein stehen.',
+   'Mit dem Rotwein gehst du zurück in die Kirche. Klingel bei Inge und stell die Flasche unten am Eingang auf den Boden.',
+ ];
+ if(wine<villageErrandFinished)leads.push({id:'messwein',progressKey:'messwein.'+wine,
+   title:questCalls.messwein.title,hint:wineHints[wine]});
+ const cart=mayCartState();
+ const talkTo=playerName()==='Patrick'?'Frag mal den Manu.':playerName()==='Manu'?'Frag mal den Patrick.':'Frag mal den Patrick oder den Manu.';
+ if(!cart.invited)leads.push({id:'maiwagen',progressKey:'maiwagen.gespraech',title:'Der Bollerwagen zum Ersten Mai',
+   hint:talkTo+' Die zwei haben die ganze Zeit über den Bollerwagen geredet. Was die wohl vorhaben?'});
+ else if(!mayFestUnlocked())leads.push({id:'maiwagen',progressKey:'maiwagen.aufbau',title:'Der Bollerwagen zum Ersten Mai',
+   hint:'Die Jungs warten unten an der Bushalle. Geh zum Bollerwagen und sag ihnen, wer als Nächstes was anbauen soll.'});
+ else if(!cart.won)leads.push({id:'maiwagen',progressKey:'maiwagen.probefahrt',title:'Die erste Probefahrt',
+   hint:'Der Bollerwagen ist fertig. Unten an der Bushalle kannst du eine Probefahrt machen. Brems vor den Bodenwellen, sonst purzelt dir der Mitfahrer raus.'});
+ else if(!cart.toasted)leads.push({id:'maiwagen',progressKey:'maiwagen.anstoßen',title:'Auf die Fahne anstoßen',
+   hint:'Die Jungs warten an der Bushalle. Nach der Probefahrt wollten sie noch auf den Wagen und Manus Fahne anstoßen.'});
+ if(mayFestUnlocked()&&!eveningProgress().discoveries?.includes('Schiffschaukel'))
+   leads.push({id:'maifest',title:'Das Maifest an der Bushalle',
+     hint:'Das Maifest an der Bushalle ist offen. Die Schießbude steht links. Und guck dir die Schiffschaukel an, die hat schon einiges erlebt.'});
+ if(eveningProgress().discoveries?.includes('Schiffschaukel')&&!ledger.stories.seenStoryFilms.includes('marcoschaukel'))
+   leads.push({id:'marcoschaukel',title:'Marco auf der Schiffschaukel',
+     hint:'Frag den Werner mal nach em Schuhbeddsches Marco und der Schiffschaukel. Der war doch damals dabei.'});
+ return leads;
+}
+
 function lissyOpenQuests(){
  const phone=activePhoneQuest();
  const open=Object.entries(questCalls)
@@ -328,11 +358,12 @@ function lissyOpenQuests(){
      'Frag Edwin an einem späteren Abend nach deiner ersten Übung.';
    open.push({id:'feuerwehruebung',title:'Die erste Feuerwehrübung',hint});
  }
- return open;
+ const leads=lissyVillageLeads();
+ return [...leads,...open.filter(quest=>!leads.some(lead=>lead.id===quest.id))];
 }
 
 function lissyQuestAdvice(){
- return pubEveningOpen()&&!personAsleep('Lissy')?[['Lissy nach Aufträgen fragen',showLissyQuestAdvice]]:[];
+ return pubEveningOpen()&&!personAsleep('Lissy')?[['Was könnte ich heute noch machen?',showLissyQuestAdvice]]:[];
 }
 
 function checkedLissyAdvice(source){
@@ -359,7 +390,8 @@ function showLissyQuestAdvice(selected){
  if(edwin.stage==='member')completed.push(['edwin',{title:'Edwins Zielprobe'}]);
  if(edwin.practice==='done')completed.push(['feuerwehruebung',{title:'Die erste Feuerwehrübung'}]);
  const topics=[...open,...completed.map(([id,{title}])=>({id,title,hint:'Den Auftrag hast du schon erledigt.',done:true}))];
- const quest=topics.find(item=>item.id===selected)??open.find(item=>!seen.includes(item.id))??topics[0];
+ const wasHeard=item=>seen.includes(item.progressKey??item.id);
+ const quest=topics.find(item=>item.id===selected)??open.find(item=>!wasHeard(item))??open[0];
  if(!quest){
    const line=ringingQuest?'Das Wandtelefon klingelt. Geh hin und heb ab.':
      phoneCall.phase==='await'?'Tobi, der Anruf für dich wartet noch. Geh kurz ans Wandtelefon.':
@@ -367,18 +399,23 @@ function showLissyQuestAdvice(selected){
      ownQuestPhone().ringDay===ledger.day||evening.minutes>=lastCallFor()?
        'Heut kommt kein weiterer Anruf mehr. Morgen ab halb neun kannst du wieder aufs Wandtelefon achten.':
        'Grad hast du keinen offenen Auftrag. Hör ab halb neun aufs Wandtelefon.';
-   speak('Lissy',line,locationActions);
+   const options=completed.map(([id,{title}])=>[repeatConversationLabel(title),()=>showLissyQuestAdvice(id)]);
+   speak('Lissy',line,[...options,['Zurück',()=>setActionMenu(locationActions)]]);
    return;
  }
  const phone=activePhoneQuest();
  const phoneHint=quest.id===phone&&quest.id==='kassette'?
    ' Lupitas Auftrag ist noch offen. Erst danach kommt der nächste Telefonauftrag.':'';
- rememberLissyAdvice('quests',quest.id);
+ rememberLissyAdvice('quests',quest.progressKey??quest.id);
  if(quest.id==='glasnudeln'&&keepsakeStage('glasnudeln')==='suchen'){hearKeepsakeClue('glasnudeln');return;}
  const options=topics.filter(item=>item!==quest).map(item=>[
-   item.done||seen.includes(item.id)?repeatConversationLabel(item.title):'Zu „'+item.title+'“ fragen',
+   item.done||wasHeard(item)?repeatConversationLabel(item.title):'Zu „'+item.title+'“ fragen',
    ()=>showLissyQuestAdvice(item.id),
  ]);
+ const after=open.indexOf(quest);
+ const cycle=[...open.slice(after+1),...open.slice(0,Math.max(0,after))];
+ const next=cycle.find(item=>!wasHeard(item))??cycle[0];
+ if(next)options.unshift(['Hast du noch einen Tipp?',()=>showLissyQuestAdvice(next.id)]);
  options.push([repeatConversationLabel(quest.title),()=>showLissyQuestAdvice(quest.id)]);
  speak('Lissy',quest.hint+phoneHint,[...repeatedTopicsLast(options),['Zurück',()=>setActionMenu(locationActions)]]);
 }
@@ -447,6 +484,12 @@ function renderQuestJournal(){
    const reward=document.createElement('p');
    reward.textContent='Belohnung · '+questRewardXp('gralle')+' XP · 1 Skillpunkt';
    blocks.push(title,item,gralleHint,reward);
+ }
+ if(mayCartState().invited){
+   const title=document.createElement('h3'),hint=document.createElement('p');
+   title.textContent='Bollerwagen zum Ersten Mai';
+   hint.textContent=mayCartJournalHint();
+   blocks.push(title,hint);
  }
  if(kerb.active||ledger.stories.gruenewaldComplete){
    const title=document.createElement('h3'),hint=document.createElement('p'),reward=document.createElement('p');

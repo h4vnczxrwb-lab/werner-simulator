@@ -39,6 +39,7 @@ const villageRouteTitle=document.querySelector('#village-route-title');
 const villageRouteChoices=document.querySelector('#village-route-choices');
 const villageBushalle=document.querySelector('#village-place-bushalle');
 const bushalleSwing=document.querySelector('#bushalle-swing');
+const bushalleBooth=document.querySelector('#bushalle-booth');
 const bushalleTripSign=document.querySelector('#bushalle-trip-sign');
 const bushalleTripPrint=bushalleTripSign.querySelector('img');
 const youthCrates=document.querySelector('#youth-club-crates');
@@ -179,10 +180,14 @@ function showVillagePlace(place,arrive=place.arrive,fromVillage=false){
  resetVillagePlace();
  currentVillagePlace=place;
  if(fromVillage)placeTim(place.anchor);
- villageTitle.textContent=place.title+' · '+villageSeason();
- villageArt.src='./'+place.path;
- villageArt.alt=place.image;
- showVillageSeason(place);
+ const mayFest=place===villagePlaces.bushalle&&mayCartState().invited;
+ villagePicture.toggleAttribute('data-may-fest',mayFest);
+ villageTitle.textContent=place.title+' · '+(mayFest?(mayFestUnlocked()?'1. Mai':'Aufbau zum 1. Mai'):villageSeason());
+ villageArt.src='./'+(mayFest?mayCartVenuePath:place.path);
+ villageArt.alt=mayFest?'Die Bushalle mit offenen Toren, Lichterketten und Wimpeln. Links am Bordstein steht die Schießbude mit Wildschwein, Hase, Blumen und Schraubenziehern.':place.image;
+ if(mayFest)document.querySelector('#village-season-art').hidden=true;
+ else showVillageSeason(place);
+ showMayCartCrew(mayFest);
  if(place===villagePlaces.youthClub){
    const paint=youthCrates.querySelector('canvas').getContext('2d');
    paint.clearRect(0,0,paint.canvas.width,paint.canvas.height);
@@ -199,10 +204,13 @@ function showVillagePlace(place,arrive=place.arrive,fromVillage=false){
 function resetVillagePlace(){
  currentVillagePlace=null;
  positionVillageSpeech(null);
+ villagePicture.removeAttribute('data-may-fest');
+ showMayCartCrew(false);
  churchInside=false;
  churchWine.hidden=true;
  if(churchUtterance){window.speechSynthesis?.cancel();churchUtterance=null;}
  bushalleSwing.hidden=true;
+ bushalleBooth.hidden=true;
  bushalleTripSign.hidden=true;
  youthCrates.hidden=true;
  youthClubStream.hidden=true;
@@ -361,6 +369,7 @@ function setVillageScene(speaker,words,action='',next=null,alternative=null,extr
  villageExtra.hidden=!extra;
  villageExtraAct=extra?.[1]??null;
  bushalleSwing.hidden=currentVillagePlace!==villagePlaces.bushalle;
+ bushalleBooth.hidden=bushalleSwing.hidden||!mayFestUnlocked();
  bushalleTripSign.hidden=bushalleSwing.hidden;
  if(!bushalleTripSign.hidden&&!bushalleTripPrint.hasAttribute('src')){
    bushalleTripPrint.src=bushalleTripPoster().toDataURL();
@@ -387,13 +396,16 @@ gralleDoor.addEventListener('click',()=>villageAction.click());
 fireStationBell.addEventListener('click',()=>villageAction.click());
 churchDoor.addEventListener('click',()=>performVillageAction(enterVillageChurch));
 bushalleSwing.addEventListener('click',()=>performVillageAction(inspectBushalleSwing));
+bushalleBooth.addEventListener('click',()=>performVillageAction(()=>openMayFestGame('booth')));
 bushalleTripSign.addEventListener('click',()=>performVillageAction(inspectBushalleTripPoster));
 youthCrates.addEventListener('click',()=>performVillageAction(inspectYouthCrates));
 villageDialog.addEventListener('close',()=>{
  if(!villageDialog.open)resetVillagePlace();
 });
 function visitBushalle(){
- showBushalleMemory('Das ist die Bushalle. Hier feiern wir jedes Jahr den Ersten Mai.');
+ showBushalleMemory(mayFestUnlocked()?'Der Bollerwagen ist fertig. Die Schiffschaukel und die Schießbude sind offen.':mayCartState().invited?
+   'Die Tore sind offen, die Wimpel hängen und die Jungs warten schon auf den Bollerwagen.':
+   'Das ist die Bushalle. Hier feiern wir jedes Jahr den Ersten Mai.');
 }
 function visitYouthClub(){
  discoverDetail('Ottos Jugendtreff');
@@ -1018,11 +1030,16 @@ function goToBushalle(){
 function showBushalleMemory(words){
  setVillageScene(playerName(),words,'Schiffschaukel ansehen',inspectBushalleSwing,
    ['An das Maifest denken',recallBushalleMayDay],openVillageErrandActions('Bushalle')[0]);
- showVillageErrandActions([['Südtirol-Plakat ansehen',inspectBushalleTripPoster]]);
+ showVillageErrandActions([...mayCartBushalleActions(),...mayFestActions(),['Südtirol-Plakat ansehen',inspectBushalleTripPoster]]);
+}
+function refreshMayFestVenue(){
+ if(currentVillagePlace!==villagePlaces.bushalle)return;
+ villageTitle.textContent=villagePlaces.bushalle.title+' · 1. Mai';
+ showBushalleMemory('Der Bollerwagen ist fertig. Die Schiffschaukel und die Schießbude sind offen.');
 }
 function inspectBushalleSwing(){
  discoverDetail('Schiffschaukel');
- showBushalleMemory('Auf der Schiffschaukel hat sich de Schuhbeddsches mal das Bein gebrochen. Der war völlig besoffen und hat beim Schaukeln den Fuß rausgehängt. Seitdem muss ich beim Anblick von dem Ding immer an den Ersten Mai denken.');
+ showBushalleMemory('Da war doch was mit em Schuhbeddsches Marco am Ersten Mai. Werner weiß bestimmt noch, wie das mit der Schiffschaukel ausgegangen ist.');
 }
 function recallBushalleMayDay(){
  showBushalleMemory('Am Ersten Mai steht draußen die Schießbude, und drinnen in der Bushalle ist Fest mit Musik. Da kommen die Leute von überall her. Das Fest wird’s immer geben.');
