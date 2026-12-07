@@ -354,24 +354,30 @@ function visitYouthClub(){
    ['McTwo-Kisten ansehen',inspectYouthCrates],['Hoch zur Kirche',walkUpToChurch]);
 }
 function inspectYouthCrates(){
- openQuestItemDetail(youthCratesCloseup,'Zehn McTwo-Kisten','',null,'Fünf Stapel mit je zwei grünen McTwo-Kisten und grüne Flaschen mit gelben Etiketten',
+ openQuestItemDetail(youthCratesCloseup,'Zehn McTwo-Kisten','',null,'Nahaufnahme eines grünen McTwo-Kastens mit gelben Flaschenetiketten und dem Schriftzug Biermixgetränk',
    {speaker:playerName(),words:'Hmmmm, McTwo. Das haben wir getrunken, bevor wir Alkohol trinken durften.'});
 }
 function youthCratesCloseup(){
- const canvas=document.createElement('canvas');
- canvas.width=448;
- canvas.height=236;
- const p=canvas.getContext('2d');
- p.imageSmoothingEnabled=false;
+ const art=document.createElement('canvas');
+ art.width=256;
+ art.height=152;
+ const p=art.getContext('2d');
  p.fillStyle='#59463e';
- p.fillRect(0,0,canvas.width,canvas.height);
+ p.fillRect(0,0,art.width,art.height);
  if(villageArt.naturalWidth){
-   p.drawImage(villageArt,villageArt.naturalWidth*.48,villageArt.naturalHeight*.66,
-     villageArt.naturalWidth*.48,villageArt.naturalHeight*.34,0,0,canvas.width,canvas.height);
+   p.drawImage(villageArt,villageArt.naturalWidth*.55,villageArt.naturalHeight*.73,
+     villageArt.naturalWidth*.37,villageArt.naturalHeight*.27,0,0,art.width,art.height);
  }
- p.translate(0,66);
- p.scale(2,2);
- drawYouthCrates(p);
+ p.fillStyle='#31271f30';
+ p.fillRect(0,0,art.width,art.height);
+ drawMcTwoCrateDetail(p,-73,54,false);
+ drawMcTwoCrateDetail(p,60,67,true);
+ const canvas=document.createElement('canvas');
+ canvas.width=art.width*3;
+ canvas.height=art.height*3;
+ const output=canvas.getContext('2d');
+ output.imageSmoothingEnabled=false;
+ output.drawImage(art,0,0,canvas.width,canvas.height);
  return canvas.toDataURL();
 }
 function walkUpToChurch(){
@@ -389,6 +395,112 @@ const mcTwoLetters=[
  ['00000','10001','10101','10101','01010'],
  ['000','010','101','101','010'],
 ];
+const mcTwoCaptionGlyphs={
+ B:['110','101','110','101','110'],
+ i:['1','0','1','1','1'],
+ e:['000','010','101','110','011'],
+ r:['000','101','110','100','100'],
+ m:['00000','11010','10101','10101','10101'],
+ x:['000','101','010','101','101'],
+ g:['000','011','101','011','001','110'],
+ t:['010','111','010','010','011'],
+ ä:['101','000','011','101','011'],
+ n:['000','110','101','101','101'],
+ k:['100','101','110','101','101'],
+};
+function drawMcTwoCrateDetail(p,x,y,stocked){
+ const fill=(color,left,top,width,height)=>{
+   p.fillStyle=color;
+   p.fillRect(x+left,y+top,width,height);
+ };
+ function bottle(left,top,back){
+   const glass=back?'#637d3e':'#87a94f';
+   fill('#202b1c',left+4,top+2,8,16);
+   fill('#42582e',left+5,top+3,6,16);
+   fill(glass,left+6,top+4,2,15);
+   fill('#aec06a',left+6,top+5,1,7);
+   fill('#242d1f',left+3,top,10,3);
+   fill('#d2b360',left+3,top,10,2);
+   fill('#f1d98a',left+4,top,8,1);
+   fill('#a68b43',left+4,top+2,8,1);
+   fill('#293b24',left+2,top+16,12,18);
+   fill('#435e32',left+1,top+20,14,13);
+   fill(glass,left+2,top+20,3,13);
+   fill('#aec06a',left+3,top+20,1,6);
+   fill('#b79b50',left+1,top+23,14,7);
+   fill('#e5cb70',left+2,top+22,12,7);
+   fill('#f2dc8b',left+4,top+21,8,2);
+   fill('#52643a',left+4,top+25,8,1);
+   fill('#627443',left+6,top+27,4,1);
+ }
+ // The far rim and pockets sit behind the two rows of bottles.
+ fill('#352b2355',1,59,139,7);
+ fill('#211c1966',4,60,125,4);
+ for(let row=0;row<20;row++){
+   fill('#293e2d',21-row,row,111,1);
+   fill('#15261e',24-row,row+3,105,1);
+ }
+ fill('#a3a776',22,0,110,1);
+ fill('#4c6243',21,1,112,3);
+ if(stocked){
+   for(let i=0;i<6;i++)bottle(24+i*17,-28+(i%2),true);
+   for(let i=0;i<6;i++)bottle(8+i*17,-16+(i%2),false);
+ }
+ // Stepped edges keep the side and its recessed grip on the pixel grid.
+ for(let col=0;col<23;col++){
+   const shift=Math.floor(col*4/5);
+   fill('#24382a',111+col,18-shift,1,43);
+   fill('#56694a',111+col,20-shift,1,2);
+   fill('#314933',111+col,24-shift,1,26);
+   if(col>3&&col<20){
+     fill('#1d2b23',111+col,27-shift,1,7);
+     fill('#6d8057',111+col,34-shift,1,1);
+   }
+   if(col%5===3)fill('#516348',111+col,39-shift,2,14);
+   fill('#667454',111+col,55-shift,1,1);
+ }
+ fill('#24362a',0,18,112,43);
+ fill('#61754c',2,19,108,39);
+ fill('#91a474',3,19,107,2);
+ fill('#405739',4,23,104,10);
+ fill('#1d2c24',41,24,30,7);
+ fill('#87996a',42,31,28,1);
+ for(const left of [8,17,26,78,87,96]){
+   fill('#2b402e',left,24,6,7);
+   if(stocked)fill('#8b8050',left+1,26,4,3);
+ }
+ fill('#344b35',2,35,6,19);
+ fill('#819165',3,35,1,16);
+ fill('#394f38',104,35,6,19);
+ fill('#78875e',105,35,1,16);
+ fill('#344b35',8,55,96,2);
+ fill('#869368',3,57,106,1);
+ fill('#213428',3,59,108,2);
+ for(const [left,top,width] of [[4,21,6],[9,56,4],[97,22,6],[104,51,3],[16,57,2],[96,56,5]]){
+   fill('#ada37a',left,top,width,1);
+ }
+ fill('#a28849',11,34,90,22);
+ fill('#e3ce83',13,35,86,20);
+ fill('#f1dc94',17,35,78,1);
+ fill('#cfb26b',13,54,84,1);
+ const logoScale=2;
+ let letterX=32;
+ for(const letter of mcTwoLetters){
+   letter.forEach((row,dy)=>[...row].forEach((pixel,dx)=>{
+     if(pixel==='1')fill('#2f4d31',letterX+dx*logoScale,36+dy*logoScale,logoScale,logoScale);
+   }));
+   letterX+=(letter[0].length+1)*logoScale;
+ }
+ const caption=[...'Biermixgetränk'].map(letter=>mcTwoCaptionGlyphs[letter]);
+ const captionWidth=caption.reduce((width,glyph)=>width+glyph[0].length+1,-1);
+ letterX=56-Math.floor(captionWidth/2);
+ for(const glyph of caption){
+   glyph.forEach((row,dy)=>[...row].forEach((pixel,dx)=>{
+     if(pixel==='1')fill('#344b31',letterX+dx,48+dy,1,1);
+   }));
+   letterX+=glyph[0].length+1;
+ }
+}
 function drawYouthCrates(p){
  const fill=(color,x,y,w,h)=>{p.fillStyle=color;p.fillRect(x,y,w,h);};
  const stacks=[[4,9],[46,14],[88,7],[131,12],[173,17]];
