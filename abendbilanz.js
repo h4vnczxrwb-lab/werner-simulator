@@ -13,6 +13,18 @@ const majorAchievements={
  cornerRace:['Wetttrinken am Ecktisch gewonnen',9],cornerInvite:['Mit einer Einladung vom Ecktisch mitgegangen',7],
  puppetSafe:['Kerbpuppendiebstahl verhindert',18],puppetReturned:['Kerbpuppe zurückgeholt',10],
 };
+const discoveryXp={
+ 'Der steile Buckel':2,Kaugummiautomat:2,'Ottos Jugendtreff':2,'Rimhorner Kirche':2,
+ Schiffschaukel:3,'Zehn McTwo-Kisten':3,Hirschgemälde:2,Scheunentor:2,
+ 'Thailand-Flagge':2,'Mexiko-Flagge':2,'Aushang aus Rimhorn · 2026':3,
+};
+function discoverDetail(name){
+ if(!gameStarted||!Object.hasOwn(discoveryXp,name))return;
+ const discoveries=eveningProgress().discoveries??=[];
+ if(discoveries.includes(name))return;
+ discoveries.push(name);
+ progressAchievement('Entdeckt · '+name,discoveryXp[name],true,false);
+}
 const specialDrinks={'machine:beer':'Bier aus der Saufmaschine','machine:asbach':'Asbach-Cola aus der Saufmaschine',duel:'Bier beim Wettrinken'};
 const eveningSummary=document.querySelector('#evening-summary');
 const progressPopups=[];
@@ -43,12 +55,14 @@ function checkedEveningProgress(saved,day,alcohol){
        sum+(item.alcohol&&item.ml?Math.floor((stats.drinks[item.name]??0)/item.ml):0),0);
    }
  }
+ const discoveries=Array.isArray(saved.discoveries)?
+   [...new Set(saved.discoveries.filter(name=>typeof name==='string'&&Object.hasOwn(discoveryXp,name)))]:[];
  const skillPointFound=saved.skillPointFound===true;
  const questRewards=checkedQuestRewards(saved.questRewards);
  const inheritedQuestRewards=checkedQuestRewards(saved.inheritedQuestRewards);
  const xp=saved.xpVersion===2?saved.xp:upgradeRankXp(saved.xp);
  const workXpTenths=Number.isInteger(saved.workXpTenths)&&saved.workXpTenths>=0&&saved.workXpTenths<10?saved.workXpTenths:0;
- return {xp,xpVersion:2,stats,workXpTenths,skills:checkedSkillLevels(saved.skills,xp,skillPointFound,questRewards?.length),questRewards,inheritedQuestRewards,
+ return {xp,xpVersion:2,stats,discoveries,workXpTenths,skills:checkedSkillLevels(saved.skills,xp,skillPointFound,questRewards?.length),questRewards,inheritedQuestRewards,
    skillResetUsed:saved.skillResetUsed===true,skillPointFound,finaleSeen:saved.finaleSeen===true};
 }
 function upgradeRankXp(xp){
@@ -198,13 +212,13 @@ function progressMajorAchievement(key){
  addEveningXp(xp);
  storeLedger();
 }
-function progressAchievement(name,xp=4,uncapped=false){
+function progressAchievement(name,xp=4,uncapped=false,workBonus=true){
  if(!gameStarted)return;
  const {stats}=eveningProgress();
  stats.events[name]=(Object.hasOwn(stats.events,name)?stats.events[name]:0)+1;
  const award=uncapped?xp:Math.min(xp,Math.max(0,12-stats.bonus));
  if(!uncapped)stats.bonus+=award;
- addEveningXp(award);
+ addEveningXp(award,{workBonus});
  storeLedger();
 }
 function finishEveningProgress(){

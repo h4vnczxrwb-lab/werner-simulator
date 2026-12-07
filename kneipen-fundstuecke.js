@@ -307,6 +307,7 @@ function openQuestItemDetail(asset,name,description='',action=null,alt='',reacti
  if(asset)art.src=questItemImage(asset);
  else art.removeAttribute('src');
  questItemDetail.showModal();
+ discoverDetail(name);
 }
 function dartResultNote(){
  return questNoteImage('Dartturnier beim Werner',['Finale: Lissy gegen Hogan','Siegerin: Lissy','Hogan: 20 Punkte Rest']);

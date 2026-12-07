@@ -63,7 +63,7 @@ function answerCigarette(give){
  let words='Alles klar, ich frag wen anders.';
  if(give&&ledger.cigarettes>0){
    ledger.cigarettes--;
-   storeLedger();
+   progressAchievement('Zigarette abgegeben',2,true,false);
    if(actionMenuSource===streetOptions)setActionMenu(streetOptions);
    words='Danke, die nächste geht auf mich.';
  }

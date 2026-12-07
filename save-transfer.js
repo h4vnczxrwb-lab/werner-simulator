@@ -14,7 +14,7 @@ function collectSaveBackup(){
  const games=gameCheckpoints().map(checkpoint=>({
    checkpoint,
    ledgers:Object.fromEntries(roles.flatMap(role=>{
-     const value=checkedLedger(saveJson(gameLedgerKey(checkpoint.id,role),null),role);
+     const value=readSavedLedger(checkpoint,role);
      return value?[[role,value]]:[];
    })),
  })).filter(game=>Object.keys(game.ledgers).length);

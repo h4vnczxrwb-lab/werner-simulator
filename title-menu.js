@@ -49,6 +49,63 @@ function savedRuns(){
  const entries=saveJson(saveIndexKey,[]);
  return Array.isArray(entries)?entries.filter(item=>item&&typeof item.id==='string'):[];
 }
+const recoveryPrefix='werner-simulator-sicherung:';
+function recoveryKey(id,role){
+ return recoveryPrefix+role+':'+id;
+}
+function readRecovery(id,role){
+ const backup=saveJson(recoveryKey(id,role),null);
+ const checkpoint=backup?.checkpoint;
+ if(checkpoint?.id!==id||checkpoint.role!==role||!Number.isFinite(checkpoint.updated)||
+   backup.ledger?.day!==checkpoint.day)return null;
+ const ledger=checkedLedger(backup.ledger,role);
+ return ledger?{checkpoint,ledger}:null;
+}
+function writeRecovery(checkpoint,ledger){
+ if(!ledger||ledger.day!==checkpoint.day)return;
+ const key=recoveryKey(checkpoint.id,checkpoint.role);
+ const old=saveJson(key,null)?.checkpoint;
+ if(old?.day===checkpoint.day&&checkpoint.updated-old.updated<60_000)return;
+ saveWrite(key,JSON.stringify({checkpoint,ledger}));
+}
+function recoverMissingCheckpoints(games){
+ const indexed=new Set(games.map(game=>game.id));
+ const recovered=new Map();
+ const keys=new Set(temporarySaves.keys());
+ try{
+   for(let i=0;i<localStorage.length;i++)keys.add(localStorage.key(i));
+ }catch{/* The current session can still use its copies. */}
+ for(const key of keys){
+   if(!key?.startsWith(recoveryPrefix))continue;
+   const separator=key.indexOf(':',recoveryPrefix.length);
+   if(separator===-1)continue;
+   const id=key.slice(separator+1),role=key.slice(recoveryPrefix.length,separator);
+   if(indexed.has(id)||!roles.includes(role))continue;
+   const backup=readRecovery(id,role);
+   if(backup&&(!recovered.has(id)||recovered.get(id).updated<backup.checkpoint.updated)){
+     recovered.set(id,{...backup.checkpoint,recovered:true});
+   }
+ }
+ return [...games,...recovered.values()];
+}
+function readSavedLedger(checkpoint,role){
+ const saved=checkedLedger(saveJson(gameLedgerKey(checkpoint.id,role),null),role);
+ return saved??readRecovery(checkpoint.id,role)?.ledger??null;
+}
+function recoverGame(checkpoint){
+ if(!checkpoint)return null;
+ const role=checkpoint.role;
+ if(!roles.includes(role))return checkpoint;
+ const saved=checkedLedger(saveJson(gameLedgerKey(checkpoint.id,role),null),role);
+ if(saved?.day===checkpoint.day&&!checkpoint.recovered)return checkpoint;
+ const backup=readRecovery(checkpoint.id,role);
+ if(backup&&(!saved||saved.day<=backup.ledger.day))return {...backup.checkpoint,recovered:true};
+ if(saved&&saved.day!==checkpoint.day){
+   return {...checkpoint,day:saved.day,node:'entry',room:'ground',minutes:firstEveningMinute,
+     seat:null,seatIndex:-1,x:undefined,y:undefined,late:false,kerb:false,recovered:true};
+ }
+ return checkpoint;
+}
 function gameCheckpoints(){
  const games=savedRuns();
  if(!games.some(game=>game.id==='legacy')){
@@ -59,7 +116,7 @@ function gameCheckpoints(){
      games.push({id:'legacy',role,day:old.day,updated:0});
    }
  }
- return games.sort((a,b)=>b.updated-a.updated);
+ return recoverMissingCheckpoints(games).map(recoverGame).sort((a,b)=>b.updated-a.updated);
 }
 function currentCheckpoint(id){
  return {id,seed:activeRunSeed,role:playerName(),day:ledger.day,updated:Date.now(),leaderboardName:rankingProfile?.name??null,
@@ -71,12 +128,14 @@ function writeCheckpoint(checkpoint){
  return saveWrite(saveIndexKey,JSON.stringify([checkpoint,...savedRuns().filter(game=>game.id!==checkpoint.id)]));
 }
 function saveGameCheckpoint(){
- if(activeRun)writeCheckpoint(currentCheckpoint(activeRun));
+ if(!activeRun)return;
+ const checkpoint=currentCheckpoint(activeRun);
+ if(writeCheckpoint(checkpoint))writeRecovery(checkpoint,ledger);
 }
 function copyGameLedgers(from,to,current=null){
  let written=0,persisted=true;
  for(const role of roles){
-   const value=current&&role===playerName()?current:checkedLedger(saveJson(gameLedgerKey(from,role),null),role);
+   const value=current&&role===playerName()?current:readSavedLedger({id:from},role);
    if(value){
      written++;
      if(!saveWrite(gameLedgerKey(to,role),JSON.stringify(value)))persisted=false;
@@ -90,7 +149,7 @@ function createSaveSnapshot(checkpoint,current=null){
  const id=newSaveId();
  const from=checkpoint.id;
  const before=temporarySaves.get(saveIndexKey);
- const copy={...checkpoint,id,seed:checkpoint.seed??checkpoint.manualOf??from,
+ const copy={...checkpoint,id,recovered:false,seed:checkpoint.seed??checkpoint.manualOf??from,
    manual:true,manualOf:from,updated:Date.now()};
  if(copyGameLedgers(from,id,current)&&writeCheckpoint(copy))return true;
  // Only discard the new, incomplete copy.
@@ -112,7 +171,9 @@ function saveGameNow(){
 function saveListProgress(game){
  let xp=0,bestRole=game.role,finished=false;
  for(const role of roles){
-   const progress=saveJson(gameLedgerKey(game.id,role),null)?.progress;
+   const saved=saveJson(gameLedgerKey(game.id,role),null);
+   const recovery=!saved||game.recovered?readRecovery(game.id,role):null;
+   const progress=(role===game.role&&game.recovered&&recovery?.ledger.day===game.day?recovery.ledger:saved??recovery?.ledger)?.progress;
    const points=progressCount(progress?.xp);
    const score=progress?.xpVersion===2?points:upgradeRankXp(points);
    if(score>xp||score===xp&&role===game.role){
@@ -136,7 +197,7 @@ function renderSavedGameList(games=gameCheckpoints()){
    const parts=[label,game.leaderboardName,displayGuestName(game.role),'Abend '+game.day,
      Number.isInteger(game.minutes)?formatHour(game.minutes):'',
      xp+' XP'+(bestRole===game.role?'':' ('+displayGuestName(bestRole)+')'),rankForExperience(xp).title,
-     finished?'Finale freigeschaltet':'',stamp];
+     finished?'Finale freigeschaltet':'',game.recovered?'Automatische Sicherung':'',stamp];
    const load=addButton(row,parts.filter(Boolean).join(' · '),()=>enterGame(game));
    if(!game.manual)addButton(row,'Sicherungskopie anlegen',()=>{
      const saved=createSaveSnapshot(game);
@@ -270,7 +331,8 @@ function startGame(game,roomSession,kerbDay){
  beginRankingProfile(onlineAlias??(Object.hasOwn(game??{},'leaderboardName')?game.leaderboardName:rankingNameField.value));
  rolePicker.value=selectedRole;
  showRoleBonus();
- const saved=game?checkedLedger(saveJson(gameLedgerKey(game.id,selectedRole),null),selectedRole):null;
+ const recovery=game?.recovered?readRecovery(game.id,selectedRole):null;
+ const saved=game?(recovery?.ledger.day===game.day?recovery.ledger:readSavedLedger(game,selectedRole)):null;
  if(game&&!saved&&!roomSession)throw new Error('Gespeicherte Spielfigurdaten fehlen oder sind ungültig');
  if(game?.manual)copyGameLedgers(game.id,activeRun);
  ledger=saved?roleCashGift(saved):readLedger();
@@ -294,7 +356,8 @@ function startGame(game,roomSession,kerbDay){
    else startHomeDream();
    return;
  }
- if(!sceneRestored)speak(playerName(),'Ich bin wieder am Eingang beim Werner.');
+ if(game?.recovered)speak(playerName(),'Spielstand aus der automatischen Sicherung geladen.');
+ else if(!sceneRestored)speak(playerName(),'Ich bin wieder am Eingang beim Werner.');
  else if(state.room==='street')eveningGreeting();
  else if(state.node==='foyer')speakFoyer();
  else if(oldTab())tabReminder();
@@ -324,6 +387,9 @@ function returnToTitle(){
 function initTitleMenu(){
  initStereoVolume();
  initRanking();
+ for(const checkpoint of gameCheckpoints()){
+   if(!checkpoint.recovered)writeRecovery(checkpoint,readSavedLedger(checkpoint,checkpoint.role));
+ }
  updateMenu();
  document.querySelector('#resume-game').addEventListener('click',()=>{
    const games=gameCheckpoints();

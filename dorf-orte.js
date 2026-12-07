@@ -347,6 +347,7 @@ function visitBushalle(){
  showBushalleMemory('Das ist die Bushalle. Hier feiern wir jedes Jahr den Ersten Mai.');
 }
 function visitYouthClub(){
+ discoverDetail('Ottos Jugendtreff');
  const words='Hier ist Otto’s Jugendtreff. Eine alkohol- und nikotinfreie Veranstaltung.\n\n'+
    'Na wunderbar. Fehlt bloß noch ein Verbot für gute Laune.';
  setVillageScene(playerName(),words,'',null,
@@ -377,6 +378,7 @@ function walkUpToChurch(){
  showVillagePlace(villagePlaces.church,visitVillageChurch,true);
 }
 function visitVillageChurch(){
+ discoverDetail('Rimhorner Kirche');
  setVillageScene(playerName(),'Hier wurden wir konfirmiert. Die Lizenz zum Alkohol gab’s von Schott’s Inge.',
    'Runter zum Jugendtreff',()=>showVillagePlace(villagePlaces.youthClub,visitYouthClub,true));
 }
@@ -425,6 +427,7 @@ function showBushalleMemory(words){
    ['An das Maifest denken',recallBushalleMayDay]);
 }
 function inspectBushalleSwing(){
+ discoverDetail('Schiffschaukel');
  showBushalleMemory('Auf der Schiffschaukel hat sich de Schuhbeddsches mal das Bein gebrochen. Der war völlig besoffen und hat beim Schaukeln den Fuß rausgehängt. Seitdem muss ich beim Anblick von dem Ding immer an den Ersten Mai denken.');
 }
 function recallBushalleMayDay(){

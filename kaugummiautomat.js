@@ -44,6 +44,7 @@ function openGumMachine(){
  updateGumButtons();
  drawGumMachine();
  gumDialog.showModal();
+ discoverDetail('Kaugummiautomat');
 }
 function updateGumButtons(){
  for(const button of gumChoices.querySelectorAll('button'))button.disabled=Boolean(gumSale);

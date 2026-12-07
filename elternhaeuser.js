@@ -234,6 +234,7 @@ const confirmationGateRemarks={
 };
 function inspectConfirmationGate(){
  if(currentVillagePlace!==villagePlaces.michaelHome||michaelBarnGate.hidden)return;
+ discoverDetail('Scheunentor');
  visitMichaelsHome(confirmationGateRemarks[playerName()]);
 }
 function visitMichaelsHome(remark){
