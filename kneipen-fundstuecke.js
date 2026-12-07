@@ -282,7 +282,7 @@ function noteRows(paint,lines,font,width){
    return [...rows,row];
  });
 }
-function openQuestItemDetail(asset,name,description='',action=null,alt='',reaction=null,extraAction=null,winterView=null){
+function openQuestItemDetail(asset,name,description='',action=null,alt='',reaction=null,extraAction=null,winterView=null,artHotspot=null){
  if(questItemDetail.open)return;
  const caption=document.querySelector('#quest-item-description');
  caption.textContent=description;
@@ -301,6 +301,20 @@ function openQuestItemDetail(asset,name,description='',action=null,alt='',reacti
    }:null;
  }
  document.querySelector('#quest-item-title').textContent=name;
+ const picture=document.querySelector('#quest-item-picture');
+ const hotspot=document.querySelector('#quest-item-hotspot');
+ picture.toggleAttribute('data-hotspot',Boolean(artHotspot));
+ hotspot.hidden=!artHotspot;
+ hotspot.onclick=null;
+ if(artHotspot){
+   hotspot.setAttribute('aria-label',artHotspot.label);
+   const [left,top,width,height]=artHotspot.bounds.map(value=>value*100+'%');
+   Object.assign(hotspot.style,{left,top,width,height});
+   hotspot.onclick=()=>{
+     questItemDetail.close();
+     artHotspot.open();
+   };
+ }
  const art=document.querySelector('#quest-item-art');
  art.alt=alt;
  art.hidden=!asset;

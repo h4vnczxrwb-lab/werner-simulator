@@ -5,9 +5,16 @@ const villagePicture=document.querySelector('#village-place-picture');
 const villageWalker=document.querySelector('#village-walker');
 const villageContinue=document.querySelector('#village-place-continue');
 const fireStationBell=document.querySelector('#fire-station-bell');
+const churchBell=document.querySelector('#church-bell');
+const churchWine=document.querySelector('#church-wine');
+const churchTowerSpeaker='Schott’s Inge · aus dem Glockenturm';
+const youthClubSpeaker='Otto · aus dem Jugendtreff';
+const churchVoice='Ich bin oben im Glockenturm und putz grad die Kirchenglocke. Du könntest mir helfen: Der Pfarrer sucht seinen Messwein.';
+let churchInside=false,churchUtterance=null;
 const villageReducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const villageTitle=document.querySelector('#village-place-title');
 const villageArt=document.querySelector('#village-place-art');
+const villageSpeech=document.querySelector('#village-place-dialogue');
 const villageSpeaker=document.querySelector('#village-place-speaker');
 const villageDialogue=document.querySelector('#village-place-line');
 const villageItemArt=document.querySelector('#village-item-art');
@@ -32,7 +39,11 @@ const villageRouteTitle=document.querySelector('#village-route-title');
 const villageRouteChoices=document.querySelector('#village-route-choices');
 const villageBushalle=document.querySelector('#village-place-bushalle');
 const bushalleSwing=document.querySelector('#bushalle-swing');
+const bushalleTripSign=document.querySelector('#bushalle-trip-sign');
+const bushalleTripPrint=bushalleTripSign.querySelector('img');
 const youthCrates=document.querySelector('#youth-club-crates');
+const youthClubStream=document.querySelector('#youth-club-stream');
+let youthClubReliefTimer=null;
 const youthCratesPerStack=5;
 const villagePlaces={
  gralle:{title:'Café zur schönen Aussicht · Die Gralle',path:'gralle-rimhorn.webp',
@@ -190,8 +201,16 @@ function showVillagePlace(place,arrive=place.arrive,fromVillage=false){
 }
 function resetVillagePlace(){
  currentVillagePlace=null;
+ positionVillageSpeech(null);
+ churchInside=false;
+ churchWine.hidden=true;
+ if(churchUtterance){window.speechSynthesis?.cancel();churchUtterance=null;}
  bushalleSwing.hidden=true;
+ bushalleTripSign.hidden=true;
  youthCrates.hidden=true;
+ youthClubStream.hidden=true;
+ clearTimeout(youthClubReliefTimer);
+ youthClubReliefTimer=null;
  villageBushalle.hidden=true;
  villageItemPreview.hidden=true;
  cancelAnimationFrame(villageWalkFrame);
@@ -269,7 +288,7 @@ function finishVillageDoorVisit(pause=4000){
  },pause);
 }
 function performVillageAction(action){
- if(!villageDialog.open||!action||villageWalkFrame!==null)return;
+ if(!villageDialog.open||!action||villageWalkFrame!==null||youthClubReliefTimer!==null)return;
  if(action===finishDayHome){action();return;}
  if(currentVillagePlace===villagePlaces.youthClub&&(action===useYouthClubWall||action===returnMcTwoBottle)){
    action();
@@ -308,9 +327,19 @@ function showVillageItem(asset,name){
  villageItemPreview.onclick=()=>openQuestItemDetail(asset,name);
  villageItemPreview.hidden=false;
 }
-function setVillageScene(speaker,words,action='',next=null,alternative=null,extra=null){
+function positionVillageSpeech(origin){
+ if(origin){
+   if(villageSpeech.parentNode!==villagePicture)villagePicture.append(villageSpeech);
+   villageSpeech.dataset.origin=origin;
+ }else if(villageSpeech.dataset.origin){
+   delete villageSpeech.dataset.origin;
+   villageItemPreview.before(villageSpeech);
+ }
+}
+function setVillageScene(speaker,words,action='',next=null,alternative=null,extra=null,speechOrigin=null){
  villageItemPreview.hidden=true;
  showVillageErrandActions([]);
+ positionVillageSpeech(speechOrigin);
  villageSpeaker.textContent=speaker;
  villageDialogue.textContent=words;
  villageAction.textContent=action;
@@ -320,6 +349,7 @@ function setVillageScene(speaker,words,action='',next=null,alternative=null,extr
  if(next===knockAtGralle)alternative=['Vorsichtig durchs Fenster schauen',peekIntoGralle];
  document.querySelector('#fire-board').hidden=currentVillagePlace!==villagePlaces.fire;
  fireStationBell.hidden=next!==ringAtFireStation;
+ churchBell.hidden=churchInside||next!==enterVillageChurch;
  villageAct=next;
  villageAlternative.textContent=alternative?.[0]??'';
  villageAlternative.hidden=!alternative;
@@ -328,6 +358,10 @@ function setVillageScene(speaker,words,action='',next=null,alternative=null,extr
  villageExtra.hidden=!extra;
  villageExtraAct=extra?.[1]??null;
  bushalleSwing.hidden=currentVillagePlace!==villagePlaces.bushalle;
+ bushalleTripSign.hidden=bushalleSwing.hidden;
+ if(!bushalleTripSign.hidden&&!bushalleTripPrint.hasAttribute('src')){
+   bushalleTripPrint.src=bushalleTripPoster().toDataURL();
+ }
  youthCrates.hidden=currentVillagePlace!==villagePlaces.youthClub;
  villageBushalle.hidden=!currentVillagePlace||currentVillagePlace===villagePlaces.bushalle||pubClosedForNight();
  holgerHomeDoor.hidden=next!==ringToFindHolger&&next!==ringWithHolger;
@@ -348,7 +382,9 @@ villageClose.addEventListener('click',goToWernerFromVillage);
 gralleWindow.addEventListener('click',()=>performVillageAction(peekIntoGralle));
 gralleDoor.addEventListener('click',()=>villageAction.click());
 fireStationBell.addEventListener('click',()=>villageAction.click());
+churchBell.addEventListener('click',()=>performVillageAction(enterVillageChurch));
 bushalleSwing.addEventListener('click',()=>performVillageAction(inspectBushalleSwing));
+bushalleTripSign.addEventListener('click',()=>performVillageAction(inspectBushalleTripPoster));
 youthCrates.addEventListener('click',()=>performVillageAction(inspectYouthCrates));
 villageDialog.addEventListener('close',()=>{
  if(!villageDialog.open)resetVillagePlace();
@@ -367,7 +403,8 @@ function showYouthClubScene(speaker,words){
  setVillageScene(speaker,words,
    crate.holdingEmpty?'Leere Flasche zurück in den Kasten':'',
    crate.holdingEmpty?returnMcTwoBottle:null,
-   ['McTwo-Kisten ansehen',inspectYouthCrates],['Hoch zur Kirche',walkUpToChurch]);
+   ['McTwo-Kisten ansehen',inspectYouthCrates],['Hoch zur Kirche',walkUpToChurch],
+   speaker===youthClubSpeaker?'youth-club':null);
  if(mustUseWc())showVillageErrandActions([['An die Mauer pinkeln',useYouthClubWall]]);
 }
 function atYouthClub(){
@@ -393,24 +430,33 @@ function returnMcTwoBottle(){
  const crate=ledger.stories.mcTwoCrate;
  if(!crate.holdingEmpty)return;
  crate.holdingEmpty=false;
+ const clink='./glas-abstellen.wav';
+ playRoomSoundDirect(clink,0,.75).then(played=>{
+   if(!played)playRoomSound(clink,0,.75);
+ });
  const empty=crate.drunk===mcTwoBottleCount;
  if(empty)progressAchievement('Alle 20 McTwo-Flaschen ausgetrunken',30,true,false);
  else storeLedger();
- playRoomSound('./glas-abstellen.wav',0,.75);
- showYouthClubScene('Otto · aus dem Jugendtreff',empty?
+ showYouthClubScene(youthClubSpeaker,empty?
    'Isch hab disch genau gesehn du Blitz du elender!':'Isch da wer?');
 }
 function useYouthClubWall(){
- if(!atYouthClub()||!mustUseWc()||villageWalkFrame!==null)return;
+ if(!atYouthClub()||!mustUseWc()||villageWalkFrame!==null||youthClubReliefTimer!==null)return;
  villageWalker.src=outdoorPlayerSource();
  placeVillageWalker(villageWalkerPosition??[65,87]);
  villageWalker.hidden=false;
  walkAtVillagePlace([[74,88],[81,87]],()=>{
-   ledger.bladder=0;
-   nextBladderWarning=0;
-   progressRoutineAction('wc');
-   storeLedger();
-   showYouthClubScene(playerName(),'So. Das musste raus.');
+   youthClubStream.hidden=false;
+   youthClubReliefTimer=setTimeout(()=>{
+     youthClubReliefTimer=null;
+     youthClubStream.hidden=true;
+     if(!atYouthClub())return;
+     ledger.bladder=0;
+     nextBladderWarning=0;
+     progressRoutineAction('wc');
+     storeLedger();
+     showYouthClubScene(playerName(),'So. Das musste raus.');
+   },950);
  });
 }
 function inspectYouthCrates(){
@@ -459,7 +505,287 @@ function walkUpToChurch(){
 function visitVillageChurch(){
  discoverDetail('Rimhorner Kirche');
  setVillageScene(playerName(),'Hier wurden wir konfirmiert. Die Lizenz zum Alkohol gab’s von Schott’s Inge.',
-   'Runter zum Jugendtreff',()=>showVillagePlace(villagePlaces.youthClub,visitYouthClub,true));
+   'In die Kirche gehen',enterVillageChurch,['An der Kirche klingeln',ringAtVillageChurch],
+   ['Runter zum Jugendtreff',()=>showVillagePlace(villagePlaces.youthClub,visitYouthClub,true)]);
+}
+function ringAtVillageChurch(){
+ playDoorbell();
+ enterVillageChurch();
+}
+function speakFromChurchTower(words){
+ if(!window.speechSynthesis||!window.SpeechSynthesisUtterance||externalGameMusic&&!externalAudioCanMix())return;
+ const voices=window.speechSynthesis.getVoices();
+ const german=voices.find(voice=>voice.localService&&voice.lang.toLowerCase()==='de-de')??
+   voices.find(voice=>voice.localService&&voice.lang.toLowerCase().startsWith('de'));
+ if(voices.length&&!german)return;
+ if(churchUtterance)window.speechSynthesis.cancel();
+ const utterance=new window.SpeechSynthesisUtterance(words);
+ utterance.lang='de-DE';
+ if(german)utterance.voice=german;
+ utterance.volume=.52;
+ utterance.rate=.92;
+ utterance.onend=utterance.onerror=()=>{
+   if(churchUtterance===utterance)churchUtterance=null;
+ };
+ churchUtterance=utterance;
+ window.speechSynthesis.speak(utterance);
+}
+function exitVillageChurch(){
+ showVillagePlace(villagePlaces.church,visitVillageChurch,true);
+}
+function showChurchInterior(speaker,words,action='',next=null){
+ setVillageScene(speaker,words,action,next,['Kirche verlassen',exitVillageChurch],null,
+   speaker===churchTowerSpeaker?'church-tower':null);
+ const done=villageErrandState('messwein').step===villageErrandFinished;
+ churchWine.hidden=!done;
+ if(done&&!churchWine.hasAttribute('src'))churchWine.src=messweinBottleArt(true);
+}
+function enterVillageChurch(){
+ if(currentVillagePlace!==villagePlaces.church||churchInside)return;
+ churchInside=true;
+ clearVillageDoorFocus();
+ villageWalker.hidden=true;
+ document.querySelector('#village-season-art').hidden=true;
+ villageTitle.textContent='In der Rimhorner Kirche';
+ villageArt.src='./rimhorner-kirche-innen.webp';
+ villageArt.alt='Kirchenraum mit Orgel, Taufstein und rotbraunem Steinboden.';
+ const {step}=villageErrandState('messwein');
+ if(step===0){
+   const [label,accept]=openVillageErrandActions('Schott’s Inge')[0];
+   const words=churchVoice+' Der Werner hat ihn sich ausgeliehen, weil ihm der Rotwein ausgegangen ist. Fragst du ihn, ob er ihn zurückbringt?';
+   showChurchInterior(churchTowerSpeaker,words,label,()=>{
+     accept();
+     showChurchInterior(churchTowerSpeaker,villageErrands.messwein.steps[0].line);
+   });
+   speakFromChurchTower(churchVoice);
+ }else if(step===3){
+   const [label,leave]=openVillageErrandActions('Kirche')[0];
+   const words='Stell den Wein einfach unten auf den Boden. Ich hab hier oben beide Hände voll.';
+   showChurchInterior(churchTowerSpeaker,words,label,leave);
+   speakFromChurchTower(words);
+ }else{
+   const words=step===villageErrandFinished?'Die Flasche steht noch da, wo ich sie abgestellt hab.':
+     'Oben im Turm hört man Inge mit der Bürste an der Glocke schrubben.';
+   showChurchInterior(playerName(),words);
+ }
+}
+function leaveChurchWine(){
+ if(currentVillagePlace!==villagePlaces.church||!churchInside||
+   !moveVillageErrand('messwein',3,villageErrandFinished))return;
+ playRoomSound('./glas-abstellen.wav',0,.52);
+ showChurchInterior(playerName(),'Eine Flasche Rotwein am Boden, eine blitzblanke Glocke oben. Der Pfarrer kann kommen.');
+}
+const bushalleTirePosterBounds=[122,7,46,57];
+function inspectBushalleWineTires(stack='loose'){
+ if(currentVillagePlace!==villagePlaces.bushalle||villageErrandState('messwein').step!==2)return;
+ const secured=stack==='wedged';
+ const fallen=stack==='fallen';
+ const words=secured?'Der Türkeil sitzt. Jetzt komm ich an die Flasche, wenn ich sie vorsichtig am Hals rausziehe.':
+   fallen?'RUMMS! Na prima. Jetzt weiß das halbe Dorf, dass hier noch aufgeräumt werden muss. Die Flasche ist heil.':
+     'Da hinten steckt die Flasche. Der oberste Reifen sitzt schief. Daneben liegt ein alter Türkeil. Wenn ich einfach ziehe, kommt mir der ganze Stapel entgegen.';
+ const action=secured?['Die Flasche vorsichtig herausziehen',findBushalleWine]:
+   fallen?['Die Reifen wieder aufstapeln',()=>inspectBushalleWineTires()]:
+     ['Den Stapel mit dem Türkeil sichern',()=>inspectBushalleWineTires('wedged')];
+ const alternative=stack==='loose'?['Einfach an der Flasche ziehen',()=>{
+   playRoomSound('./tuerklopfen.wav',0,.62,.72);
+   playRoomSound('./tuerklopfen.wav',.18,.44,.61);
+   inspectBushalleWineTires('fallen');
+ }]:null;
+ openQuestItemDetail(()=>bushalleWineTireArt(stack),'Hinterm Ausschanktisch','',action,
+   fallen?'Alte Reifen liegen vor der unbeschädigten Rotweinflasche am Boden.':
+     'Hinter drei großen Busreifen steht eine Rotweinflasche. Vorn liegt der hölzerne Türkeil, an der Wand hängt das Südtirol-Plakat.',
+   {speaker:playerName(),words},alternative,null,{
+     label:'Südtirol-Plakat ansehen',
+     bounds:bushalleTirePosterBounds.map((value,i)=>value/(i%2===0?180:120)),
+     open:()=>inspectBushalleTripPoster(()=>inspectBushalleWineTires(stack)),
+   });
+}
+function bushalleWineTireArt(stack){
+ const art=document.createElement('canvas');
+ art.width=720;
+ art.height=480;
+ const p=art.getContext('2d');
+ p.scale(4,4);
+ p.fillStyle='#594239';
+ p.fillRect(0,0,180,120);
+ if(villageArt.naturalWidth){
+   const image=villageSeason()==='Winter'?villageSeasonArt(villageArt,'bushalle'):villageArt;
+   const width=image.naturalWidth??image.width,height=image.naturalHeight??image.height;
+   p.drawImage(image,width*.66,height*.36,width*.34,height*.42,0,0,180,120);
+ }
+ p.fillStyle='#20171545';
+ p.fillRect(0,0,180,120);
+ p.fillStyle='#281e1aa0';
+ p.fillRect(124,9,47,58);
+ p.drawImage(bushalleTripPoster(),...bushalleTirePosterBounds);
+ const ellipse=(color,x,y,rx,ry)=>{
+   p.beginPath();
+   p.ellipse(x,y,rx,ry,0,0,Math.PI*2);
+   p.fillStyle=color;
+   p.fill();
+ };
+ function tire(x,y){
+   ellipse('#241a1baa',x+2,y+17,37,5);
+   ellipse('#202126',x,y+8,37,15);
+   ellipse('#474348',x,y+1,37,14);
+   ellipse('#373439',x,y,34,12);
+   ellipse('#1a181d',x,y,22,8);
+   ellipse('#635655',x,y+4,20,5);
+   p.fillStyle='#635d5a';
+   for(let tread=-30;tread<=30;tread+=5){
+     const edge=Math.floor(tread*tread/162);
+     p.fillRect(x+tread,y+13-edge,2,5);
+     p.fillRect(x+tread-1,y+15-edge,4,1);
+   }
+ }
+ p.save();
+ p.translate(103,64);
+ p.scale(.42,.42);
+ p.translate(-66,-10);
+ drawMessweinBottle(p);
+ p.restore();
+ const positions=stack==='fallen'?[[28,100],[80,102],[143,101]]:
+   [[65,95],[65,75],[stack==='wedged'?65:60,55]];
+ for(const [x,y] of positions)tire(x,y);
+ const [x,y]=stack==='wedged'?[89,114]:[121,103];
+ p.beginPath();
+ p.moveTo(x,y);
+ p.lineTo(x+17,y);
+ p.lineTo(x+16,y-7);
+ p.closePath();
+ p.fillStyle='#a97b46';
+ p.fill();
+ p.fillStyle='#d5aa6b';
+ p.fillRect(x+10,y-4,5,1);
+ return art.toDataURL();
+}
+let bushalleTripPosterArt;
+function bushalleTripPoster(){
+ if(bushalleTripPosterArt)return bushalleTripPosterArt;
+ const art=document.createElement('canvas');
+ art.width=460;
+ art.height=570;
+ const p=art.getContext('2d');
+ p.scale(2,2);
+ const fill=(color,x,y,w,h)=>{p.fillStyle=color;p.fillRect(x,y,w,h);};
+ const print=(color,font,words,x,y,align='left')=>{
+   p.fillStyle=color;
+   p.textAlign=align;
+   p.font=font;
+   p.fillText(words,x,y);
+ };
+ const wheel=(color,x,y,radius)=>{
+   p.beginPath();
+   p.arc(x,y,radius,0,Math.PI*2);
+   p.fillStyle=color;
+   p.fill();
+ };
+ fill('#543c29',0,0,230,285);
+ fill('#efe0b5',3,3,224,279);
+ fill('#b6925d',7,7,216,271);
+ fill('#f7eaca',8,8,214,269);
+ fill('#263c4b',11,11,208,60);
+ fill('#daab62',11,69,208,2);
+ print('#f7e7bf','bold 12px Georgia, serif','BUSREISE NACH',115,34,'center');
+ print('#ffedc5','bold 27px Georgia, serif','SÜDTIROL',115,62,'center');
+ fill('#bfcfd0',11,72,208,70);
+ for(const [x,y,w,h] of [[11,105,19,28],[20,97,32,31],[30,88,18,40],[43,94,17,34],
+   [56,103,34,26],[80,96,23,32],[93,85,17,39],[102,79,15,45],[116,87,19,37],
+   [129,95,20,33],[143,100,26,29],[165,91,14,39],[178,85,10,46],[185,92,16,39],[198,101,21,30]]){
+   fill('#7e9d99',x,y,w,h);
+ }
+ for(const [x,y,w] of [[31,89,13],[37,93,13],[105,80,10],[101,85,19],[109,89,14],[178,86,9],[174,90,17]]){
+   fill('#edf0db',x,y,w,4);
+ }
+ fill('#52675d',11,126,208,16);
+ fill('#4b5150',34,132,162,5);
+ fill('#ded7b5',39,103,145,22);
+ fill('#f9efce',43,100,132,4);
+ fill('#f9efce',174,105,13,16);
+ fill('#283d49',46,107,117,11);
+ for(let x=50;x<158;x+=16){
+   fill('#577783',x,109,12,7);
+   fill('#a5b9b4',x,109,12,1);
+ }
+ fill('#456674',168,108,11,11);
+ fill('#3c5965',180,109,5,10);
+ fill('#a44537',39,120,148,5);
+ fill('#d7b27a',41,125,145,5);
+ fill('#f5df8b',184,123,4,3);
+ fill('#91392f',39,122,3,4);
+ fill('#f7eaca',76,118,78,11);
+ print('#263c4b','bold 7.7px sans-serif','Omnibus Friedrich',115,126,'center');
+ for(const x of [65,159]){
+   wheel('#25313a',x,130,8);
+   wheel('#7e827a',x,130,4);
+   wheel('#d9ccaa',x,130,2);
+ }
+ fill('#a44537',11,143,208,37);
+ print('#fff0cb','bold 12px sans-serif','1 WOCHE WASSER UND BROT',115,156,'center');
+ print('#fff0cb','bold 18px Georgia, serif','199 DM',115,175,'center');
+ print('#293d48','bold 10px sans-serif','TEILNEHMERLISTE',20,195);
+ for(let i=0;i<8;i++){
+   const y=204+i*9;
+   fill('#ae966e',19,y+1,190,1);
+ }
+ for(const [i,name] of ['Ellek','Ralfi','Schuhbeddsches'].entries()){
+   print('#364858','italic 10px Georgia, serif',name,23,204+i*9);
+ }
+ for(const [x,y] of [[13,13],[215,13],[13,274],[215,274]])fill('#ad8755',x,y,2,2);
+ bushalleTripPosterArt=art;
+ return art;
+}
+function inspectBushalleTripPoster(back=null){
+ const action=back?['Zurück zu den Reifen',back]:null;
+ openQuestItemDetail(()=>bushalleTripPoster().toDataURL(),'Busreise nach Südtirol','',action,
+   'Plakat mit einem Reisebus von Omnibus Friedrich vor den Alpen. Eine Woche Wasser und Brot für 199 DM. Teilnehmer: Ellek, Ralfi, Schuhbeddsches und fünf freie Zeilen.');
+}
+function findBushalleWine(){
+ if(currentVillagePlace!==villagePlaces.bushalle||!moveVillageErrand('messwein',2,3))return;
+ showBushalleMemory('Die Flasche ist noch zu. Auf dem Zettel steht „1. Mai · Reserve“. Die Reifen können hierbleiben. Die müssen nicht auch noch zur Messe.');
+ showVillageItem(villageErrands.messwein.asset,villageErrands.messwein.item);
+}
+function messweinBottleArt(floorProp=false){
+ const art=document.createElement('canvas');
+ art.width=floorProp?51:264;
+ art.height=floorProp?108:240;
+ const p=art.getContext('2d');
+ const fill=(color,x,y,w,h)=>{p.fillStyle=color;p.fillRect(x,y,w,h);};
+ if(floorProp){
+   p.translate(-41,-7);
+   fill('#251b2166',41,106,51,5);
+ }else{
+   p.scale(2,2);
+   fill('#392b30',0,0,132,120);
+   fill('#564043',0,96,132,24);
+   fill('#67474a',0,97,132,2);
+   fill('#2b2025',32,108,71,5);
+ }
+ drawMessweinBottle(p);
+ return art.toDataURL();
+}
+function drawMessweinBottle(p){
+ const fill=(color,x,y,w,h)=>{p.fillStyle=color;p.fillRect(x,y,w,h);};
+ fill('#191d1b',58,10,16,30);
+ fill('#52613e',60,16,10,23);
+ fill('#928152',59,9,14,9);
+ fill('#b7a16b',60,10,11,2);
+ fill('#1d2b24',54,38,24,8);
+ fill('#263d2c',49,43,34,8);
+ fill('#202d25',46,49,40,59);
+ fill('#4b593b',50,49,7,55);
+ fill('#394334',76,51,6,54);
+ fill('#76825b',51,48,3,14);
+ fill('#3d3128',47,100,38,6);
+ fill('#e0c58d',47,61,38,28);
+ fill('#f2dcab',49,62,34,3);
+ fill('#a38a59',48,87,36,2);
+ p.fillStyle='#653a34';
+ p.textAlign='center';
+ p.font='bold 7px sans-serif';
+ p.fillText('1. MAI',66,73);
+ p.font='5px sans-serif';
+ p.fillText('ROTWEIN',66,82);
 }
 const mcTwoLetters=[
  ['10001','11011','10101','10001','10001'],
@@ -684,7 +1010,8 @@ function goToBushalle(){
 }
 function showBushalleMemory(words){
  setVillageScene(playerName(),words,'Schiffschaukel ansehen',inspectBushalleSwing,
-   ['An das Maifest denken',recallBushalleMayDay]);
+   ['An das Maifest denken',recallBushalleMayDay],openVillageErrandActions('Bushalle')[0]);
+ showVillageErrandActions([['Südtirol-Plakat ansehen',inspectBushalleTripPoster]]);
 }
 function inspectBushalleSwing(){
  discoverDetail('Schiffschaukel');

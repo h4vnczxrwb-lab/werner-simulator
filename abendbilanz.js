@@ -16,7 +16,7 @@ const majorAchievements={
 const discoveryXp={
  'Der steile Buckel':2,Kaugummiautomat:2,'Ottos Jugendtreff':2,'Rimhorner Kirche':2,
  Schiffschaukel:3,'Zehn McTwo-Kisten':3,Hirschgemälde:2,Scheunentor:2,
- 'Thailand-Flagge':2,'Mexiko-Flagge':2,'Aushang aus Rimhorn · 2026':3,
+ 'Thailand-Flagge':2,'Mexiko-Flagge':2,'Aushang aus Rimhorn · 2026':3,'Busreise nach Südtirol':3,
 };
 function discoverDetail(name){
  if(!gameStarted||!Object.hasOwn(discoveryXp,name))return;

@@ -2,6 +2,22 @@
 
 const thomasPokal='thomas-trinkolympiade.webp';
 const openVillageErrands={
+ messwein:{
+   direct:true,xp:60,caller:'Schott’s Inge',title:'Der ausgeliehene Messwein',
+   item:'Ungeöffneter Rotwein vom 1. Mai',icon:'🍷',asset:()=>messweinBottleArt(),
+   line:'Klingel oben an der Rimhorner Kirche bei Schott’s Inge.',
+   hints:['Frag Werner in der Kneipe nach dem ausgeliehenen Messwein.',
+     'Schau an der Bushalle beim Ausschanktisch hinter dem alten Reifenstapel nach den Resten vom 1. Mai.',
+     'Geh mit dem ungeöffneten Rotwein in die Kirche und stell die Flasche am Eingang auf den Boden.'],
+   steps:[
+     {place:'Schott’s Inge',label:'Den Auftrag annehmen',
+      line:'Danke. Frag erst den Werner persönlich. Wenn er sagt, er hätte ihn zurückgebracht, frag, ob mit oder ohne Flasche.'},
+     {place:'Werner',label:'Werner nach dem Messwein fragen',
+      line:'Mir is de Rotwein ausgegange. Den vom Pfarrer hab ich längst ausgeschenkt. Die am Stammtisch wollten noch ’ne zweite Messe! Gugg ma an de Bushalle unnern Ausschanktisch. Vom Ersten Mai steht da vielleicht noch was.'},
+     {place:'Bushalle',label:'Hinter dem alten Reifenstapel nachsehen',perform:()=>inspectBushalleWineTires()},
+     {place:'Kirche',label:'Den Wein auf den Boden stellen',perform:()=>leaveChurchWine()},
+   ],
+ },
  deckelbestellung:{
    direct:true,xp:70,caller:'Lissy',title:'Die Bestellung auf dem Deckel',
    line:'Frag Lissy beim Werner nach dem rätselhaften Bierdeckel.',
