@@ -4,6 +4,7 @@ const holgerHomeDoor=document.querySelector('#holger-home-door');
 const holgerHomeActor=document.querySelector('#holger-home-actor');
 const holgerHomePicture=document.querySelector('#village-place-picture');
 let holgerHomeTimeout=null;
+let seppelAnswered=false;
 
 function holgerWasEscorted(){
  return ledger.stories.holgerEscortedDay===ledger.day;
@@ -21,6 +22,7 @@ function escortHolgerHome(){
 function resetHolgersHome(){
  clearTimeout(holgerHomeTimeout);
  holgerHomeTimeout=null;
+ seppelAnswered=false;
  holgerHomeDoor.hidden=true;
  holgerHomeActor.hidden=true;
  holgerHomeActor.removeAttribute('data-walking');
@@ -44,7 +46,12 @@ function ringToFindHolger(){
  ringAtHolgersHome();
  waitAtHolgersHome(1600,()=>{
    const noodles=keepsakeDoorAction('glasnudeln');
-   if(!showOwnHomeReply('Holger',...(noodles??['Noch mal klingeln',ringToFindHolger])))
+   if(!seppelAnswered){
+     seppelAnswered=true;
+     const words=playerName()==='Holger'?'Holger, bist du’s? Ich dacht, du wärst bei ’nem Freund Computerspielen.':
+       'Der Holger ist bestimmt bei ’nem Freund Computerspielen.';
+     setVillageScene('Seppel · Sprechanlage',words,'Noch mal klingeln',ringToFindHolger,noodles);
+   }else if(!showOwnHomeReply('Holger',...(noodles??['Noch mal klingeln',ringToFindHolger])))
      setVillageScene('Sprechanlage','Ja?','Ist Holger da?',askMerleForHolger,noodles);
    showVillageErrandActions(seppelRuleActions());
  });
