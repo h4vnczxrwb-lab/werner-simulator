@@ -347,17 +347,31 @@ function visitBushalle(){
  showBushalleMemory('Das ist die Bushalle. Hier feiern wir jedes Jahr den Ersten Mai.');
 }
 function visitYouthClub(){
- showYouthClubScene('Hier ist Otto’s Jugendtreff. Eine alkohol- und nikotinfreie Veranstaltung.');
-}
-function showYouthClubScene(words){
- setVillageScene(playerName(),words,'Spöttisch kommentieren',mockYouthClub,
+ const words='Hier ist Otto’s Jugendtreff. Eine alkohol- und nikotinfreie Veranstaltung.\n\n'+
+   'Na wunderbar. Fehlt bloß noch ein Verbot für gute Laune.';
+ setVillageScene(playerName(),words,'',null,
    ['McTwo-Kisten ansehen',inspectYouthCrates],['Hoch zur Kirche',walkUpToChurch]);
 }
-function mockYouthClub(){
- showYouthClubScene('Na wunderbar. Fehlt bloß noch ein Verbot für gute Laune.');
-}
 function inspectYouthCrates(){
- showYouthClubScene('Hmmmm, McTwo. Das haben wir getrunken, bevor wir Alkohol trinken durften.');
+ openQuestItemDetail(youthCratesCloseup,'Zehn McTwo-Kisten','',null,'Fünf Stapel mit je zwei grünen McTwo-Kisten',
+   {speaker:playerName(),words:'Hmmmm, McTwo. Das haben wir getrunken, bevor wir Alkohol trinken durften.'});
+}
+function youthCratesCloseup(){
+ const canvas=document.createElement('canvas');
+ canvas.width=336;
+ canvas.height=192;
+ const p=canvas.getContext('2d');
+ p.imageSmoothingEnabled=false;
+ p.fillStyle='#59463e';
+ p.fillRect(0,0,canvas.width,canvas.height);
+ if(villageArt.naturalWidth){
+   p.drawImage(villageArt,villageArt.naturalWidth*.55,villageArt.naturalHeight*.68,
+     villageArt.naturalWidth*.34,villageArt.naturalHeight*.29,0,0,canvas.width,canvas.height);
+ }
+ p.translate(0,48);
+ p.scale(3,3);
+ drawYouthCrates(p);
+ return canvas.toDataURL();
 }
 function walkUpToChurch(){
  showVillagePlace(villagePlaces.church,visitVillageChurch,true);
@@ -366,8 +380,7 @@ function visitVillageChurch(){
  setVillageScene(playerName(),'Hier wurden wir konfirmiert. Die Lizenz zum Alkohol gab’s von Schott’s Inge.',
    'Runter zum Jugendtreff',()=>showVillagePlace(villagePlaces.youthClub,visitYouthClub,true));
 }
-function drawYouthCrates(){
- const canvas=youthCrates.querySelector('canvas'),p=canvas.getContext('2d');
+function drawYouthCrates(p){
  const fill=(color,x,y,w,h)=>{p.fillStyle=color;p.fillRect(x,y,w,h);};
  for(let stack=0;stack<5;stack++){
    const x=2+stack*22,y=stack%2;
@@ -376,6 +389,10 @@ function drawYouthCrates(){
      const top=2+y+level*14;
      fill('#293f28',x,top+3,19,12);
      fill('#799258',x+2,top,17,3);
+     if(level===0)for(let neck=0;neck<4;neck++){
+       fill('#39432b',x+4+neck*3,top,2,3);
+       fill('#d2b961',x+4+neck*3,top,2,1);
+     }
      fill('#455e37',x+17,top+3,4,11);
      fill('#a7ae69',x+1,top+4,15,1);
      fill('#1b2f24',x+6,top+5,7,2);
@@ -386,7 +403,7 @@ function drawYouthCrates(){
    }
  }
 }
-drawYouthCrates();
+drawYouthCrates(youthCrates.querySelector('canvas').getContext('2d'));
 function canGoToBushalle(){
  if(state.room==='street')return canVisitVillagePlaces(villagePlaces.bushalle);
  return gameStarted&&['ground','basement'].includes(state.room)&&!pubClosedForNight()&&

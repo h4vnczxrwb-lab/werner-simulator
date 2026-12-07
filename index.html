@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="487">
+<meta name="werner-build" content="488">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -515,6 +515,7 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 #village-place-picture button{-webkit-tap-highlight-color:transparent}
 #village-place .speech-bubble{margin-bottom:.75rem}
 #sport-shout:not([hidden]) + #village-place-dialogue{display:none}
+#village-place-line{white-space:pre-line}
 #village-place:has(#neighbor-houses:not([hidden])) #village-place-dialogue:has(#village-place-line:empty){display:none}
 #village-route button,#village-place button{min-height:44px}
 #village-place-links{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.65rem}
@@ -3309,7 +3310,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./werner-hof.js?v=453"></script>
 <script src="./nachbarhaeuser.js?v=474"></script>
 <script src="./elternhaeuser.js?v=477"></script>
-<script src="./dorf-orte.js?v=487"></script>
+<script src="./dorf-orte.js?v=488"></script>
 <script src="./dorf-jahreszeiten.js?v=426"></script>
 <script src="./minigame-audio.js?v=343"></script>
 <script src="./evening.js?v=483"></script>
