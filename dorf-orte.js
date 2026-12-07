@@ -187,7 +187,8 @@ function showVillagePlace(place,arrive=place.arrive,fromVillage=false){
  villageArt.alt=mayFest?'Die Bushalle mit offenen Toren, Lichterketten und Wimpeln. Links am Bordstein steht die Schießbude mit Wildschwein, Hase, Blumen und Schraubenziehern.':place.image;
  if(mayFest)document.querySelector('#village-season-art').hidden=true;
  else showVillageSeason(place);
- showMayCartCrew(mayFest);
+ showMayCartCrew(mayFest&&!mayFestUnlocked());
+ showMayFestVisitors(mayFest&&mayFestUnlocked());
  if(place===villagePlaces.youthClub){
    const paint=youthCrates.querySelector('canvas').getContext('2d');
    paint.clearRect(0,0,paint.canvas.width,paint.canvas.height);
@@ -206,6 +207,7 @@ function resetVillagePlace(){
  positionVillageSpeech(null);
  villagePicture.removeAttribute('data-may-fest');
  showMayCartCrew(false);
+ showMayFestVisitors(false);
  churchInside=false;
  churchWine.hidden=true;
  if(churchUtterance){window.speechSynthesis?.cancel();churchUtterance=null;}
@@ -1034,6 +1036,8 @@ function showBushalleMemory(words){
 }
 function refreshMayFestVenue(){
  if(currentVillagePlace!==villagePlaces.bushalle)return;
+ showMayCartCrew(false);
+ showMayFestVisitors(true);
  villageTitle.textContent=villagePlaces.bushalle.title+' · 1. Mai';
  showBushalleMemory('Der Bollerwagen ist fertig. Die Schiffschaukel und die Schießbude sind offen.');
 }

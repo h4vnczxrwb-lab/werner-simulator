@@ -18,6 +18,7 @@ const saveDateFormat=new Intl.DateTimeFormat('de-DE',{dateStyle:'short',timeStyl
 const titleMusicButton=document.querySelector('#title-music');
 const newGameButton=document.querySelector('#new-game');
 const newKerbButton=document.querySelector('#new-kerb');
+const newMayFestButton=document.querySelector('#new-may-fest');
 const startStatus=document.querySelector('#start-status');
 const titleAudio=new Audio();
 titleAudio.loop=true;
@@ -277,12 +278,12 @@ function stopTitleMusic(){
  titleMusicButton.textContent='Titelmusik an';
  titleMusicButton.setAttribute('aria-pressed','false');
 }
-function enterGame(game,roomSession=null,kerbDay=false){
+function enterGame(game,roomSession=null,festival=null){
  startStatus.textContent='';
  savedGameMessage.hidden=true;
  startingGame=true;
  try{
-   startGame(game,roomSession,kerbDay);
+   startGame(game,roomSession,festival);
    storeLedger();
    persistLedger();
  }catch(error){
@@ -315,7 +316,7 @@ function restoreGameScene(game,localEvening){
  }
  return true;
 }
-function startGame(game,roomSession,kerbDay){
+function startGame(game,roomSession,festival){
  stopTitleMusic();
  setExternalGameMusic(false);
  prepareRoomAudio();
@@ -341,7 +342,12 @@ function startGame(game,roomSession,kerbDay){
  gameScreen.hidden=false;
  resetRoom(!game);
  const sceneRestored=!game||restoreGameScene(game,!roomSession);
- if(kerbDay)startKerbDay();
+ if(festival==='kerb')startKerbDay();
+ if(festival==='may'){
+   ledger.stories.mayCart=checkedMayCart({invited:true,built:mayCartParts.length,assemblyVersion:1});
+   state.room='street';
+   placeTim(villagePlaces.bushalle.anchor);
+ }
  if(roomSession){
    onlineSession=roomSession;
    arrangeGuestTables(roomSession.invite??activeRun);
@@ -365,7 +371,8 @@ function startGame(game,roomSession,kerbDay){
  else if(state.seat)tableVisit(state.seat);
  else if(game)speak(playerName(),'Wieder beim Werner.');
  else speak(playerName(),'Tür auf. Links der Stammtisch, rechts die Vierertische.');
- document.querySelector('#game-heading').focus();
+ if(festival==='may')showVillagePlace(villagePlaces.bushalle);
+ else document.querySelector('#game-heading').focus();
  if(gameMusicWanted&&!stereo.on){
    try{startPubPlaylist();}
    catch(error){console.warn('Musik konnte beim Laden nicht starten',error);}
@@ -398,28 +405,33 @@ function initTitleMenu(){
  });
  const options=document.querySelector('#new-run-options');
  const begin=document.querySelector('#begin-run');
- let kerbStart=false;
- function showSetup(isKerb){
-   kerbStart=isKerb;
-   document.querySelector('#new-run-heading').textContent=isKerb?'Rimmener Kerb':'Neues Spiel';
-   document.querySelector('#kerb-start-hint').hidden=!isKerb;
-   begin.textContent=isKerb?'Kerb beginnen':'Spiel beginnen';
-   options.hidden=false;
-   begin.focus();
+ let startMode='regular';
+ const startOptions={
+   regular:[newGameButton,'Neues Spiel','Spiel beginnen'],
+   kerb:[newKerbButton,'Rimmener Kerb','Kerb beginnen'],
+   may:[newMayFestButton,'Erster Mai in Rimhorn','Maifest beginnen'],
+ };
+ for(const [mode,[button,heading,label]] of Object.entries(startOptions)){
+   button.addEventListener('click',()=>{
+     startMode=mode;
+     document.querySelector('#new-run-heading').textContent=heading;
+     document.querySelector('#kerb-start-hint').hidden=mode!=='kerb';
+     document.querySelector('#may-start-hint').hidden=mode!=='may';
+     begin.textContent=label;
+     options.hidden=false;
+     begin.focus();
+   });
+   button.disabled=false;
  }
- newGameButton.addEventListener('click',()=>showSetup(false));
- newKerbButton.addEventListener('click',()=>showSetup(true));
  document.querySelector('#cancel-run').addEventListener('click',()=>{
    options.hidden=true;
-   (kerbStart?newKerbButton:newGameButton).focus();
+   startOptions[startMode][0].focus();
  });
  begin.addEventListener('click',()=>{
    options.hidden=true;
-   if(kerbStart)enterGame(null,null,true);
-   else openRimhornIntro();
+   if(startMode==='regular')openRimhornIntro();
+   else enterGame(null,null,startMode);
  });
- newGameButton.disabled=false;
- newKerbButton.disabled=false;
  if(startStatus)startStatus.textContent='';
  loadButton.addEventListener('click',()=>{
    savedGameList.hidden=!savedGameList.hidden;
@@ -448,7 +460,7 @@ function initTitleMenu(){
    }
  });
  const startOnInteraction=event=>{
-   if(gameStarted||!musicWanted||externalGameMusic||titleMusicRunning||event.target.closest('#title-music,#new-game,#new-kerb,#game-credits,#title-unlocked-films'))return;
+   if(gameStarted||!musicWanted||externalGameMusic||titleMusicRunning||event.target.closest('#title-music,#new-game,#new-kerb,#new-may-fest,#game-credits,#title-unlocked-films'))return;
    startTitleMusic();
  };
  titleScreen.addEventListener('pointerup',startOnInteraction);

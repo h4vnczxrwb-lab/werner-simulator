@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="527">
+<meta name="werner-build" content="528">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -52,7 +52,7 @@ button:focus-visible{outline:2px solid #f9b964;outline-offset:2px}
 .title-actions #new-run-options,.title-actions .title-extras{grid-column:1/-1}
 .title-extras summary{min-height:44px;padding:10px;border:1px solid #846053;cursor:pointer}
 .title-extras[open],#new-run-options{display:grid;gap:8px}
-#new-run-options h2,#kerb-start-hint{margin:0}
+#new-run-options h2,:is(#kerb-start-hint,#may-start-hint){margin:0}
 .title-actions:has(#new-run-options:not([hidden])) > :not(#new-run-options):not(#start-status){display:none}
 #start-status:empty{display:none}
 .title-actions #new-game:hover,.title-actions #new-game:focus-visible{background:#ffda91}
@@ -488,6 +488,7 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 #toady-home-door{left:33.2%;top:50%;width:7%;height:17%}
 #idde-home-door{left:70.8%;top:49%;width:7%;height:17%}
 #village-place #neighbor-walker{position:absolute;width:auto;height:16%;transform:translate(-50%,-100%);pointer-events:none}
+#bushalle-fest-crowd{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3;image-rendering:pixelated}
 #bushalle-may-crew{position:absolute;inset:0;pointer-events:none;z-index:3}
 #village-place #bushalle-may-crew img{position:absolute;width:auto;transform:translate(-50%,-100%);filter:drop-shadow(1px 1px 1px #34232b88)}
 #may-cart,#may-fest-game{width:min(calc(100vw - 24px),43rem);max-height:calc(100dvh - 24px);overflow:auto;background:#2c222c;color:#ffe4ae;border:1px solid #98715c;padding:1rem}
@@ -516,7 +517,7 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 #village-place-picture #bushalle-trip-sign:focus-visible{outline:2px solid #ffdd9c}
 #bushalle-booth{position:absolute;left:0;top:56%;width:15%;height:34%;padding:0;background:transparent;border:0;z-index:4}
 #village-place-picture[data-may-fest] #bushalle-swing{left:15%;width:23%}
-#bushalle-swing{position:absolute;left:2%;top:34%;width:38%;height:40%;padding:0;background:transparent;border:0}
+#bushalle-swing{position:absolute;z-index:4;left:2%;top:34%;width:38%;height:40%;padding:0;background:transparent;border:0}
 #raymundo-home-bell{left:52%;top:54%;width:14%;height:30%}
 #village-place-picture .family-flag{position:absolute;min-height:0;padding:0;border:0;background:transparent;cursor:zoom-in}
 .family-flag canvas{display:block;width:100%;height:auto;image-rendering:pixelated;pointer-events:none}
@@ -961,6 +962,7 @@ dialog #player-hud{position:sticky;top:0;z-index:14;background:#2c222c;padding-b
 <button type="button" id="resume-game" disabled>Spiel fortsetzen</button>
 <button id="new-game" type="button" disabled>Neues Spiel</button>
 <button id="new-kerb" type="button" disabled>Rimmener Kerb starten</button>
+<button id="new-may-fest" type="button" disabled>Ersten Mai starten</button>
 <section id="new-run-options" hidden aria-labelledby="new-run-heading">
 <h2 id="new-run-heading">Neues Spiel</h2>
 <div class="player-start">
@@ -974,6 +976,7 @@ dialog #player-hud{position:sticky;top:0;z-index:14;background:#2c222c;padding-b
 <small id="start-role-progress">Jede Figur sammelt ihre eigenen Erfahrungspunkte (XP) und Skillpunkte. Du kannst im Spiel wechseln und jede Figur für sich weiterentwickeln.</small>
 </div>
 <p id="kerb-start-hint" hidden>Neuer Spielstand ab 10 Uhr am Kerbtag. XP und Fortschritt werden hier gespeichert.</p>
+<p id="may-start-hint" hidden>Neuer Spielstand direkt an der Bushalle. Der Bollerwagen ist fertig, Schiffschaukel und Schießbude sind offen.</p>
 <button type="button" id="begin-run">Spiel beginnen</button>
 <button type="button" id="cancel-run">Zurück</button>
 </section>
@@ -1483,6 +1486,7 @@ dialog #player-hud{position:sticky;top:0;z-index:14;background:#2c222c;padding-b
 <canvas id="leo-on-balcony" width="640" height="480" role="img" aria-label="Leo läuft auf den Balkon" hidden></canvas>
 <button type="button" id="tim-home-bell" aria-label="Bei Tim klingeln" hidden></button>
 <button type="button" id="patrick-manuel-home-bell" aria-label="Bei Patrick und Manuel klingeln" hidden></button>
+<canvas id="bushalle-fest-crowd" width="660" height="495" aria-hidden="true" hidden></canvas>
 <div id="bushalle-may-crew" hidden></div>
 <img id="village-walker" alt="" hidden>
 <button type="button" id="fire-board" aria-label="Schaukasten ansehen" hidden><img src="./blick-tafel.webp" alt=""></button>
@@ -3350,7 +3354,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./stammtisch-95.js?v=473"></script>
 <script src="./kerb.js?v=432"></script>
 <script src="./kerb-puppe.js?v=378"></script>
-<script src="./title-menu.js?v=490"></script>
+<script src="./title-menu.js?v=528"></script>
 <script src="./rimhorn-intro.js?v=467"></script>
 <script src="./save-transfer.js?v=490"></script>
 <script src="./front.js?v=479"></script>
@@ -3443,8 +3447,9 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./maiwagen.js?v=516"></script>
 <script src="./maifest-preise.js?v=527"></script>
 <script src="./maifest.js?v=527"></script>
+<script src="./maifest-gaeste.js?v=528"></script>
 <script src="./maifest-schiessbude.js?v=527"></script>
-<script src="./dorf-orte.js?v=524"></script>
+<script src="./dorf-orte.js?v=528"></script>
 <script src="./dorf-jahreszeiten.js?v=495"></script>
 <script src="./minigame-audio.js?v=343"></script>
 <script src="./evening.js?v=489"></script>
