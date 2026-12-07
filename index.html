@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="531">
+<meta name="werner-build" content="532">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -495,6 +495,9 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 #may-cart,#may-fest-game{width:min(calc(100vw - 24px),43rem);max-height:calc(100dvh - 24px);overflow:auto;background:#2c222c;color:#ffe4ae;border:1px solid #98715c;padding:1rem}
 #may-cart::backdrop,#may-fest-game::backdrop{background:#100c19eb}
 #may-cart h2{margin:0 0 .55rem}
+#may-cart[data-racing]{inset-block:max(12px,env(safe-area-inset-top)) auto;margin-block:0;touch-action:pan-y}
+#may-cart-race-controls:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:.65rem;touch-action:manipulation}
+#may-cart-race-status{font-variant-numeric:tabular-nums}
 #may-cart-art,#may-fest-art{display:block;width:100%;height:auto;image-rendering:pixelated}
 #may-fest-art[data-game=booth]{cursor:crosshair;touch-action:none}
 #may-booth-hud{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem;margin:0 0 .45rem}
@@ -506,6 +509,7 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 
 #may-fest-pump[data-turn],#may-fest-stations button[aria-pressed=true]{background:#e8c181;color:#34232b;border-color:#ffc47b}
 #may-cart button,#may-fest-game button{min-height:44px}
+#may-cart-race-controls button{min-height:52px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 #may-fest-pump{min-width:min(100%,13rem)}
 #may-cart footer{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.65rem}
 #village-place #village-walker{position:absolute;width:auto;transform:translate(-50%,-100%);pointer-events:none;z-index:4;filter:drop-shadow(1px 1px 1px #34232b88)}
@@ -685,8 +689,8 @@ dialog #player-hud{position:sticky;top:0;z-index:14;background:#2c222c;padding-b
 #inventory h2,#pub-photo h2{margin:0 0 .6rem}
 #inventory ul{list-style:none;padding:0}
 #inventory li{display:flex;align-items:center;gap:.7rem;padding:.45rem 0;border-bottom:1px solid #65493e}
-.inventory-icon{display:grid;place-items:center;flex:0 0 2rem;height:2rem;font:1.25rem/1 system-ui,sans-serif;background:#3c2c36;border:1px solid #65493e;border-radius:4px}
-.inventory-icon img{width:100%;height:100%;padding:2px;box-sizing:border-box;object-fit:contain;image-rendering:pixelated}
+.inventory-icon{position:relative;display:grid;place-items:center;flex:0 0 2rem;width:2rem;height:2rem;overflow:hidden;font:1.25rem/1 system-ui,sans-serif;background:#3c2c36;border:1px solid #65493e;border-radius:4px}
+.inventory-icon img{position:absolute;inset:0;display:block;width:100%;height:100%;padding:2px;box-sizing:border-box;object-fit:contain;image-rendering:pixelated}
 #inventory button,#inventory-open,#pub-photo button,#quest-journal button,#quest-journal-open{min-height:44px}
 #quest-ring{display:block;width:100%;margin:.5rem 0;background:#e5b572;color:#2a1c24;font-weight:bold;min-height:44px}
 #mobile-quests,#quest-journal-body{overflow-wrap:anywhere}
@@ -1560,12 +1564,12 @@ dialog #player-hud{position:sticky;top:0;z-index:14;background:#2c222c;padding-b
 <dialog id="may-cart" aria-labelledby="may-cart-title">
 <h2 id="may-cart-title">Bollerwagen zum Ersten Mai</h2>
 <canvas id="may-cart-art" width="472" height="268" role="img" aria-label="Die Jungs bauen den Bollerwagen an der geschmückten Bushalle"></canvas>
+<div id="may-cart-race-controls" class="actions" hidden><button type="button" id="may-cart-pull">Ziehen</button><button type="button" id="may-cart-brake">Abbremsen</button></div>
 <p id="may-cart-line" class="speech-bubble" role="status"></p>
 <div id="may-cart-build" class="actions">
 <button type="button" id="may-cart-assign"></button>
 </div>
 <p id="may-cart-race-status" hidden></p>
-<div id="may-cart-race-controls" class="actions" hidden><button type="button" id="may-cart-pull">Ziehen</button><button type="button" id="may-cart-brake">Abbremsen</button></div>
 <div class="actions" id="may-cart-toast-choice" hidden>
 <button type="button" id="may-cart-toast-beer">Ein Urquell nehmen</button>
 <button type="button" id="may-cart-toast-shot">Asbach zum Anstoßen zapfen</button>
@@ -3449,7 +3453,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./werner-hof.js?v=453"></script>
 <script src="./nachbarhaeuser.js?v=474"></script>
 <script src="./elternhaeuser.js?v=490"></script>
-<script src="./maiwagen.js?v=531"></script>
+<script src="./maiwagen.js?v=532"></script>
 <script src="./maiwagen-runde.js?v=530"></script>
 <script src="./maifest-preise.js?v=531"></script>
 <script src="./maifest-festtag.js?v=531"></script>

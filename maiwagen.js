@@ -159,7 +159,6 @@ function fitMayCartPart(id){
    return;
  }
  cart.built++;
- playActionSound('./tuerklopfen.wav',.5);
  if(cart.built===mayCartParts.length){
    progressAchievement('Bollerwagen für den Ersten Mai gebaut',15,true,false);
    refreshMayFestVenue();
@@ -194,6 +193,7 @@ function refreshMayCartControls(){
  mayCartRaceButton.disabled=mayCartPourTimer!==null;
  mayCartRaceButton.textContent=mayRace?'Nochmal fahren':'Bollerwagen-Rennen starten';
  mayCartRaceControls.hidden=mayRace?.running!==true;
+ mayCartDialog.toggleAttribute('data-racing',!mayCartRaceControls.hidden);
  mayCartRaceStatus.hidden=mayRace===null;
 }
 function useMayCartTap(){
@@ -328,7 +328,6 @@ function advanceMayCartRace(now){
  if(mayRace.distance>=mayCartHumps[mayRace.hump]){
    mayRace.hump++;
    mayRace.wobble+=Math.max(0,mayRace.speed-9)*3.3;
-   playRoomSound('./tuerklopfen.wav',0,mayRace.speed>12?.58:.25,.78);
    mayCartText.textContent=mayRace.speed>12?
      'Holper! '+mayCartPassenger()+': „Langsamer! Ich hock hier ohne Gurt!“':
      'Sachte über die Welle. '+mayCartPassenger()+' bleibt sitzen.';
@@ -356,6 +355,7 @@ function finishMayCartRace(won){
  refreshMayCartControls();
 }
 function closeMayCart(){
+ mayCartDialog.removeAttribute('data-racing');
  mayCartToastStage=0;
  stopMayCartParty();
  clearTimeout(mayCartPourTimer);
