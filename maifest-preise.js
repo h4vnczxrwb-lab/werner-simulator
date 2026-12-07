@@ -43,7 +43,8 @@ function mayBoothGiftArt(key){
 
 function checkedMayBoothSave(saved){
  const remaining=progressCount(saved?.openSekt);
- const orders=Object.fromEntries(Object.keys(festHallMenu).map(key=>[key,progressCount(saved?.orders?.[key])]));
+ const orders=Object.fromEntries(Object.keys(festHallMenu).map(key=>
+   [key,progressCount(saved?.orders?.[key]??(key==='himbi'?saved?.orders?.candy:undefined))]));
  return {
    festivalDay:progressCount(saved?.festivalDay),orders,
    sharedDay:progressCount(saved?.sharedDay),

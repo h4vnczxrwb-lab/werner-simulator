@@ -1,7 +1,7 @@
 'use strict';
 
 const festHallMenu={
- candy:{name:'Candy',cost:150,ml:200,alcohol:0},
+ get himbi(){return drinks.himbi;},
  beer:{name:'Bier · 0,4 l',cost:250,ml:400,alcohol:43},
  asbach:{name:'Asbach-Cola',cost:200,ml:200,alcohol:46},
  rotwein:{name:'Rotwein · 0,2 l',cost:250,ml:200,alcohol:45},
@@ -173,7 +173,7 @@ function finishFestivalFlirt(mode,person){
 
 function festivalHallArt(key){
  const item=drinks[key];
- if(key==='asbach'||!festHallMenu[key].ml)return item?.art;
+ if(['asbach','himbi'].includes(key)||!festHallMenu[key].ml)return item?.art;
  return ()=>{
    const canvas=document.createElement('canvas');
    canvas.width=72;canvas.height=84;
@@ -185,13 +185,9 @@ function festivalHallArt(key){
      mayVisitorPixels(p,'#cbc2af',[[0,3,1,4],[-3,7,7,1],[-4,-5,1,4],[4,-5,1,3],[-3,-6,7,1]]);
      mayVisitorPixels(p,colors[0],[[-3,-3,7,3],[-2,0,5,1],[-1,1,3,1]]);
      mayVisitorPixels(p,colors[1],[[-3,-3,7,1],[-2,-2,1,2]]);
-   }else if(key==='beer'){
+   }else{
      p.scale(1,1.45);
      paintMayVisitorDrink(p,'beer',0,0,1.08);
-   }else{
-     mayVisitorPixels(p,'#938b82',[[-4,-7,8,1],[-4,-6,1,14],[3,-6,1,14],[-4,8,8,2]]);
-     mayVisitorPixels(p,'#9b4b50',[[-3,-3,6,11]]);
-     mayVisitorPixels(p,'#e3a18d',[[-3,-3,6,1],[-2,-2,1,8]]);
    }
    return canvas.toDataURL();
  };
