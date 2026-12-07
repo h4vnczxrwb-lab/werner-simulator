@@ -17,15 +17,11 @@ mayFestBoothArt.src='./maifest-schiessbude-innen.webp';
 const maySwingGravity=2.7,maySwingLimit=1.04,maySwingGoal=6;
 let mayFestRound=null,mayFestFrame=0;
 
-function mayFestActions(){
- if(!mayFestUnlocked())return [];
- return [['Schiffschaukel fahren',()=>openMayFestGame('swing')],
-   ['An der Schießbude spielen',()=>openMayFestGame('booth')]];
-}
 function openMayFestGame(kind){
  if(!mayFestUnlocked()||!villageDialog.open||currentVillagePlace!==villagePlaces.bushalle||mayFestDialog.open||
    !canVisitVillagePlaces(villagePlaces.bushalle))return;
  mayFestDialog.showModal();
+ if(kind==='swing')discoverDetail('Schiffschaukel');
  resetMayFestGame(kind);
 }
 function resetMayFestGame(kind,station='keiler'){

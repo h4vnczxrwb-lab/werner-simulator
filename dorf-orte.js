@@ -371,7 +371,9 @@ function setVillageScene(speaker,words,action='',next=null,alternative=null,extr
  villageExtra.hidden=!extra;
  villageExtraAct=extra?.[1]??null;
  bushalleSwing.hidden=currentVillagePlace!==villagePlaces.bushalle;
- bushalleBooth.hidden=bushalleSwing.hidden||!mayFestUnlocked();
+ const festivalOpen=!bushalleSwing.hidden&&mayFestUnlocked();
+ bushalleSwing.setAttribute('aria-label',festivalOpen?'Schiffschaukel fahren':'Schiffschaukel ansehen');
+ bushalleBooth.hidden=!festivalOpen;
  bushalleTripSign.hidden=bushalleSwing.hidden;
  if(!bushalleTripSign.hidden&&!bushalleTripPrint.hasAttribute('src')){
    bushalleTripPrint.src=bushalleTripPoster().toDataURL();
@@ -397,7 +399,7 @@ gralleWindow.addEventListener('click',()=>performVillageAction(peekIntoGralle));
 gralleDoor.addEventListener('click',()=>villageAction.click());
 fireStationBell.addEventListener('click',()=>villageAction.click());
 churchDoor.addEventListener('click',()=>performVillageAction(enterVillageChurch));
-bushalleSwing.addEventListener('click',()=>performVillageAction(inspectBushalleSwing));
+bushalleSwing.addEventListener('click',()=>performVillageAction(useBushalleSwing));
 bushalleBooth.addEventListener('click',()=>performVillageAction(()=>openMayFestGame('booth')));
 bushalleTripSign.addEventListener('click',()=>performVillageAction(inspectBushalleTripPoster));
 youthCrates.addEventListener('click',()=>performVillageAction(inspectYouthCrates));
@@ -1030,9 +1032,11 @@ function goToBushalle(){
  });
 }
 function showBushalleMemory(words){
- setVillageScene(playerName(),words,'Schiffschaukel ansehen',inspectBushalleSwing,
-   ['An das Maifest denken',recallBushalleMayDay],openVillageErrandActions('Bushalle')[0]);
- showVillageErrandActions([...mayCartBushalleActions(),...mayFestActions(),['Südtirol-Plakat ansehen',inspectBushalleTripPoster]]);
+ const festivalOpen=mayFestUnlocked();
+ setVillageScene(playerName(),words,festivalOpen?'Schiffschaukel fahren':'Schiffschaukel ansehen',
+   useBushalleSwing,festivalOpen?['An der Schießbude spielen',()=>openMayFestGame('booth')]:
+     ['An das Maifest denken',recallBushalleMayDay],openVillageErrandActions('Bushalle')[0]);
+ showVillageErrandActions([...mayCartBushalleActions(),['Südtirol-Plakat ansehen',inspectBushalleTripPoster]]);
 }
 function refreshMayFestVenue(){
  if(currentVillagePlace!==villagePlaces.bushalle)return;
@@ -1041,7 +1045,8 @@ function refreshMayFestVenue(){
  villageTitle.textContent=villagePlaces.bushalle.title+' · 1. Mai';
  showBushalleMemory('Der Bollerwagen ist fertig. Die Schiffschaukel und die Schießbude sind offen.');
 }
-function inspectBushalleSwing(){
+function useBushalleSwing(){
+ if(mayFestUnlocked()){openMayFestGame('swing');return;}
  discoverDetail('Schiffschaukel');
  showBushalleMemory('Da war doch was mit em Schuhbeddsches Marco am Ersten Mai. Werner weiß bestimmt noch, wie das mit der Schiffschaukel ausgegangen ist.');
 }
