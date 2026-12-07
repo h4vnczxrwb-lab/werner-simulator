@@ -271,6 +271,10 @@ function finishVillageDoorVisit(pause=4000){
 function performVillageAction(action){
  if(!villageDialog.open||!action||villageWalkFrame!==null)return;
  if(action===finishDayHome){action();return;}
+ if(currentVillagePlace===villagePlaces.youthClub&&(action===useYouthClubWall||action===returnMcTwoBottle)){
+   action();
+   return;
+ }
  if(currentVillagePlace===villagePlaces.pubYard&&(action===walkToPubYardMen||action===walkToPubYardWomen)){action();return;}
  if(!canVisitVillagePlaces(currentVillagePlace)){
    if(pubClosedForNight())openVillageRoute();
@@ -356,12 +360,69 @@ function visitYouthClub(){
  discoverDetail('Ottos Jugendtreff');
  const words='Hier ist Otto’s Jugendtreff. Eine alkohol- und nikotinfreie Veranstaltung.\n\n'+
    'Na wunderbar. Fehlt bloß noch ein Verbot für gute Laune.';
- setVillageScene(playerName(),words,'',null,
+ showYouthClubScene(playerName(),words);
+}
+function showYouthClubScene(speaker,words){
+ const crate=ledger.stories.mcTwoCrate;
+ setVillageScene(speaker,words,
+   crate.holdingEmpty?'Leere Flasche zurück in den Kasten':'',
+   crate.holdingEmpty?returnMcTwoBottle:null,
    ['McTwo-Kisten ansehen',inspectYouthCrates],['Hoch zur Kirche',walkUpToChurch]);
+ if(mustUseWc())showVillageErrandActions([['An die Mauer pinkeln',useYouthClubWall]]);
+}
+function atYouthClub(){
+ return villageDialog.open&&currentVillagePlace===villagePlaces.youthClub&&gameStarted&&
+   state.room==='street'&&!playerAsleep();
+}
+function drinkMcTwo(){
+ if(!atYouthClub()||!canVisitVillagePlaces(villagePlaces.youthClub))return;
+ const crate=ledger.stories.mcTwoCrate;
+ if(crate.holdingEmpty||crate.drunk>=mcTwoBottleCount)return;
+ crate.drunk++;
+ crate.holdingEmpty=true;
+ recordPlayerDrink(20);
+ recordPlayerFluid(330);
+ progressConsumption('mctwo',330);
+ storeLedger();
+ showYouthClubScene(playerName(),mustUseWc()?
+   'Jetzt muss ich schiffen. Da drüben ist die Mauer.':
+   'Das McTwo ist leer. Die Flasche kommt zurück in den Kasten.');
+}
+function returnMcTwoBottle(){
+ if(!atYouthClub())return;
+ const crate=ledger.stories.mcTwoCrate;
+ if(!crate.holdingEmpty)return;
+ crate.holdingEmpty=false;
+ const empty=crate.drunk===mcTwoBottleCount;
+ if(empty)progressAchievement('Alle 20 McTwo-Flaschen ausgetrunken',30,true,false);
+ else storeLedger();
+ playRoomSound('./glas-abstellen.wav',0,.75);
+ showYouthClubScene('Otto · aus dem Jugendtreff',empty?
+   'Isch hab disch genau gesehn du Blitz du elender!':'Isch da wer?');
+}
+function useYouthClubWall(){
+ if(!atYouthClub()||!mustUseWc()||villageWalkFrame!==null)return;
+ villageWalker.src=outdoorPlayerSource();
+ placeVillageWalker(villageWalkerPosition??[65,87]);
+ villageWalker.hidden=false;
+ walkAtVillagePlace([[74,88],[81,87]],()=>{
+   ledger.bladder=0;
+   nextBladderWarning=0;
+   progressRoutineAction('wc');
+   storeLedger();
+   showYouthClubScene(playerName(),'So. Das musste raus.');
+ });
 }
 function inspectYouthCrates(){
- openQuestItemDetail(youthCratesCloseup,'Zehn McTwo-Kisten','',null,'Nahaufnahme zweier Stapel grüner McTwo-Kästen mit gelben Flaschenetiketten und dem Schriftzug Biermixgetränk',
-   {speaker:playerName(),words:'Hmmmm, McTwo. Das haben wir getrunken, bevor wir Alkohol trinken durften.'});
+ const crate=ledger.stories.mcTwoCrate;
+ const remaining=mcTwoBottleCount-crate.drunk;
+ const caption=remaining===0?'Im Kasten stehen nur noch leere Flaschen.':
+   remaining+' von '+mcTwoBottleCount+' Flaschen sind noch voll.';
+ const action=crate.holdingEmpty?['Leere Flasche zurück in den Kasten',returnMcTwoBottle]:
+   remaining>0&&!mustUseWc()?['McTwo trinken',drinkMcTwo]:null;
+ openQuestItemDetail(youthCratesCloseup,'Zehn McTwo-Kisten',caption,action,'Zwei Stapel McTwo-Kästen mit grünen Flaschen und gelben Etiketten',
+   {speaker:playerName(),words:'Hmmmm, McTwo. Das haben wir getrunken, bevor wir Alkohol trinken durften.'},
+   mustUseWc()?['An die Mauer pinkeln',useYouthClubWall]:null);
 }
 function youthCratesCloseup(){
  const art=document.createElement('canvas');
@@ -379,9 +440,9 @@ function youthCratesCloseup(){
  p.fillStyle='#31271f30';
  p.fillRect(0,0,art.width,art.height);
  const stackStep=43;
- for(const [x,y] of [[-86,35],[60,47]]){
+ for(const [x,y,crate] of [[-86,35,null],[60,47,ledger.stories.mcTwoCrate]]){
    for(let level=youthCratesPerStack-1;level>=0;level--){
-     drawMcTwoCrateDetail(p,x,y+level*stackStep,level===0,winter);
+     drawMcTwoCrateDetail(p,x,y+level*stackStep,level===0,winter,crate);
    }
  }
  const canvas=document.createElement('canvas');
@@ -420,21 +481,21 @@ const mcTwoCaptionGlyphs={
  n:['000','110','101','101','101'],
  k:['100','101','110','101','101'],
 };
-function drawMcTwoCrateDetail(p,x,y,stocked,winter){
+function drawMcTwoCrateDetail(p,x,y,stocked,winter,crate){
  const fill=(color,left,top,width,height)=>{
    p.fillStyle=color;
    p.fillRect(x+left,y+top,width,height);
  };
- function bottle(left,top,back){
+ function bottle(left,top,back,empty=false){
    const glass=back?'#637d3e':'#87a94f';
    fill('#202b1c',left+4,top+2,8,16);
    fill('#42582e',left+5,top+3,6,16);
    fill(glass,left+6,top+4,2,15);
    fill('#aec06a',left+6,top+5,1,7);
    fill('#242d1f',left+3,top,10,3);
-   fill('#d2b360',left+3,top,10,2);
-   fill('#f1d98a',left+4,top,8,1);
-   fill('#a68b43',left+4,top+2,8,1);
+   fill(empty?'#81995d':'#d2b360',left+3,top,10,2);
+   fill(empty?'#30452b':'#f1d98a',left+5,top,6,1);
+   fill(empty?'#64824c':'#a68b43',left+4,top+2,8,1);
    fill('#293b24',left+2,top+16,12,18);
    fill('#435e32',left+1,top+20,14,13);
    fill(glass,left+2,top+20,3,13);
@@ -445,7 +506,7 @@ function drawMcTwoCrateDetail(p,x,y,stocked,winter){
    fill('#52643a',left+4,top+25,8,1);
    fill('#627443',left+6,top+27,4,1);
  }
- // The far rim and pockets sit behind the two rows of bottles.
+ // The far rim and pockets sit behind the bottles.
  for(let row=0;row<20;row++){
    fill('#293e2d',21-row,row,111,1);
    fill('#15261e',24-row,row+3,105,1);
@@ -458,7 +519,14 @@ function drawMcTwoCrateDetail(p,x,y,stocked,winter){
    fill('#d7e5ed',73,0,46,2);
    fill('#eef3f6',120,-1,12,2);
  }
- if(stocked){
+ if(stocked&&crate){
+   const remaining=mcTwoBottleCount-crate.drunk;
+   for(let slot=0;slot<mcTwoBottleCount;slot++){
+     if(crate.holdingEmpty&&slot===remaining)continue;
+     const row=Math.floor(slot/7),col=slot%7;
+     bottle(23-row*7+col*15,-38+row*11+(col%2),row<2,slot>=remaining);
+   }
+ }else if(stocked){
    for(let i=0;i<6;i++)bottle(24+i*17,-28+(i%2),true);
    for(let i=0;i<6;i++)bottle(8+i*17,-16+(i%2),false);
  }

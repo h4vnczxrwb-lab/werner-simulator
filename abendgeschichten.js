@@ -93,6 +93,11 @@ function finishIntroduction(order){
  if(order)drinkMenu('stools',false);
  else bar();
 }
+const mcTwoBottleCount=20;
+function checkedMcTwoCrate(source){
+ const drunk=Number.isInteger(source?.drunk)&&source.drunk>=0&&source.drunk<=mcTwoBottleCount?source.drunk:0;
+ return {drunk,holdingEmpty:drunk>0&&source?.holdingEmpty===true};
+}
 function checkedEveningStories(source,day){
  const name=value=>roles.includes(value);
  const validDay=value=>Number.isInteger(value)&&value>=1&&value<=day;
@@ -100,6 +105,7 @@ function checkedEveningStories(source,day){
  const matches=source?.matches??{};
  const lastDart=source?.lastDart;
  return {
+   mcTwoCrate:checkedMcTwoCrate(source?.mcTwoCrate),
    edwin:checkedEdwinQuest(source?.edwin,day),
    lissyAdvice:checkedLissyAdvice(source?.lissyAdvice),
    plan:plan&&name(plan.name)&&validDay(plan.day)&&Number.isInteger(plan.kind)&&Object.hasOwn(plansForTomorrow,plan.kind)

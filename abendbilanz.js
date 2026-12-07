@@ -25,7 +25,7 @@ function discoverDetail(name){
  discoveries.push(name);
  progressAchievement('Entdeckt · '+name,discoveryXp[name],true,false);
 }
-const specialDrinks={'machine:beer':'Bier aus der Saufmaschine','machine:asbach':'Asbach-Cola aus der Saufmaschine',duel:'Bier beim Wettrinken'};
+const specialDrinks={'machine:beer':'Bier aus der Saufmaschine','machine:asbach':'Asbach-Cola aus der Saufmaschine',duel:'Bier beim Wettrinken',mctwo:'McTwo'};
 const eveningSummary=document.querySelector('#evening-summary');
 const progressPopups=[];
 let playerProgressAnchor=null;
@@ -181,7 +181,7 @@ function progressConsumption(key,volume=null){
  if(!name)return;
  const first=!Object.hasOwn(list,name);
  list[name]=(first?0:list[name])+(volume===null?1:volume);
- if(volume>0&&drinks[key]?.alcohol)stats.alcoholServings++;
+ if(volume>0&&(drinks[key]?.alcohol||key==='mctwo'))stats.alcoholServings++;
  if(first)addRoutineXp(stats,2);
 }
 function firstEveningDrinkCount(){
