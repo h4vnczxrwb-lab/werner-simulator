@@ -52,7 +52,7 @@ function inspectMallorcaPhoto(){
    }]);
 }
 function inspectDeerPainting(){
- openQuestItemDetail(deerPaintingAsset,'Hirschgemälde','Ein Rothirsch in der Brunft. Werner hat ihn neben das Mallorca-Foto gehängt.');
+ openQuestItemDetail(deerPaintingAsset,'Hirschgemälde','ein hirschpenis');
 }
 function drawPubFindSpots(){
  const [mx,my,mw,mh]=mallorcaPhotoSpot;
