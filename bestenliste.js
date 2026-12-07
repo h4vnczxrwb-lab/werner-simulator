@@ -265,7 +265,11 @@ function refreshKneipenrang(){
  const {key}=foundSecrets();
  const xp=gameStarted?eveningProgress().xp:0;
  const {title,next,value,max}=rankForExperience(xp);
- const caption=title+' · '+xp+' XP';
+ const points=xp+' XP';
+ const caption=title+' · '+points;
+ for(const display of document.querySelectorAll('[data-current-xp]')){
+   if(display.textContent!==points)display.textContent=points;
+ }
  document.querySelector('#kneipenrang').textContent=caption;
  document.querySelector('#rank-hud-title').textContent=caption;
  const bar=document.querySelector('#rank-hud-progress');

@@ -69,13 +69,13 @@ const villagePlaces={
  pitch:{title:'Sportplatz des 1. FC Rimhorn',path:'sportplatz-rimhorn.webp',
    image:'Fußballplatz vor dem Vereinsheim mit bewaldetem Hang dahinter.',
    option:'Zum Sportplatz',walk:[420,294],anchor:'frontSteps',arrive:visitFootballPitch},
- bushalle:{title:'Bushalle',path:'bushalle-rimhorn.webp',
+ bushalle:{playerAt:[53,91],title:'Bushalle',path:'bushalle-rimhorn.webp',
    image:'Die Bushalle mit ihren Holztoren. Auf dem Platz davor steht eine rote Schiffschaukel.',
    option:'Zur Bushalle',walk:[420,294],anchor:'frontSteps',arrive:visitBushalle},
- youthClub:{title:'Ottos Jugendtreff',path:'ottos-jugendtreff.webp',
+ youthClub:{playerAt:[57,89],title:'Ottos Jugendtreff',path:'ottos-jugendtreff.webp',
    image:'Helles Eckhaus mit grünen Fensterläden, gepflastertem Hof und dunklem Holzzaun.',
    option:'Zu Ottos Jugendtreff',walk:[312,287],anchor:'frontSteps',arrive:visitYouthClub},
- church:{title:'Rimhorner Kirche',path:'rimhorner-kirche.webp',
+ church:{playerAt:[47,94],title:'Rimhorner Kirche',path:'rimhorner-kirche.webp',
    image:'Kopfsteinpflaster und Treppen führen durch einen steinernen Torbogen zur Kirche hinauf.',
    option:'Hoch zur Rimhorner Kirche',walk:[312,287],anchor:'frontSteps',arrive:visitVillageChurch},
  home:{title:'Holgers Elternhaus',path:'holgers-elternhaus.webp',
@@ -190,11 +190,8 @@ function showVillagePlace(place,arrive=place.arrive,fromVillage=false){
  }
  villageClose.textContent=place===villagePlaces.pubYard?'Vorne herum':
    place===villagePlaces.pitch&&haschertFuelNightPitch()?'Zurück zu Hascherts Mofa':'Zum Werner';
- if(place.door){
-   villageWalker.src=outdoorPlayerSource();
-   placeVillageWalker(place.door.path[0]);
-   villageWalker.hidden=false;
- }
+ const arrivalPosition=place.door?.path[0]??place.playerAt;
+ if(arrivalPosition)showVillageWalker(arrivalPosition);
  arrive();
  if(!fromVillage)villageDialog.showModal();
  else villageContinue.focus();
@@ -249,6 +246,11 @@ function focusVillageDoor(x,y){
  villagePicture.dataset.doorFocus='';
 }
 function clearVillageDoorFocus(){delete villagePicture.dataset.doorFocus;}
+function showVillageWalker(position){
+ villageWalker.src=outdoorPlayerSource();
+ placeVillageWalker(position);
+ villageWalker.hidden=false;
+}
 function placeVillageWalker([x,y],bob=0){
  if(villageWalkerPosition&&Math.abs(x-villageWalkerPosition[0])>.01){
    villageWalkerFacing=Math.sign(x-villageWalkerPosition[0]);
@@ -442,9 +444,7 @@ function returnMcTwoBottle(){
 }
 function useYouthClubWall(){
  if(!atYouthClub()||!mustUseWc()||villageWalkFrame!==null||youthClubReliefTimer!==null)return;
- villageWalker.src=outdoorPlayerSource();
- placeVillageWalker(villageWalkerPosition??[65,87]);
- villageWalker.hidden=false;
+ showVillageWalker(villageWalkerPosition??[65,87]);
  walkAtVillagePlace([[74,88],[81,87]],()=>{
    youthClubStream.hidden=false;
    youthClubReliefTimer=setTimeout(()=>{
@@ -544,7 +544,7 @@ function enterVillageChurch(){
  if(currentVillagePlace!==villagePlaces.church||churchInside)return;
  churchInside=true;
  clearVillageDoorFocus();
- villageWalker.hidden=true;
+ showVillageWalker([42,94]);
  document.querySelector('#village-season-art').hidden=true;
  villageTitle.textContent='In der Rimhorner Kirche';
  villageArt.src='./rimhorner-kirche-innen.webp';

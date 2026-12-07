@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="502">
+<meta name="werner-build" content="503">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -615,6 +615,8 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 #inventory,#pub-photo,#group-photo,#story-choice,#quest-journal{width:min(calc(100vw - 24px),27rem);max-height:calc(100dvh - 24px);overflow:auto;background:#2c222c;color:#ffe4ae;border:1px solid #98715c;padding:1rem}
 #inventory::backdrop,#pub-photo::backdrop,#group-photo::backdrop,#story-choice::backdrop,#quest-journal::backdrop,#quest-item-detail::backdrop{background:#100c19eb}
 #quest-item-detail{width:min(calc(100vw - 24px),38rem);max-height:calc(100dvh - 24px);overflow:auto;background:#2c222c;color:#ffe4ae;border:1px solid #98715c;padding:1rem}
+.dialog-xp-heading{position:sticky;top:0;z-index:12;display:flex;align-items:flex-start;justify-content:space-between;gap:.55rem;background:#2c222c}
+.dialog-xp-heading [data-current-xp]{flex:none;white-space:nowrap;margin-top:.18rem;padding:.2rem .48rem;border:1px solid #a87b50;border-radius:4px;color:#ffe4ae;background:#443229;font-size:.81rem;font-variant-numeric:tabular-nums}
 #quest-item-title{margin:0 0 .6rem}
 #werner-crystal-warning{padding:.65rem .8rem;border-left:3px solid #e28973;background:#44272d;color:#ffe0c5;font-weight:bold}
 #bravo-hits{width:min(92vw,34rem)}
@@ -1422,12 +1424,12 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 <form method="dialog"><button type="submit" autofocus>Schließen</button></form>
 </dialog>
 <dialog id="village-route" aria-labelledby="village-route-title">
-<h2 id="village-route-title"></h2>
+<div class="dialog-xp-heading"><h2 id="village-route-title"></h2><span data-current-xp>0 XP</span></div>
 <div id="village-route-choices"></div>
 <form method="dialog"><button>Zurück</button></form>
 </dialog>
 <dialog id="village-place" aria-labelledby="village-place-title">
-<h2 id="village-place-title"></h2>
+<div class="dialog-xp-heading"><h2 id="village-place-title"></h2><span data-current-xp>0 XP</span></div>
 <div id="village-place-photo"><div id="village-place-picture">
 <img id="village-place-art" width="640" height="480" alt="">
 <canvas id="village-season-art" aria-hidden="true" hidden></canvas>
@@ -1536,7 +1538,7 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 <form method="dialog"><button>Zurück zur Kneipe</button></form>
 </dialog>
 <dialog id="quest-item-detail" aria-labelledby="quest-item-title">
-<h2 id="quest-item-title"></h2>
+<div class="dialog-xp-heading"><h2 id="quest-item-title"></h2><span data-current-xp>0 XP</span></div>
 <div id="quest-item-picture">
 <img id="quest-item-art" alt="">
 <button type="button" id="quest-item-hotspot" aria-haspopup="dialog" hidden></button>
@@ -1571,7 +1573,7 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 <form method="dialog"><button>Schließen</button></form>
 </dialog>
 <dialog id="inventory" aria-labelledby="inventory-title">
-<h2 id="inventory-title">Inventar</h2>
+<div class="dialog-xp-heading"><h2 id="inventory-title">Inventar</h2><span data-current-xp>0 XP</span></div>
 <p id="inventory-empty">Du hast noch keine Gegenstände gefunden.</p>
 <ul id="inventory-items"></ul>
 <form method="dialog"><button>Schließen</button></form>
@@ -1582,7 +1584,7 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 <form method="dialog"><button>Schließen</button></form>
 </dialog>
 <dialog id="story-choice" aria-labelledby="story-choice-speaker" aria-describedby="story-choice-line">
-<h2 id="story-choice-speaker"></h2>
+<div class="dialog-xp-heading"><h2 id="story-choice-speaker"></h2><span data-current-xp>0 XP</span></div>
 <p id="story-choice-line"></p>
 <div id="story-choice-actions"></div>
 </dialog>
@@ -3317,7 +3319,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kneipenbetrieb.js?v=365"></script>
 <script src="./michael.js?v=415"></script>
 <script src="./kneipen-anekdoten.js?v=419"></script>
-<script src="./bestenliste.js?v=427"></script>
+<script src="./bestenliste.js?v=503"></script>
 <script src="./verstecke.js?v=453"></script>
 <script src="./kondomautomat.js?v=266"></script>
 <script src="./abendbilanz.js?v=501"></script>
@@ -3336,7 +3338,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./werner-hof.js?v=453"></script>
 <script src="./nachbarhaeuser.js?v=474"></script>
 <script src="./elternhaeuser.js?v=490"></script>
-<script src="./dorf-orte.js?v=502"></script>
+<script src="./dorf-orte.js?v=503"></script>
 <script src="./dorf-jahreszeiten.js?v=495"></script>
 <script src="./minigame-audio.js?v=343"></script>
 <script src="./evening.js?v=489"></script>
