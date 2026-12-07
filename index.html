@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="478">
+<meta name="werner-build" content="479">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -602,6 +602,9 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 .bravo-covers{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin-bottom:1rem}
 .bravo-covers img{display:block;width:100%;margin-bottom:.4rem;image-rendering:pixelated}
 #quest-item-art{display:block;width:100%;height:clamp(8rem,58dvh,26rem);object-fit:contain;image-rendering:pixelated;margin:0 auto 1rem}
+#gum-machine-art{display:block;width:min(100%,36rem);height:auto;margin:0 auto;image-rendering:pixelated}
+#gum-machine-choices{display:flex;flex-wrap:wrap;gap:.45rem;margin-bottom:.65rem}
+#gum-machine button{min-height:44px}
 #quest-item-detail button{min-height:44px}
 #restroom-bin-dialog{width:min(calc(100vw - 24px),31rem);max-height:calc(100dvh - 24px);overflow:auto;background:#2c222c;color:#ffe4ae;border:1px solid #98715c;padding:1rem}
 #restroom-bin-dialog::backdrop{background:#100c19eb}
@@ -1522,6 +1525,14 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 <button id="restroom-bin-take" type="button" hidden>Zehnmarkschein einstecken</button>
 <form method="dialog"><button>Schließen</button></form>
 </div>
+</dialog>
+<dialog id="gum-machine" aria-labelledby="gum-machine-heading">
+<h2 id="gum-machine-heading">Kaugummiautomat</h2>
+<canvas id="gum-machine-art" width="320" height="220" role="img" aria-label="Roter Kaugummiautomat mit drei Glasfächern, Drehgriffen und Ausgabeklappen"></canvas>
+<p id="gum-machine-status" role="status"></p>
+<div id="gum-machine-choices" aria-label="Kaugummisorten"></div>
+<button id="gum-machine-take" type="button" hidden>Kugel nehmen und probieren</button>
+<form method="dialog"><button>Schließen</button></form>
 </dialog>
 <dialog id="inventory" aria-labelledby="inventory-title">
 <h2 id="inventory-title">Inventar</h2>
@@ -3196,7 +3207,8 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./title-menu.js?v=463"></script>
 <script src="./rimhorn-intro.js?v=467"></script>
 <script src="./save-transfer.js?v=447"></script>
-<script src="./front.js?v=478"></script>
+<script src="./front.js?v=479"></script>
+<script src="./kaugummiautomat.js?v=479"></script>
 <script src="./haschert.js?v=444"></script>
 <script src="./kneipensprueche.js?v=455"></script>
 <script src="./statistik.js?v=218"></script>

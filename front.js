@@ -161,9 +161,10 @@ function peekThroughPubWindow(){
    'Du siehst Elleg, Hogan, Werner und andere bekannte Stammgäste.');
 }
 function streetOptions(){
+ const views=wernerStreetViewActions();
  if(pubClosedForNight()){
    const knock=closedDoorLabel();
-   return [peekWindowAction,...haschertStreetAction(),...haschertFuelNightActions(),['Urquell-Plakat ansehen',openUrquellPoster],...(canKnockAfterClosing()&&closedDoorStep?[[knock,knockAfterClosing]]:[]),homeDayAction()];
+   return [peekWindowAction,...haschertStreetAction(),...haschertFuelNightActions(),['Urquell-Plakat ansehen',openUrquellPoster],...(canKnockAfterClosing()&&closedDoorStep?[[knock,knockAfterClosing]]:[]),homeDayAction(),...views];
  }
  const chitChat=outdoorChatters(performance.now()/1000).map(guest=>['Mit '+(displayGuestName(guest.name))+' quatschen',()=>talkOutside(guest.name)]);
  if(kerbPuppetAvailable())chitChat.unshift(['Zur Kerbpuppe',openKerbPuppet]);
@@ -171,7 +172,7 @@ function streetOptions(){
  if(rumor)chitChat.unshift(rumor);
  if(ledger.cigarettes)chitChat.unshift(['Zigarette rauchen · '+ledger.cigarettes,startSmoke]);
  chitChat.push(peekWindowAction,['Urquell-Plakat ansehen',openUrquellPoster],...villageRouteActions());
- return [...marioOutsideActions(),...outsideSoilActions(),...haschertStreetAction(),...haschertFuelNightActions(),...chitChat];
+ return [...views,...marioOutsideActions(),...outsideSoilActions(),...haschertStreetAction(),...haschertFuelNightActions(),...chitChat];
 }
 function finishDayHome(){
  if(!pubClosedForNight()||eveningScenes.homeward||mustUseWc())return;
