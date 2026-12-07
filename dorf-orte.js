@@ -354,23 +354,23 @@ function visitYouthClub(){
    ['McTwo-Kisten ansehen',inspectYouthCrates],['Hoch zur Kirche',walkUpToChurch]);
 }
 function inspectYouthCrates(){
- openQuestItemDetail(youthCratesCloseup,'Zehn McTwo-Kisten','',null,'Fünf Stapel mit je zwei grünen McTwo-Kisten',
+ openQuestItemDetail(youthCratesCloseup,'Zehn McTwo-Kisten','',null,'Fünf Stapel mit je zwei grünen McTwo-Kisten und grüne Flaschen mit gelben Etiketten',
    {speaker:playerName(),words:'Hmmmm, McTwo. Das haben wir getrunken, bevor wir Alkohol trinken durften.'});
 }
 function youthCratesCloseup(){
  const canvas=document.createElement('canvas');
- canvas.width=336;
- canvas.height=192;
+ canvas.width=448;
+ canvas.height=236;
  const p=canvas.getContext('2d');
  p.imageSmoothingEnabled=false;
  p.fillStyle='#59463e';
  p.fillRect(0,0,canvas.width,canvas.height);
  if(villageArt.naturalWidth){
-   p.drawImage(villageArt,villageArt.naturalWidth*.55,villageArt.naturalHeight*.68,
-     villageArt.naturalWidth*.34,villageArt.naturalHeight*.29,0,0,canvas.width,canvas.height);
+   p.drawImage(villageArt,villageArt.naturalWidth*.48,villageArt.naturalHeight*.66,
+     villageArt.naturalWidth*.48,villageArt.naturalHeight*.34,0,0,canvas.width,canvas.height);
  }
- p.translate(0,48);
- p.scale(3,3);
+ p.translate(0,66);
+ p.scale(2,2);
  drawYouthCrates(p);
  return canvas.toDataURL();
 }
@@ -382,27 +382,78 @@ function visitVillageChurch(){
  setVillageScene(playerName(),'Hier wurden wir konfirmiert. Die Lizenz zum Alkohol gab’s von Schott’s Inge.',
    'Runter zum Jugendtreff',()=>showVillagePlace(villagePlaces.youthClub,visitYouthClub,true));
 }
+const mcTwoLetters=[
+ ['10001','11011','10101','10001','10001'],
+ ['000','011','100','100','011'],
+ ['11111','00100','00100','00100','00100'],
+ ['00000','10001','10101','10101','01010'],
+ ['000','010','101','101','010'],
+];
 function drawYouthCrates(p){
  const fill=(color,x,y,w,h)=>{p.fillStyle=color;p.fillRect(x,y,w,h);};
- for(let stack=0;stack<5;stack++){
-   const x=2+stack*22,y=stack%2;
-   fill('#332d2580',x-1,31+y,23,3);
-   for(let level=1;level>=0;level--){
-     const top=2+y+level*14;
-     fill('#293f28',x,top+3,19,12);
-     fill('#799258',x+2,top,17,3);
-     if(level===0)for(let neck=0;neck<4;neck++){
-       fill('#39432b',x+4+neck*3,top,2,3);
-       fill('#d2b961',x+4+neck*3,top,2,1);
-     }
-     fill('#455e37',x+17,top+3,4,11);
-     fill('#a7ae69',x+1,top+4,15,1);
-     fill('#1b2f24',x+6,top+5,7,2);
-     fill('#daca69',x+2,top+8,15,5);
-     p.font='bold 4px monospace';
-     p.fillStyle='#2d452b';
-     p.fillText('McTwo',x+3,top+12);
+ const stacks=[[4,9],[46,14],[88,7],[131,12],[173,17]];
+ function drawBottle(x,y,backRow){
+   fill('#202b1b',x+2,y,4,8);
+   fill(backRow?'#475d32':'#668345',x+3,y+1,2,7);
+   fill('#a68b43',x+1,y,6,2);
+   fill('#dfc675',x+2,y,4,1);
+   fill('#263d28',x+1,y+7,6,8);
+   fill('#75954c',x+2,y+7,2,6);
+   fill('#d7ba54',x+1,y+10,5,3);
+   fill('#eed987',x+2,y+10,3,1);
+   fill('#576336',x+2,y+12,3,1);
+ }
+ function drawCrate(x,y,stocked){
+   // The back rim recedes into the courtyard. The front sits above the bottle pockets.
+   for(let row=0;row<8;row++){
+     fill('#314532',x+8-row,y+row,32,1);
+     fill('#6d8050',x+8-row,y+row,1,1);
+     fill('#202d23',x+39-row,y+row+1,1,18);
    }
+   fill('#18291f',x+7,y+2,29,5);
+   fill('#889760',x+9,y,30,1);
+   if(stocked){
+     for(let bottle=0;bottle<4;bottle++)drawBottle(x+6+bottle*7,y-9,true);
+     for(let bottle=0;bottle<4;bottle++)drawBottle(x+2+bottle*7,y-5,false);
+   }
+   for(let row=0;row<8;row++){
+     fill('#41563a',x+32+row,y+7-row,1,19);
+     fill('#283d2d',x+32+row,y+10-row,1,3);
+     fill('#728254',x+32+row,y+22-row,1,1);
+     if(row%3===1)fill('#516645',x+32+row,y+14-row,1,7);
+   }
+   fill('#233527',x,y+7,33,20);
+   fill('#566d44',x+1,y+8,31,17);
+   fill('#889962',x+2,y+8,29,1);
+   fill('#304532',x+3,y+10,27,6);
+   fill('#1e3024',x+12,y+11,9,3);
+   fill('#748753',x+13,y+14,7,1);
+   for(const bottleX of [5,23]){
+     fill('#233528',x+bottleX,y+11,5,4);
+     if(stocked)fill('#ad954e',x+bottleX+1,y+12,3,2);
+   }
+   fill('#bbaa58',x+3,y+17,28,7);
+   fill('#e5d080',x+4,y+17,26,1);
+   fill('#ebd57d',x+4,y+18,26,5);
+   let letterX=x+5;
+   for(const letter of mcTwoLetters){
+     letter.forEach((row,dy)=>[...row].forEach((pixel,dx)=>{
+       if(pixel==='1')fill('#34472c',letterX+dx,y+18+dy,1,1);
+     }));
+     letterX+=letter[0].length+1;
+   }
+   fill('#748858',x+1,y+24,31,1);
+   fill('#354a34',x+1,y+25,30,1);
+   fill('#a4a775',x+1,y+16,2,1);
+   fill('#6c7849',x+30,y+22,2,1);
+ }
+ for(const [x,y] of stacks){
+   fill('#332b2370',x-2,y+50,43,4);
+   fill('#29231db0',x+1,y+50,34,2);
+ }
+ for(const [x,y] of stacks){
+   drawCrate(x,y+24,false);
+   drawCrate(x,y+3,true);
  }
 }
 drawYouthCrates(youthCrates.querySelector('canvas').getContext('2d'));
