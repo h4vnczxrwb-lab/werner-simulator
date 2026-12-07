@@ -33,7 +33,7 @@ function wernerStreetViewActions(){
    ['Gegenüber zum Kaugummiautomaten schauen',lookAcrossFromWerner],
    ['Kaugummi ziehen · 10 Pf',openGumMachine],
    ...(canVisitVillagePlaces(villagePlaces.bushalle)?
-     [['Am Kaugummiautomaten vorbei zur Bushalle',()=>walkToVillagePlace(villagePlaces.bushalle)]]:[]),
+     [['Am Kaugummiautomaten vorbei zur Bushalle',goToBushalle]]:[]),
  ]:[];
 }
 function openGumMachine(){

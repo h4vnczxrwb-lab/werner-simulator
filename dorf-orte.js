@@ -30,6 +30,7 @@ let villageWalkerPosition=null,villageWalkerFacing=1;
 const villageRouteDialog=document.querySelector('#village-route');
 const villageRouteTitle=document.querySelector('#village-route-title');
 const villageRouteChoices=document.querySelector('#village-route-choices');
+const villageBushalle=document.querySelector('#village-place-bushalle');
 const bushalleSwing=document.querySelector('#bushalle-swing');
 const villagePlaces={
  gralle:{title:'Café zur schönen Aussicht · Die Gralle',path:'gralle-rimhorn.webp',
@@ -100,20 +101,21 @@ function openVillageRoute(route=null){
    return;
  }
  if(!canVisitVillagePlaces()||villageRouteDialog.open)return;
- if(route?villageDialog.open:!villageDialog.open)return;
+ const fromVillage=villageDialog.open;
+ if(route&&fromVillage)return;
  villageRouteTitle.textContent=route?.title??'Wohin weiter?';
  villageRouteChoices.replaceChildren();
  const add=(words,action)=>addButton(villageRouteChoices,words,()=>{
    villageRouteDialog.close();
    if(canVisitVillagePlaces())action();
  });
- if(!route)add('Zum Werner',goToWernerFromVillage);
+ if(fromVillage)add('Zum Werner',goToWernerFromVillage);
  for(const key of route?.places??villageRoutes.flatMap(({places})=>places)){
    const place=villagePlaces[key];
    if(place===currentVillagePlace)continue;
    add(!route&&place===villagePlaces.pubYard?'In Werners Hof':place.option,()=>{
-     if(route)walkToVillagePlace(place);
-     else showVillagePlace(place,place.arrive,true);
+     if(fromVillage)showVillagePlace(place,place.arrive,true);
+     else walkToVillagePlace(place);
    });
  }
  villageRouteDialog.showModal();
@@ -171,6 +173,7 @@ function showVillagePlace(place,arrive=place.arrive,fromVillage=false){
 function resetVillagePlace(){
  currentVillagePlace=null;
  bushalleSwing.hidden=true;
+ villageBushalle.hidden=true;
  villageItemPreview.hidden=true;
  cancelAnimationFrame(villageWalkFrame);
  clearTimeout(villagePauseTimer);
@@ -302,6 +305,7 @@ function setVillageScene(speaker,words,action='',next=null,alternative=null,extr
  villageExtra.hidden=!extra;
  villageExtraAct=extra?.[1]??null;
  bushalleSwing.hidden=currentVillagePlace!==villagePlaces.bushalle;
+ villageBushalle.hidden=!currentVillagePlace||currentVillagePlace===villagePlaces.bushalle||pubClosedForNight();
  holgerHomeDoor.hidden=next!==ringToFindHolger&&next!==ringWithHolger;
  timHomeBell.hidden=next!==ringAtTimsHome;
  patrickManuelHomeBell.hidden=next!==ringAtPatrickManuelHome;
@@ -315,6 +319,7 @@ villageAction.addEventListener('click',()=>performVillageAction(villageAct));
 villageAlternative.addEventListener('click',()=>performVillageAction(villageOtherAct));
 villageExtra.addEventListener('click',()=>performVillageAction(villageExtraAct));
 villageContinue.addEventListener('click',()=>openVillageRoute());
+villageBushalle.addEventListener('click',goToBushalle);
 villageClose.addEventListener('click',goToWernerFromVillage);
 gralleWindow.addEventListener('click',()=>performVillageAction(peekIntoGralle));
 gralleDoor.addEventListener('click',()=>villageAction.click());
@@ -325,6 +330,22 @@ villageDialog.addEventListener('close',()=>{
 });
 function visitBushalle(){
  showBushalleMemory('Das ist die Bushalle. Hier feiern wir jedes Jahr den Ersten Mai.');
+}
+function canGoToBushalle(){
+ if(state.room==='street')return canVisitVillagePlaces(villagePlaces.bushalle);
+ return gameStarted&&['ground','basement'].includes(state.room)&&!pubClosedForNight()&&
+   !playerAsleep()&&!mustUseWc()&&!eveningScenes.homeward;
+}
+function goToBushalle(){
+ if(!canGoToBushalle()||currentVillagePlace===villagePlaces.bushalle)return;
+ const place=villagePlaces.bushalle;
+ if(villageDialog.open)showVillagePlace(place,place.arrive,true);
+ else if(state.room==='street')walkToVillagePlace(place);
+ else if(state.room==='ground')leavePub(goToBushalle);
+ else travel('landing',()=>{
+   returnToPubYard();
+   if(villageDialog.open)goToBushalle();
+ });
 }
 function showBushalleMemory(words){
  setVillageScene(playerName(),words,'Schiffschaukel ansehen',inspectBushalleSwing,
