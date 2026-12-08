@@ -220,13 +220,16 @@ function heldGlassRim(key,side){
 }
 function isTulipOrColaGlass(key){return ['beer','pepperbeer','asbach','mariacron'].includes(key);}
 function isShortShotGlass(key){return key==='himbi'||key==='pepperwater';}
+function rotateSipPoint([x,y],angle){
+ return [x*Math.cos(angle)-y*Math.sin(angle),x*Math.sin(angle)+y*Math.cos(angle)];
+}
 function glassLipOffset(side,angle,werner,tall=false,frontKey=null){
  const [x,y]=frontKey?heldGlassRim(frontKey,side):
    [tall?(side>0?-4:6):-side*(werner?4:3.2),tall?-4.8:-2.8];
- return [x*Math.cos(angle)-y*Math.sin(angle),x*Math.sin(angle)+y*Math.cos(angle)];
+ return rotateSipPoint([x,y],angle);
 }
 
-function sipArmPose({key,age,spot,held,transfer=false},height,view,lips=null,gesture=null){
+function sipArmPose({key,age,spot,held,transfer=false,rim},height,view,lips=null,gesture=null){
  const {seat,footOffset,facing,face,werner,hogan,bareHip}=view;
  const side=face==='rear'?-1:1;
  const front=view.fixedJoints&&face==='front';
@@ -242,7 +245,8 @@ function sipArmPose({key,age,spot,held,transfer=false},height,view,lips=null,ges
    hogan?[height*.23,-height*.35]:[armSide*height*.16,-height*.43]);
  const mouth=lips??[side*height*(face==='rear'?.095:.06),-height*.82];
  const drinkingAngle=-side*.91;
- const lipOffset=glassLipOffset(side,drinkingAngle,werner,tall,front||isTulipOrColaGlass(key)||isShortShotGlass(key)?key:null);
+ const lipOffset=rim?rotateSipPoint(rim(side),drinkingAngle):
+   glassLipOffset(side,drinkingAngle,werner,tall,front||isTulipOrColaGlass(key)||isShortShotGlass(key)?key:null);
  const mouthGrip=[mouth[0]-lipOffset[0],mouth[1]-lipOffset[1]];
  const tilt=drinkingAngle*smooth((raised-.60)/.40);
  const shoulder=view.shoulder??(hogan?[height*.195,-height*.66]:werner?[height*.125,-height*.76]:

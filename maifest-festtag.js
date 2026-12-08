@@ -299,17 +299,22 @@ function resetMayFestPlayer(){
  mayGuestOffers.hidden=true;
  mayDrinkButton.hidden=true;
 }
+function mayFestGlassDrink(key,age,level,left){
+ const drink=glassSip(key,age,[0,0],level,left,true).drink;
+ const type={rotwein:'wine',weisswein:'whiteWine',sekt:'sekt'}[key];
+ if(type){
+   const scale=.65,top=-2;
+   drink.paint=(x,fill)=>paintMayVisitorDrink(ctx,type,x+2,top,scale,fill);
+   drink.rim=side=>[(side>0?-4:0)+2,top-6*scale];
+ }
+ return drink;
+}
 function mayFestHeldDrink(time){
  const sip=mayFestSip;
  const key=sip?.key??heldMayOrder();
  if(!key)return null;
  const frame=sip?servingDrinkFrame(key,time-sip.begin):{age:0,level:1,left:1};
- const drink=glassSip(key,frame.age,[0,0],frame.level,frame.left,true).drink;
- if(key==='rotwein'||key==='weisswein'||key==='sekt'){
-   const type=key==='rotwein'?'wine':key==='weisswein'?'whiteWine':'sekt';
-   drink.paint=(x,level)=>paintMayVisitorDrink(ctx,type,x+2,-2,.65,level);
- }
- return drink;
+ return mayFestGlassDrink(key,frame.age,frame.level,frame.left);
 }
 function beginMayFestSip(key){
  const begin=performance.now()/1000;
