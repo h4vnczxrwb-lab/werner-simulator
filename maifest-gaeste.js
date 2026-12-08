@@ -174,7 +174,7 @@ function paintMayVisitorDrink(p,type,x,y,scale,level=1){
    return;
  }
  p.save();
- p.translate(Math.round(x),Math.round(y));
+ p.translate(x,y);
  p.scale(scale,scale);
  const white=type!=='wine';
  const {rim,width,bowl,foot,base}=mayStemGlass(type);
@@ -289,6 +289,25 @@ function festivalGuestBody(p,model,height){
  for(const leg of model.legs)p.drawImage(leg.layer,left,top,width,height);
  return {scale,width,left,top,shoulders};
 }
+const festivalGripSkins=new WeakMap();
+function festivalGripSkin(model){
+ if(!model)return;
+ if(festivalGripSkins.has(model))return festivalGripSkins.get(model);
+ const arm=model.arms[0];
+ const [x,y]=arm.points.at(-1);
+ const left=Math.max(0,Math.floor(x)-3),top=Math.max(0,Math.floor(y)-2);
+ const pixels=arm.layer.getContext('2d').getImageData(left,top,
+   Math.min(7,model.width-left),Math.min(5,model.height-top)).data;
+ const colors=[];
+ for(let i=0;i<pixels.length;i+=4){
+   const [r,g,b,a]=pixels.subarray(i,i+4);
+   if(a>180&&r>g+15&&g>b+7&&r>=100)colors.push([r,g,b]);
+ }
+ colors.sort((a,b)=>a[0]-b[0]);
+ const skin=colors.length?[.2,.5,.8].map(q=>'rgb('+colors[Math.floor((colors.length-1)*q)].join(',')+')'):undefined;
+ festivalGripSkins.set(model,skin);
+ return skin;
+}
 function paintFestivalGuestGlass(p,name,model,height,drink){
  if(!model)return;
  withPaintContext(p,()=>{
@@ -304,7 +323,7 @@ function paintFestivalGuestGlass(p,name,model,height,drink){
    paintSeatedUpperBody(model,[left,top,width,model.torsoEnd*scale],name,false,false);
    p.restore();
    paintSeatedArm(model.arms[0],model,pose.shoulder,pose.elbow,pose.hand,scale);
-   drawSippingArm(null,height,drink,pose);
+   drawSippingArm(null,height,drink.stemGrip?{...drink,gripSkin:festivalGripSkin(model)}:drink,pose);
  });
 }
 function paintKerbBoothShooter(p,guest,height,face){
@@ -337,7 +356,8 @@ function paintFestivalWalk(p,model,height,time,drink,prize=null,food=null){
  if(!model)return;
  const stride=mayVisitorMotion.matches?0:Math.sin(time*7.7);
  withPaintContext(p,()=>{
-   const carry=drink?hand=>drawSippingArm(null,height,drink,{side:1,hand,tilt:0,gripped:true}):
+   const held=drink?.stemGrip?{...drink,gripSkin:festivalGripSkin(model)}:drink;
+   const carry=held?hand=>drawSippingArm(null,height,held,{side:1,hand,tilt:0,gripped:true}):
      prize?hand=>paintMayGuestPrize(p,prize,...hand,height/108):
      food==='bratwurst'?hand=>paintMayVisitorBratwurst(p,...hand,height/90,false,false):null;
    paintEveningWalkModel(model,height,stride,p,carry);
@@ -384,6 +404,7 @@ function paintMayVisitor(p,guest,t){
    if(name&&armArtwork(art,null,name,false)){
      withPaintContext(p,()=>{
        p.scale(height/standardHeight,height/standardHeight);
+       if(held.stemGrip)held.gripSkin=festivalGripSkin(seatedStandingSprite(art,null,name));
        drawGlassSip(art,null,[-standardWidth/2,-standardHeight,standardWidth,standardHeight],
          originalName,standardHeight,held,sipView(null,standardHeight,face));
      });
@@ -519,6 +540,7 @@ function paintMayFestPlayer(p,t,placement=null){
      const carry=drink?{...drink,age:0,level:glassLevel(drink)}:null;
      paintFestivalWalk(p,seatedStandingSprite(art,null,name),height,t,carry);
    }else if(drink){
+     if(drink.stemGrip)drink.gripSkin=festivalGripSkin(seatedStandingSprite(art,null,name));
      drawGlassSip(art,null,[-Math.round(width/2),-height,width,height],name,height,drink,
        sipView(null,height,face),art===shirtlessArt[name]);
    }else p.drawImage(art,-Math.round(width/2),-height,width,height);

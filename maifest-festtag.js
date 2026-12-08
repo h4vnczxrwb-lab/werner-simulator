@@ -343,9 +343,14 @@ function mayFestGlassDrink(key,age,level,left){
    };
    drink.rim=side=>[(side>0?-4:0)+2,-5*scale];
  }else if(type){
-   const scale=type==='sekt'?.62:.49,top=-2;
-   drink.paint=(x,fill)=>paintMayVisitorDrink(ctx,type,x+2,top,scale,fill);
-   drink.rim=side=>[(side>0?-4:0)+2,top+mayStemGlass(type).rim*scale];
+   const scale=type==='sekt'?.62:.49;
+   const {rim,bowl,foot}=mayStemGlass(type);
+   // The midpoint of the stem sits inside the hand in the same local space
+   // used to rotate the glass and to bring its rim to the lips.
+   const top=-(bowl+(foot-bowl)*.48)*scale;
+   drink.paint=(_x,fill)=>paintMayVisitorDrink(ctx,type,0,top,scale,fill);
+   drink.rim=()=>[0,top+rim*scale];
+   drink.stemGrip=true;
  }
  return drink;
 }

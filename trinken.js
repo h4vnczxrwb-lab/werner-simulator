@@ -329,6 +329,18 @@ function seatedArmArtwork(name,bare,shirt){
  return {skin,jointed:true,armScale:name==='Raymundo'?.083:name==='Hogan'?.077:.071,
    sleeve,sleeveLength:({Manu:1.75,Idde:1.88,Michael:1.88,GastBraun:1.86,GastPflaume:1.92,Elleg:1.8})[name]??.57};
 }
+function drawStemGlassGrip(height,side,skin){
+ const scale=height/42;
+ const [shadow,mid,light]=skin??['#945538','#c58a63','#eab087'];
+ ctx.save();
+ ctx.scale(side*scale,scale);
+ // Fingers overlap the stem. The bowl and foot remain visible on either side.
+ oval(-.34,.04,1.18,.79,shadow);
+ oval(-.17,-.18,.95,.62,mid);
+ line([[-.75,-.53],[.31,-.52],[.68,-.25]],light,.44);
+ line([[-.51,.34],[.49,.34]],shadow,.28);
+ ctx.restore();
+}
 function drawSippingArm(artwork,height,drink,pose,gesture=null){
  const {side,hand,shoulder,elbow,tilt,gripped}=pose;
  const [hx,hy]=hand;
@@ -371,6 +383,7 @@ function drawSippingArm(artwork,height,drink,pose,gesture=null){
    const large=weizen||mass;
    if(drink.paint)drink.paint(glassX,glassLevel(drink));
    else drinkSprite(drink.key,glassX,large?0:-3,glassLevel(drink));
+   if(drink.stemGrip)drawStemGlassGrip(height,side,drink.gripSkin??artwork?.skin);
    if(!drink.paint&&Math.abs(tilt)>.25){
      const beer=mass||['beer','pepperbeer'].includes(drink.key);
      const small=isShortShotGlass(drink.key);
@@ -382,6 +395,7 @@ function drawSippingArm(artwork,height,drink,pose,gesture=null){
    }
    ctx.restore();
  }
+ if(drink?.stemGrip&&gripped)return;
  if(artwork?.jointed){
    oval(hx,hy,height*.028,height*.026,artwork.skin[0]);
    oval(hx,hy-.25,height*.022,height*.019,artwork.skin[1]);
