@@ -219,9 +219,45 @@ function paintMayGuestPrize(p,prize,x,y,ratio,pour=0){
  }
  p.restore();
 }
+function paintKerbRearShooter(p,guest,art,cell,time){
+ const {sprite,height,aim,x,y}=guest;
+ const name=kerbGuests[sprite].name;
+ const model=seatedStandingSprite(art,cell,name);
+ if(!model)return;
+ const scale=height/model.height;
+ const width=model.width*scale;
+ const origin=-model.center*scale;
+ const [targetX,targetY]=[aim[0]-x,aim[1]-y];
+ const side=targetX<0?0:1;
+ const shoulders=model.arms.map(({points:[joint]})=>[joint[0]*scale+origin,joint[1]*scale-height]);
+ const shoulder=shoulders[side];
+ const angle=Math.atan2(targetY-shoulder[1],targetX-shoulder[0]);
+ const shotAge=(time+sprite*.74)%3.1;
+ const flash=shotAge>=.78&&shotAge<.925;
+ const length=Math.min(height/130,Math.hypot(targetX-shoulder[0],targetY-shoulder[1])/75);
+ const along=distance=>[shoulder[0]+Math.cos(angle)*distance*length,shoulder[1]+Math.sin(angle)*distance*length];
+ const hands=[along(side===0?19:35),along(side===1?19:35)];
+ const [sx,sy,sw]=cell;
+ p.drawImage(art,sx,sy+model.hip,sw,model.height-model.hip,
+   origin,-height+model.hip*scale,width,height-model.hip*scale);
+ withPaintContext(p,()=>{
+   for(const [index,arm] of model.arms.entries()){
+     const {elbow,hand}=fixedArmJoints(shoulders[index],hands[index],height,index===0?-1:1);
+     paintSeatedArm(arm,model,shoulders[index],elbow,hand,scale);
+   }
+   paintSeatedUpperBody(model,[origin,-height,width,model.torsoEnd*scale],name,true,false);
+ });
+ const [gripX,gripY]=along(19);
+ p.save();
+ p.translate(gripX,gripY);
+ p.rotate(angle);
+ p.scale(length,length);
+ paintMayBoothRifle(p,flash);
+ p.restore();
+}
+
 function paintMayVisitor(p,guest,t){
- const {x,y,walking,sprite,name,drink,playing,biteAge,prize,rest,aim}=guest;
- const face=playing&&aim?(aim[0]<x?-1:1):guest.face;
+ const {x,y,walking,sprite,name,drink,playing,biteAge,prize,rest,aim,face}=guest;
  const height=guest.height??Math.round(36+(y-280)*.14);
  const bob=walking&&!mayVisitorMotion.matches?Math.round(Math.abs(Math.sin(t*9+x*.04))*2):0;
  const art=name?characterArt[name]:kerbGuestArt;
@@ -234,16 +270,35 @@ function paintMayVisitor(p,guest,t){
  p.fill();
  p.save();
  p.translate(Math.round(x),Math.round(y)-bob);
+ if(playing&&aim){
+   paintKerbRearShooter(p,guest,art,[sx,sy,sw,sh],t);
+   p.restore();
+   return;
+ }
  p.scale(face,1);
  if(guest.boothShot&&ellegPoseArt.naturalWidth){
    paintMayElekShot(p,height,guest.boothShot);
+ }else if(name&&drink&&!prize&&drink!=='bratwurst'){
+   const standardHeight=spriteHeight(name);
+   const standardWidth=Math.round(standardHeight*sw/sh);
+   const key={wine:'rotwein',whiteWine:'weisswein',asbach:'asbach',sekt:'sekt'}[drink]??'beer';
+   const age=mayVisitorMotion.matches||walking?0:Math.max(0,(t+name.length)%10-6);
+   const held=glassSip(key,age,[0,0],.9,.55,true).drink;
+   if(['wine','whiteWine','sekt'].includes(drink)){
+     held.paint=(glassX,level)=>paintMayVisitorDrink(ctx,drink,glassX+2,-2,.65,level);
+   }
+   withPaintContext(p,()=>{
+     p.scale(height/standardHeight,height/standardHeight);
+     drawGlassSip(art,null,[-standardWidth/2,-standardHeight,standardWidth,standardHeight],
+       name,standardHeight,held,sipView(null,standardHeight,face));
+   });
  }else if((drink||prize||playing)&&kerbPoseArt.naturalWidth){
    const column=kerbGuestSpriteIndex(sprite);
    const shotAge=(t+sprite*.74)%3.1;
    const bratwurst=drink==='bratwurst';
    const bite=bratwurst&&(biteAge>=1.15&&biteAge<2.2||biteAge>=3.3&&biteAge<4.2);
    const winnerSips=prize==='sekt'&&rest>=3.3&&rest<5.4;
-   const raised=winnerSips||guest.toast>=2.6&&guest.toast<5.3||playing&&(aim||shotAge<1.6)||bite||drink&&!bratwurst&&!walking&&(t+sprite*2)%12>9.7;
+   const raised=winnerSips||guest.toast>=2.6&&guest.toast<5.3||playing&&shotAge<1.6||bite||drink&&!bratwurst&&!walking&&(t+sprite*2)%12>9.7;
    const row=raised?1:0;
    const ratio=height/108;
    p.drawImage(kerbPoseArt,column*48,row*108,48,108,Math.round(-24*ratio),-height,Math.round(48*ratio),height);
@@ -264,12 +319,7 @@ function paintMayVisitor(p,guest,t){
      p.save();
      p.scale(ratio,ratio);
      p.translate(hx,hy);
-     if(aim){
-       const targetX=(aim[0]-x)*face/ratio-hx;
-       const targetY=(aim[1]-y+bob)/ratio-hy;
-       p.rotate(Math.atan2(targetY,Math.max(4,targetX)));
-       p.scale(.63,.77);
-     }else p.rotate(raised?.12:.49);
+     p.rotate(raised?.12:.49);
      paintMayBoothRifle(p,shotAge>=.78&&shotAge<.925);
      p.restore();
    }

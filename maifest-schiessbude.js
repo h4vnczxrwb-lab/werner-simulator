@@ -65,6 +65,9 @@ function mayBoothTargets(game,now){
    targets=game.start===null?
      [{id:-1,type:'boar',x:457,y:262,w:34,h:19},{id:-2,type:'hare',x:230,y:198,w:17,h:26}]:
      mayBoothSwineTargets(age);
+   if(game.venue==='kerb')targets=targets.map(target=>({
+     ...target,w:target.w*.75,h:target.h*.75,y:target.y+target.h*.25,scale:.75,
+   }));
  }else if(game.station==='sterne'){
    const {x,y}=mayBoothCenter;
    targets=mayBoothColors.map((color,id)=>{
@@ -152,6 +155,14 @@ function paintMayBoothAnimal(type,p=mayFestPaint){
    mayFestRect('#594a44',-1,21,6,7,p);
  }
 }
+function paintMayBoothSleeve(p,x,y,width,height){
+ const left=x-width/2,top=y-height/2;
+ mayFestRect('#66594f',left-width*.11,top,width*1.22,height,p);
+ mayFestRect('#e6dfce',left,top+height*.05,width,height*.91,p);
+ mayFestRect('#fff8e4',left+width*.11,top+height*.12,width*.28,height*.74,p);
+ mayFestRect('#ae9e89',left+width*.77,top+height*.18,width*.22,height*.69,p);
+ mayFestRect('#9b8b79',left+width*.15,top+height*.83,width*.7,height*.11,p);
+}
 function paintMayBoothTube(id){
  const p=mayFestPaint;
  if(id%2===0){
@@ -175,17 +186,14 @@ function paintMayBoothTube(id){
    mayFestRect('#dd8563',-4,-76,2,17);
    p.restore();
  }
- mayFestRect('#554047',-9,-29,18,56);
- mayFestRect('#cabc9c',-7,-27,14,52);
- mayFestRect('#fff0c8',-5,-25,3,47);
- mayFestRect('#817060',4,-24,2,48);
- mayFestRect('#423138',-7,25,14,5);
+ paintMayBoothSleeve(p,0,0,16,56);
 }
 function paintMayBoothTarget(target,drop=0){
  const p=mayFestPaint;
  p.save();
  p.translate(target.x,target.y+drop*drop*102);
  if(drop)p.rotate((target.id%2?1:-1)*drop*1.35);
+ if(target.scale)p.scale(target.scale,target.scale);
  if(target.type==='boar'||target.type==='hare')paintMayBoothAnimal(target.type);
  else if(target.type==='tube')paintMayBoothTube(target.id);
  else{

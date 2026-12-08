@@ -268,8 +268,8 @@ function openKerbYardFair(){
 function showKerbYardFair(){
  if(!kerbYardFairAvailable())return;
  kerbYardFair=true;
- pubYardScene.width=640;
- pubYardScene.height=480;
+ pubYardScene.width=960;
+ pubYardScene.height=720;
  villageTitle.textContent='Kerb · Im Hinterhof';
  setVillageScene(playerName(),'Hinter der Mauer ist die Kerb in vollem Gang. In der Halle gibt’s Bier und Bratwurst im Brötchen.',
    'An der Schießbude spielen',()=>openMayFestGame('booth'),
@@ -452,14 +452,14 @@ const kerbYardFairGuests=[
  {sprite:5,x:217,y:206,face:-1},
 ];
 const kerbYardBoothLanes=[
- {path:[[217,190],[245,183],[255,171]],aim:[261,137]},
- {path:[[215,206],[263,190],[273,177]],aim:[280,134]},
- {path:[[228,220],[280,205],[290,182]],aim:[294,140]},
+ {path:[[217,190],[243,182],[251,170]],aim:[262,136]},
+ {path:[[215,206],[260,191],[269,176]],aim:[279,135]},
+ {path:[[228,220],[278,204],[286,182]],aim:[296,141]},
 ];
 const kerbYardHallSeats=[
- {name:'Kai',path:[[145,165],[185,151],[186,140],[176,141]],offset:2,face:1,drink:'beer'},
- {name:'Holger',path:[[215,168],[190,151],[190,142],[197,138]],offset:10,face:-1,drink:'wine'},
- {name:'Raymundo',path:[[202,173],[190,153],[190,144],[205,141]],offset:18,face:-1,drink:'beer'},
+ {name:'Kai',path:[[145,165],[186,151],[183,145]],seat:[183,135],offset:2,direction:'west'},
+ {name:'Holger',path:[[215,168],[190,151],[199,145]],seat:[199,135.2],offset:10,direction:'north'},
+ {name:'Raymundo',path:[[202,173],[194,151],[207,146]],seat:[207,136],offset:18,direction:'west'},
 ];
 const kerbYardCounterStaff=['Lissy','Erich'];
 const kerbBarHelperArt=new Image();
@@ -468,7 +468,7 @@ const kerbBoothPropsArt=new Image();
 kerbBoothPropsArt.src='./kerb-budenrequisiten.webp';
 let kerbYardBoothVisitors,kerbYardHallVisitors;
 function kerbHallGuestAt(guest,time){
- const {toward,away,offset,name,face,drink}=guest;
+ const {toward,away,offset,name,direction,seat}=guest;
  const pause=15;
  const elapsed=(time+offset)%(toward.duration+pause+away.duration+3);
  const seatAge=elapsed-toward.duration;
@@ -478,21 +478,24 @@ function kerbHallGuestAt(guest,time){
  const [x,y]=along(walk,progress);
  const [nextX]=along(walk,progress+.03);
  const seated=!leaving&&seatAge>=0;
- return {name,x,y,height:Math.round(22+(y-141)*.18),face:seated?face:Math.sign(nextX-x)||face,
-   hall:true,walking:!seated&&progress<1,seated,drinkType:drink,seatAge,hidden:leaving&&progress>=1};
+ return {name,x,y,height:Math.round(22+(y-141)*.18),face:seated?direction==='west'?-1:1:Math.sign(nextX-x)||1,
+   hall:true,walking:!seated&&progress<1,seated,direction,seat,seatAge,hidden:leaving&&progress>=1};
 }
 function paintKerbHallPatron(p,guest,time){
  if(!guest.seated){paintMayVisitor(p,guest,time);return;}
- const {name,height,face,drinkType,seatAge,x,y}=guest;
+ const {name,height,face,seatAge,seat:[benchX,benchY],direction}=guest;
  const art=characterArt[name];
  if(!art?.naturalWidth)return;
- const sip=(seatAge+1)%7;
- const lift=pubYardMotion.matches?.25:.28+.69*smooth((sip-2.0)/.72)*(1-smooth((sip-3.54)/.7));
+ const model=seatedStandingSprite(art,null,name);
+ if(!model)return;
+ const seatedHeight=height*seatedScale;
+ const hipOffset=seatedHeight*(model.joints?1-torsoFraction:.42);
+ const age=pubYardMotion.matches?0:Math.max(0,(seatAge+1)%7-2);
+ const drink=glassSip('beer',age,[0,0],.85,.56,true);
  withPaintContext(p,()=>{
-   p.translate(x,y);
-   p.scale(face,1);
-   const seatGesture={lift,prop:(hx,hy)=>paintMayVisitorDrink(p,drinkType,hx,hy-2,drinkType==='beer'?.56:.35,.85)};
-   paintSeatedFigure(art,null,name,height,{}, {seatGesture},time,face);
+   p.translate(benchX,benchY+hipOffset);
+   p.scale(face,seatedScale);
+   paintSeatedFigure(art,null,name,height,{direction},drink,time,face);
  });
 }
 function paintKerbCounterStaff(p,crew,time){
@@ -534,17 +537,18 @@ function paintKerbBoothProp(p,cell,x,y,size){
 function paintKerbBoothRail(p,time){
  p.save();
  p.beginPath();
- p.rect(248,128,20,17);
+ p.rect(252,128,14,12);
  p.clip();
- // The silhouettes ride on the upper edge of the metal guide rail.
- mayVisitorPixels(p,'#3b2a25',[[248,141,20,3]]);
- mayVisitorPixels(p,'#a28869',[[249,141,18,.55],[249,143,18,.55]]);
+ // The drive and the ends of the moving targets sit behind the inner rails.
+ mayVisitorPixels(p,'#352620',[[252,137.5,14,2.4]]);
+ mayVisitorPixels(p,'#87705c',[[252,137.5,14,.55],[252,139.2,14,.5]]);
  for(let i=0;i<3;i++){
-   const x=271-(time*4.4+i*8)%25;
-   paintKerbBoothProp(p,i===1?0:1,x,136.5,10);
-   mayVisitorPixels(p,'#7c6d60',[[x-.35,140.5,.7,1.8]]);
+   const x=269-(time*3.4+i*7)%21;
+   paintKerbBoothProp(p,i===1?0:1,x,134.25,6.6);
+   mayVisitorPixels(p,'#82715f',[[x-.28,137,.56,1.3]]);
  }
  p.restore();
+ mayVisitorPixels(p,'#493122',[[251.25,131.5,.75,8],[266,131.5,.75,8]]);
 }
 function paintKerbBoothDisplay(p,time,includeHost=true){
  const t=pubYardMotion.matches?0:time;
@@ -567,7 +571,18 @@ function paintKerbBoothDisplay(p,time,includeHost=true){
    paintKerbBoothProp(p,3,Math.cos(angle)*4.2,Math.sin(angle)*4.2,4.3);
  }
  p.restore();
- for(let i=0;i<4;i++)paintKerbBoothProp(p,i%2===0?4:5,285+i*4.2,138+i*.33,8.5);
+ for(let i=0;i<4;i++){
+   const x=285+i*4.2,y=140+i*.33;
+   if(i%2===0)paintKerbBoothProp(p,4,x,y-3.1,7.8);
+   else{
+     p.save();
+     p.translate(x,y-2.8);
+     p.rotate(Math.PI);
+     paintKerbBoothProp(p,5,0,0,7.8);
+     p.restore();
+   }
+   paintMayBoothSleeve(p,x,y,1.55,3.8);
+ }
  p.restore();
  if(includeHost){
    // The wooden lip masks the bottom of her apron as she walks behind it.
@@ -595,7 +610,10 @@ function paintKerbYardFair(p,time,withPlayer=false){
  const guests=[...kerbYardFairGuests.map((guest,index)=>{
    const sway=pubYardMotion.matches?0:Math.sin(time*.7+index)*2;
    return {...guest,x:guest.x+sway};
- }),...visitors].map(guest=>({...guest,height:Math.round(27+(guest.y-145)*.20)}));
+ }),...visitors].map(guest=>{
+   const atCounter=guest.aim?smooth((guest.x-229)/21):0;
+   return {...guest,height:Math.round(27+(guest.y-145)*.20+atCounter*11)};
+ });
  if(withPlayer)updateFestivalToast('kerb',visitors,guests,performance.now());
  const crew=kerbYardCounterStaff.map((name,index)=>({
    name,counter:true,x:108+index*17,y:140,height:27,face:index?-1:1,
