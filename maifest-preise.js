@@ -20,27 +20,35 @@ const mayBoothSektAsset=new Image();
 mayBoothSektAsset.src='./'+mayBoothPrizes.sekt.art;
 
 function paintMayPrizeRose(p){
- mayVisitorPixels(p,'#35503b',[[-1,-5,2,21],[-6,1,6,2],[0,6,5,3],[-7,0,3,2]]);
- mayVisitorPixels(p,'#779455',[[0,-5,1,20],[-5,1,4,1],[1,6,4,1]]);
- mayVisitorPixels(p,'#4e2a35',[[-5,-12,10,5],[-4,-14,8,2],[-3,-7,7,3]]);
- mayVisitorPixels(p,'#b64457',[[-4,-12,8,4],[-3,-14,7,3],[-1,-7,4,2]]);
- mayVisitorPixels(p,'#de7480',[[-3,-13,4,2],[1,-10,3,2]]);
- mayVisitorPixels(p,'#873645',[[-1,-11,3,2],[-3,-8,3,1]]);
+ mayPrizeShape(p,'#3f5b38',[[-1,13],[-.3,-8],[1,-8],[.8,13]]);
+ mayPrizeShape(p,'#637a46',[[0,5],[-5,4],[-8,-1],[-3,0],[0,2],[5,-1],[7,0],[4,4]]);
+ mayPrizeShape(p,'#52643c',[[-3,-7],[-4,-3],[0,-4],[2,-3],[4,-7]]);
+ mayPrizeShape(p,'#6f303c',[[-6,-12],[-4,-15],[0,-14],[4,-15],[6,-12],[4,-8],[1,-5],[-3,-7]]);
+ mayPrizeShape(p,'#b74558',[[-5,-12],[-3,-14],[1,-13],[4,-14],[5,-11],[2,-8],[-1,-7],[-4,-9]]);
+ mayPrizeShape(p,'#dd7e80',[[-4,-12],[-2,-13],[1,-11],[4,-12],[2,-10],[0,-9],[-2,-11]]);
 }
-
+function paintMayPrizeScrewdriver(p){
+ mayPrizeShape(p,'#514c4d',[[-1,-18],[1,-18],[1.5,-16],[1,1],[-1.5,1],[-1.5,-16]]);
+ mayPrizeShape(p,'#d7c6a9',[[-.5,-17],[.8,-16],[.7,1],[-.5,1]]);
+ mayPrizeShape(p,'#562d34',[[-2,0],[2,0],[3.5,3],[3.1,10],[2,13],[-1,14],[-3,12],[-3.4,4]]);
+ mayPrizeShape(p,'#b35f49',[[-1.5,2],[1,2],[2,4],[1.8,10],[.5,12],[-1.4,11],[-2,4]]);
+ mayPrizeShape(p,'#dd9369',[[-1.3,3],[-.2,3],[-.25,10],[-1.2,10]]);
+}
+function mayPrizeShape(p,color,points){
+ p.beginPath();
+ p.moveTo(...points[0]);
+ for(const point of points.slice(1))p.lineTo(...point);
+ p.closePath();
+ p.fillStyle=color;
+ p.fill();
+}
 function mayBoothGiftArt(key){
  const canvas=document.createElement('canvas');
  canvas.width=64;canvas.height=80;
  const p=canvas.getContext('2d');
  p.translate(32,40);p.rotate(.48);p.scale(2,2);
  if(key==='blume')paintMayPrizeRose(p);
- else{
-   mayVisitorPixels(p,'#51525a',[[-1,-16,2,19],[-2,-16,4,3]]);
-   mayVisitorPixels(p,'#d7cabe',[[0,-15,1,16]]);
-   mayVisitorPixels(p,'#552f36',[[-4,1,8,16],[-3,0,6,1],[-3,17,6,1]]);
-   mayVisitorPixels(p,'#a74e43',[[-3,2,6,14]]);
-   mayVisitorPixels(p,'#dc8065',[[-2,3,1,12],[0,3,1,11]]);
- }
+ else paintMayPrizeScrewdriver(p);
  return canvas.toDataURL();
 }
 

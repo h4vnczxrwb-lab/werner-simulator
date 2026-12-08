@@ -538,7 +538,11 @@ function walkUpToChurch(){
 }
 function visitVillageChurch(){
  discoverDetail('Rimhorner Kirche');
- setVillageScene(playerName(),'Hier wurden wir konfirmiert. Die Lizenz zum Alkohol gab’s von Schott’s Inge.',
+ const name=playerName();
+ const memory=name==='Raymundo'?
+   'Hier wurdet ihr konfirmiert. Die Lizenz zum Alkohol gab’s von Schott’s Inge. Ich bin katholisch. Meine Firmung war in einer anderen Kirche.':
+   'Hier wurden wir konfirmiert. Die Lizenz zum Alkohol gab’s von Schott’s Inge.';
+ setVillageScene(name,memory,
    'In die Kirche gehen',enterVillageChurch,
    ['Runter zum Jugendtreff',()=>showVillagePlace(villagePlaces.youthClub,visitYouthClub,true)]);
 }

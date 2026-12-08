@@ -158,7 +158,8 @@ function refreshMayGuestChatter(time){
  const line=beat<5.5?0:1;
  const speaker=talk.speakers[line];
  const guest=mayVisitorHangouts.find(person=>person.sprite===speaker);
- const active=beat<11&&atMayFestVenue()&&!mayElekAtBooth&&!storyChoiceDialog.open&&!inventoryDialog.open;
+ const active=beat<11&&atMayFestVenue()&&!mayElekAtBooth&&!villagePicture.hasAttribute('data-may-hall')&&
+   !storyChoiceDialog.open&&!inventoryDialog.open;
  mayGuestChatter.hidden=!active;
  if(!active)return;
  const signature=talkIndex+':'+line;
