@@ -332,9 +332,9 @@ function mayFestGlassDrink(key,age,level,left){
  const drink=glassSip(key,age,[0,0],level,left,true).drink;
  const type={rotwein:'wine',weisswein:'whiteWine',sekt:'sekt'}[key];
  if(type){
-   const scale=.65,top=-2;
+   const scale=type==='sekt'?.62:.49,top=-2;
    drink.paint=(x,fill)=>paintMayVisitorDrink(ctx,type,x+2,top,scale,fill);
-   drink.rim=side=>[(side>0?-4:0)+2,top-6*scale];
+   drink.rim=side=>[(side>0?-4:0)+2,top+mayStemGlass(type).rim*scale];
  }
  return drink;
 }

@@ -459,9 +459,9 @@ const kerbYardBoothLanes=[
  {path:[[228,220],[265,201],[274,187]],station:'tube'},
 ];
 const kerbYardHallSeats=[
- {name:'Kai',path:[[145,165],[186,151],[183,142]],bench:[182.8,134.8],glass:[178,130.9],offset:2,direction:'west'},
- {name:'Holger',path:[[215,168],[185,151],[171,147],[166,143]],bench:[166,134.7],glass:[171,130.4],offset:10,direction:'east'},
- {name:'Raymundo',path:[[202,173],[194,151],[197,144]],bench:[197.3,135.2],glass:[202.5,132.4],offset:18,direction:'east'},
+ {name:'Kai',path:[[122,135],[137,152],[186,151],[183,142]],bench:[182.8,134.8],glass:[178,130.9],offset:2,direction:'west'},
+ {name:'Holger',path:[[123,136],[137,152],[171,147],[166,143]],bench:[166,134.7],glass:[171,130.4],offset:10,direction:'east'},
+ {name:'Raymundo',path:[[125,136],[137,152],[195,151],[202,143]],bench:[202.9,136.3],glass:[208.7,133.7],offset:18,direction:'east'},
 ];
 const kerbYardCounterStaff=['Lissy','Erich'];
 const kerbBarHelperArt=new Image();
@@ -481,21 +481,15 @@ function kerbHallGuestAt(guest,time){
  const [nextX]=along(walk,progress+.03);
  const seated=!leaving&&seatAge>=0;
  return {name,x,y,height:Math.round(22+(y-141)*.18),face:seated?direction==='west'?-1:1:Math.sign(nextX-x)||1,
-   hall:true,walking:!seated&&progress<1,seated,direction,bench,glass,seatAge,hidden:leaving&&progress>=1};
+   hall:true,walking:!seated&&progress<1,seated,direction,bench,glass,seatAge,
+   drink:!seated&&progress<1?'beer':null,drinkFrame:leaving?emptyFestivalGlass:fullFestivalGlass,hidden:leaving&&progress>=1};
 }
 function paintKerbHallPatron(p,guest,time){
  const {name,height,face,seatAge,bench:[benchX,benchY],glass:[glassX,glassY],direction}=guest;
  const art=characterArt[name];
  if(!art?.naturalWidth)return;
  const standardHeight=spriteHeight(name);
- if(!guest.seated){
-   withPaintContext(p,()=>{
-     p.translate(guest.x,guest.y);
-     p.scale(height/standardHeight,height/standardHeight);
-     drawCharacter(art,0,0,standardHeight,time,guest.walking,face,null,false,name);
-   });
-   return;
- }
+ if(!guest.seated){paintMayVisitor(p,guest,time);return;}
  const model=seatedStandingSprite(art,null,name);
  if(!model)return;
  const scale=(height-2)/standardHeight;
@@ -505,12 +499,13 @@ function paintKerbHallPatron(p,guest,time){
  // Match the native tavern coordinates: the glass spot is relative to the seat,
  // and the renderer applies the seat's foot offset and horizontal mirror.
  const spot=[(glassX-benchX)/scale-2,(glassY-originY)/scale-7];
- const sip=pubYardMotion.matches?-1:(seatAge+name.length*.87)%10-3.7;
- const arm=sip>=0&&sip<sipDuration?glassSip('beer',sip,spot,.85,.56):null;
+ const frame=festivalGlassFrame('beer',seatAge-1);
+ const sip=pubYardMotion.matches?-1:frame.age;
+ const arm=sip>=0&&sip<sipDuration?glassSip('beer',sip,spot,frame.level,frame.left):null;
  withPaintContext(p,()=>{
    p.translate(benchX,originY);
    p.scale(scale,scale);
-   if(!glassIsHeld(sip))drinkSprite('beer',...spot,sip<glassOnTable?.85:.56);
+   if(!glassIsHeld(sip))drinkSprite('beer',...spot,sip<glassOnTable?frame.level:frame.left);
    drawCharacter(art,0,0,standardHeight,time,false,face,null,false,name,arm,seat);
  });
 }
@@ -633,10 +628,8 @@ function paintKerbYardFair(p,time,withPlayer=false){
    ...guest,toward:walkPlan(guest.path,10),away:walkPlan(guest.path.slice().reverse(),10),
  }));
  const visitors=kerbYardBoothVisitors.map(visitor=>({...mayVisitorAt(visitor,time),aim:kerbBoothAim(visitor.station,time)}));
- const guests=[...kerbYardFairGuests.map((guest,index)=>{
-   const sway=pubYardMotion.matches?0:Math.sin(time*.7+index)*2;
-   return {...guest,x:guest.x+sway};
- }),...visitors].map(guest=>{
+ const guests=[...kerbYardFairGuests.map((guest,index)=>guest.drink?
+   festivalDrinkGuest(guest,time,[[guest.x,guest.y],[136,157],[126,143],[121+index,135]],13,index):guest),...visitors].map(guest=>{
    const atCounter=guest.aim?smooth((guest.x-229)/21):0;
    return {...guest,height:Math.round(27+(guest.y-145)*.20+atCounter*11)};
  });

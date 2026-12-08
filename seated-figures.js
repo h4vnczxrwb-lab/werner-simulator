@@ -42,12 +42,12 @@ function figurePath(points,color,c=ctx){
  c.fill();
 }
 
-function seatedStandingSprite(art,cell,name){
+function seatedStandingSprite(art,cell,name,cutOverride){
  if(!art)return null;
  const frame=cell??[0,0,art.naturalWidth??art.width,art.naturalHeight??art.height];
  const [left,top,width,height]=frame;
  if(!width||!height)return null;
- const key=[name,...frame].join('/');
+ const key=[name,...frame,...(cutOverride??[])].join('/');
  const cache=seatedSpriteCache.get(art)??new Map();
  if(cache.has(key))return cache.get(key);
  const surface=()=>{
@@ -62,7 +62,7 @@ function seatedStandingSprite(art,cell,name){
  const original=sourcePaint.getImageData(0,0,width,height).data;
  const joints=name==='Holger'&&height===108&&width>=39&&width<=40?holgerSeatJoints:null;
  const centerOffset=(width-40)/2;
- const [shoulderAt,hipAt,handAt,leftCut,rightCut]=seatedSpriteCuts[name]??[.25,.49,.63,.29,.73];
+ const [shoulderAt,hipAt,handAt,leftCut,rightCut]=cutOverride??seatedSpriteCuts[name]??[.25,.49,.63,.29,.73];
  const shoulder=joints?.shoulder??Math.round(height*shoulderAt);
  const hip=joints?.hip??Math.round(height*hipAt);
  const hand=Math.min(height-1,Math.round(height*handAt));

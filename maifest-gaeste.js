@@ -77,9 +77,46 @@ function showMayFestVisitors(visible){
  if(!mayVisitorFrame)mayVisitorFrame=requestAnimationFrame(paintMayFestVisitors);
 }
 
+const festivalDrinkWalks=new WeakMap();
+const festivalDrinkInterval=sipDuration+.7;
+const emptyFestivalGlass={age:0,level:0,left:0};
+const fullFestivalGlass={age:0,level:1,left:1};
+function festivalGlassKey(type){return {wine:'rotwein',whiteWine:'weisswein'}[type]??type;}
+function festivalGlassDuration(type){
+ return (drinkSips[festivalGlassKey(type)]??1)*festivalDrinkInterval;
+}
+function festivalGlassFrame(type,time){
+ const count=drinkSips[festivalGlassKey(type)]??1;
+ if(time<0)return fullFestivalGlass;
+ if(time>=count*festivalDrinkInterval)return emptyFestivalGlass;
+ const index=Math.floor(time/festivalDrinkInterval);
+ const age=time-index*festivalDrinkInterval;
+ return {age,level:(count-index)/count,left:(count-index-1)/count};
+}
+function festivalDrinkGuest(guest,time,path,speed,index){
+ let plan=festivalDrinkWalks.get(guest);
+ if(!plan){
+   plan={to:walkPlan(path,speed),back:walkPlan(path.slice().reverse(),speed)};
+   festivalDrinkWalks.set(guest,plan);
+ }
+ const dwell=festivalGlassDuration(guest.drink)+2;
+ const service=2.2;
+ const age=(time+index*3.1)%(dwell+plan.to.duration+service+plan.back.duration);
+ if(age<dwell)return {...guest,drinkFrame:festivalGlassFrame(guest.drink,age-1)};
+ const journey=age-dwell;
+ const returning=journey>=plan.to.duration+service;
+ const atBar=!returning&&journey>=plan.to.duration;
+ const route=returning?plan.back:plan.to;
+ const progress=(returning?journey-plan.to.duration-service:journey)/route.duration;
+ const [x,y]=along(route,progress),[nextX]=along(route,progress+.03);
+ return {...guest,x,y,walking:!atBar,face:Math.sign(nextX-x)||guest.face,
+   drink:atBar?null:guest.drink,drinkFrame:returning?fullFestivalGlass:emptyFestivalGlass};
+}
 function mayVisitorAt(guest,t){
  const {toward,away,wait,offset,activity,sprite,drink,look}=guest;
- const span=toward.duration+away.duration+wait+7;
+ const barDrink=activity==='bar'&&drink!=='bratwurst';
+ const resting=barDrink?festivalGlassDuration(drink)+2:7;
+ const span=toward.duration+away.duration+wait+resting;
  const age=(t+offset)%span;
  // Keep each guest through the whole visit and rotate the booth customers.
  const lap=Math.floor((t+offset)/span);
@@ -98,7 +135,8 @@ function mayVisitorAt(guest,t){
  const biteAge=returning&&drink==='bratwurst'?age-toward.duration-wait-away.duration:null;
  return {x,y,sprite:visitor,walking,biteAge,prize,offer,result,rest,roundId:result?guest.boothLane+':'+lap:null,roundAge:age-toward.duration-wait,face:walking?Math.sign(nextX-x)||look:returning?-look:look,
    hidden:activity==='bar'&&!returning&&!walking,
-   drink:activity==='bar'&&returning&&(biteAge===null||biteAge<5.4)?drink:null,
+   drink:barDrink?returning||walking?drink:null:activity==='bar'&&returning&&biteAge<5.4?drink:null,
+   drinkFrame:barDrink?returning?festivalGlassFrame(drink,rest-1):emptyFestivalGlass:null,
    playing:activity==='booth'&&!walking&&!returning};
 }
 
@@ -115,6 +153,9 @@ function paintMayVisitorBratwurst(p,x,y,ratio,raised,bitten){
  mayPrizeShape(p,'#e1a868',[[left,2],[6,1],[9,2],[7,4],[left+2,4]]);
  p.restore();
 }
+const mayWineGlass={rim:-6,width:4.5,bowl:3,foot:7,base:2.8};
+const maySektFlute={rim:-8,width:1.55,bowl:2.7,foot:7.6,base:1.75};
+function mayStemGlass(type){return type==='sekt'?maySektFlute:mayWineGlass;}
 function paintMayVisitorDrink(p,type,x,y,scale,level=1){
  if(type!=='wine'&&type!=='whiteWine'&&type!=='sekt'){
    withPaintContext(p,()=>{
@@ -127,27 +168,28 @@ function paintMayVisitorDrink(p,type,x,y,scale,level=1){
  p.save();
  p.translate(Math.round(x),Math.round(y));
  p.scale(scale,scale);
- const white=type!=='wine',width=type==='sekt'?3:4.5;
+ const white=type!=='wine';
+ const {rim,width,bowl,foot,base}=mayStemGlass(type);
  p.beginPath();
- p.moveTo(-width,-6);
- p.lineTo(width,-6);
- p.bezierCurveTo(width+.6,-1.7,width-1.05,2.6,0,3);
- p.bezierCurveTo(-width+1.05,2.6,-width-.6,-1.7,-width,-6);
+ p.moveTo(-width,rim);
+ p.lineTo(width,rim);
+ p.bezierCurveTo(width*1.04,rim+(bowl-rim)*.47,width*.73,bowl-.45,0,bowl);
+ p.bezierCurveTo(-width*.73,bowl-.45,-width*1.04,rim+(bowl-rim)*.47,-width,rim);
  p.closePath();
  p.fillStyle='#bad0cd40';
  p.fill();
  p.save();
  p.clip();
  if(level>0){
-   const top=2-Math.ceil(level*5);
-   mayVisitorPixels(p,white?'#ca9d57':'#672339',[[-width,top,width*2,3-top]]);
-   mayVisitorPixels(p,white?'#eed091':'#b46371',[[-width,top,width*2,.8]]);
+   const fillTop=bowl-(bowl-rim)*.72*Math.min(1,level);
+   mayVisitorPixels(p,white?'#ca9d57':'#672339',[[-width,fillTop,width*2,bowl-fillTop]]);
+   mayVisitorPixels(p,white?'#eed091':'#b46371',[[-width,fillTop,width*2,.65]]);
  }
  p.restore();
  p.strokeStyle='#c9c4ad';
- p.lineWidth=.85;
+ p.lineWidth=.72;
  p.stroke();
- mayVisitorPixels(p,'#c9c4ad',[[-.45,3,.9,4],[-2.8,7,5.6,.8],[-width+1,-4,.6,3]]);
+ mayVisitorPixels(p,'#c9c4ad',[[-.34,bowl,.68,foot-bowl],[-base,foot,base*2,.65],[-width+.55,rim+1.6,.38,3]]);
  p.restore();
 }
 function mayVisitorPixels(p,color,rects){
@@ -228,22 +270,47 @@ function kerbBoothRiflePose(shoulder,aim,height){
    .map((value,index)=>value+shoulder[index]);
  return {angle,scale,point};
 }
+const kerbNeutralArmCuts=[.27,.49,.605,8/24,17/24];
+function festivalGuestModel(sprite){
+ return seatedStandingSprite(kerbGuestArt,kerbGuestCell(sprite),kerbGuests[sprite].name,kerbNeutralArmCuts);
+}
+function festivalGuestBody(p,model,height){
+ const scale=height/model.height;
+ const width=model.width*scale,left=-model.center*scale,top=-height;
+ const shoulders=model.arms.map(({points:[joint]})=>[joint[0]*scale+left,joint[1]*scale+top]);
+ for(const leg of model.legs)p.drawImage(leg.layer,left,top,width,height);
+ return {scale,width,left,top,shoulders};
+}
+function paintFestivalGuestGlass(p,name,model,height,drink){
+ if(!model)return;
+ withPaintContext(p,()=>{
+   const {scale,width,left,top,shoulders}=festivalGuestBody(p,model,height);
+   const shoulder=shoulders[0];
+   const view={...sipView(null,height,1),shoulder,armSide:1,rest:[height*.08,-height*.45],fixedJoints:true};
+   const mouth=[left+model.width*.625*scale,top+model.height/6*scale];
+   const pose=sipArmPose(drink,height,view,mouth);
+   p.save();
+   p.transform(...pose.lean);
+   p.drawImage(model.arms[1].layer,left,top,width,height);
+   paintSeatedUpperBody(model,[left,top,width,model.torsoEnd*scale],name,false,false);
+   p.restore();
+   paintSeatedArm(model.arms[0],model,pose.shoulder,pose.elbow,pose.hand,scale);
+   drawSippingArm(null,height,drink,pose);
+ });
+}
 function paintKerbBoothShooter(p,guest,height,face){
  const {sprite,aim,roundAge,x,y}=guest;
- const column=kerbGuestSpriteIndex(sprite);
  const name=kerbGuests[sprite].name;
- const model=seatedStandingSprite(kerbPoseArt,[column*48,0,48,108],name);
+ // The drinking atlas already has a bent arm across the waist. The neutral
+ // standing atlas provides two complete arms and a torso free of hands.
+ const model=festivalGuestModel(sprite);
  if(!model)return;
- const scale=height/model.height;
- const width=model.width*scale;
- const left=-model.center*scale,top=-height;
- const shoulders=model.arms.map(({points:[joint]})=>[joint[0]*scale+left,joint[1]*scale+top]);
- const stock=[shoulders[0][0]+1,shoulders[0][1]-.7];
- const {angle,scale:rifleScale,point}=kerbBoothRiflePose(stock,[(aim[0]-x)*face,aim[1]-y],height);
- const hands=[point(0,1.5),point(18,1.5)];
- const elbows=shoulders.map((shoulder,index)=>fixedArmJoints(shoulder,hands[index],height,index===0?-1:1).elbow);
  withPaintContext(p,()=>{
-   for(const leg of model.legs)p.drawImage(leg.layer,left,top,width,height);
+   const {scale,width,left,top,shoulders}=festivalGuestBody(p,model,height);
+   const stock=[shoulders[0][0]+1,shoulders[0][1]-.7];
+   const {angle,scale:rifleScale,point}=kerbBoothRiflePose(stock,[(aim[0]-x)*face,aim[1]-y],height);
+   const hands=[point(0,1.5),point(18,1.5)];
+   const elbows=shoulders.map((shoulder,index)=>fixedArmJoints(shoulder,hands[index],height,1).elbow);
    paintSeatedUpperBody(model,[left,top,width,model.torsoEnd*scale],name,false,false);
    const [px,py]=point(0,0);
    p.save();
@@ -277,22 +344,30 @@ function paintMayVisitor(p,guest,t){
  const glassType=winnerSips?'sekt':!prize&&drink!=='bratwurst'?drink:null;
  if(guest.boothShot&&ellegPoseArt.naturalWidth){
    paintMayElekShot(p,height,guest.boothShot);
- }else if(playing&&aim&&kerbPoseArt.naturalWidth){
+ }else if(playing&&aim&&kerbGuestArt.naturalWidth){
    if(guest.roundAge>=-2.8)paintKerbBoothShooter(p,guest,height,shootingFace);
    else p.drawImage(art,sx,sy,sw,sh,-Math.round(width/2),-height,width,height);
  }else if(glassType&&!playing){
    const originalName=name??kerbGuests[sprite].name;
    const standardHeight=name?spriteHeight(name):kerbGuests[sprite].height;
    const standardWidth=Math.round(standardHeight*sw/sh);
-   const key={wine:'rotwein',whiteWine:'weisswein'}[glassType]??glassType;
-   const age=mayVisitorMotion.matches||walking?0:winnerSips?rest-3.3:
-     guest.toast!==undefined?Math.max(0,guest.toast-2.6):Math.max(0,(t+(sprite??originalName.length)*2)%12-9.7);
-   const held=mayFestGlassDrink(key,age,.9,.42);
-   withPaintContext(p,()=>{
-     p.scale(height/standardHeight,height/standardHeight);
-     drawGlassSip(art,name?null:[sx,sy,sw,sh],[-standardWidth/2,-standardHeight,standardWidth,standardHeight],
-       originalName,standardHeight,held,sipView(null,standardHeight,face));
-   });
+   const key=festivalGlassKey(glassType);
+   const frame=winnerSips?festivalGlassFrame('sekt',rest-3.3):
+     guest.toast!==undefined?festivalGlassFrame('sekt',guest.toast-2.6):guest.drinkFrame??fullFestivalGlass;
+   const held=mayFestGlassDrink(key,mayVisitorMotion.matches||walking?0:frame.age,
+     mayVisitorMotion.matches?frame.left:frame.level,frame.left);
+   if(name&&armArtwork(art,null,name,false)){
+     withPaintContext(p,()=>{
+       p.scale(height/standardHeight,height/standardHeight);
+       drawGlassSip(art,null,[-standardWidth/2,-standardHeight,standardWidth,standardHeight],
+         originalName,standardHeight,held,sipView(null,standardHeight,face));
+     });
+   }else{
+     withPaintContext(p,()=>{
+       p.scale(height/standardHeight,height/standardHeight);
+       paintFestivalGuestGlass(p,originalName,name?seatedStandingSprite(art,null,name):festivalGuestModel(sprite),standardHeight,held);
+     });
+   }
  }else if((drink||prize||playing)&&kerbPoseArt.naturalWidth){
    const column=kerbGuestSpriteIndex(sprite);
    const shotAge=(t+sprite*.74)%3.1;
@@ -566,7 +641,9 @@ function paintMayFestVisitors(now){
  updateFestivalToast('may',visitors,visitors,now);
  const visibleVisitors=mayElekAtBooth?visitors.filter(guest=>!guest.playing&&(guest.x>205||guest.y<350)):visitors;
  mayVisibleGuests=[...friends.filter(guest=>!mayElekAtBooth||!['Elleg','Holger','Toady'].includes(guest.name)),
-   ...boothGuests,...mayVisitorHangouts.map(guest=>mayFestHangoutAt(guest,t)),
+   ...boothGuests,...mayVisitorHangouts.map((guest,i)=>guest.drink?
+     festivalDrinkGuest(guest,t,[[guest.x,guest.y],[548,367],[522,313],[519+i*2,286]],24,i):
+     mayFestHangoutAt(guest,t)),
    ...mayBandDancers.map(guest=>mayBandDancerAt(guest,mayBandBeatTime(t))),...visibleVisitors]
    .map(guest=>({...guest,height:guest.height??mayFestGuestHeight(guest.y)}))
    .sort((a,b)=>a.y-b.y);
