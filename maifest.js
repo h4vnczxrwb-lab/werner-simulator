@@ -191,7 +191,7 @@ function paintMayFestSwing(game,now){
  p.fillStyle='#322e43';
  p.fillRect(0,0,w,h);
  const yardRide=game.venue==='kerb';
- const art=yardRide?dryYard:mayFestSwingArt.naturalWidth?mayFestSwingArt:mayCartBackdrop;
+ const art=yardRide?kerbYardInsideArt:mayFestSwingArt.naturalWidth?mayFestSwingArt:mayCartBackdrop;
  if(art.naturalWidth){
    const pitch=Math.sin(game.angle);
    const fullWidth=art.naturalWidth*(.94-pitch*.05);
@@ -203,8 +203,7 @@ function paintMayFestSwing(game,now){
      p.scale(w/fullWidth,h/fullHeight);
      p.translate(-left,-top);
      p.scale(art.naturalWidth/320,art.naturalHeight/240);
-     p.drawImage(art,0,0,320,240);
-     drawKerbYardStalls(p,now/1000,true,false);
+     paintKerbYardFair(p,now/1000);
      p.restore();
    }else p.drawImage(art,left,top,fullWidth,fullHeight,0,0,w,h);
    if(art===mayFestSwingArt){
