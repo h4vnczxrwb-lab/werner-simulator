@@ -157,37 +157,12 @@ const kerbBoothResults={
  baer:'Hauptpreis! En schöne Teddy für dich.',
  daneben:'Leider alles denewe.',
 };
-let kerbBoothAnnouncement;
-const kerbBoothPending=[];
-const kerbBoothLastRound=new Map();
-function resetKerbBoothCalls(){
- kerbBoothAnnouncement=null;
- kerbBoothPending.length=0;
- kerbBoothLastRound.clear();
-}
-function kerbBoothWords(time,visitors,allowed){
- for(const guest of visitors){
-   if(!guest.result||guest.roundAge>=3.8)continue;
-   const lane=guest.roundId.split(':')[0];
-   if(kerbBoothLastRound.get(lane)===guest.roundId)continue;
-   kerbBoothLastRound.set(lane,guest.roundId);
-   if(allowed)kerbBoothPending.push(kerbBoothResults[guest.result]);
- }
- if(!allowed){
-   kerbBoothAnnouncement=null;
-   kerbBoothPending.length=0;
-   return '';
- }
- const duration=4.2;
- if(kerbBoothAnnouncement?.start!==null&&time-(kerbBoothAnnouncement?.start??-Infinity)>=duration+.25){
-   kerbBoothAnnouncement=null;
- }
- if(!kerbBoothAnnouncement&&kerbBoothPending.length){
-   kerbBoothAnnouncement={start:null,words:kerbBoothPending.shift()};
- }
- if(!kerbBoothAnnouncement)return '';
- kerbBoothAnnouncement.start??=time;
- return time-kerbBoothAnnouncement.start<duration?kerbBoothAnnouncement.words:'';
+function resetKerbBoothCalls(){mayBoothStreetCall.hidden=true;}
+function kerbBoothWords(_time,visitors,allowed){
+ if(!allowed)return '';
+ const result=visitors.filter(guest=>guest.result&&guest.roundAge>=0&&guest.roundAge<3.2)
+   .sort((a,b)=>a.roundAge-b.roundAge)[0];
+ return result?kerbBoothResults[result.result]:'';
 }
 function refreshMayFairCalls(time,visitors,kerbYard=false){
  const allowed=(kerbYard?atKerbYardFair():atMayFestVenue())&&!mayElekAtBooth&&!villagePicture.hasAttribute('data-may-hall')&&
