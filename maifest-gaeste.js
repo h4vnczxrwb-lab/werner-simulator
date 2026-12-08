@@ -294,7 +294,8 @@ function paintFestivalGuestGlass(p,name,model,height,drink){
  withPaintContext(p,()=>{
    const {scale,width,left,top,shoulders}=festivalGuestBody(p,model,height);
    const shoulder=shoulders[0];
-   const view={...sipView(null,height,1),shoulder,armSide:1,rest:[height*.08,-height*.45],fixedJoints:true};
+   const rest=[shoulder[0]+height*.13,shoulder[1]+height*.24];
+   const view={...sipView(null,height,1),shoulder,armSide:1,rest,fixedJoints:true};
    const mouth=[left+model.width*.625*scale,top+model.height/6*scale];
    const pose=sipArmPose(drink,height,view,mouth);
    p.save();

@@ -102,13 +102,13 @@ function reachTransform(height,face,direction,lean){
 function transformReachPoint([x,y],[a,b,c,d,e,f]){
  return [a*x+c*y+e,b*x+d*y+f];
 }
-function leanToReach(shoulder,hand,height,face,reach){
+function leanToReach(shoulder,hand,height,face,reach,maxLean=1){
  const delta=hand[0]-shoulder[0];
  const direction=Math.abs(delta)<.5?0:Math.sign(delta);
  const transform=(amount)=>reachTransform(height,face,direction,amount);
- if(pointDistance(shoulder,hand)<=reach)return transform(0);
- if(pointDistance(transformReachPoint(shoulder,transform(1)),hand)>=pointDistance(shoulder,hand))return transform(0);
- let near=0,far=1;
+ if(!maxLean||pointDistance(shoulder,hand)<=reach)return transform(0);
+ if(pointDistance(transformReachPoint(shoulder,transform(maxLean)),hand)>=pointDistance(shoulder,hand))return transform(0);
+ let near=0,far=maxLean;
  for(let step=0;step<12;step++){
    const middle=(near+far)/2;
    if(pointDistance(transformReachPoint(shoulder,transform(middle)),hand)>reach)near=middle;
@@ -229,7 +229,7 @@ function glassLipOffset(side,angle,werner,tall=false,frontKey=null){
  return rotateSipPoint([x,y],angle);
 }
 
-function sipArmPose({key,age,spot,held,transfer=false,rim},height,view,lips=null,gesture=null){
+function sipArmPose({key,age,spot,held,transfer=false,rim,maxLean},height,view,lips=null,gesture=null){
  const {seat,footOffset,facing,face,werner,hogan,bareHip}=view;
  const side=face==='rear'?-1:1;
  const front=view.fixedJoints&&face==='front';
@@ -265,7 +265,7 @@ function sipArmPose({key,age,spot,held,transfer=false,rim},height,view,lips=null
  const target=gesture?gestureRest.map((point,i)=>mix(point,endpoint[i],gesture.lift)):transfer?grip:gripped?[mix(low[0],mouthGrip[0],raised),mix(low[1],mouthGrip[1],raised)]:
    [mix(rest[0],grip[0],reach),mix(rest[1],grip[1],reach)];
  const armLength=height*(front?frontUpperArmRatio+frontForearmRatio:upperArmRatio+forearmRatio);
- const lean=['smoke','rearPocket'].includes(gesture?.target)?reachTransform(height,face,0,0):leanToReach(shoulder,target,height,face,armLength*.96);
+ const lean=['smoke','rearPocket'].includes(gesture?.target)?reachTransform(height,face,0,0):leanToReach(shoulder,target,height,face,armLength*.96,maxLean);
  const joint=transformReachPoint(shoulder,lean);
  const hand=withinReach(joint,target,armLength);
  const joints=gesture?.target==='rearPocket'?rearPocketArmJoints(joint,target,height,armSide):

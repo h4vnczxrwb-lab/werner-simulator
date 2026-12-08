@@ -501,6 +501,7 @@ function paintKerbHallPatron(p,guest,time){
  const frame=festivalGlassFrame('beer',seatAge-1);
  const sip=pubYardMotion.matches?-1:frame.age;
  const arm=sip>=0&&sip<sipDuration?glassSip('beer',sip,spot,frame.level,frame.left):null;
+ if(arm)arm.drink.maxLean=.16;
  withPaintContext(p,()=>{
    p.translate(benchX,originY);
    p.scale(scale,scale);

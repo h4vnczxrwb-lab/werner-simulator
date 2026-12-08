@@ -330,8 +330,19 @@ function resetMayFestPlayer(){
 }
 function mayFestGlassDrink(key,age,level,left){
  const drink=glassSip(key,age,[0,0],level,left,true).drink;
+ drink.maxLean=.10;
  const type={rotwein:'wine',weisswein:'whiteWine',sekt:'sekt'}[key];
- if(type){
+ if(key==='asbach'){
+   const scale=.62;
+   drink.paint=(x,fill)=>{
+     ctx.save();
+     ctx.translate(x+2,0);
+     ctx.scale(scale,scale);
+     drinkSprite('asbach',-2,-3,fill);
+     ctx.restore();
+   };
+   drink.rim=side=>[(side>0?-4:0)+2,-5*scale];
+ }else if(type){
    const scale=type==='sekt'?.62:.49,top=-2;
    drink.paint=(x,fill)=>paintMayVisitorDrink(ctx,type,x+2,top,scale,fill);
    drink.rim=side=>[(side>0?-4:0)+2,top+mayStemGlass(type).rim*scale];
