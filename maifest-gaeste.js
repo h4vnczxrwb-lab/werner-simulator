@@ -52,6 +52,11 @@ const mayVisitorFriends=[
  ['Holger',126,429],['Toady',150,455],
 ];
 
+// Calibrate against the hall entrance and the foreground booth at street level.
+function mayFestGuestHeight(footY){
+ return Math.round(38+(footY-272)*.32);
+}
+
 function showMayFestVisitors(visible){
  mayVisitorCanvas.hidden=!visible;
  if(!visible){
@@ -124,9 +129,48 @@ function mayVisitorPixels(p,color,rects){
  for(const rect of rects)p.fillRect(...rect);
 }
 
+function paintMayElekShot(p,height,shot){
+ const elapsed=performance.now()-shot.start;
+ const sinceShot=elapsed-mayElekAimTime;
+ const recoil=mayVisitorMotion.matches?0:Math.max(0,1-Math.abs(sinceShot-50)/130);
+ const scale=height/108;
+ p.save();
+ // The existing raised hand faces the stall. Keep the prop fixed to that hand.
+ p.scale(scale,scale);
+ p.transform(1,0,-recoil*.036,1,0,0);
+ p.drawImage(ellegPoseArt,0,108,48,108,-24,-108,48,108);
+ p.translate(10,-86);
+ p.rotate(.12);
+ // The stock extends behind the grip to Elleg's shoulder, and the barrel
+ // projects well beyond the wooden fore-end so the silhouette reads at phone size.
+ mayVisitorPixels(p,'#2d2222',[[-19,-1,6,9],[-14,-3,20,9],[5,-4,23,7],[25,-5,24,4]]);
+ mayVisitorPixels(p,'#75452f',[[-18,1,6,6],[-13,-1,14,7],[0,-2,26,4],[12,2,13,2]]);
+ mayVisitorPixels(p,'#ba814d',[[-17,1,6,2],[-11,0,13,2],[9,-1,15,2]]);
+ mayVisitorPixels(p,'#4e4b47',[[22,-5,27,3],[47,-6,3,4],[4,-5,10,3]]);
+ mayVisitorPixels(p,'#c9ba9d',[[24,-5,23,1]]);
+ mayVisitorPixels(p,'#d7ad91',[[-1,0,4,4]]);
+ if(sinceShot>=0&&sinceShot<145&&!mayVisitorMotion.matches){
+   mayVisitorPixels(p,'#e6b66e',[[50,-6,6,5],[54,-5,5,2]]);
+   mayVisitorPixels(p,'#ffe7aa',[[50,-5,4,3]]);
+ }
+ p.restore();
+}
+function paintMayElekTarget(p,shot){
+ const elapsed=performance.now()-shot.start-mayElekAimTime;
+ if(elapsed<0||elapsed>620)return;
+ const x=shot.target==='rose'?35:55;
+ const y=390;
+ const drop=mayVisitorMotion.matches?0:Math.round(Math.min(1,elapsed/620)*16);
+ const color=shot.target==='rose'?'#d45656':'#b8b2a1';
+ p.save();
+ p.globalAlpha=1-Math.max(0,elapsed-290)/330;
+ mayVisitorPixels(p,color,[[x-3,y-2+drop,5,4],[x-1,y+2+drop,2,5]]);
+ p.restore();
+}
+
 function paintMayVisitor(p,guest,t){
  const {x,y,walking,face,sprite,name,drink,playing,biteAge}=guest;
- const height=Math.round(36+(y-280)*.14);
+ const height=guest.height??Math.round(36+(y-280)*.14);
  const bob=walking?Math.round(Math.abs(Math.sin(t*9+x*.04))*2):0;
  const art=name?characterArt[name]:kerbGuestArt;
  if(!art?.naturalWidth)return;
@@ -139,7 +183,9 @@ function paintMayVisitor(p,guest,t){
  p.save();
  p.translate(Math.round(x),Math.round(y)-bob);
  p.scale(face,1);
- if((drink||playing)&&kerbPoseArt.naturalWidth){
+ if(guest.boothShot&&ellegPoseArt.naturalWidth){
+   paintMayElekShot(p,height,guest.boothShot);
+ }else if((drink||playing)&&kerbPoseArt.naturalWidth){
    const column=kerbGuestSpriteIndex(sprite);
    const shooting=playing&&(t+sprite*.74)%3.1<.45;
    const bratwurst=drink==='bratwurst';
@@ -159,6 +205,14 @@ function paintMayVisitor(p,guest,t){
    }
  }else{
    p.drawImage(art,sx,sy,sw,sh,-Math.round(width/2),-height,width,height);
+   if(guest.boothGift==='rose'){
+     mayVisitorPixels(p,'#526e42',[[-8,-height*.55,2,18],[-10,-height*.45,4,2]]);
+     mayVisitorPixels(p,'#b64457',[[-11,-height*.60,8,7]]);
+     mayVisitorPixels(p,'#e69b94',[[-10,-height*.61,4,3]]);
+   }else if(guest.boothGift==='tool'){
+     mayVisitorPixels(p,'#b7b2a1',[[-8,-height*.56,2,13]]);
+     mayVisitorPixels(p,'#9b4e43',[[-10,-height*.46,6,9]]);
+   }
  }
  p.restore();
 }
@@ -254,7 +308,17 @@ function paintMayFestVisitors(now){
  paintMaySwingVisitors(p,t);
  const friends=mayVisitorFriends.filter(([name])=>name!==playerName()).map(([name,x,y])=>({name,x,y,face:1}));
  const visitors=mayVisitors.map(guest=>mayVisitorAt(guest,t)).filter(guest=>!guest.hidden);
- mayVisibleGuests=[...friends,...mayVisitorHangouts,...visitors].sort((a,b)=>a.y-b.y);
+ const boothGuests=mayElekAtBooth?[
+   {name:'Elleg',x:88,y:478,height:104,face:-1,boothShot:mayElekShot,boothGift:mayElekAtBooth==='tool'?'tool':null},
+   {name:'Lissy',x:132,y:473,height:96,face:-1,boothGift:mayElekAtBooth!=='start'&&mayElekShot?.target!=='rose'?'rose':null},
+   {name:'Werner',x:177,y:468,height:100,face:-1,boothGift:mayElekAtBooth==='accepted'?'tool':null},
+ ]:[];
+ const visibleVisitors=mayElekAtBooth?visitors.filter(guest=>!guest.playing&&(guest.x>205||guest.y<350)):visitors;
+ mayVisibleGuests=[...friends.filter(guest=>!mayElekAtBooth||!['Elleg','Holger','Toady'].includes(guest.name)),
+   ...boothGuests,...mayVisitorHangouts,...visibleVisitors]
+   .map(guest=>({...guest,height:guest.height??mayFestGuestHeight(guest.y)}))
+   .sort((a,b)=>a.y-b.y);
+ if(mayElekShot)paintMayElekTarget(p,mayElekShot);
  mayVisibleGuests.forEach(guest=>paintMayVisitor(p,guest,t));
  mayVisitorFrame=requestAnimationFrame(paintMayFestVisitors);
 }
@@ -264,7 +328,7 @@ document.querySelector('#village-place-picture').addEventListener('click',event=
  const rect=mayVisitorCanvas.getBoundingClientRect();
  if(!rect.width||!rect.height)return;
  const x=(event.clientX-rect.left)*660/rect.width,y=(event.clientY-rect.top)*495/rect.height;
- const guest=mayVisibleGuests.findLast(({x:gx,y:gy})=>Math.abs(gx-x)<=13&&y<=gy&&y>=gy-(36+(gy-280)*.14));
+ const guest=mayVisibleGuests.findLast(({x:gx,y:gy,height})=>Math.abs(gx-x)<=height*.21&&y<=gy&&y>=gy-height);
  if(!guest)return;
  const name=guest.name??kerbGuests[guest.sprite]?.name;
  const person=festivalPeople('may').find(contact=>contact.name===name);

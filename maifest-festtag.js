@@ -115,6 +115,8 @@ function openFestivalPerson(mode,person,gift=null,line=null){
  const {name,flirt}=person;
  const prizes=mayBoothSave().prizes;
  const actions=[];
+ if(!gift&&mode==='may'&&name==='Elleg'&&!mayCartState().elekBoothSeen)
+   actions.push(['Hey Elek, willst du auch mal schießen?',startMayElekBooth]);
  if(!gift&&flirt)actions.push(['Ein bisschen flirten',()=>festivalFlirt(mode,person,0,true)]);
  if(prizes.blume&&(!gift||gift==='blume'))actions.push(['Eine Rose schenken',()=>festivalGift(mode,person,'blume')]);
  if(prizes.schraubenzieher&&(!gift||gift==='schraubenzieher'))

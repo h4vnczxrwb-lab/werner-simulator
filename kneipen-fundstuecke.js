@@ -411,6 +411,7 @@ function renderInventoryItems(){
  const festival=mayFestivalInventoryActive();
  const items=festival?[...mayBoothInventoryItems(),...festHallInventoryItems()]:
    [...inventoryItems(),...(kerb.active?mayBoothInventoryItems():[])];
+ items.push(...mayTuvInventoryItems());
  document.querySelector('#inventory-title').textContent=festival?'Maifest-Inventar':'Inventar';
  document.querySelector('#inventory-empty').textContent=festival?'Dein Maifest-Inventar ist noch leer.':'Du hast noch keine Gegenstände gefunden.';
  document.querySelector('#inventory-empty').hidden=items.length>0;

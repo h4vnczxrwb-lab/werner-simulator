@@ -205,6 +205,7 @@ function showVillagePlace(place,arrive=place.arrive,fromVillage=false){
 }
 function resetVillagePlace(){
  currentVillagePlace=null;
+ resetMayElekBooth();
  resetMayHallWc();
  positionVillageSpeech(null);
  villagePicture.removeAttribute('data-may-fest');
@@ -271,7 +272,10 @@ function placeVillageWalker([x,y],bob=0){
  villageWalkerPosition=[x,y];
  villageWalker.style.left=x+'%';
  villageWalker.style.top=(y-bob)+'%';
- villageWalker.style.height=((currentVillagePlace===villagePlaces.gralle?14:9)+(y-55)*.17)+'%';
+ const height=currentVillagePlace===villagePlaces.bushalle&&mayFestUnlocked()?
+   mayFestGuestHeight(y*.01*mayVisitorCanvas.height)*100/mayVisitorCanvas.height:
+   (currentVillagePlace===villagePlaces.gralle?14:9)+(y-55)*.17;
+ villageWalker.style.height=height+'%';
  villageWalker.style.transform='translate(-50%,-100%) scaleX('+villageWalkerFacing+')';
 }
 function walkAtVillagePlace(path,arrive=null){
@@ -1045,12 +1049,13 @@ function showBushalleMemory(words){
    useBushalleSwing,festivalOpen?['An der Schießbude spielen',()=>openMayFestGame('booth')]:
      ['An das Maifest denken',recallBushalleMayDay],openVillageErrandActions('Bushalle')[0]);
  showVillageErrandActions([...mayCartBushalleActions(),festivalOpen?['Leute ansprechen',()=>openFestivalContacts('may')]:
-   ['Südtirol-Plakat ansehen',inspectBushalleTripPoster],...(festivalOpen?[['In die Festhalle gehen',openFestivalHall]]:[])]);
+   ['Südtirol-Plakat ansehen',inspectBushalleTripPoster],...(festivalOpen?[...mayElekBoothAction(),['In die Festhalle gehen',openFestivalHall]]:[])]);
 }
 function refreshMayFestVenue(){
  if(currentVillagePlace!==villagePlaces.bushalle)return;
  showMayCartCrew(false);
  showMayFestVisitors(true);
+ if(villageWalkerPosition)placeVillageWalker(villageWalkerPosition);
  villageTitle.textContent=villagePlaces.bushalle.title+' · 1. Mai';
  showBushalleMemory('Der Bollerwagen ist fertig. Die Schiffschaukel und die Schießbude sind offen.');
 }

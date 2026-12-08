@@ -38,7 +38,7 @@ function checkedMayCart(saved){
  const toastDrink=won&&['beer','asbach'].includes(saved?.toastDrink)?saved.toastDrink:null;
  const toastShots=toastDrink&&Array.isArray(saved.toastShots)?
    mayCartToastAsbach.filter(name=>saved.toastShots.includes(name)):null;
- return {invited,built,assemblyVersion:1,won,asbachMl,
+ return {invited,built,assemblyVersion:1,won,asbachMl,...checkedMayTuv(saved,built===mayCartParts.length),
    asbachPoured:asbachMl<asbachCapacity&&saved?.asbachPoured===true,
    toastDrink,toastShots,toasted:toastDrink!==null&&saved?.toasted===true,
    toastPlayerDrank:toastDrink!==null&&(saved?.toastPlayerDrank===true||saved?.toasted===true)};
@@ -194,6 +194,12 @@ function refreshMayCartControls(){
  mayCartRaceButton.textContent=mayRace?'Nochmal fahren':'Bollerwagen-Rennen starten';
  mayCartRaceControls.hidden=mayRace?.running!==true;
  mayCartDialog.toggleAttribute('data-racing',!mayCartRaceControls.hidden);
+ if(mayTuvActive){
+   mayCartToastChoice.hidden=true;
+   mayCartTapButton.hidden=true;
+   mayCartRaceButton.hidden=true;
+ }
+ refreshMayTuv();
  mayCartRaceStatus.hidden=mayRace===null;
 }
 function useMayCartTap(){
@@ -355,6 +361,7 @@ function finishMayCartRace(won){
  refreshMayCartControls();
 }
 function closeMayCart(){
+ stopMayTuv();
  mayCartDialog.removeAttribute('data-racing');
  mayCartToastStage=0;
  stopMayCartParty();
@@ -378,7 +385,7 @@ mayCartToastBeer.addEventListener('click',()=>takeMayCartToastDrink('beer'));
 mayCartToastShot.addEventListener('click',()=>takeMayCartToastDrink('asbach'));
 mayCartToastNext.addEventListener('click',advanceMayCartToast);
 mayCartCanvas.addEventListener('click',event=>{
- if(mayRace)return;
+ if(mayRace||mayTuvActive)return;
  const rect=mayCartCanvas.getBoundingClientRect();
  const pose=mayCartPose();
  const x=((event.clientX-rect.left)*mayCartCanvas.width/rect.width-pose.x)/pose.depth;
@@ -673,7 +680,7 @@ function paintMayCartBottle(p,fill){
  fill('#b4a58c',123,-11,11,3);
  fill('#ad9b81',131,-9,4,4);
  fill('#e2c6a0',134,-9,2,4);
- if(mayCartPourTimer!==null||mayCartParty?.now.some(guest=>guest.atTap)){
+ if(mayCartPourTimer!==null||mayTuvMotion?.bit===4||mayCartParty?.now.some(guest=>guest.atTap)){
    fill('#a74438',128,-14,8,2);
    fill('#c0804d',134,-5,2,9);
  }else{
@@ -802,6 +809,7 @@ function paintMayCart(){
    const cropHeight=art.naturalWidth*h/w;
    p.drawImage(art,0,(art.naturalHeight-cropHeight)*.55,art.naturalWidth,cropHeight,0,0,w,h);
  }
+ paintMayTuvMark(p);
  if(mayCartParty)paintMayCartParty(p,false);
  if(!mayRace&&!mayCartParty){
    mayCartBuilders.forEach(([name,x,y,height])=>{
@@ -824,7 +832,8 @@ function paintMayCart(){
  if(mayRace){paintMayCartFromBehind(p);return;}
  const {x,y,depth}=mayCartPose();
  p.save();
- p.translate(x,y);
+ const [tx,ty]=mayTuvOffset();
+ p.translate(x+tx,y+ty);
  p.scale(depth,depth);
  p.beginPath();
  p.ellipse(59,21,76,8,0,0,Math.PI*2);

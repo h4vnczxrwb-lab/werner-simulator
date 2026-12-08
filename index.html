@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="535">
+<meta name="werner-build" content="540">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -508,7 +508,12 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 #may-booth-shop details .actions{margin-top:.25rem}
 
 #may-fest-pump[data-turn],#may-fest-stations button[aria-pressed=true]{background:#e8c181;color:#34232b;border-color:#ffc47b}
-#may-cart button,#may-fest-game button{min-height:44px}
+#may-cart button,#may-fest-game button,#may-tuev-theke button{min-height:44px}
+#may-tuev-theke{width:min(calc(100vw - 24px),49rem);max-height:calc(100dvh - 24px);background:#2c222c;color:#ffe4ae;border:1px solid #98715c;padding:1rem}
+#may-tuev-theke::backdrop{background:#100c19eb}
+#may-tuev-photo{display:block;width:100%;height:auto;max-height:56dvh;object-fit:contain}
+#may-cart-line{white-space:pre-line}
+#village-place-picture[data-elek-booth]{transform-origin:0 100%;transform:scale(1.42)}
 #may-cart-race-controls button{min-height:52px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 #may-fest-pump{min-width:min(100%,13rem)}
 #may-cart footer{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.65rem}
@@ -1567,6 +1572,7 @@ dialog #player-hud{position:sticky;top:0;z-index:14;background:#2c222c;padding-b
 <canvas id="may-cart-art" width="472" height="268" role="img" aria-label="Die Jungs bauen den Bollerwagen an der geschmückten Bushalle"></canvas>
 <div id="may-cart-race-controls" class="actions" hidden><button type="button" id="may-cart-pull">Ziehen</button><button type="button" id="may-cart-brake">Abbremsen</button></div>
 <p id="may-cart-line" class="speech-bubble" role="status"></p>
+<div class="actions" id="may-cart-tuev-controls"></div>
 <div id="may-cart-build" class="actions">
 <button type="button" id="may-cart-assign"></button>
 </div>
@@ -1682,6 +1688,11 @@ dialog #player-hud{position:sticky;top:0;z-index:14;background:#2c222c;padding-b
 <h2 id="quest-journal-title">Quests</h2>
 <div id="quest-journal-body"></div>
 <form method="dialog"><button>Schließen</button></form>
+</dialog>
+<dialog id="may-tuev-theke" aria-label="Der TÜV-Zettel an Werners Theke">
+<img id="may-tuev-photo" width="720" height="325" alt="Lissy und Werner stehen nebeneinander hinter der Theke.">
+<p class="speech-bubble" role="status"><strong id="may-tuev-speaker"></strong><span id="may-tuev-words"></span></p>
+<button type="button" id="may-tuev-next">Weiter</button>
 </dialog>
 <dialog id="story-choice" aria-labelledby="story-choice-speaker" aria-describedby="story-choice-line">
 <h2 id="story-choice-speaker"></h2>
@@ -2706,7 +2717,7 @@ function updatePlayerHud(){
 function tick(now){
  updatePlayerHud();
  syncMinigameAudio();
- if(!gameStarted||homeDream.open||eveningSummary.open||finaleDialog.open||!onlineSession&&(storyChoiceDialog.open||marioFilm.open)){state.last=undefined;requestAnimationFrame(tick);return;}
+ if(!gameStarted||homeDream.open||eveningSummary.open||finaleDialog.open||!onlineSession&&(storyChoiceDialog.open||marioFilm.open||mayTuvDialog.open)){state.last=undefined;requestAnimationFrame(tick);return;}
  const t=now/1000,first=state.last===undefined;
  const dt=Math.max(0,Math.min(.16,t-(state.last??t)));
  state.last=t;
@@ -3403,7 +3414,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kerb-dartturnier.js?v=332"></script>
 <script src="./zapfanlage-nahaufnahme.js?v=347"></script>
 <script src="./thekendienst.js?v=347"></script>
-<script src="./werner-geschichten.js?v=524"></script>
+<script src="./werner-geschichten.js?v=537"></script>
 <script src="./spaet-in-der-kneipe.js?v=246"></script>
 <script src="./kleine-alltagsszenen.js?v=478"></script>
 <script src="./wuerfel-und-muenze.js?v=409"></script>
@@ -3447,7 +3458,7 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./kneipen-geheimnisse.js?v=425"></script>
 <script src="./tuerklopfen.js?v=444"></script>
 <script src="./elleg-dekorieren.js?v=295"></script>
-<script src="./kneipen-fundstuecke.js?v=533"></script>
+<script src="./kneipen-fundstuecke.js?v=537"></script>
 <script src="./asbach-vorrat.js?v=463"></script>
 <script src="./dorf-nahansichten.js?v=454"></script>
 <script src="./sportheim.js?v=444"></script>
@@ -3455,14 +3466,15 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./werner-hof.js?v=453"></script>
 <script src="./nachbarhaeuser.js?v=474"></script>
 <script src="./elternhaeuser.js?v=490"></script>
-<script src="./maiwagen.js?v=532"></script>
+<script src="./maiwagen.js?v=537"></script>
+<script src="./maiwagen-tuev.js?v=538"></script>
 <script src="./maiwagen-runde.js?v=530"></script>
 <script src="./maifest-preise.js?v=534"></script>
-<script src="./maifest-festtag.js?v=535"></script>
+<script src="./maifest-festtag.js?v=537"></script>
 <script src="./maifest.js?v=531"></script>
-<script src="./maifest-gaeste.js?v=535"></script>
+<script src="./maifest-gaeste.js?v=540"></script>
 <script src="./maifest-schiessbude.js?v=531"></script>
-<script src="./dorf-orte.js?v=533"></script>
+<script src="./dorf-orte.js?v=540"></script>
 <script src="./dorf-jahreszeiten.js?v=495"></script>
 <script src="./minigame-audio.js?v=343"></script>
 <script src="./evening.js?v=489"></script>

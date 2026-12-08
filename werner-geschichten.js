@@ -104,6 +104,7 @@ function wernerMemoryActions(){
    (shown?repeats:open).push([shown?repeatConversationLabel('Zettel von 2026'):
      'Werner den Zettel von 2026 zeigen',showRimhornNoticeToWerner]);
  }
+ if(canShowMayTuvToWerner())open.unshift(['Werner den TÜV-Zettel zeigen',()=>inspectMayTuvNote(true)]);
  return [...open,...repeats];
 }
 const wernerStoryClues={2:'elkedeckel',5:'pumafigur'};
