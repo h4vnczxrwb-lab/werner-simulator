@@ -78,7 +78,7 @@ function refreshMayBoothShop(){
  if(mayFestRound?.kind==='booth')mayFestRestart.disabled=bank.shots===0;
 }
 function mayBoothShopAvailable(){
- return mayFestDialog.open&&mayFestRound?.kind==='booth'&&mayFestUnlocked()&&canVisitVillagePlaces(villagePlaces.bushalle);
+ return mayFestDialog.open&&mayFestRound?.kind==='booth'&&fairgroundVisitAvailable();
 }
 function buyMayBoothShots(shots){
  if(!mayBoothShopAvailable()||![1,10].includes(shots))return;

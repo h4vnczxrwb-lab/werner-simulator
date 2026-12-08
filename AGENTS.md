@@ -31,6 +31,8 @@
 - Absichtliche Rufnamen und Zitate erhalten. Toady wird von seinem Vater Tobias gerufen, Manu heißt Manuel, Mundi heißt Raymundo. „Paddrigg“ gehört zu Ronnys festgelegter wörtlicher Rede. Mario gehört zur Schubkarrengeschichte, Marco zum Mallorca-Foto.
 - Neue Bildtexte möglichst im Spiel setzen. Eingemalte Namen in der fertigen Großansicht Buchstabe für Buchstabe prüfen, einschließlich Umlauten. Bei unklarer Zuordnung oder einem neuen Namen aus einem Diktat vor der Übernahme nachfragen.
 
+- Raymundo ist katholisch und wurde in einer anderen Kirche gefirmt. Er macht bei den Rimhorner Traditionen selbstverständlich mit. Der Spruch „frisch konfirmiert“ im Intro gehört zur Rimhorner Spielwelt.
+
 ## Dialoge im Dorf
 
 - Die Freunde und Stammgäste kennen einander, ihre Namen und ihre Heimwege. Nur der neue Gast stellt sich bei Werner vor. Fragen nach einem Fund spricht die Spielerfigur.

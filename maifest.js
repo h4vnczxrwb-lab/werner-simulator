@@ -17,9 +17,11 @@ mayFestBoothArt.src='./maifest-schiessbude-innen.webp';
 const maySwingGravity=2.7,maySwingLimit=1.04,maySwingGoal=4,maySwingFare=100;
 let mayFestRound=null,mayFestFrame=0;
 
+function fairgroundVisitAvailable(){
+ return atMayFest()||atKerbYardFair();
+}
 function openMayFestGame(kind){
- if(!mayFestUnlocked()||!villageDialog.open||currentVillagePlace!==villagePlaces.bushalle||mayFestDialog.open||
-   !canVisitVillagePlaces(villagePlaces.bushalle))return;
+ if(!fairgroundVisitAvailable()||mayFestDialog.open)return;
  mayFestDialog.showModal();
  if(kind==='swing')discoverDetail('Schiffschaukel');
  resetMayFestGame(kind);
@@ -28,11 +30,14 @@ function resetMayFestGame(kind,station='keiler'){
  sayMayBooth('');
  cancelAnimationFrame(mayFestFrame);
  const swing=kind==='swing';
- mayFestRound=swing?{kind,start:null,last:0,done:false,angle:0,velocity:0,finishAt:null,initialPushes:0,boosts:0,boostedSide:0,lastPush:-Infinity,queuedUntil:0}:
+ const venue=atKerbYardFair()?'kerb':'may';
+ mayFestDialog.querySelector('form[method=dialog] button').textContent=venue==='kerb'?'Zurück zur Kerb':'Zurück zum Maifest';
+ mayFestRound=swing?{kind,venue,start:null,last:0,done:false,angle:0,velocity:0,finishAt:null,initialPushes:0,boosts:0,boostedSide:0,lastPush:-Infinity,queuedUntil:0}:
    createMayBoothRound(station);
  mayFestTitle.textContent=swing?'Schiffschaukel':'Schießbude';
  mayFestCanvas.dataset.game=kind;
- mayFestCanvas.setAttribute('aria-label',swing?'Blick aus dem Schaukelboot auf die Bushalle.':
+ mayFestCanvas.setAttribute('aria-label',swing?(venue==='kerb'?'Blick aus dem Schaukelboot auf Werners Hinterhof.':
+   'Blick aus dem Schaukelboot auf die Bushalle.'):
    'Schießbude mit Fadenkreuz. Mit den Pfeiltasten zielen und mit der Leertaste schießen.');
  mayFestCanvas.tabIndex=swing?-1:0;
  mayFestRestart.hidden=false;
@@ -98,7 +103,7 @@ function finishMayFestRound(now){
  if(game.kind==='swing'){
    const xp=game.boosts>=maySwingGoal?5:game.initialPushes===3?2:0;
    mayFestRestart.textContent='Noch eine Fahrt · '+mark(maySwingFare);
-   if(xp)progressAchievement('Schiffschaukel am Maifest gefahren',xp,true,false);
+   if(xp)progressAchievement(game.venue==='kerb'?'Schiffschaukel an der Kerb gefahren':'Schiffschaukel am Maifest gefahren',xp,true,false);
    mayFestStatus.textContent=(game.boosts>=maySwingGoal?'Bis ganz nach oben geschaukelt!':'Die Fahrt ist vorbei.')+
      (xp?' +'+xp+' XP':'');
  } else finishMayBooth(game);
@@ -185,14 +190,23 @@ function paintMayFestSwing(game,now){
  const p=mayFestPaint,w=mayFestWidth,h=mayFestHeight;
  p.fillStyle='#322e43';
  p.fillRect(0,0,w,h);
- const art=mayFestSwingArt.naturalWidth?mayFestSwingArt:mayCartBackdrop;
+ const yardRide=game.venue==='kerb';
+ const art=yardRide?dryYard:mayFestSwingArt.naturalWidth?mayFestSwingArt:mayCartBackdrop;
  if(art.naturalWidth){
    const pitch=Math.sin(game.angle);
    const fullWidth=art.naturalWidth*(.94-pitch*.05);
    const fullHeight=fullWidth*h/w;
    const left=(art.naturalWidth-fullWidth)*.98;
    const top=(art.naturalHeight-fullHeight)*(.58-pitch*.33);
-   p.drawImage(art,left,top,fullWidth,fullHeight,0,0,w,h);
+   if(yardRide){
+     p.save();
+     p.scale(w/fullWidth,h/fullHeight);
+     p.translate(-left,-top);
+     p.scale(art.naturalWidth/320,art.naturalHeight/240);
+     p.drawImage(art,0,0,320,240);
+     drawKerbYardStalls(p,now/1000,true,false);
+     p.restore();
+   }else p.drawImage(art,left,top,fullWidth,fullHeight,0,0,w,h);
    if(art===mayFestSwingArt){
      p.save();
      p.scale(w/fullWidth,h/fullHeight);

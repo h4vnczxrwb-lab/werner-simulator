@@ -67,7 +67,7 @@ const roleDescriptions={
  Patrick:'Manus Zwilling. '+twinDescription,
  Holger:'Stellt beruflich Kondome her und hat gerade sein erstes Lehrlingsgehalt bekommen. Hat einen Hang zum Nudismus.',
  Kai:'Sportskanone mit Hang zum Nudismus. Hat gefühlt schon Abitur und ist bereit für große Dinge. Was als Nächstes kommt, findet er unterwegs raus.',
- Raymundo:'Raymundo grinst immer breit, amüsiert sich über alles und hat schon mit jedem Menschen auf der Welt geredet. Gibt’s was, wo man mitmachen kann? Raymundo ist ganz sicher dabei.',
+ Raymundo:'Raymundo grinst viel, amüsiert sich über alles und hat gefühlt schon mit der ganzen Welt geredet. Er ist katholisch und hatte Firmung. Dass die anderen konfirmiert wurden, ist ihm einerlei. Wenn’s was zu feiern gibt, ist er dabei. Und wenn die anderen beim Werner was trinken, setzt er sich selbstverständlich dazu.',
  Michael:'Michael und sein Bruder Pedi haben alle Spielsachen, die es gibt, vom Super Nintendo bis zu sämtlichen Masters-Figuren. Die hatten immer alles. Und wer bei ihnen zu Hause vorbeikommt, wird bestens umsorgt.',
 };
 const roleForeshadowing={

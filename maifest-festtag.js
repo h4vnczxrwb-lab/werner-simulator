@@ -439,11 +439,11 @@ function festHallInventoryItems(){
 function inspectFestHallOrder(key){
  const {name,ml}=festHallMenu[key];
  if(!mayBoothSave().orders[key])return;
- openQuestItemDetail(festivalHallArt(key),name,'An der Theke in der Bushalle geholt.',
+ openQuestItemDetail(festivalHallArt(key),name,'An der Festtheke geholt.',
    [ml?'Trinken':'Essen',()=>consumeFestHallOrder(key)]);
 }
 function consumeFestHallOrder(key,fromRound=false){
- if(!mayFestivalInventoryActive()||playerAsleep()||maxPromilleHomeAvailable()||mayFestSip||mayElekAtBooth)return;
+ if((!mayFestivalInventoryActive()&&!kerb.active)||playerAsleep()||maxPromilleHomeAvailable()||mayFestSip||mayElekAtBooth)return;
  const bank=mayBoothSave();
  if(!fromRound&&!bank.orders[key])return;
  if(!fromRound)bank.orders[key]--;

@@ -24,6 +24,7 @@ const pubYardPaths={
  wc1:[[160,185],[158,181]],
  wc2:[[170,188],[174,181]],
  up:[[140,190],[137,181]],
+ fair:[[183,221],[216,210]],
  front:[[118,232],[60,232],[8,238]],
 };
 let pubYardFrame=null,pubYardWalk=null,pubYardEnteredAt=0;
@@ -247,7 +248,55 @@ function hidePubYardControls(){
  pubYardMen.hidden=pubYardWomen.hidden=pubYardUp.hidden=pubYardBarrow.hidden=pubYardCarButton.hidden=pubYardBenchButton.hidden=true;
 }
 
+let kerbYardFair=false;
+function kerbYardFairAvailable(){
+ return kerb.active&&currentVillagePlace===villagePlaces.pubYard&&villageDialog.open&&
+   !pubYardWalk&&!gruenewaldFinale&&!gruenewaldYardReady()&&!pubClosedForNight()&&!mustUseWc()&&!playerAsleep();
+}
+function atKerbYardFair(){
+ return kerbYardFair&&kerbYardFairAvailable();
+}
+function openKerbYardFair(){
+ if(!kerbYardFairAvailable())return;
+ walkAcrossPubYard('fair','Ich geh hinter die Mauer zu den Buden.',()=>{
+   pubYardWalk=null;
+   pubYardPosition=pubYardPaths.fair.at(-1);
+   showKerbYardFair();
+   pubYardFrame=requestAnimationFrame(drawPubYard);
+ });
+}
+function showKerbYardFair(){
+ if(!kerbYardFairAvailable())return;
+ kerbYardFair=true;
+ villageTitle.textContent='Kerb · Im Hinterhof';
+ setVillageScene(playerName(),'Hinter der Mauer ist die Kerb in vollem Gang. In der Halle gibt’s Bier und Bratwurst im Brötchen.',
+   'An der Schießbude spielen',()=>openMayFestGame('booth'),
+   ['Schiffschaukel fahren',()=>openMayFestGame('swing')],
+   ['Zur Bar in der Halle',openKerbYardBar]);
+ showVillageErrandActions([['Inventar',openInventory],['Zurück vor die Mauer',()=>{
+   kerbYardFair=false;
+   villageTitle.textContent=villagePlaces.pubYard.title;
+   visitPubYard(pubYardPosition,pubYardAfterWc);
+ }]]);
+}
+function openKerbYardBar(line='Was darf’s sein?'){
+ if(!atKerbYardFair())return;
+ const keys=['beer','asbach','bratwurst'];
+ const choices=keys.map(key=>{
+   const {name,cost}=festHallMenu[key];
+   return [name+' · '+mark(cost),()=>{
+     if(!atKerbYardFair())return;
+     if(orderCashAvailable()<cost){openKerbYardBar('Dafür reicht dein Bargeld gerade nicht.');return;}
+     changeCash(-cost);
+     mayBoothSave().orders[key]++;
+     storeLedger();
+     openKerbYardBar(name+' ist im Inventar.');
+   }];
+ });
+ openStoryChoice('Kerbbar im Hof',line,[...choices,['Zurück auf den Hof',()=>{}]],villageDialog);
+}
 function resetPubYard(){
+ kerbYardFair=false;
  cancelAnimationFrame(pubYardFrame);
  pubYardFrame=null;
  pubYardWalk=null;
@@ -259,6 +308,8 @@ function resetPubYard(){
 }
 function showPubYardEntrances(words){
  setVillageScene(playerName(),words,'Herren-WC',walkToPubYardMen,['Damen-WC',walkToPubYardWomen]);
+ if(kerb.active&&!mustUseWc()&&!pubClosedForNight())
+   showVillageErrandActions([['Hinter die Mauer zur Kerb',openKerbYardFair]]);
  pubYardMen.hidden=pubYardWomen.hidden=false;
  pubYardUp.hidden=pubClosedForNight()||mustUseWc();
 }
@@ -310,6 +361,47 @@ function drawPubYardBench(){
  pubYardPaint.fill();
  if(pubYardBenchArt.complete&&pubYardBenchArt.naturalWidth)pubYardPaint.drawImage(pubYardBenchArt,x,y,w,h);
 }
+// Crop the original fairground scenery on the same 660 × 495 grid as the Maifest.
+function drawKerbYardStalls(p,time,inside,includeSwing=true){
+ if(!mayCartBackdrop.naturalWidth)return;
+ const art=mayCartBackdrop;
+ const draw=(clip,x,y,scale)=>{
+   p.save();
+   p.translate(x,y);
+   p.scale(scale,scale);
+   p.beginPath();
+   p.moveTo(...clip[0]);
+   for(const corner of clip.slice(1))p.lineTo(...corner);
+   p.closePath();
+   p.clip();
+   p.drawImage(art,0,0,660,495);
+   p.restore();
+ };
+ const booth=[[0,267],[79,302],[79,337],[73,337],[73,450],[55,470],[0,495]];
+ const swing=[[32,266],[74,169],[214,170],[255,281],[255,328],[213,347],[85,348],[82,285]];
+ p.save();
+ if(!inside){
+   p.beginPath();
+   p.rect(249,103,71,55);
+   p.clip();
+ }
+ draw(booth,inside?245:294,inside?31:34,inside?.40:.36);
+ if(includeSwing)draw(swing,inside?18:229,inside?100:89,inside?.34:.32);
+ p.restore();
+ if(!inside)return;
+ p.fillStyle='#653a21';
+ p.fillRect(153,168,26,10);
+ p.fillStyle='#c89151';
+ p.fillRect(152,165,28,4);
+ p.fillStyle='#fcde9c';
+ p.font='bold 5px sans-serif';
+ p.fillText('KERBBAR',154,173);
+ const blink=pubYardMotion.matches||Math.sin(time*3)>0;
+ if(blink){
+   p.fillStyle='#f9d583';
+   for(const [x,y] of [[153,159],[165,155],[177,159],[249,148],[260,152],[272,157]])p.fillRect(x,y,1.7,1.7);
+ }
+}
 function drawPubYard(now){
  if(!villageDialog.open||pubYardScene.hidden)return;
  const next=gruenewaldFinale?.next;
@@ -331,7 +423,15 @@ function drawPubYard(now){
  chestnutSpot.hidden=chestnutYardButton.hidden=pubYardBarrow.hidden||!['rinne','korken','glanz','fund'].includes(chestnut);
  const yardArt=ledger.stories.chestnutDay||chestnut==='montiert'?wateredYard:dryYard;
  if(yardArt.naturalWidth)pubYardPaint.drawImage(villageSeasonArt(yardArt,'pubYard'),0,0,320,240);
- const benchHidden=!kerb.active||Boolean(motion||challenge)||mustUseWc();
+ if(kerb.active&&!challenge)drawKerbYardStalls(pubYardPaint,elapsed,kerbYardFair);
+ const barrowLabel=kerb.active?'Hinter die Mauer zur Kerb':'Hinterhof inspizieren';
+ if(pubYardBarrow.title!==barrowLabel){
+   pubYardBarrow.title=barrowLabel;
+   pubYardBarrow.setAttribute('aria-label',barrowLabel);
+   pubYardBarrow.firstElementChild.textContent=barrowLabel;
+ }
+ if(kerbYardFair)pubYardBarrow.hidden=true;
+ const benchHidden=kerbYardFair||!kerb.active||Boolean(motion||challenge)||mustUseWc();
  if(pubYardBenchButton.hidden!==benchHidden)pubYardBenchButton.hidden=benchHidden;
  const people=challenge?drawGruenewaldYardPeople(now):kerb.active?pubYardGuests.map(([i,x,y,h,face],k)=>{
    const sway=pubYardMotion.matches?0:Math.sin(elapsed*.9+k);
@@ -346,7 +446,7 @@ function drawPubYard(now){
  if(!challenge)people.push({art:player,cell:[0,0,player.naturalWidth??player.width,player.naturalHeight??player.height],x,
    y:y-(motion&&!pubYardMotion.matches?Math.abs(Math.sin(now*.023))*1.4:0),
    h:35+(y-227)*.34,face:nextX<x?-1:1});
- if(kerb.active){
+ if(kerb.active&&!kerbYardFair){
    const seated=challenge&&gruenewaldFinale?.step>=1;
    people.push({bench:true,y:seated?201:challenge?208:pubYardBench.y+pubYardBench.h});
  }
@@ -435,6 +535,7 @@ pubYardWomen.addEventListener('click',walkToPubYardWomen);
 pubYardUp.addEventListener('click',walkToPubYardBackDoor);
 pubYardBarrow.onclick=()=>{
  if(pubYardBarrow.hidden||pubYardWalk||pubYardScene.hidden||!villageDialog.open)return;
+ if(kerbYardFairAvailable()){openKerbYardFair();return;}
  openDorfDetail('hintermauer','Hinterhof','Neben der Schubkarre steht die alte Bierbank. In der Mulde liegt etwas aus Stoff.');
  detailAction('Schubkarre ansehen',[8,36,34,41],inspectYardBarrow);
  detailAction('Bierbank ansehen',[42,46,50,29],inspectBenchCarving,true);

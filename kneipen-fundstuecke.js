@@ -410,7 +410,7 @@ function renderInventoryItems(){
  const list=document.querySelector('#inventory-items');
  const festival=mayFestivalInventoryActive();
  const items=festival?[...mayBoothInventoryItems(),...festHallInventoryItems()]:
-   [...inventoryItems(),...(kerb.active?mayBoothInventoryItems():[])];
+   [...inventoryItems(),...(kerb.active?[...mayBoothInventoryItems(),...festHallInventoryItems()]:[])];
  items.push(...mayTuvInventoryItems());
  document.querySelector('#inventory-title').textContent=festival?'Maifest-Inventar':'Inventar';
  document.querySelector('#inventory-empty').textContent=festival?'Dein Maifest-Inventar ist noch leer.':'Du hast noch keine Gegenstände gefunden.';
