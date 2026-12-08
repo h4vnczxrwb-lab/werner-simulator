@@ -22,6 +22,7 @@
 - Jeden vorgesehenen Kleidungszustand und das An- und Ausziehen in allen Sitzrichtungen prüfen. Kleidung, Körper und Stuhl müssen auch mitten im Übergang zusammenpassen.
 - Jeden gehaltenen Gegenstand mit seinem Griffpunkt an die haltende Hand binden. Vom Zugreifen bis zum Loslassen folgen Position und Drehung des Gegenstands der Hand in jedem Bild. Übergaben und Absetzen sichtbar am Kontaktpunkt ausführen. Beim Trinken den Glasrand zum Mund führen. Finger, Griff und Gegenstand in der richtigen Tiefenreihenfolge zeichnen. In der Rückenansicht Körper und Stuhl entsprechend ihrer Tiefe zeichnen.
 - Auch die Nebenfiguren und Kerbgäste prüfen. Figuren mit und ohne Aktion auf den echten Stühlen testen. Zum Abnehmen die Ansicht heranzoomen und außerdem in der Raumübersicht prüfen.
+- In Straßenszenen und bei Minispielen die Größe von Haupt- und Nebenfiguren aus derselben Perspektive ableiten. Füße, Räder und Schatten auf der jeweils sichtbaren Bodenebene verankern. Sitzende Figuren am Sitz ausrichten. Vor dem Release Nah- und Fernansicht sowie Start-, Erfolgs- und Fehlversuchsposen im mobilen Spielfenster visuell prüfen.
 - Vor der Veröffentlichung kontrollieren, wie Figuren an Tischen vorbeilaufen und wo sie stehen bleiben. Geschirr und Aschenbecher gehören auf die Tischfläche und müssen sich von davor laufenden Figuren verdecken lassen.
 
 ## Verbindliche Figurennamen

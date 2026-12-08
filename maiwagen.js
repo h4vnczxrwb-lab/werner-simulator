@@ -885,29 +885,57 @@ function paintMayCartRearFigure(p,name,x,y,height,step=0,seated=false){
  }
  p.restore();
 }
+// The road, cart and actors use the same projection. Depth changes size,
+// not just vertical position. All standing figures are anchored at the soles.
+function mayCartRaceLayout(distance){
+ const x=Math.round(251-33*distance), y=Math.round(247-84*distance);
+ const atGround=groundY=>1-(247-groundY)*.49/84;
+ const depth=atGround(y);
+ const pullerY=y-Math.round(30*depth);
+ const pullerX=x+Math.round(26*depth);
+ // Put the passenger on the verge beside/behind the wagon, not in the fence.
+ const fallenY=Math.max(207,y+5);
+ const fallenX=Math.round(213-(fallenY-131)*.47)-4;
+ return {x,y,depth,pullerX,pullerY,pullerHeight:Math.round(64*atGround(pullerY)),
+   fallenX,fallenY,fallenHeight:Math.round(64*atGround(fallenY))};
+}
+function paintMayCartGroundShadow(p,x,y,rx,ry){
+ p.beginPath();p.ellipse(x,y,rx,ry,0,0,Math.PI*2);p.fillStyle='#24202b82';p.fill();
+}
 function paintMayCartFromBehind(p){
- const distance=mayRace.distance/100,depth=1-distance*.49;
+ const distance=mayRace.distance/100;
+ const {x,y,depth,pullerX,pullerY,pullerHeight,fallenX,fallenY,fallenHeight}=mayCartRaceLayout(distance);
  const moving=mayRace.running&&mayRace.speed>.3;
  const step=moving?Math.sin(mayRace.distance*1.3):0;
  const sway=step*Math.min(3,mayRace.wobble*.05);
+ const fell=!mayRace.running&&mayRace.wobble>=100;
+ if(fell){
+   paintMayCartGroundShadow(p,fallenX-fallenHeight*.5,fallenY,fallenHeight*.52,fallenHeight*.12);
+   p.save();
+   p.translate(fallenX,fallenY-fallenHeight*.08);
+   p.rotate(-Math.PI/2);
+   paintMayCartRearFigure(p,mayCartPassenger(),0,0,fallenHeight);
+   p.restore();
+ }
+ paintMayCartGroundShadow(p,pullerX,pullerY,pullerHeight*.18,pullerHeight*.065);
+ // The shaft joins the centre of the front axle to the puller's hand.
+ const gripX=pullerX+pullerHeight*.36*.47,gripY=pullerY-pullerHeight*.30;
  p.save();
- p.translate(Math.round(251-33*distance),Math.round(247-84*distance));
+ p.lineCap='round';
+ for(const [color,width] of [['#422e2c',5],['#ab7950',2]]){
+   p.beginPath();p.moveTo(x,y-38*depth);p.lineTo(gripX,gripY);p.strokeStyle=color;p.lineWidth=width*depth;p.stroke();
+ }
+ p.restore();
+ paintMayCartRearFigure(p,playerName(),pullerX,pullerY,pullerHeight,step);
+ p.save();
+ p.translate(x,y);
  p.scale(depth,depth);
  const fill=(color,x,y,w,h)=>{p.fillStyle=color;p.fillRect(x,y,w,h);};
  const pixel=(color,points)=>{
    p.beginPath();p.moveTo(...points[0]);points.slice(1).forEach(point=>p.lineTo(...point));
    p.closePath();p.fillStyle=color;p.fill();
  };
- p.beginPath();p.ellipse(0,0,45,11,0,0,Math.PI*2);p.fillStyle='#24202b82';p.fill();
- const pullingX=15,gripX=23;
- // The shaft joins the centre of the front axle to the puller's hand up the road.
- p.lineCap='round';
- for(const [color,width] of [['#422e2c',5],['#ab7950',2]]){
-   p.beginPath();p.moveTo(0,-29);p.lineTo(gripX,-79);p.strokeStyle=color;p.lineWidth=width;p.stroke();
- }
- paintMayCartRearFigure(p,playerName(),pullingX,-57,62,step);
- fill('#967958',gripX-2,-80,5,3);
- fill('#c49973',gripX-1,-79,3,2);
+ paintMayCartGroundShadow(p,0,4,43,9);
  for(const x of [-35,24]){
    fill('#2d2931',x,-17,12,24);
    fill('#474049',x+2,-15,8,21);
@@ -922,8 +950,7 @@ function paintMayCartFromBehind(p){
  fill('#b5985d',12,-59,3,8);
  p.save();
  p.translate(-16,-44);p.scale(.22,.22);paintMayCartBeerCase(p);p.restore();
- if(!mayRace.running&&mayRace.wobble>=100)paintMayCartRearFigure(p,mayCartPassenger(),-56,-2,49);
- else paintMayCartRearFigure(p,mayCartPassenger(),7+sway,-29,46,0,true);
+ if(!fell)paintMayCartRearFigure(p,mayCartPassenger(),6+sway,-16,61,0,true);
  pixel('#ad764b',[[-34,-27],[-23,-53],[-19,-51],[-29,-24]]);
  pixel('#a96f46',[[33,-27],[24,-53],[20,-51],[27,-24]]);
  fill('#55382f',-35,-28,71,29);
