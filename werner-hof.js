@@ -268,6 +268,7 @@ function openKerbYardFair(){
 function showKerbYardFair(){
  if(!kerbYardFairAvailable())return;
  kerbYardFair=true;
+ resetKerbBoothCalls();
  pubYardScene.width=960;
  pubYardScene.height=720;
  villageTitle.textContent='Kerb · Im Hinterhof';
@@ -453,9 +454,9 @@ const kerbYardFairGuests=[
  {sprite:5,x:217,y:206,face:-1},
 ];
 const kerbYardBoothLanes=[
- {path:[[217,190],[243,182],[251,170]],aim:[262,136]},
- {path:[[215,206],[260,191],[269,176]],aim:[279,135]},
- {path:[[228,220],[278,204],[286,182]],aim:[296,141]},
+ {path:[[217,190],[241,182],[248,170]],station:'rail'},
+ {path:[[215,206],[253,191],[261,176]],station:'star'},
+ {path:[[228,220],[275,204],[283,182]],station:'tube'},
 ];
 const kerbYardHallSeats=[
  {name:'Kai',path:[[145,165],[181,151],[183,144]],bench:[182.8,134.8],glass:[178,130.9],offset:2,direction:'west'},
@@ -531,13 +532,13 @@ function paintKerbCounterStaff(p,crew,time){
 }
 const kerbBoothHostArt=new Image();
 kerbBoothHostArt.src='./kerb-schiessbudenfrau.webp?v=548';
-function paintKerbBoothHost(p,x,feet,height,time){
+function paintKerbBoothHost(p,x,feet,height,time,{sway:range=.28}={}){
  if(!kerbBoothHostArt.naturalWidth)return;
  const sway=pubYardMotion.matches?0:Math.sin(time*1.35);
  const width=height*kerbBoothHostArt.naturalWidth/kerbBoothHostArt.naturalHeight;
  const bob=pubYardMotion.matches?0:Math.abs(Math.sin(time*8))*height*.026;
  p.save();
- p.translate(x+sway*height*.28,feet-bob);
+ p.translate(x+sway*height*range,feet-bob);
  p.scale(Math.cos(time*1.35)<0&&!pubYardMotion.matches?-1:1,1);
  p.drawImage(kerbBoothHostArt,-width/2,-height,width,height);
  p.restore();
@@ -545,6 +546,19 @@ function paintKerbBoothHost(p,x,feet,height,time){
 function paintKerbBoothProp(p,cell,x,y,size){
  if(!kerbBoothPropsArt.naturalWidth)return;
  p.drawImage(kerbBoothPropsArt,(cell%3)*64,Math.floor(cell/3)*64,64,64,x-size/2,y-size/2,size,size);
+}
+function kerbBoothRailX(time,index){return 269-(time*3.4+index*7)%21;}
+function kerbBoothStar(time,index){
+ const angle=index*2*Math.PI/5+time*.55;
+ return [274+Math.cos(angle)*4.2,136+Math.sin(angle)*4.2];
+}
+function kerbBoothTube(index){return [285+index*4.2,140+index*.33];}
+function kerbBoothAim(station,time){
+ const t=pubYardMotion.matches?0:time;
+ if(station==='tube')return kerbBoothTube(3);
+ if(station==='star')return [0,1,2,3,4].map(i=>kerbBoothStar(t,i)).reduce((left,star)=>star[0]<left[0]?star:left);
+ const onTrack=[0,1,2].map(i=>kerbBoothRailX(t,i)).filter(x=>x>=255&&x<=264);
+ return [onTrack.at(-1)??259,134.25];
 }
 function paintKerbBoothRail(p,time){
  p.save();
@@ -555,7 +569,7 @@ function paintKerbBoothRail(p,time){
  mayVisitorPixels(p,'#352620',[[252,137.5,14,2.4]]);
  mayVisitorPixels(p,'#87705c',[[252,137.5,14,.55],[252,139.2,14,.5]]);
  for(let i=0;i<3;i++){
-   const x=269-(time*3.4+i*7)%21;
+   const x=kerbBoothRailX(time,i);
    paintKerbBoothProp(p,i===1?0:1,x,134.25,6.6);
    mayVisitorPixels(p,'#82715f',[[x-.28,137,.56,1.3]]);
  }
@@ -578,13 +592,10 @@ function paintKerbBoothDisplay(p,time,includeHost=true){
  p.translate(274,136);
  p.rotate(t*.55);
  paintKerbBoothProp(p,2,0,0,15);
- for(let i=0;i<5;i++){
-   const angle=i*2*Math.PI/5;
-   paintKerbBoothProp(p,3,Math.cos(angle)*4.2,Math.sin(angle)*4.2,4.3);
- }
  p.restore();
+ for(let i=0;i<5;i++)paintKerbBoothProp(p,3,...kerbBoothStar(t,i),4.3);
  for(let i=0;i<4;i++){
-   const x=285+i*4.2,y=140+i*.33;
+   const [x,y]=kerbBoothTube(i);
    if(i%2===0)paintKerbBoothProp(p,4,x,y-3.1,7.8);
    else{
      p.save();
@@ -602,7 +613,7 @@ function paintKerbBoothDisplay(p,time,includeHost=true){
    p.beginPath();
    p.moveTo(249,125);p.lineTo(300,125);p.lineTo(300,146);p.lineTo(249,142);
    p.closePath();p.clip();
-   paintKerbBoothHost(p,281,153,25,time);
+   paintKerbBoothHost(p,281,153,25,time,{sway:.09});
    p.restore();
  }
 }
@@ -611,14 +622,14 @@ function paintKerbYardFair(p,time,withPlayer=false){
  p.drawImage(kerbYardInsideArt,0,0,320,240);
  paintKerbBoothDisplay(p,time);
  paintMayRideOperator(p,time,{x:100,y:169},30);
- kerbYardBoothVisitors??=kerbYardBoothLanes.map(({path,aim},i)=>({
+ kerbYardBoothVisitors??=kerbYardBoothLanes.map(({path,station},i)=>({
    toward:walkPlan(path,17),away:walkPlan(path.slice().reverse(),17),wait:6,
-   activity:'booth',look:1,boothLane:i,offset:[1,6,11][i],sprite:i,aim,
+   activity:'booth',look:1,boothLane:i,offset:[1,6,11][i],sprite:i,station,
  }));
  kerbYardHallVisitors??=kerbYardHallSeats.map(guest=>({
    ...guest,toward:walkPlan(guest.path,10),away:walkPlan(guest.path.slice().reverse(),10),
  }));
- const visitors=kerbYardBoothVisitors.map(visitor=>({...mayVisitorAt(visitor,time),aim:visitor.aim}));
+ const visitors=kerbYardBoothVisitors.map(visitor=>({...mayVisitorAt(visitor,time),aim:kerbBoothAim(visitor.station,time)}));
  const guests=[...kerbYardFairGuests.map((guest,index)=>{
    const sway=pubYardMotion.matches?0:Math.sin(time*.7+index)*2;
    return {...guest,x:guest.x+sway};

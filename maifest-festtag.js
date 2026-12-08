@@ -151,23 +151,41 @@ function syncMayBandMusic(){
  });
 }
 let kerbBoothAnnouncement;
+const kerbBoothPending=[];
+const kerbBoothLastRound=new Map();
+function resetKerbBoothCalls(){
+ kerbBoothAnnouncement={start:null,words:'Wer will noch mal? Drei Ziele zur Auswahl!'};
+ kerbBoothPending.length=0;
+ kerbBoothLastRound.clear();
+}
+function kerbBoothWords(time,visitors,allowed){
+ for(const guest of visitors){
+   if(!guest.result||guest.roundAge>=3.8)continue;
+   const lane=guest.roundId.split(':')[0];
+   if(kerbBoothLastRound.get(lane)===guest.roundId)continue;
+   kerbBoothLastRound.set(lane,guest.roundId);
+   if(kerbBoothPending.length<3)kerbBoothPending.push(mayBoothPrizeCalls[guest.result]);
+ }
+ if(!allowed)return '';
+ const duration=4.2;
+ if(kerbBoothAnnouncement?.start!==null&&time-(kerbBoothAnnouncement?.start??-Infinity)>=duration+.25){
+   kerbBoothAnnouncement=null;
+ }
+ if(!kerbBoothAnnouncement&&kerbBoothPending.length){
+   kerbBoothAnnouncement={start:null,words:kerbBoothPending.shift()};
+ }
+ if(!kerbBoothAnnouncement)return '';
+ kerbBoothAnnouncement.start??=time;
+ return time-kerbBoothAnnouncement.start<duration?kerbBoothAnnouncement.words:'';
+}
 function refreshMayFairCalls(time,visitors,kerbYard=false){
  const allowed=(kerbYard?atKerbYardFair():atMayFestVenue())&&!mayElekAtBooth&&!villagePicture.hasAttribute('data-may-hall')&&
-   !storyChoiceDialog.open&&!inventoryDialog.open;
+   !storyChoiceDialog.open&&!inventoryDialog.open&&!mayFestDialog.open;
  const round=visitors.filter(guest=>guest.result&&guest.roundAge<3.8)
    .sort((a,b)=>a.roundAge-b.roundAge)[0];
  const toast=festivalToasts.get(kerbYard?'kerb':'may');
  const toastAge=toast?(performance.now()-toast.begin)/1000:0;
- if(kerbYard){
-   if(kerbBoothAnnouncement?.start>time)kerbBoothAnnouncement=null;
-   if(allowed&&round&&round.roundAge<1&&(!kerbBoothAnnouncement||
-      kerbBoothAnnouncement.round!==round.roundId&&time-kerbBoothAnnouncement.start>=9)){
-     kerbBoothAnnouncement={start:time,round:round.roundId,words:mayBoothPrizeCalls[round.result]};
-   }
- }
- const roundWords=kerbYard
-   ?kerbBoothAnnouncement&&time-kerbBoothAnnouncement.start<3.6&&kerbBoothAnnouncement.words
-   :round&&mayBoothPrizeCalls[round.result];
+ const roundWords=kerbYard?kerbBoothWords(time,visitors,allowed):round&&mayBoothPrizeCalls[round.result];
  const boothWords=allowed?(roundWords||(toastAge>=2.6&&toastAge<4.3?'Sekt für die Runde. Prost!':'')):'';
  if(mayBoothStreetCall.textContent!==boothWords)mayBoothStreetCall.textContent=boothWords;
  mayBoothStreetCall.hidden=!boothWords;
@@ -252,7 +270,7 @@ function refreshMayGuestChatter(time){
  const speaker=talk.speakers[line];
  const guest=mayVisitorHangouts.find(person=>person.sprite===speaker);
  const active=beat<11&&atMayFestVenue()&&!mayElekAtBooth&&!villagePicture.hasAttribute('data-may-hall')&&
-   !storyChoiceDialog.open&&!inventoryDialog.open;
+   !storyChoiceDialog.open&&!inventoryDialog.open&&!mayFestDialog.open;
  mayGuestChatter.hidden=!active;
  if(!active)return;
  const signature=talkIndex+':'+line;

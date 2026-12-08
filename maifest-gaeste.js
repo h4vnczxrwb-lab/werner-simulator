@@ -219,6 +219,13 @@ function paintMayGuestPrize(p,prize,x,y,ratio,pour=0){
  }
  p.restore();
 }
+function kerbBoothRiflePose(dx,dy){
+ // Keep the muzzle short of the target. Rightward is forward in the pose atlas.
+ const scaleX=Math.min(.87,Math.max(1,Math.hypot(dx,dy)-4)/49);
+ const scaleY=.87;
+ const angle=Math.atan2(dy,dx)-Math.atan2(-4*scaleY,49*scaleX);
+ return {angle,scaleX,scaleY};
+}
 function paintMayVisitor(p,guest,t){
  const {x,y,walking,sprite,name,drink,playing,biteAge,prize,rest,aim,face}=guest;
  const height=guest.height??Math.round(36+(y-280)*.14);
@@ -273,8 +280,9 @@ function paintMayVisitor(p,guest,t){
      if(aim){
        const dx=(aim[0]-x)*shootingFace/ratio-hx;
        const dy=(aim[1]-y+bob)/ratio-hy;
-       p.rotate(Math.atan2(dy,Math.max(1,dx)));
-       p.scale(.84,.9);
+       const {angle,scaleX,scaleY}=kerbBoothRiflePose(dx,dy);
+       p.rotate(angle);
+       p.scale(scaleX,scaleY);
      }else p.rotate(raised?.12:.49);
      paintMayBoothRifle(p,shotAge>=.78&&shotAge<.925);
      p.restore();
