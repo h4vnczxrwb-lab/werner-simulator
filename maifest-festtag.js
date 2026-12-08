@@ -106,7 +106,13 @@ const mayRideCalls=[
  'Noch Plätze frei! Zu zweit kriegt ihr mehr Schwung!',
  'Ei, wer will noch mal? Gleich geht’s wieder los!',
 ];
+const mayBandBeatSeconds=60/122;
 let mayBandTrack=null,mayBandLoading=false,mayBandRetry=0;
+function mayBandBeatTime(fallback){
+ if(!mayBandTrack)return fallback/mayBandBeatSeconds;
+ const {source,startedAt}=mayBandTrack;
+ return ((source.context.currentTime-startedAt)%source.buffer.duration-.03)/mayBandBeatSeconds;
+}
 function stopMayBandMusic(){
  if(!mayBandTrack)return;
  mayBandTrack.source.stop();
@@ -141,9 +147,10 @@ function syncMayBandMusic(){
    source.connect(gain);
    gain.connect(room.destination);
    source.start();
-   mayBandTrack={source,gain};
+   mayBandTrack={source,gain,startedAt:room.currentTime};
  });
 }
+let kerbBoothAnnouncement;
 function refreshMayFairCalls(time,visitors,kerbYard=false){
  const allowed=(kerbYard?atKerbYardFair():atMayFestVenue())&&!mayElekAtBooth&&!villagePicture.hasAttribute('data-may-hall')&&
    !storyChoiceDialog.open&&!inventoryDialog.open;
@@ -151,13 +158,22 @@ function refreshMayFairCalls(time,visitors,kerbYard=false){
    .sort((a,b)=>a.roundAge-b.roundAge)[0];
  const toast=festivalToasts.get(kerbYard?'kerb':'may');
  const toastAge=toast?(performance.now()-toast.begin)/1000:0;
- const boothWords=!allowed?'':round?(kerbYard?'Schießbudenfrau: ':'')+mayBoothPrizeCalls[round.result]:
-   toastAge>=2.6&&toastAge<4.3?'Sekt für die Runde. Prost!':'';
+ if(kerbYard){
+   if(kerbBoothAnnouncement?.start>time)kerbBoothAnnouncement=null;
+   if(allowed&&round&&round.roundAge<1&&(!kerbBoothAnnouncement||
+      kerbBoothAnnouncement.round!==round.roundId&&time-kerbBoothAnnouncement.start>=9)){
+     kerbBoothAnnouncement={start:time,round:round.roundId,words:mayBoothPrizeCalls[round.result]};
+   }
+ }
+ const roundWords=kerbYard
+   ?kerbBoothAnnouncement&&time-kerbBoothAnnouncement.start<3.6&&kerbBoothAnnouncement.words
+   :round&&mayBoothPrizeCalls[round.result];
+ const boothWords=allowed?(roundWords||(toastAge>=2.6&&toastAge<4.3?'Sekt für die Runde. Prost!':'')):'';
  if(mayBoothStreetCall.textContent!==boothWords)mayBoothStreetCall.textContent=boothWords;
  mayBoothStreetCall.hidden=!boothWords;
  mayBoothStreetCall.toggleAttribute('data-kerb',kerbYard);
  const rideBeat=(time+17)%19;
- const rideWords=allowed&&rideBeat<4.2?'Rudi: '+mayRideCalls[(Math.floor((time+17)/19)-1+mayRideCalls.length)%mayRideCalls.length]:'';
+ const rideWords=allowed&&rideBeat<(kerbYard?3.5:4.2)?(kerbYard?'':'Rudi: ')+mayRideCalls[(Math.floor((time+17)/19)-1+mayRideCalls.length)%mayRideCalls.length]:'';
  mayRideCall.toggleAttribute('data-kerb',kerbYard);
  if(mayRideCall.textContent!==rideWords)mayRideCall.textContent=rideWords;
  mayRideCall.hidden=!rideWords;

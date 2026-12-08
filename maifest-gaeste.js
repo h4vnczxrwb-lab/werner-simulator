@@ -220,7 +220,8 @@ function paintMayGuestPrize(p,prize,x,y,ratio,pour=0){
  p.restore();
 }
 function paintMayVisitor(p,guest,t){
- const {x,y,walking,face,sprite,name,drink,playing,biteAge,prize,rest}=guest;
+ const {x,y,walking,sprite,name,drink,playing,biteAge,prize,rest,aim}=guest;
+ const face=playing&&aim?(aim[0]<x?-1:1):guest.face;
  const height=guest.height??Math.round(36+(y-280)*.14);
  const bob=walking&&!mayVisitorMotion.matches?Math.round(Math.abs(Math.sin(t*9+x*.04))*2):0;
  const art=name?characterArt[name]:kerbGuestArt;
@@ -242,7 +243,7 @@ function paintMayVisitor(p,guest,t){
    const bratwurst=drink==='bratwurst';
    const bite=bratwurst&&(biteAge>=1.15&&biteAge<2.2||biteAge>=3.3&&biteAge<4.2);
    const winnerSips=prize==='sekt'&&rest>=3.3&&rest<5.4;
-   const raised=winnerSips||guest.toast>=2.6&&guest.toast<5.3||playing&&shotAge<1.6||bite||drink&&!bratwurst&&!walking&&(t+sprite*2)%12>9.7;
+   const raised=winnerSips||guest.toast>=2.6&&guest.toast<5.3||playing&&(aim||shotAge<1.6)||bite||drink&&!bratwurst&&!walking&&(t+sprite*2)%12>9.7;
    const row=raised?1:0;
    const ratio=height/108;
    p.drawImage(kerbPoseArt,column*48,row*108,48,108,Math.round(-24*ratio),-height,Math.round(48*ratio),height);
@@ -263,7 +264,12 @@ function paintMayVisitor(p,guest,t){
      p.save();
      p.scale(ratio,ratio);
      p.translate(hx,hy);
-     p.rotate(raised?.12:.49);
+     if(aim){
+       const targetX=(aim[0]-x)*face/ratio-hx;
+       const targetY=(aim[1]-y+bob)/ratio-hy;
+       p.rotate(Math.atan2(targetY,Math.max(4,targetX)));
+       p.scale(.63,.77);
+     }else p.rotate(raised?.12:.49);
      paintMayBoothRifle(p,shotAge>=.78&&shotAge<.925);
      p.restore();
    }
@@ -379,27 +385,19 @@ function mayFestHangoutAt(guest,time){
  const slide=Math.sin(count)*6*guest.face;
  return {...guest,x:guest.x+slide,y:guest.y+Math.cos(count)*2.8,walking:true};
 }
+const mayRideOperatorArt=new Image();
+mayRideOperatorArt.src='./kerb-rudi.webp';
 function paintMayRideOperator(p,t,spot=mayRideOperatorSpot,height=mayFestGuestHeight(spot.y)){
+ if(!mayRideOperatorArt.naturalWidth)return;
  const {x,y}=spot;
- const scale=height/56;
+ const width=height*mayRideOperatorArt.naturalWidth/mayRideOperatorArt.naturalHeight;
+ const sway=mayVisitorMotion.matches?0:Math.sin(t*1.6)*.6;
  p.save();
- p.translate(x,y);
- p.scale(scale,scale);
- mayVisitorPixels(p,'#292632',[[-12,-1,24,2],[-8,-22,16,5],[-8,-17,7,14],[2,-17,7,14],[-10,-4,10,4],[2,-4,11,4]]);
- mayVisitorPixels(p,'#4e4b50',[[-7,-18,4,13],[3,-17,4,12]]);
- mayVisitorPixels(p,'#542c25',[[-9,-39,18,18],[-11,-36,3,13]]);
- mayVisitorPixels(p,'#963e31',[[-8,-37,6,14],[2,-37,6,14]]);
- mayVisitorPixels(p,'#d9b786',[[-2,-37,4,13],[0,-36,1,7],[0,-27,1,2]]);
- mayVisitorPixels(p,'#9a654b',[[-6,-52,12,12],[-4,-40,8,2],[-12,-25,4,5]]);
- mayVisitorPixels(p,'#deb389',[[-4,-50,8,7],[-2,-44,7,3]]);
- mayVisitorPixels(p,'#383342',[[-7,-55,13,5],[-9,-51,17,2],[0,-47,2,1],[-1,-42,5,1]]);
- if(!mayVisitorMotion.matches&&(t+17)%19<4){
-   mayVisitorPixels(p,'#6f3028',[[10,-32,7,4],[14,-41,4,11]]);
-   mayVisitorPixels(p,'#deb389',[[14,-44,4,5]]);
- }else{
-   mayVisitorPixels(p,'#542c25',[[9,-36,3,13]]);
-   mayVisitorPixels(p,'#d29965',[[9,-25,4,4]]);
- }
+ p.fillStyle='#26202e66';
+ p.beginPath();
+ p.ellipse(x,y,width*.44,2,0,0,Math.PI*2);
+ p.fill();
+ p.drawImage(mayRideOperatorArt,x-width/2+sway,y-height,width,height);
  p.restore();
 }
 const mayBandMembers=[
@@ -409,7 +407,7 @@ const mayBandMembers=[
 ];
 function paintMayHallBand(p,t){
  if(!kerbPoseArt.naturalWidth)return;
- const beat=mayVisitorMotion.matches?0:Math.sin(t*4*Math.PI);
+ const beat=mayVisitorMotion.matches?0:Math.sin(mayBandBeatTime(t)*2*Math.PI);
  for(const {x,y,sprite,instrument} of mayBandMembers){
    const column=kerbGuestSpriteIndex(sprite);
    const ratio=mayFestGuestHeight(y)/108;
@@ -450,6 +448,57 @@ function paintMayHallBand(p,t){
    p.restore();
  }
 }
+const mayBandDancers=[
+ {name:'GastPflaume',x:500,y:298,danceOffset:.04},
+ {name:'Edwin',x:526,y:306,danceOffset:.13},
+ {name:'GastBraun',x:551,y:300,danceOffset:.08},
+ {name:'Erwin',x:515,y:329,danceOffset:.19},
+];
+function mayBandDancerAt(guest,beat){
+ const phase=(beat+guest.danceOffset)*Math.PI;
+ const sway=mayVisitorMotion.matches?0:Math.sin(phase);
+ const step=mayVisitorMotion.matches?0:Math.cos(phase);
+ return {...guest,x:guest.x+sway*3.1,y:guest.y+Math.abs(step)*1.5,sway,step};
+}
+function paintMayBandDancer(p,guest){
+ const {name,x,y,height,sway,step}=guest;
+ const art=characterArt[name];
+ if(!art?.naturalWidth)return;
+ const body=seatedStandingSprite(art,null,name);
+ if(!body)return;
+ const {width,height:rows,hip,arms,legs,center}=body;
+ const scale=height/rows;
+ p.save();
+ p.fillStyle='#26202e66';
+ p.beginPath();
+ p.ellipse(x,y,height*.16,2,0,0,Math.PI*2);
+ p.fill();
+ p.translate(Math.round(x),Math.round(y));
+ p.scale(scale,scale);
+ p.translate(-center,-rows);
+ for(const [index,leg] of legs.entries()){
+   const [jointX,jointY]=leg.points[0];
+   p.save();
+   p.translate(jointX,jointY);
+   p.rotate(step*(index===0?.12:-.12));
+   p.drawImage(leg.layer,-jointX,-jointY);
+   p.restore();
+ }
+ p.translate(center,hip);
+ p.rotate(sway*.075);
+ p.translate(-center,-hip-Math.round(Math.abs(step)*1.5));
+ for(const [index,arm] of arms.entries()){
+   const [jointX,jointY]=arm.points[0];
+   const side=index===0?-1:1;
+   p.save();
+   p.translate(jointX,jointY);
+   p.rotate(side*(.10+.20*Math.abs(sway))+step*.10);
+   p.drawImage(arm.layer,-jointX,-jointY);
+   p.restore();
+ }
+ paintSeatedUpperBody(body,[0,0,width,body.torsoEnd],name,true,false);
+ p.restore();
+}
 function paintMayFestVisitors(now){
  mayVisitorFrame=0;
  if(mayVisitorCanvas.hidden||!villageDialog.open)return;
@@ -475,7 +524,8 @@ function paintMayFestVisitors(now){
  updateFestivalToast('may',visitors,visitors,now);
  const visibleVisitors=mayElekAtBooth?visitors.filter(guest=>!guest.playing&&(guest.x>205||guest.y<350)):visitors;
  mayVisibleGuests=[...friends.filter(guest=>!mayElekAtBooth||!['Elleg','Holger','Toady'].includes(guest.name)),
-   ...boothGuests,...mayVisitorHangouts.map(guest=>mayFestHangoutAt(guest,t)),...visibleVisitors]
+   ...boothGuests,...mayVisitorHangouts.map(guest=>mayFestHangoutAt(guest,t)),
+   ...mayBandDancers.map(guest=>mayBandDancerAt(guest,mayBandBeatTime(t))),...visibleVisitors]
    .map(guest=>({...guest,height:guest.height??mayFestGuestHeight(guest.y)}))
    .sort((a,b)=>a.y-b.y);
  refreshMayGuestOffers();
@@ -489,7 +539,8 @@ function paintMayFestVisitors(now){
      paintMayFestPlayer(p,now/1000);
      drawn=true;
    }
-   paintMayVisitor(p,guest,t);
+   if(guest.danceOffset!==undefined)paintMayBandDancer(p,guest);
+   else paintMayVisitor(p,guest,t);
  }
  if(!drawn&&playerY!==null)paintMayFestPlayer(p,now/1000);
  mayVisitorFrame=requestAnimationFrame(paintMayFestVisitors);
