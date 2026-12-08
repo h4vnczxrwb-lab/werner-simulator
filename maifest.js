@@ -11,7 +11,8 @@ const mayFestShoot=document.querySelector('#may-fest-shoot');
 const mayFestStations=document.querySelector('#may-fest-stations');
 const mayFestStationButtons=[...mayFestStations.querySelectorAll('button')];
 const mayFestWidth=mayFestCanvas.width,mayFestHeight=mayFestCanvas.height;
-const mayFestSwingArt=new Image(),mayFestBoothArt=new Image();
+const mayFestSwingArt=new Image(),mayFestBoothArt=new Image(),kerbRideArt=new Image();
+kerbRideArt.src='./kerb-schiffschaukel-blick.webp';
 mayFestSwingArt.src='./maifest-schiffschaukel-ego.webp';
 mayFestBoothArt.src='./maifest-schiessbude-innen.webp';
 const maySwingGravity=2.7,maySwingLimit=1.04,maySwingGoal=4,maySwingFare=100;
@@ -33,7 +34,7 @@ function resetMayFestGame(kind,station='keiler'){
  const venue=atKerbYardFair()?'kerb':'may';
  mayFestDialog.querySelector('form[method=dialog] button').textContent=venue==='kerb'?'Zurück zur Kerb':'Zurück zum Maifest';
  mayFestRound=swing?{kind,venue,start:null,last:0,done:false,angle:0,velocity:0,finishAt:null,initialPushes:0,boosts:0,boostedSide:0,lastPush:-Infinity,queuedUntil:0}:
-   createMayBoothRound(station);
+   {...createMayBoothRound(station),venue};
  mayFestTitle.textContent=swing?'Schiffschaukel':'Schießbude';
  mayFestCanvas.dataset.game=kind;
  mayFestCanvas.setAttribute('aria-label',swing?(venue==='kerb'?'Blick aus dem Schaukelboot auf Werners Hinterhof.':
@@ -55,6 +56,7 @@ function resetMayFestGame(kind,station='keiler'){
      'Dreimal antippen zum Anschaukeln. Danach zeigt dir die helle Taste, wann du Schwung geben kannst.'):
    mayBoothRules(station);
  drawMayFestRound(performance.now());
+ if(!swing&&venue==='kerb')mayFestFrame=requestAnimationFrame(runMayFestRound);
  mayFestRestart.focus();
 }
 function showMayFestStations(visible,station){
@@ -80,12 +82,20 @@ function startMayFestRound(){
  if(swing)mayFestPump.textContent='Anschwung holen';
  else updateMayBoothStatus(game,'');
  drawMayFestRound(game.start);
+ cancelAnimationFrame(mayFestFrame);
  mayFestFrame=requestAnimationFrame(runMayFestRound);
  (swing?mayFestPump:mayFestCanvas).focus();
 }
 function runMayFestRound(now){
  const game=mayFestRound;
- if(!mayFestDialog.open||!game||game.start===null||game.done)return;
+ if(!mayFestDialog.open||!game)return;
+ if(game.start===null||game.done){
+   if(game.kind==='booth'&&game.venue==='kerb'){
+     drawMayFestRound(now);
+     mayFestFrame=requestAnimationFrame(runMayFestRound);
+   }
+   return;
+ }
  if((game.finishAt!==null&&now>=game.finishAt)||now-game.start>=35000){finishMayFestRound(now);return;}
  if(game.kind==='swing')advanceMaySwing(game,now);
  if(game.done)return;
@@ -108,6 +118,7 @@ function finishMayFestRound(now){
      (xp?' +'+xp+' XP':'');
  } else finishMayBooth(game);
  drawMayFestRound(now);
+ if(game.kind==='booth'&&game.venue==='kerb')mayFestFrame=requestAnimationFrame(runMayFestRound);
  mayFestRestart.focus();
 }
 function advanceMaySwing(game,now){
@@ -191,14 +202,14 @@ function paintMayFestSwing(game,now){
  p.fillStyle='#322e43';
  p.fillRect(0,0,w,h);
  const yardRide=game.venue==='kerb';
- const art=yardRide?kerbYardInsideArt:mayFestSwingArt.naturalWidth?mayFestSwingArt:mayCartBackdrop;
+ const art=yardRide?(kerbRideArt.naturalWidth?kerbRideArt:kerbYardInsideArt):mayFestSwingArt.naturalWidth?mayFestSwingArt:mayCartBackdrop;
  if(art.naturalWidth){
    const pitch=Math.sin(game.angle);
-   const fullWidth=art.naturalWidth*(.94-pitch*.05);
+   const fullWidth=art.naturalWidth*(yardRide?.85-pitch*.07:.94-pitch*.05);
    const fullHeight=fullWidth*h/w;
-   const left=(art.naturalWidth-fullWidth)*.98;
-   const top=(art.naturalHeight-fullHeight)*(.58-pitch*.33);
-   if(yardRide){
+   const left=(art.naturalWidth-fullWidth)*(yardRide?.65+pitch*.28:.98);
+   const top=(art.naturalHeight-fullHeight)*(yardRide?.66-Math.abs(pitch)*.67:.58-pitch*.33);
+   if(yardRide&&art===kerbYardInsideArt){
      p.save();
      p.scale(w/fullWidth,h/fullHeight);
      p.translate(-left,-top);
@@ -245,7 +256,7 @@ mayFestPump.addEventListener('click',()=>pumpMayFestSwing());
 mayFestShoot.addEventListener('click',()=>shootMayFestBooth());
 mayFestStationButtons.forEach(button=>button.addEventListener('click',()=>resetMayFestGame('booth',button.dataset.station)));
 mayFestRestart.addEventListener('click',startMayFestRound);
-for(const art of [mayFestSwingArt,mayFestBoothArt,mayBoothBearAsset,mayBoothSektAsset]){
+for(const art of [mayFestSwingArt,mayFestBoothArt,mayBoothBearAsset,mayBoothSektAsset,kerbRideArt]){
  art.addEventListener('load',()=>{if(mayFestDialog.open&&mayFestRound)drawMayFestRound(performance.now());});
 }
 mayFestDialog.addEventListener('close',()=>{

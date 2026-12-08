@@ -19,7 +19,75 @@ function atMayFest(){
  return atMayFestVenue()&&mayHallWcTimer===null&&canVisitVillagePlaces(villagePlaces.bushalle);
 }
 const mayDrinkButton=document.querySelector('#village-may-drink');
-let mayHeldOrder=null,mayFestSip=null,mayFreeWalk=false,mayGuestToast=null;
+let mayHeldOrder=null,mayFestSip=null,mayFreeWalk=false;
+const festivalToasts=new Map(),festivalToastRounds=new Map();
+const festivalSektAlcohol=27;
+function resetFestivalToast(venue){
+ festivalToasts.delete(venue);
+ festivalToastRounds.delete(venue);
+ if(venue==='kerb'){
+   mayGuestOffers.hidden=true;
+   mayGuestOffers.dataset.offers='';
+   mayGuestOffers.replaceChildren();
+   mayBoothStreetCall.hidden=true;
+   mayBoothStreetCall.removeAttribute('data-kerb');
+   mayRideCall.hidden=true;
+   mayRideCall.removeAttribute('data-kerb');
+ }
+}
+function beginFestivalToast(venue,winner,guests,now=performance.now(),limit=3){
+ const candidates=guests.filter(guest=>!guest.name&&!guest.playing&&!guest.prize&&guest.sprite!==winner?.sprite);
+ if(winner)candidates.sort((a,b)=>Math.hypot(a.x-winner.x,a.y-winner.y)-Math.hypot(b.x-winner.x,b.y-winner.y));
+ const people=new Map();
+ if(winner)people.set(winner.sprite,winner);
+ for(const guest of candidates){
+   if(people.size>=limit)break;
+   if(!people.has(guest.sprite))people.set(guest.sprite,guest);
+ }
+ if(!people.size)return;
+ festivalToasts.set(venue,{people,winner:winner?.sprite,begin:now,served:false});
+ if(winner?.roundId)festivalToastRounds.set(venue,winner.roundId);
+}
+function updateFestivalToast(venue,visitors,guests,now){
+ const winner=visitors.find(guest=>guest.prize==='sekt'&&guest.rest>=.55&&guest.rest<3);
+ let toast=festivalToasts.get(venue);
+ if(toast&&now-toast.begin>=6100){
+   festivalToasts.delete(venue);
+   toast=null;
+ }
+ if(!toast&&winner&&festivalToastRounds.get(venue)!==winner.roundId){
+   beginFestivalToast(venue,winner,guests,now);
+   toast=festivalToasts.get(venue);
+ }
+ if(!toast)return;
+ const time=(now-toast.begin)/1000;
+ if(time>=3.8&&!toast.served){
+   toast.served=true;
+   for(const sprite of toast.people.keys()){
+     const {name}=kerbGuests[sprite];
+     recordGuestDrink(name,festivalSektAlcohol);
+     recordGuestFluid(name,mayBoothGlassMl);
+   }
+ }
+ for(const [sprite,original] of toast.people){
+   const guest=guests.find(actor=>!actor.name&&actor.sprite===sprite&&Math.hypot(actor.x-original.x,actor.y-original.y)<45);
+   if(!guest)continue;
+   guest.playing=false;
+   guest.walking=false;
+   guest.x=original.x;
+   guest.y=original.y;
+   guest.rest=0;
+   if(sprite===toast.winner&&time<2.4){
+     guest.prize='sekt';
+     guest.pour=time>.45&&time<2.05?.90:0;
+   }else{
+     guest.prize=null;
+     guest.drink='sekt';
+     guest.toast=time;
+   }
+ }
+}
+
 const mayGuestOffers=document.querySelector('#village-may-winners');
 const mayGuestPrizeLines={
  sekt:['Mit dem Sektgewinner anstoßen','Guck mal, eine ganze Flasche! Die trinken wir zusammen. Willst du ein Glas?',
@@ -76,51 +144,58 @@ function syncMayBandMusic(){
    mayBandTrack={source,gain};
  });
 }
-function refreshMayFairCalls(time,visitors){
- const allowed=atMayFestVenue()&&!mayElekAtBooth&&!villagePicture.hasAttribute('data-may-hall')&&
+function refreshMayFairCalls(time,visitors,kerbYard=false){
+ const allowed=(kerbYard?atKerbYardFair():atMayFestVenue())&&!mayElekAtBooth&&!villagePicture.hasAttribute('data-may-hall')&&
    !storyChoiceDialog.open&&!inventoryDialog.open;
  const round=visitors.filter(guest=>guest.result&&guest.roundAge<3.8)
    .sort((a,b)=>a.roundAge-b.roundAge)[0];
- const boothWords=allowed&&round?mayBoothPrizeCalls[round.result]:'';
+ const toast=festivalToasts.get(kerbYard?'kerb':'may');
+ const toastAge=toast?(performance.now()-toast.begin)/1000:0;
+ const boothWords=!allowed?'':round?(kerbYard?'Schießbudenfrau: ':'')+mayBoothPrizeCalls[round.result]:
+   toastAge>=2.6&&toastAge<4.3?'Sekt für die Runde. Prost!':'';
  if(mayBoothStreetCall.textContent!==boothWords)mayBoothStreetCall.textContent=boothWords;
  mayBoothStreetCall.hidden=!boothWords;
+ mayBoothStreetCall.toggleAttribute('data-kerb',kerbYard);
  const rideBeat=(time+17)%19;
  const rideWords=allowed&&rideBeat<4.2?'Rudi: '+mayRideCalls[(Math.floor((time+17)/19)-1+mayRideCalls.length)%mayRideCalls.length]:'';
+ mayRideCall.toggleAttribute('data-kerb',kerbYard);
  if(mayRideCall.textContent!==rideWords)mayRideCall.textContent=rideWords;
  mayRideCall.hidden=!rideWords;
  syncMayBandMusic();
 }
 function talkToMayRideOperator(){
- if(!atMayFest()||mayElekAtBooth)return;
+ if(!fairgroundVisitAvailable()||mayElekAtBooth)return;
  openStoryChoice('Rudi von der Schiffschaukel','Eine Mark die Fahrt. Setz dich rein und hol Schwung, wenn’s Boot am höchsten Punkt ist!',[
-   ['Zur Schiffschaukel',useBushalleSwing],['Noch übers Fest gehen',()=>{}],
+   ['Zur Schiffschaukel',()=>openMayFestGame('swing')],['Noch übers Fest gehen',()=>{}],
  ],villageDialog);
 }
 mayRideCall.addEventListener('click',talkToMayRideOperator);
 document.querySelector('#village-place').addEventListener('click',syncMayBandMusic);
-function refreshMayGuestOffers(){
- const available=atMayFestVenue()&&!mayElekAtBooth?mayVisibleGuests.filter(guest=>guest.offer):[];
- const signature=available.map(({prize,sprite})=>prize+sprite).join(',');
+function refreshMayGuestOffers(guests=mayVisibleGuests){
+ const inKerb=atKerbYardFair();
+ const available=(inKerb||atMayFestVenue())&&!mayElekAtBooth?guests.filter(guest=>guest.offer):[];
+ const signature=available.map(({offer,sprite})=>offer+sprite).join(',');
  if(mayGuestOffers.dataset.offers===signature)return;
  mayGuestOffers.dataset.offers=signature;
  mayGuestOffers.replaceChildren();
- for(const {prize} of available){
-   addButton(mayGuestOffers,mayGuestPrizeLines[prize][0],()=>{
-     const guest=mayVisibleGuests.find(candidate=>candidate.offer===prize);
+ for(const {offer} of available){
+   addButton(mayGuestOffers,mayGuestPrizeLines[offer][0],()=>{
+     const current=inKerb?kerbFairVisibleGuests:mayVisibleGuests;
+     const guest=current.find(candidate=>candidate.offer===offer);
      if(guest)openMayGuestOffer(guest);
    });
  }
  mayGuestOffers.hidden=!signature;
 }
 function openMayGuestOffer(guest){
- if(!atMayFest()||mayElekAtBooth||!guest.offer)return;
+ if(!fairgroundVisitAvailable()||mayElekAtBooth||!guest.offer)return;
  const name=displayGuestName(kerbGuests[guest.sprite].name);
- const [,line,action]=mayGuestPrizeLines[guest.prize];
+ const [,line,action]=mayGuestPrizeLines[guest.offer];
  openStoryChoice(name,line,[[action,()=>acceptMayGuestPrize(guest,name)],['Später vielleicht',()=>{}]],villageDialog);
 }
 function acceptMayGuestPrize(guest,name){
- if(!atMayFest()||maxPromilleHomeAvailable())return;
- const key=guest.prize,bank=mayBoothSave();
+ if(!fairgroundVisitAvailable()||maxPromilleHomeAvailable())return;
+ const key=guest.offer,bank=mayBoothSave();
  if(bank.guestPrizeDays[key]===ledger.day)return;
  if(key==='sekt'&&mayFestSip){
    openStoryChoice(name,'Trink ruhig erst aus. Ich heb dir ein Glas auf.',[['Zurück',()=>{}]],villageDialog);
@@ -128,14 +203,16 @@ function acceptMayGuestPrize(guest,name){
  }
  bank.guestPrizeDays[key]=ledger.day;
  if(key==='sekt'){
-   mayGuestToast={sprite:guest.sprite,begin:performance.now()};
+   const venue=atKerbYardFair()?'kerb':'may';
+   if(!festivalToasts.has(venue))beginFestivalToast(venue,guest,venue==='kerb'?kerbFairVisibleGuests:mayVisibleGuests);
    drinkMayBoothGlass();
    beginMayFestSip('sekt');
    playActionSound('./glas-abstellen.wav',.5);
  }else bank.prizes[key]++;
  changeFestivalRelationship(kerbGuests[guest.sprite].name,1);
  storeLedger();
- showBushalleMemory(mayGuestPrizeLines[key][3]);
+ villageSpeech.hidden=false;
+ villageDialogue.textContent=mayGuestPrizeLines[key][3];
  villageSpeaker.textContent=name;
 }
 
@@ -184,9 +261,9 @@ function heldMayOrder(){
    Object.keys(festHallMenu).find(key=>festHallMenu[key].ml&&orders[key]>0);
 }
 function refreshMayDrink(){
- const held=atMayFestVenue()?heldMayOrder():null;
+ const held=atMayFestVenue()||atKerbYardFair()?heldMayOrder():null;
  mayDrinkButton.hidden=!held&&!mayFestSip;
- mayDrinkButton.disabled=!atMayFest()||Boolean(mayFestSip)||Boolean(mayElekAtBooth)||maxPromilleHomeAvailable();
+ mayDrinkButton.disabled=!fairgroundVisitAvailable()||Boolean(mayFestSip)||Boolean(mayElekAtBooth)||maxPromilleHomeAvailable();
  const key=mayFestSip?.key??held;
  if(key)mayDrinkButton.textContent=(key==='sekt'?'Sekt':festHallMenu[key].name.split(' · ')[0])+' trinken';
 }
@@ -195,7 +272,7 @@ function resetMayFestPlayer(){
  mayFestSip=null;
  mayHeldOrder=null;
  mayFreeWalk=false;
- mayGuestToast=null;
+ resetFestivalToast('may');
  mayCurrentChatter=null;
  mayGuestChatter.hidden=true;
  mayBoothStreetCall.hidden=true;
@@ -229,7 +306,7 @@ function beginMayFestSip(key){
 }
 mayDrinkButton.addEventListener('click',()=>{
  const key=heldMayOrder();
- if(key&&atMayFest()&&!mayElekAtBooth)consumeFestHallOrder(key);
+ if(key&&fairgroundVisitAvailable()&&!mayElekAtBooth)consumeFestHallOrder(key);
 });
 
 function walkOnMayFestGround(x,y){
@@ -453,7 +530,7 @@ function consumeFestHallOrder(key,fromRound=false){
    recordPlayerFluid(ml);
    if(key==='beer')recordRankingBeer(ml);
    progressConsumption(statsKey,ml);
-   if(!fromRound&&atMayFestVenue()){
+   if(!fromRound&&(atMayFestVenue()||atKerbYardFair())){
      if(inventoryDialog.open)inventoryDialog.close();
      beginMayFestSip(key);
    }

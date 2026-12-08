@@ -22,7 +22,7 @@ const mayBoothPrizeCalls={
 let mayBoothCallTimer;
 function sayMayBooth(words){
  clearTimeout(mayBoothCallTimer);
- mayBoothCall.textContent=words;
+ mayBoothCall.textContent=words&&mayFestRound?.venue==='kerb'?'Schießbudenfrau: '+words:words;
  mayBoothCall.hidden=!words;
  if(words)mayBoothCallTimer=setTimeout(()=>{mayBoothCall.hidden=true;},4200);
 }
@@ -240,8 +240,22 @@ function paintMayFestBooth(game,now){
    mayFestRect('#6d4937',0,0,mayFestWidth,mayFestHeight);
    mayFestRect('#302c2b',68,75,584,258);
  }
+ if(game.venue==='kerb'){
+   p.save();
+   p.beginPath();p.rect(76,92,132,175);p.clip();
+   paintKerbBoothHost(p,144,297,156,now/1000);
+   p.restore();
+ }
  paintMayBoothSekt();
- if(game.station==='sterne')paintMayBoothDisc();
+ const kerbPreview=game.venue==='kerb'&&game.start===null;
+ if(kerbPreview){
+   p.save();
+   p.translate(207,133);
+   p.scale(7.7,6.6);
+   p.translate(-247,-125);
+   paintKerbBoothDisplay(p,now/1000,false);
+   p.restore();
+ }else if(game.station==='sterne')paintMayBoothDisc();
  else if(game.station==='keiler'){
    mayFestRect('#33262c',92,287,536,12);
    mayFestRect('#8e7158',92,286,536,3);
@@ -259,7 +273,7 @@ function paintMayFestBooth(game,now){
  p.save();
  // Hide figures entering and leaving behind the side boards of the mechanical rack.
  p.beginPath();p.rect(92,75,536,254);p.clip();
- for(const target of mayBoothTargets(game,now))paintMayBoothTarget(target);
+ if(!kerbPreview)for(const target of mayBoothTargets(game,now))paintMayBoothTarget(target);
  game.falling=game.falling.filter(target=>now-target.at<mayBoothHitAnimation);
  for(const target of game.falling){
    const elapsed=now-target.at;

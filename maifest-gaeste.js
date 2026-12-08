@@ -96,7 +96,7 @@ function mayVisitorAt(guest,t){
  const prize=result&&result!=='daneben'?result:null;
  const offer=prize&&mayBoothSave().guestPrizeDays[prize]!==ledger.day?prize:null;
  const biteAge=returning&&drink==='bratwurst'?age-toward.duration-wait-away.duration:null;
- return {x,y,sprite:visitor,walking,biteAge,prize,offer,result,rest,roundAge:age-toward.duration-wait,face:walking?Math.sign(nextX-x)||look:returning?1:look,
+ return {x,y,sprite:visitor,walking,biteAge,prize,offer,result,rest,roundId:result?guest.boothLane+':'+lap:null,roundAge:age-toward.duration-wait,face:walking?Math.sign(nextX-x)||look:returning?-look:look,
    hidden:activity==='bar'&&!returning&&!walking,
    drink:activity==='bar'&&returning&&(biteAge===null||biteAge<5.4)?drink:null,
    playing:activity==='booth'&&!walking&&!returning};
@@ -242,15 +242,17 @@ function paintMayVisitor(p,guest,t){
    const bratwurst=drink==='bratwurst';
    const bite=bratwurst&&(biteAge>=1.15&&biteAge<2.2||biteAge>=3.3&&biteAge<4.2);
    const winnerSips=prize==='sekt'&&rest>=3.3&&rest<5.4;
-   const raised=winnerSips||guest.toast||playing&&shotAge<1.6||bite||drink&&!bratwurst&&!walking&&(t+sprite*2)%12>9.7;
+   const raised=winnerSips||guest.toast>=2.6&&guest.toast<5.3||playing&&shotAge<1.6||bite||drink&&!bratwurst&&!walking&&(t+sprite*2)%12>9.7;
    const row=raised?1:0;
    const ratio=height/108;
    p.drawImage(kerbPoseArt,column*48,row*108,48,108,Math.round(-24*ratio),-height,Math.round(48*ratio),height);
    const [hx,hy]=kerbHands[column][row];
    if(prize==='sekt'&&winnerSips){
      paintMayVisitorDrink(p,'sekt',hx*ratio+3,hy*ratio-2,ratio);
+   }else if(guest.toast!==undefined&&drink==='sekt'){
+     paintMayVisitorDrink(p,'sekt',hx*ratio+3,hy*ratio-2,ratio,guest.toast>=4.2?.18:1);
    }else if(prize){
-     const pour=prize==='sekt'&&!mayVisitorMotion.matches?smooth((rest-.8)/.45)*(1-smooth((rest-2.25)/.45)):0;
+     const pour=guest.pour??(prize==='sekt'&&!mayVisitorMotion.matches?smooth((rest-.8)/.45)*(1-smooth((rest-2.25)/.45)):0);
      paintMayGuestPrize(p,prize,hx*ratio+2,hy*ratio,ratio,pour);
    }else if(bratwurst)paintMayVisitorBratwurst(p,hx*ratio+3,hy*ratio-1,height/90,raised,biteAge>=2);
    else if(drink){
@@ -350,22 +352,24 @@ function paintMaySwingCrowd(p,time){
  });
  guests.sort((a,b)=>a.y-b.y).forEach(guest=>paintMayVisitor(p,guest,time));
 }
-function paintMayFestPlayer(p,t){
+function paintMayFestPlayer(p,t,placement=null){
  const name=playerName(),art=outdoorPlayerArt();
  if(!art?.naturalWidth)return;
- const [x,y]=villageWalkerPosition.map((position,index)=>position*(index?p.canvas.height:p.canvas.width)/100);
+ const [x,y]=placement?[placement.x,placement.y]:
+   villageWalkerPosition.map((position,index)=>position*(index?p.canvas.height:p.canvas.width)/100);
+ const face=placement?.face??villageWalkerFacing;
  const height=spriteHeight(name);
  const width=Math.round(height*art.naturalWidth/art.naturalHeight);
- const scale=mayFestGuestHeight(y)/height;
+ const scale=(placement?.height??mayFestGuestHeight(y))/height;
  const moving=villageWalkFrame!==null&&!mayVisitorMotion.matches;
  const drink=mayFestHeldDrink(t);
  withPaintContext(p,()=>{
    oval(x,y,7*scale,2.1*scale,'#2b252999');
    p.translate(x,y-(moving?Math.abs(Math.sin(t*21))*2.2:0));
-   p.scale(villageWalkerFacing*scale,scale);
+   p.scale(face*scale,scale);
    if(drink){
      drawGlassSip(art,null,[-Math.round(width/2),-height,width,height],name,height,drink,
-       sipView(null,height,villageWalkerFacing),art===shirtlessArt[name]);
+       sipView(null,height,face),art===shirtlessArt[name]);
    }else p.drawImage(art,-Math.round(width/2),-height,width,height);
  });
 }
@@ -375,9 +379,9 @@ function mayFestHangoutAt(guest,time){
  const slide=Math.sin(count)*6*guest.face;
  return {...guest,x:guest.x+slide,y:guest.y+Math.cos(count)*2.8,walking:true};
 }
-function paintMayRideOperator(p,t){
- const {x,y}=mayRideOperatorSpot;
- const scale=mayFestGuestHeight(y)/56;
+function paintMayRideOperator(p,t,spot=mayRideOperatorSpot,height=mayFestGuestHeight(spot.y)){
+ const {x,y}=spot;
+ const scale=height/56;
  p.save();
  p.translate(x,y);
  p.scale(scale,scale);
@@ -468,17 +472,7 @@ function paintMayFestVisitors(now){
    {name:'Lissy',x:132,y:473,height:96,face:-1,boothGift:mayElekAtBooth!=='start'&&mayElekShot?.target!=='rose'?'rose':null},
    {name:'Werner',x:177,y:468,height:100,face:-1,boothGift:mayElekAtBooth==='accepted'?'tool':null},
  ]:[];
- const toast=mayGuestToast&&now-mayGuestToast.begin<4200?mayGuestToast:null;
- const pouring=visitors.find(guest=>guest.prize==='sekt'&&guest.rest>=1&&guest.rest<5.4);
- if(toast||pouring){
-   const winner=pouring??visitors.find(guest=>guest.sprite===toast.sprite&&guest.x<190);
-   const nearby=visitors.filter(guest=>guest.x<200&&guest!==winner&&!guest.playing&&!guest.prize).slice(0,2);
-   if(winner&&!pouring)nearby.push(winner);
-   for(const guest of nearby){
-     guest.drink='sekt';
-     guest.toast=true;
-   }
- }
+ updateFestivalToast('may',visitors,visitors,now);
  const visibleVisitors=mayElekAtBooth?visitors.filter(guest=>!guest.playing&&(guest.x>205||guest.y<350)):visitors;
  mayVisibleGuests=[...friends.filter(guest=>!mayElekAtBooth||!['Elleg','Holger','Toady'].includes(guest.name)),
    ...boothGuests,...mayVisitorHangouts.map(guest=>mayFestHangoutAt(guest,t)),...visibleVisitors]
