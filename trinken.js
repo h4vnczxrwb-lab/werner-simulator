@@ -215,8 +215,8 @@ function mouthForSip(art,cell,[left,top,width],name,height,face,bare){
 }
 
 function heldGlassRim(key,side){
- const {mass,weizen}=drinks[key];
- return [(side>0?-4:0)+(mass?4:weizen?3:2),mass?-4:weizen?-4.8:isTulipOrColaGlass(key)?-4.3:key==='fernet'?-4.4:isShortShotGlass(key)?-1.8:-2.8];
+ const {mass,weizen}=drinks[key]??{};
+ return [(side>0?-4:0)+(mass?4:weizen?3:2),mass?-4:weizen?-4.8:isTulipOrColaGlass(key)?-4.3:key==='rotwein'||key==='weisswein'?-5:key==='fernet'?-4.4:isShortShotGlass(key)?-1.8:-2.8];
 }
 function isTulipOrColaGlass(key){return ['beer','pepperbeer','asbach','mariacron'].includes(key);}
 function isShortShotGlass(key){return key==='himbi'||key==='pepperwater';}
@@ -363,10 +363,11 @@ function drawSippingArm(artwork,height,drink,pose,gesture=null){
    ctx.translate(hx,hy);
    ctx.rotate(tilt);
    const glassX=side>0?-4:0;
-   const {weizen,mass}=drinks[drink.key];
+   const {weizen,mass}=drinks[drink.key]??{};
    const large=weizen||mass;
-   drinkSprite(drink.key,glassX,large?0:-3,glassLevel(drink));
-   if(Math.abs(tilt)>.25){
+   if(drink.paint)drink.paint(glassX,glassLevel(drink));
+   else drinkSprite(drink.key,glassX,large?0:-3,glassLevel(drink));
+   if(!drink.paint&&Math.abs(tilt)>.25){
      const beer=mass||['beer','pepperbeer'].includes(drink.key);
      const small=isShortShotGlass(drink.key);
      const [rimX,rimY]=heldGlassRim(drink.key,side);

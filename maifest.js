@@ -25,6 +25,7 @@ function openMayFestGame(kind){
  resetMayFestGame(kind);
 }
 function resetMayFestGame(kind,station='keiler'){
+ sayMayBooth('');
  cancelAnimationFrame(mayFestFrame);
  const swing=kind==='swing';
  mayFestRound=swing?{kind,start:null,last:0,done:false,angle:0,velocity:0,finishAt:null,initialPushes:0,boosts:0,boostedSide:0,lastPush:-Infinity,queuedUntil:0}:
@@ -236,6 +237,7 @@ for(const art of [mayFestSwingArt,mayFestBoothArt,mayBoothBearAsset,mayBoothSekt
 }
 mayFestDialog.addEventListener('close',()=>{
  if(mayFestDialog.open)return;
+ sayMayBooth('');
  cancelAnimationFrame(mayFestFrame);
  mayFestFrame=0;
  mayFestRound=null;

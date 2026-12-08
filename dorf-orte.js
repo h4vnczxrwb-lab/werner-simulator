@@ -207,6 +207,7 @@ function resetVillagePlace(){
  currentVillagePlace=null;
  resetMayElekBooth();
  resetMayHallWc();
+ resetMayFestPlayer();
  positionVillageSpeech(null);
  villagePicture.removeAttribute('data-may-fest');
  villagePicture.removeAttribute('data-may-hall');

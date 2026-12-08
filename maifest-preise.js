@@ -19,19 +19,22 @@ mayBoothBearAsset.src='./'+mayBoothPrizes.baer.art;
 const mayBoothSektAsset=new Image();
 mayBoothSektAsset.src='./'+mayBoothPrizes.sekt.art;
 
+function paintMayPrizeRose(p){
+ mayVisitorPixels(p,'#35503b',[[-1,-5,2,21],[-6,1,6,2],[0,6,5,3],[-7,0,3,2]]);
+ mayVisitorPixels(p,'#779455',[[0,-5,1,20],[-5,1,4,1],[1,6,4,1]]);
+ mayVisitorPixels(p,'#4e2a35',[[-5,-12,10,5],[-4,-14,8,2],[-3,-7,7,3]]);
+ mayVisitorPixels(p,'#b64457',[[-4,-12,8,4],[-3,-14,7,3],[-1,-7,4,2]]);
+ mayVisitorPixels(p,'#de7480',[[-3,-13,4,2],[1,-10,3,2]]);
+ mayVisitorPixels(p,'#873645',[[-1,-11,3,2],[-3,-8,3,1]]);
+}
+
 function mayBoothGiftArt(key){
  const canvas=document.createElement('canvas');
  canvas.width=64;canvas.height=80;
  const p=canvas.getContext('2d');
  p.translate(32,40);p.rotate(.48);p.scale(2,2);
- if(key==='blume'){
-   mayVisitorPixels(p,'#35503b',[[-1,-5,2,21],[-6,1,6,2],[0,6,5,3],[-7,0,3,2]]);
-   mayVisitorPixels(p,'#779455',[[0,-5,1,20],[-5,1,4,1],[1,6,4,1]]);
-   mayVisitorPixels(p,'#4e2a35',[[-5,-12,10,5],[-4,-14,8,2],[-3,-7,7,3]]);
-   mayVisitorPixels(p,'#b64457',[[-4,-12,8,4],[-3,-14,7,3],[-1,-7,4,2]]);
-   mayVisitorPixels(p,'#de7480',[[-3,-13,4,2],[1,-10,3,2]]);
-   mayVisitorPixels(p,'#873645',[[-1,-11,3,2],[-3,-8,3,1]]);
- }else{
+ if(key==='blume')paintMayPrizeRose(p);
+ else{
    mayVisitorPixels(p,'#51525a',[[-1,-16,2,19],[-2,-16,4,3]]);
    mayVisitorPixels(p,'#d7cabe',[[0,-15,1,16]]);
    mayVisitorPixels(p,'#552f36',[[-4,1,8,16],[-3,0,6,1],[-3,17,6,1]]);
@@ -48,6 +51,7 @@ function checkedMayBoothSave(saved){
  return {
    festivalDay:progressCount(saved?.festivalDay),orders,
    sharedDay:progressCount(saved?.sharedDay),
+   guestPrizeDays:Object.fromEntries(['sekt','baer','blume','schraubenzieher'].map(key=>[key,progressCount(saved?.guestPrizeDays?.[key])])),
    quietDay:Object.fromEntries(['may','kerb'].map(key=>[key,progressCount(saved?.quietDay?.[key])])),
    shots:progressCount(saved?.shots),
    hits:progressCount(saved?.hits),
@@ -87,7 +91,8 @@ function redeemMayBoothPrize(key){
  bank.prizes[key]++;
  storeLedger();
  refreshMayBoothShop();
- inspectMayBoothPrize(key);
+ sayMayBooth(mayBoothPrizeCalls[key]);
+ mayFestStatus.textContent=prize.name+' ist im Inventar.';
 }
 function mayBoothInventoryItems(){
  const bank=mayBoothSave();

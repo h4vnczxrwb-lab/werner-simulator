@@ -11,6 +11,21 @@ const mayBoothRail={left:92,right:628,y:282};
 const mayBoothCenter={x:360,y:230,radius:83};
 const mayBoothHitAnimation=880;
 
+const mayBoothCall=document.querySelector('#may-booth-call');
+const mayBoothPrizeCalls={
+ sekt:'So e Flasche Rimmener Jahrgangssekt!',
+ baer:'Das war der Hauptpreis – en schöne Teddy!',
+ blume:'E Blumme odder en Schrauwezieher?',
+ schraubenzieher:'E Blumme odder en Schrauwezieher?',
+ daneben:'Leider alles denewe!',
+};
+let mayBoothCallTimer;
+function sayMayBooth(words){
+ clearTimeout(mayBoothCallTimer);
+ mayBoothCall.textContent=words;
+ mayBoothCall.hidden=!words;
+ if(words)mayBoothCallTimer=setTimeout(()=>{mayBoothCall.hidden=true;},4200);
+}
 function createMayBoothRound(station){
  return {kind:'booth',station,start:null,done:false,hits:0,finishAt:null,
    aim:{x:360,y:225},lastShot:-Infinity,removed:new Set(),falling:[],flash:null};
@@ -25,6 +40,7 @@ function updateMayBoothStatus(game,remark){
 function finishMayBooth(game){
  const prize=game.station==='huelsen'&&game.hits===6;
  const allStars=game.station==='sterne'&&game.hits===mayBoothColors.length;
+ if(game.lastShot!==-Infinity&&!game.hits)sayMayBooth(mayBoothPrizeCalls.daneben);
  mayFestStatus.textContent=prize?'Alle sechs Hülsen sind weg. Der Plüschbär ist runtergefallen und im Inventar!':
    allStars?'Alle acht Sterne getroffen!':game.hits+' Treffer bei '+mayBoothStations[game.station].title+'.';
 }
@@ -75,6 +91,7 @@ function shootMayFestBooth(now=performance.now()){
  bank.shots--;
  const target=mayBoothTargets(game,now).reverse().find(item=>mayBoothHit(item,game.aim));
  let prizeText='';
+ const previousHits=bank.hits;
  if(target){
    game.hits++;
    bank.hits++;
@@ -84,8 +101,15 @@ function shootMayFestBooth(now=performance.now()){
      const prize=target.id%2===0?'blume':'schraubenzieher';
      bank.prizes[prize]++;
      prizeText=' '+mayBoothPrizes[prize].name+' eingesammelt.';
-     if(game.hits===6)bank.prizes.baer++;
+     if(game.hits===6){
+       bank.prizes.baer++;
+       sayMayBooth(mayBoothPrizeCalls.baer);
+     }else sayMayBooth(mayBoothPrizeCalls[prize]);
    }
+ }
+ if(previousHits<mayBoothPrizes.sekt.cost&&bank.hits>=mayBoothPrizes.sekt.cost&&
+   !(game.station==='huelsen'&&game.hits===6)){
+   sayMayBooth('Fuffzehn Treffer! Dofür kannste en Sekt abholle.');
  }
  game.flash={x:game.aim.x,y:game.aim.y,at:now,hit:!!target};
  playActionSound(target?'./glas-abstellen.wav':'./tuerklopfen.wav',target ? .66 : .43);
