@@ -365,6 +365,13 @@ function paintFestivalWalk(p,model,height,time,drink,prize=null,food=null){
    paintEveningWalkModel(model,height,stride,p,carry);
  });
 }
+const festivalFaceRows=26;
+function paintFestivalFace(p,sprite,height){
+ const scale=height/108;
+ const column=kerbGuestSpriteIndex(sprite);
+ p.drawImage(kerbPoseArt,column*48,0,48,festivalFaceRows,
+   -24*scale,-height,48*scale,festivalFaceRows*scale);
+}
 function paintMayVisitor(p,guest,t){
  const {x,y,walking,sprite,name,drink,playing,biteAge,prize,rest,aim,face}=guest;
  const height=guest.height??Math.round(36+(y-280)*.14);
@@ -380,6 +387,16 @@ function paintMayVisitor(p,guest,t){
  p.translate(x,y);
  const shootingFace=playing&&aim?Math.sign(aim[0]-x)||face:face;
  p.scale(shootingFace,1);
+ const detailedFace=!name&&kerbPoseArt.naturalWidth;
+ p.save();
+ if(detailedFace){
+   // Walk and aiming poses use low-resolution limbs. Keep their head pixels
+   // under the same mask and draw the original detailed face once.
+   const neckY=-height+festivalFaceRows*height/108;
+   p.beginPath();
+   p.rect(-2*height,neckY,4*height,2*height);
+   p.clip();
+ }
  const winnerSips=prize==='sekt'&&rest>=3.3&&rest<5.4;
  const glassType=winnerSips?'sekt':!prize&&drink!=='bratwurst'?drink:null;
  if(guest.boothShot&&ellegPoseArt.naturalWidth){
@@ -446,6 +463,8 @@ function paintMayVisitor(p,guest,t){
      paintMayGuestPrize(p,guest.boothGift==='rose'?'blume':'schraubenzieher',-8,-height*.49,height/108);
    }
  }
+ p.restore();
+ if(detailedFace)paintFestivalFace(p,sprite,height);
  p.restore();
 }
 
