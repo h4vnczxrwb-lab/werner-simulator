@@ -219,12 +219,43 @@ function paintMayGuestPrize(p,prize,x,y,ratio,pour=0){
  }
  p.restore();
 }
-function kerbBoothRiflePose(dx,dy){
- // Keep the muzzle short of the target. Rightward is forward in the pose atlas.
- const scaleX=Math.min(.87,Math.max(1,Math.hypot(dx,dy)-4)/49);
- const scaleY=.87;
- const angle=Math.atan2(dy,dx)-Math.atan2(-4*scaleY,49*scaleX);
- return {angle,scaleX,scaleY};
+function kerbBoothRiflePose(shoulder,aim,height){
+ const [dx,dy]=aim.map((value,index)=>value-shoulder[index]);
+ const barrelLength=Math.hypot(69,-5);
+ const scale=Math.min(height/120,(Math.hypot(dx,dy)-1.4)/barrelLength);
+ const angle=Math.atan2(dy,dx)-Math.atan2(-5,69);
+ const point=(x,y)=>rotateSipPoint([(x+19)*scale,(y-1)*scale],angle)
+   .map((value,index)=>value+shoulder[index]);
+ return {angle,scale,point};
+}
+function paintKerbBoothShooter(p,guest,height,face){
+ const {sprite,aim,roundAge,x,y}=guest;
+ const column=kerbGuestSpriteIndex(sprite);
+ const name=kerbGuests[sprite].name;
+ const model=seatedStandingSprite(kerbPoseArt,[column*48,0,48,108],name);
+ if(!model)return;
+ const scale=height/model.height;
+ const width=model.width*scale;
+ const left=-model.center*scale,top=-height;
+ const shoulders=model.arms.map(({points:[joint]})=>[joint[0]*scale+left,joint[1]*scale+top]);
+ const stock=[shoulders[0][0]+1,shoulders[0][1]-.7];
+ const {angle,scale:rifleScale,point}=kerbBoothRiflePose(stock,[(aim[0]-x)*face,aim[1]-y],height);
+ const hands=[point(0,1.5),point(18,1.5)];
+ const elbows=shoulders.map((shoulder,index)=>fixedArmJoints(shoulder,hands[index],height,index===0?-1:1).elbow);
+ withPaintContext(p,()=>{
+   for(const leg of model.legs)p.drawImage(leg.layer,left,top,width,height);
+   paintSeatedUpperBody(model,[left,top,width,model.torsoEnd*scale],name,false,false);
+   const [px,py]=point(0,0);
+   p.save();
+   p.translate(px,py);
+   p.rotate(angle);
+   p.scale(rifleScale,rifleScale);
+   paintMayBoothRifle(p,roundAge>=-.24&&roundAge<-.10);
+   p.restore();
+   for(const index of [1,0]){
+     paintSeatedArm(model.arms[index],model,shoulders[index],elbows[index],hands[index],scale);
+   }
+ });
 }
 function paintMayVisitor(p,guest,t){
  const {x,y,walking,sprite,name,drink,playing,biteAge,prize,rest,aim,face}=guest;
@@ -246,6 +277,9 @@ function paintMayVisitor(p,guest,t){
  const glassType=winnerSips?'sekt':!prize&&drink!=='bratwurst'?drink:null;
  if(guest.boothShot&&ellegPoseArt.naturalWidth){
    paintMayElekShot(p,height,guest.boothShot);
+ }else if(playing&&aim&&kerbPoseArt.naturalWidth){
+   if(guest.roundAge>=-2.8)paintKerbBoothShooter(p,guest,height,shootingFace);
+   else p.drawImage(art,sx,sy,sw,sh,-Math.round(width/2),-height,width,height);
  }else if(glassType&&!playing){
    const originalName=name??kerbGuests[sprite].name;
    const standardHeight=name?spriteHeight(name):kerbGuests[sprite].height;
@@ -277,13 +311,7 @@ function paintMayVisitor(p,guest,t){
      p.save();
      p.scale(ratio,ratio);
      p.translate(hx,hy);
-     if(aim){
-       const dx=(aim[0]-x)*shootingFace/ratio-hx;
-       const dy=(aim[1]-y+bob)/ratio-hy;
-       const {angle,scaleX,scaleY}=kerbBoothRiflePose(dx,dy);
-       p.rotate(angle);
-       p.scale(scaleX,scaleY);
-     }else p.rotate(raised?.12:.49);
+     p.rotate(raised?.12:.49);
      paintMayBoothRifle(p,shotAge>=.78&&shotAge<.925);
      p.restore();
    }

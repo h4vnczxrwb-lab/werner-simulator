@@ -150,11 +150,18 @@ function syncMayBandMusic(){
    mayBandTrack={source,gain,startedAt:room.currentTime};
  });
 }
+const kerbBoothResults={
+ blume:'Getroffen! E Blumme für dich.',
+ schraubenzieher:'Getroffen! En Schrauwezieher für dich.',
+ sekt:'Getroffen! So e Flasche Rimmener Jahrgangssekt!',
+ baer:'Hauptpreis! En schöne Teddy für dich.',
+ daneben:'Leider alles denewe.',
+};
 let kerbBoothAnnouncement;
 const kerbBoothPending=[];
 const kerbBoothLastRound=new Map();
 function resetKerbBoothCalls(){
- kerbBoothAnnouncement={start:null,words:'Wer will noch mal? Drei Ziele zur Auswahl!'};
+ kerbBoothAnnouncement=null;
  kerbBoothPending.length=0;
  kerbBoothLastRound.clear();
 }
@@ -164,9 +171,13 @@ function kerbBoothWords(time,visitors,allowed){
    const lane=guest.roundId.split(':')[0];
    if(kerbBoothLastRound.get(lane)===guest.roundId)continue;
    kerbBoothLastRound.set(lane,guest.roundId);
-   if(kerbBoothPending.length<3)kerbBoothPending.push(mayBoothPrizeCalls[guest.result]);
+   if(allowed)kerbBoothPending.push(kerbBoothResults[guest.result]);
  }
- if(!allowed)return '';
+ if(!allowed){
+   kerbBoothAnnouncement=null;
+   kerbBoothPending.length=0;
+   return '';
+ }
  const duration=4.2;
  if(kerbBoothAnnouncement?.start!==null&&time-(kerbBoothAnnouncement?.start??-Infinity)>=duration+.25){
    kerbBoothAnnouncement=null;
@@ -186,7 +197,7 @@ function refreshMayFairCalls(time,visitors,kerbYard=false){
  const toast=festivalToasts.get(kerbYard?'kerb':'may');
  const toastAge=toast?(performance.now()-toast.begin)/1000:0;
  const roundWords=kerbYard?kerbBoothWords(time,visitors,allowed):round&&mayBoothPrizeCalls[round.result];
- const boothWords=allowed?(roundWords||(toastAge>=2.6&&toastAge<4.3?'Sekt für die Runde. Prost!':'')):'';
+ const boothWords=allowed?(roundWords||(!kerbYard&&toastAge>=2.6&&toastAge<4.3?'Sekt für die Runde. Prost!':'')):'';
  if(mayBoothStreetCall.textContent!==boothWords)mayBoothStreetCall.textContent=boothWords;
  mayBoothStreetCall.hidden=!boothWords;
  mayBoothStreetCall.toggleAttribute('data-kerb',kerbYard);

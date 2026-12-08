@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="552">
+<meta name="werner-build" content="553">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -2371,7 +2371,7 @@ const seatedScale=.86;
 const visiblePeople=[];
 const sleepSeatStarts=new Map();
 function registerPerson(name,x,y,width,height){
- if(!name)return;
+ if(!name||ctx.canvas!==canvas)return;
  const m=ctx.getTransform();
  const radius=Math.abs(m.a)*Math.max(7,width/2)+3;
  const center=m.a*x+m.c*y+m.e,feet=m.b*x+m.d*y+m.f;
@@ -3494,16 +3494,16 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./dorf-nahansichten.js?v=454"></script>
 <script src="./sportheim.js?v=444"></script>
 <script src="./holger-heimweg.js?v=486"></script>
-<script src="./werner-hof.js?v=552"></script>
+<script src="./werner-hof.js?v=553"></script>
 <script src="./nachbarhaeuser.js?v=474"></script>
 <script src="./elternhaeuser.js?v=490"></script>
 <script src="./maiwagen.js?v=541"></script>
 <script src="./maiwagen-tuev.js?v=538"></script>
 <script src="./maiwagen-runde.js?v=530"></script>
 <script src="./maifest-preise.js?v=547"></script>
-<script src="./maifest-festtag.js?v=552"></script>
+<script src="./maifest-festtag.js?v=553"></script>
 <script src="./maifest.js?v=548"></script>
-<script src="./maifest-gaeste.js?v=552"></script>
+<script src="./maifest-gaeste.js?v=553"></script>
 <script src="./maifest-schiessbude.js?v=550"></script>
 <script src="./dorf-orte.js?v=544"></script>
 <script src="./dorf-jahreszeiten.js?v=495"></script>

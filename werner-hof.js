@@ -454,14 +454,14 @@ const kerbYardFairGuests=[
  {sprite:5,x:217,y:206,face:-1},
 ];
 const kerbYardBoothLanes=[
- {path:[[217,190],[241,182],[248,170]],station:'rail'},
- {path:[[215,206],[253,191],[261,176]],station:'star'},
- {path:[[228,220],[275,204],[283,182]],station:'tube'},
+ {path:[[217,190],[235,181],[240,175]],station:'rail'},
+ {path:[[215,206],[248,193],[252,181]],station:'star'},
+ {path:[[228,220],[265,201],[274,187]],station:'tube'},
 ];
 const kerbYardHallSeats=[
- {name:'Kai',path:[[145,165],[181,151],[183,144]],bench:[182.8,134.8],glass:[178,130.9],offset:2,direction:'west'},
- {name:'Holger',path:[[215,168],[191,150],[191,140]],bench:[191.5,131.7],glass:[190.5,128],offset:10,direction:'north'},
- {name:'Raymundo',path:[[202,173],[194,151],[204,145]],bench:[204,135.8],glass:[203,132],offset:18,direction:'north'},
+ {name:'Kai',path:[[145,165],[186,151],[183,142]],bench:[182.8,134.8],glass:[178,130.9],offset:2,direction:'west'},
+ {name:'Holger',path:[[215,168],[185,151],[171,147],[166,143]],bench:[166,134.7],glass:[171,130.4],offset:10,direction:'east'},
+ {name:'Raymundo',path:[[202,173],[194,151],[197,144]],bench:[197.3,135.2],glass:[202.5,132.4],offset:18,direction:'east'},
 ];
 const kerbYardCounterStaff=['Lissy','Erich'];
 const kerbBarHelperArt=new Image();
@@ -484,31 +484,34 @@ function kerbHallGuestAt(guest,time){
    hall:true,walking:!seated&&progress<1,seated,direction,bench,glass,seatAge,hidden:leaving&&progress>=1};
 }
 function paintKerbHallPatron(p,guest,time){
- if(!guest.seated){paintMayVisitor(p,guest,time);return;}
  const {name,height,face,seatAge,bench:[benchX,benchY],glass:[glassX,glassY],direction}=guest;
  const art=characterArt[name];
  if(!art?.naturalWidth)return;
+ const standardHeight=spriteHeight(name);
+ if(!guest.seated){
+   withPaintContext(p,()=>{
+     p.translate(guest.x,guest.y);
+     p.scale(height/standardHeight,height/standardHeight);
+     drawCharacter(art,0,0,standardHeight,time,guest.walking,face,null,false,name);
+   });
+   return;
+ }
  const model=seatedStandingSprite(art,null,name);
  if(!model)return;
- const standardHeight=spriteHeight(name);
- const scale=height/standardHeight;
- const feetY=benchY+height*seatedScale*(model.joints?1-torsoFraction:.42);
- const originY=feetY-scale*seatedFootOffset(standardHeight);
- const sip=pubYardMotion.matches?-1:(seatAge+name.length*.47)%8-2.8;
- const glassTop=glassY-7*scale;
- const spot=[(glassX-benchX)/scale-2,(glassTop-originY)/scale];
+ const scale=(height-2)/standardHeight;
+ const benchToFeet=standardHeight*seatedScale*(model.joints?1-torsoFraction:.42);
+ const originY=benchY+scale*(benchToFeet-seatedFootOffset(standardHeight));
+ const seat={direction,pos:[0,0]};
+ // Match the native tavern coordinates: the glass spot is relative to the seat,
+ // and the renderer applies the seat's foot offset and horizontal mirror.
+ const spot=[(glassX-benchX)/scale-2,(glassY-originY)/scale-7];
+ const sip=pubYardMotion.matches?-1:(seatAge+name.length*.87)%10-3.7;
  const arm=sip>=0&&sip<sipDuration?glassSip('beer',sip,spot,.85,.56):null;
  withPaintContext(p,()=>{
-   if(!glassIsHeld(sip)){
-     p.save();
-     p.translate(glassX,glassTop);
-     p.scale(scale,scale);
-     drinkSprite('beer',-2,0,sip<glassOnTable?.85:.56);
-     p.restore();
-   }
-   p.translate(benchX,feetY);
-   p.scale(face*scale,seatedScale*scale);
-   paintSeatedFigure(art,null,name,standardHeight,{direction},arm,time,face);
+   p.translate(benchX,originY);
+   p.scale(scale,scale);
+   if(!glassIsHeld(sip))drinkSprite('beer',...spot,sip<glassOnTable?.85:.56);
+   drawCharacter(art,0,0,standardHeight,time,false,face,null,false,name,arm,seat);
  });
 }
 function paintKerbCounterStaff(p,crew,time){
@@ -556,7 +559,7 @@ function kerbBoothTube(index){return [285+index*4.2,140+index*.33];}
 function kerbBoothAim(station,time){
  const t=pubYardMotion.matches?0:time;
  if(station==='tube')return kerbBoothTube(3);
- if(station==='star')return [0,1,2,3,4].map(i=>kerbBoothStar(t,i)).reduce((left,star)=>star[0]<left[0]?star:left);
+ if(station==='star')return [0,1,2,3,4].map(i=>kerbBoothStar(t,i)).reduce((right,star)=>star[0]>right[0]?star:right);
  const onTrack=[0,1,2].map(i=>kerbBoothRailX(t,i)).filter(x=>x>=255&&x<=264);
  return [onTrack.at(-1)??259,134.25];
 }
@@ -624,7 +627,7 @@ function paintKerbYardFair(p,time,withPlayer=false){
  paintMayRideOperator(p,time,{x:100,y:169},30);
  kerbYardBoothVisitors??=kerbYardBoothLanes.map(({path,station},i)=>({
    toward:walkPlan(path,17),away:walkPlan(path.slice().reverse(),17),wait:6,
-   activity:'booth',look:1,boothLane:i,offset:[1,6,11][i],sprite:i,station,
+   activity:'booth',look:1,boothLane:i,offset:[0,2,4][i],sprite:i,station,
  }));
  kerbYardHallVisitors??=kerbYardHallSeats.map(guest=>({
    ...guest,toward:walkPlan(guest.path,10),away:walkPlan(guest.path.slice().reverse(),10),
