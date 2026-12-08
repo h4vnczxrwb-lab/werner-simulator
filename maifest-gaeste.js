@@ -22,7 +22,7 @@ const mayVisitorGroups=[
    [[540,418],[543,371],[532,321],[518,284]],
    [[640,362],[592,335],[553,309],[532,286]],
    [[409,349],[439,329],[471,306],[504,285]],
-   [[558,378],[549,348],[541,318],[528,286]],
+   [[526,452],[539,389],[541,318],[528,286]],
    [[610,406],[591,365],[555,323],[535,284]],
  ]},
 ];
@@ -33,12 +33,12 @@ function createMayVisitors(){
   const away=walkPlan(path.slice().reverse(),pace);
   return {toward,away,wait,activity,look:activity==='booth'?-1:1,
     offset:activity==='bar'?[2,8,7,9,10,4][i]:1+i*3.1,
-    sprite:(i+group*3)%8,drink:['beer','asbach','wine'][i%3]};
+    sprite:(i+group*3)%8,drink:['beer','asbach','wine','whiteWine','bratwurst','wine'][i]};
  }));
 }
 const mayVisitorHangouts=[
  {sprite:6,x:600,y:440,face:-1,drink:'wine'},
- {sprite:4,x:569,y:435,face:1,drink:'beer'},
+ {sprite:4,x:569,y:435,face:1,drink:'whiteWine'},
  {sprite:2,x:498,y:414,face:-1,drink:'asbach'},
  {sprite:7,x:467,y:429,face:1,drink:'beer'},
  {sprite:5,x:423,y:482,face:-1,drink:'beer'},
@@ -75,22 +75,36 @@ function mayVisitorAt(guest,t){
  const [x,y]=along(plan,progress);
  const [nextX]=along(plan,progress+.03);
  const walking=progress<1;
- return {x,y,sprite,walking,face:walking?Math.sign(nextX-x)||look:returning?1:look,
+ const biteAge=returning&&drink==='bratwurst'?age-toward.duration-wait-away.duration:null;
+ return {x,y,sprite,walking,biteAge,face:walking?Math.sign(nextX-x)||look:returning?1:look,
    hidden:activity==='bar'&&!returning&&!walking,
-   drink:activity==='bar'&&returning?drink:null,
+   drink:activity==='bar'&&returning&&(biteAge===null||biteAge<5.4)?drink:null,
    playing:activity==='booth'&&!walking&&!returning};
 }
 
+function paintMayVisitorBratwurst(p,x,y,raised,bitten){
+ p.save();
+ p.translate(Math.round(x),Math.round(y));
+ p.rotate(raised?-.36:-.15);
+ const left=bitten?-2:-5;
+ mayVisitorPixels(p,'#64372c',[[left,-4,8-left,2],[left-1,-2,9-left,4],[left,2,7-left,2]]);
+ mayVisitorPixels(p,'#bf7b48',[[left,-3,7-left,2],[left-1,-1,8-left,3],[left,2,6-left,1]]);
+ mayVisitorPixels(p,'#e7b878',[[left,-3,6-left,1],[left,-2,2,3],[left+1,2,4-left,1]]);
+ mayVisitorPixels(p,'#7e412e',[[left+1,-1,7-left,2],[6,-2,3,2]]);
+ mayVisitorPixels(p,'#c27c50',[[left+2,-1,3,1],[7,-2,1,1]]);
+ p.restore();
+}
 function paintMayVisitorDrink(p,type,x,y,scale){
  p.save();
  p.translate(Math.round(x),Math.round(y));
  p.scale(scale,scale);
- if(type==='wine'){
+ if(type==='wine'||type==='whiteWine'){
    // Rounded bowl, low fill line, glass stem and a thin foot.
+   const white=type==='whiteWine';
    mayVisitorPixels(p,'#493847',[[-4,-6,9,1],[-4,-5,1,5],[4,-5,1,5],[-3,0,7,2],[-2,2,5,1]]);
    mayVisitorPixels(p,'#b3a5a1',[[0,3,1,4],[-3,7,7,1],[-4,-5,1,4],[4,-5,1,3],[-3,-6,7,1]]);
-   mayVisitorPixels(p,'#651d32',[[-3,-3,7,3],[-2,0,5,1],[-1,1,3,1]]);
-   mayVisitorPixels(p,'#ab5160',[[-3,-3,7,1],[-2,-2,1,2]]);
+   mayVisitorPixels(p,white?'#c79e5c':'#651d32',[[-3,-3,7,3],[-2,0,5,1],[-1,1,3,1]]);
+   mayVisitorPixels(p,white?'#eed091':'#ab5160',[[-3,-3,7,1],[-2,-2,1,2]]);
    mayVisitorPixels(p,'#eee0c7',[[-3,-5,1,2],[0,4,1,2],[-2,7,3,1]]);
  }else if(type==='beer'){
    mayVisitorPixels(p,'#5e473d',[[-3,-6,7,11],[4,-3,3,6]]);
@@ -111,7 +125,7 @@ function mayVisitorPixels(p,color,rects){
 }
 
 function paintMayVisitor(p,guest,t){
- const {x,y,walking,face,sprite,name,drink,playing}=guest;
+ const {x,y,walking,face,sprite,name,drink,playing,biteAge}=guest;
  const height=Math.round(36+(y-280)*.14);
  const bob=walking?Math.round(Math.abs(Math.sin(t*9+x*.04))*2):0;
  const art=name?characterArt[name]:kerbGuestArt;
@@ -128,12 +142,15 @@ function paintMayVisitor(p,guest,t){
  if((drink||playing)&&kerbPoseArt.naturalWidth){
    const column=kerbGuestSpriteIndex(sprite);
    const shooting=playing&&(t+sprite*.74)%3.1<.45;
-   const raised=shooting||drink&&!walking&&(t+sprite*2)%12>9.7;
+   const bratwurst=drink==='bratwurst';
+   const bite=bratwurst&&(biteAge>=1.15&&biteAge<2.2||biteAge>=3.3&&biteAge<4.2);
+   const raised=shooting||bite||drink&&!bratwurst&&!walking&&(t+sprite*2)%12>9.7;
    const row=raised?1:0;
    const ratio=height/108;
    p.drawImage(kerbPoseArt,column*48,row*108,48,108,Math.round(-24*ratio),-height,Math.round(48*ratio),height);
    const [hx,hy]=kerbHands[column][row];
-   if(drink)paintMayVisitorDrink(p,drink,hx*ratio+3,hy*ratio-2,.94);
+   if(bratwurst)paintMayVisitorBratwurst(p,hx*ratio+4,hy*ratio-3,raised,biteAge>=2);
+   else if(drink)paintMayVisitorDrink(p,drink,hx*ratio+3,hy*ratio-2,.94);
    if(playing){
      const gripX=Math.round(hx*ratio),gripY=Math.round(hy*ratio);
      mayVisitorPixels(p,'#523c30',[[gripX-2,gripY,13,3],[gripX,gripY+2,3,2]]);

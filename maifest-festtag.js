@@ -180,11 +180,7 @@ function festivalHallArt(key){
    const p=canvas.getContext('2d');
    p.translate(36,38);p.scale(3.2,3.2);
    if(key==='rotwein'||key==='weisswein'){
-     const colors=key==='rotwein'?['#651d32','#ab5160']:['#c8a05c','#e9d096'];
-     mayVisitorPixels(p,'#493847',[[-4,-6,9,1],[-4,-5,1,5],[4,-5,1,5],[-3,0,7,2],[-2,2,5,1]]);
-     mayVisitorPixels(p,'#cbc2af',[[0,3,1,4],[-3,7,7,1],[-4,-5,1,4],[4,-5,1,3],[-3,-6,7,1]]);
-     mayVisitorPixels(p,colors[0],[[-3,-3,7,3],[-2,0,5,1],[-1,1,3,1]]);
-     mayVisitorPixels(p,colors[1],[[-3,-3,7,1],[-2,-2,1,2]]);
+     paintMayVisitorDrink(p,key==='rotwein'?'wine':'whiteWine',0,0,1.08);
    }else{
      p.scale(1,1.45);
      paintMayVisitorDrink(p,'beer',0,0,1.08);
