@@ -178,12 +178,10 @@ function paintMayBoothTube(id){
    mayFestRect('#863649',-8,-74,7,7);
  }else{
    p.save();
-   p.rotate(.12);
-   mayFestRect('#888581',-3,-54,6,33);
-   mayFestRect('#d1c5af',-2,-52,2,27);
-   mayFestRect('#52363a',-7,-79,14,26);
-   mayFestRect('#b65744',-5,-78,9,23);
-   mayFestRect('#dd8563',-4,-76,2,17);
+   p.translate(0,-54);
+   p.rotate(Math.PI-.12);
+   p.scale(2.4,2.4);
+   paintMayPrizeScrewdriver(p);
    p.restore();
  }
  paintMayBoothSleeve(p,0,0,16,56);

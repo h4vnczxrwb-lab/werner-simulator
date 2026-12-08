@@ -19,6 +19,9 @@ mayBoothBearAsset.src='./'+mayBoothPrizes.baer.art;
 const mayBoothSektAsset=new Image();
 mayBoothSektAsset.src='./'+mayBoothPrizes.sekt.art;
 
+const kerbBoothPropsArt=new Image();
+kerbBoothPropsArt.src='./kerb-budenrequisiten.webp';
+
 function paintMayPrizeRose(p){
  mayPrizeShape(p,'#3f5b38',[[-1,13],[-.3,-8],[1,-8],[.8,13]]);
  mayPrizeShape(p,'#637a46',[[0,5],[-5,4],[-8,-1],[-3,0],[0,2],[5,-1],[7,0],[4,4]]);
@@ -28,11 +31,15 @@ function paintMayPrizeRose(p){
  mayPrizeShape(p,'#dd7e80',[[-4,-12],[-2,-13],[1,-11],[4,-12],[2,-10],[0,-9],[-2,-11]]);
 }
 function paintMayPrizeScrewdriver(p){
- mayPrizeShape(p,'#514c4d',[[-1,-18],[1,-18],[1.5,-16],[1,1],[-1.5,1],[-1.5,-16]]);
- mayPrizeShape(p,'#d7c6a9',[[-.5,-17],[.8,-16],[.7,1],[-.5,1]]);
- mayPrizeShape(p,'#562d34',[[-2,0],[2,0],[3.5,3],[3.1,10],[2,13],[-1,14],[-3,12],[-3.4,4]]);
- mayPrizeShape(p,'#b35f49',[[-1.5,2],[1,2],[2,4],[1.8,10],[.5,12],[-1.4,11],[-2,4]]);
- mayPrizeShape(p,'#dd9369',[[-1.3,3],[-.2,3],[-.25,10],[-1.2,10]]);
+ // Same red, fluted screwdriver as in the shooting gallery. Its handle
+ // crosses the local origin so the sprite can be placed at the grip.
+ if(kerbBoothPropsArt.naturalWidth){
+   p.drawImage(kerbBoothPropsArt,154,66,12,60,-2.8,-19,5.6,28);
+   return;
+ }
+ mayPrizeShape(p,'#9b9991',[[-1.3,-19],[1.3,-19],[.8,-16],[.8,-5],[-.8,-5],[-.8,-16]]);
+ mayPrizeShape(p,'#9f332a',[[-1.6,-6],[1.6,-6],[2.7,-3],[2.7,7],[1.6,9],[-1.6,9],[-2.7,7],[-2.7,-3]]);
+ mayPrizeShape(p,'#df7951',[[-1.4,-3],[-.5,-3],[-.5,6],[-1.4,6]]);
 }
 function mayPrizeShape(p,color,points){
  p.beginPath();

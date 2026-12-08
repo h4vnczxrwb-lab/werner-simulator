@@ -466,8 +466,6 @@ const kerbYardHallSeats=[
 const kerbYardCounterStaff=['Lissy','Erich'];
 const kerbBarHelperArt=new Image();
 kerbBarHelperArt.src='./kerb-barhilfe.webp';
-const kerbBoothPropsArt=new Image();
-kerbBoothPropsArt.src='./kerb-budenrequisiten.webp';
 let kerbYardBoothVisitors,kerbYardHallVisitors;
 function kerbHallGuestAt(guest,time){
  const {toward,away,offset,name,direction,bench,glass}=guest;

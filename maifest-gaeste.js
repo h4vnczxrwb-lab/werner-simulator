@@ -247,13 +247,14 @@ function paintMayElekTarget(p,shot){
  p.restore();
 }
 
-function paintMayGuestPrize(p,prize,x,y,ratio,pour=0){
+function paintMayGuestPrize(p,prize,x,y,ratio,pour=0,skin){
  p.save();
  p.translate(x,y);
  p.scale(ratio,ratio);
  if(prize==='schraubenzieher'){
-   p.rotate(.42);
+   p.rotate(.29);
    paintMayPrizeScrewdriver(p);
+   if(skin)withPaintContext(p,()=>drawGlassFingerGrip(108,1,skin));
  }else if(prize==='blume'){
    p.rotate(.37);
    paintMayPrizeRose(p);
@@ -358,7 +359,8 @@ function paintFestivalWalk(p,model,height,time,drink,prize=null,food=null){
  withPaintContext(p,()=>{
    const held=drink?.fingerGrip?{...drink,gripSkin:festivalGripSkin(model)}:drink;
    const carry=held?hand=>drawSippingArm(null,height,held,{side:1,hand,tilt:0,gripped:true}):
-     prize?hand=>paintMayGuestPrize(p,prize,...hand,height/108):
+     prize?hand=>paintMayGuestPrize(p,prize,...hand,height/108,0,
+       prize==='schraubenzieher'?festivalGripSkin(model):undefined):
      food==='bratwurst'?hand=>paintMayVisitorBratwurst(p,...hand,height/90,false,false):null;
    paintEveningWalkModel(model,height,stride,p,carry);
  });
@@ -426,7 +428,9 @@ function paintMayVisitor(p,guest,t){
    const [hx,hy]=kerbHands[column][row];
    if(prize){
      const pour=guest.pour??(prize==='sekt'&&!mayVisitorMotion.matches?smooth((rest-.8)/.45)*(1-smooth((rest-2.25)/.45)):0);
-     paintMayGuestPrize(p,prize,hx*ratio+2,hy*ratio,ratio,pour);
+     const tool=prize==='schraubenzieher';
+     paintMayGuestPrize(p,prize,hx*ratio+(tool?0:2),hy*ratio,ratio,pour,
+       tool?festivalGripSkin(festivalGuestModel(sprite)):undefined);
    }else if(bratwurst)paintMayVisitorBratwurst(p,hx*ratio+3,hy*ratio-1,height/90,raised,biteAge>=2);
    if(playing){
      p.save();
