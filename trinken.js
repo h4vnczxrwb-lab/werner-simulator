@@ -229,14 +229,15 @@ function glassLipOffset(side,angle,werner,tall=false,frontKey=null){
  return rotateSipPoint([x,y],angle);
 }
 
-function sipArmPose({key,age,spot,held,transfer=false,rim,maxLean},height,view,lips=null,gesture=null){
+function sipArmPose({key,age,spot,held,transfer=false,rim,maxLean,tableGrip},height,view,lips=null,gesture=null){
  const {seat,footOffset,facing,face,werner,hogan,bareHip}=view;
  const side=face==='rear'?-1:1;
  const front=view.fixedJoints&&face==='front';
  const scale=seat?seatedScale:1;
  const gripX=spot[0]*facing+(facing<0?-4:0)+(side>0?4:0);
  const tall=Boolean(drinks[key]?.weizen||drinks[key]?.mass);
- const grip=[gripX,(spot[1]-footOffset)/scale+(tall?0:3)];
+ const grip=tableGrip?[(spot[0]+tableGrip[0])*facing,(spot[1]-footOffset)/scale+tableGrip[1]]:
+   [gripX,(spot[1]-footOffset)/scale+(tall?0:3)];
  const raised=transfer?0:smooth((age-glassGripAt)/(glassAtMouth-glassGripAt))*
    (1-smooth((age-glassLowerAt)/(glassOnTable-glassLowerAt)));
  const reach=held?0:smooth(age/glassGripAt)*(1-smooth((age-glassOnTable)/.30));
@@ -329,12 +330,12 @@ function seatedArmArtwork(name,bare,shirt){
  return {skin,jointed:true,armScale:name==='Raymundo'?.083:name==='Hogan'?.077:.071,
    sleeve,sleeveLength:({Manu:1.75,Idde:1.88,Michael:1.88,GastBraun:1.86,GastPflaume:1.92,Elleg:1.8})[name]??.57};
 }
-function drawStemGlassGrip(height,side,skin){
+function drawGlassFingerGrip(height,side,skin){
  const scale=height/42;
  const [shadow,mid,light]=skin??['#945538','#c58a63','#eab087'];
  ctx.save();
  ctx.scale(side*scale,scale);
- // Fingers overlap the stem. The bowl and foot remain visible on either side.
+ // Fingers overlap the glass at the grip point.
  oval(-.34,.04,1.18,.79,shadow);
  oval(-.17,-.18,.95,.62,mid);
  line([[-.75,-.53],[.31,-.52],[.68,-.25]],light,.44);
@@ -383,7 +384,7 @@ function drawSippingArm(artwork,height,drink,pose,gesture=null){
    const large=weizen||mass;
    if(drink.paint)drink.paint(glassX,glassLevel(drink));
    else drinkSprite(drink.key,glassX,large?0:-3,glassLevel(drink));
-   if(drink.stemGrip)drawStemGlassGrip(height,side,drink.gripSkin??artwork?.skin);
+   if(drink.fingerGrip)drawGlassFingerGrip(height,side,drink.gripSkin??artwork?.skin);
    if(!drink.paint&&Math.abs(tilt)>.25){
      const beer=mass||['beer','pepperbeer'].includes(drink.key);
      const small=isShortShotGlass(drink.key);
@@ -395,7 +396,7 @@ function drawSippingArm(artwork,height,drink,pose,gesture=null){
    }
    ctx.restore();
  }
- if(drink?.stemGrip&&gripped)return;
+ if(drink?.fingerGrip&&gripped)return;
  if(artwork?.jointed){
    oval(hx,hy,height*.028,height*.026,artwork.skin[0]);
    oval(hx,hy-.25,height*.022,height*.019,artwork.skin[1]);

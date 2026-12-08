@@ -323,7 +323,7 @@ function paintFestivalGuestGlass(p,name,model,height,drink){
    paintSeatedUpperBody(model,[left,top,width,model.torsoEnd*scale],name,false,false);
    p.restore();
    paintSeatedArm(model.arms[0],model,pose.shoulder,pose.elbow,pose.hand,scale);
-   drawSippingArm(null,height,drink.stemGrip?{...drink,gripSkin:festivalGripSkin(model)}:drink,pose);
+   drawSippingArm(null,height,drink.fingerGrip?{...drink,gripSkin:festivalGripSkin(model)}:drink,pose);
  });
 }
 function paintKerbBoothShooter(p,guest,height,face){
@@ -356,7 +356,7 @@ function paintFestivalWalk(p,model,height,time,drink,prize=null,food=null){
  if(!model)return;
  const stride=mayVisitorMotion.matches?0:Math.sin(time*7.7);
  withPaintContext(p,()=>{
-   const held=drink?.stemGrip?{...drink,gripSkin:festivalGripSkin(model)}:drink;
+   const held=drink?.fingerGrip?{...drink,gripSkin:festivalGripSkin(model)}:drink;
    const carry=held?hand=>drawSippingArm(null,height,held,{side:1,hand,tilt:0,gripped:true}):
      prize?hand=>paintMayGuestPrize(p,prize,...hand,height/108):
      food==='bratwurst'?hand=>paintMayVisitorBratwurst(p,...hand,height/90,false,false):null;
@@ -404,7 +404,7 @@ function paintMayVisitor(p,guest,t){
    if(name&&armArtwork(art,null,name,false)){
      withPaintContext(p,()=>{
        p.scale(height/standardHeight,height/standardHeight);
-       if(held.stemGrip)held.gripSkin=festivalGripSkin(seatedStandingSprite(art,null,name));
+       if(held.fingerGrip)held.gripSkin=festivalGripSkin(seatedStandingSprite(art,null,name));
        drawGlassSip(art,null,[-standardWidth/2,-standardHeight,standardWidth,standardHeight],
          originalName,standardHeight,held,sipView(null,standardHeight,face));
      });
@@ -540,7 +540,7 @@ function paintMayFestPlayer(p,t,placement=null){
      const carry=drink?{...drink,age:0,level:glassLevel(drink)}:null;
      paintFestivalWalk(p,seatedStandingSprite(art,null,name),height,t,carry);
    }else if(drink){
-     if(drink.stemGrip)drink.gripSkin=festivalGripSkin(seatedStandingSprite(art,null,name));
+     if(drink.fingerGrip)drink.gripSkin=festivalGripSkin(seatedStandingSprite(art,null,name));
      drawGlassSip(art,null,[-Math.round(width/2),-height,width,height],name,height,drink,
        sipView(null,height,face),art===shirtlessArt[name]);
    }else p.drawImage(art,-Math.round(width/2),-height,width,height);

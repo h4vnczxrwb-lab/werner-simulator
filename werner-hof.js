@@ -500,8 +500,9 @@ function paintKerbHallPatron(p,guest,time){
  const spot=[(glassX-benchX)/scale-2,(glassY-originY)/scale-7];
  const frame=festivalGlassFrame('beer',seatAge-1);
  const sip=pubYardMotion.matches?-1:frame.age;
- const arm=sip>=0&&sip<sipDuration?glassSip('beer',sip,spot,frame.level,frame.left):null;
- if(arm)arm.drink.maxLean=.16;
+ const drink=sip>=0&&sip<sipDuration?mayFestGlassDrink('beer',sip,frame.level,frame.left):null;
+ if(drink)Object.assign(drink,{spot,held:false,maxLean:.16,gripSkin:festivalGripSkin(model)});
+ const arm=drink?{drink}:null;
  withPaintContext(p,()=>{
    p.translate(benchX,originY);
    p.scale(scale,scale);
