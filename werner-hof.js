@@ -459,9 +459,9 @@ const kerbYardBoothLanes=[
  {path:[[228,220],[265,201],[274,187]],station:'tube'},
 ];
 const kerbYardHallSeats=[
- {name:'Kai',path:[[122,135],[137,152],[186,151],[183,142]],bench:[182.8,134.8],glass:[178,130.9],offset:2,direction:'west'},
- {name:'Holger',path:[[123,136],[137,152],[171,147],[166,143]],bench:[166,134.7],glass:[171,130.4],offset:10,direction:'east'},
- {name:'Raymundo',path:[[125,136],[137,152],[195,151],[202,143]],bench:[202.9,136.3],glass:[208.7,133.7],offset:18,direction:'east'},
+ {name:'Kai',path:[[117,146],[138,152],[186,151],[183,142]],bench:[182.8,134.8],glass:[178,130.9],offset:2,direction:'west'},
+ {name:'Holger',path:[[121,147],[139,154],[171,147],[166,143]],bench:[166,134.7],glass:[171,130.4],offset:10,direction:'east'},
+ {name:'Raymundo',path:[[126,148],[140,157],[195,151],[202,143]],bench:[202.9,136.3],glass:[208.7,133.7],offset:18,direction:'east'},
 ];
 const kerbYardCounterStaff=['Lissy','Erich'];
 const kerbBarHelperArt=new Image();
@@ -478,9 +478,8 @@ function kerbHallGuestAt(guest,time){
  const walk=leaving?away:toward;
  const progress=(leaving?seatAge-pause:elapsed)/walk.duration;
  const [x,y]=along(walk,progress);
- const [nextX]=along(walk,progress+.03);
  const seated=!leaving&&seatAge>=0;
- return {name,x,y,height:Math.round(22+(y-141)*.18),face:seated?direction==='west'?-1:1:Math.sign(nextX-x)||1,
+ return {name,x,y,height:Math.round(22+(y-141)*.18),face:seated?direction==='west'?-1:1:festivalWalkFace(walk,progress,leaving?-1:1),
    hall:true,walking:!seated&&progress<1,seated,direction,bench,glass,seatAge,
    drink:!seated&&progress<1?'beer':null,drinkFrame:leaving?emptyFestivalGlass:fullFestivalGlass,hidden:leaving&&progress>=1};
 }
@@ -629,7 +628,7 @@ function paintKerbYardFair(p,time,withPlayer=false){
  }));
  const visitors=kerbYardBoothVisitors.map(visitor=>({...mayVisitorAt(visitor,time),aim:kerbBoothAim(visitor.station,time)}));
  const guests=[...kerbYardFairGuests.map((guest,index)=>guest.drink?
-   festivalDrinkGuest(guest,time,[[guest.x,guest.y],[136,157],[126,143],[121+index,135]],13,index):guest),...visitors].map(guest=>{
+   festivalDrinkGuest(guest,time,[[guest.x,guest.y],[136+index,155+index],[125+index,148]],13,index):guest),...visitors].map(guest=>{
    const atCounter=guest.aim?smooth((guest.x-229)/21):0;
    return {...guest,height:Math.round(27+(guest.y-145)*.20+atCounter*11)};
  });

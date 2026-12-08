@@ -42,6 +42,13 @@ function figurePath(points,color,c=ctx){
  c.fill();
 }
 
+function raymundoArmAt(x,y){
+ // His wrists curve inward over the jeans in the original standing sprite.
+ const left=y<40?12:y<54?11:y<60?12:13;
+ const right=y<36?33:y<51?34:y<60?33:34;
+ return x<left?0:x>=right?1:-1;
+}
+
 function seatedStandingSprite(art,cell,name,cutOverride){
  if(!art)return null;
  const frame=cell??[0,0,art.naturalWidth??art.width,art.naturalHeight??art.height];
@@ -61,6 +68,7 @@ function seatedStandingSprite(art,cell,name,cutOverride){
  sourcePaint.drawImage(art,...frame,0,0,width,height);
  const original=sourcePaint.getImageData(0,0,width,height).data;
  const joints=name==='Holger'&&height===108&&width>=39&&width<=40?holgerSeatJoints:null;
+ const raymundo=name==='Raymundo'&&art===characterArt.Raymundo&&height===108&&width===42;
  const centerOffset=(width-40)/2;
  const [shoulderAt,hipAt,handAt,leftCut,rightCut]=cutOverride??seatedSpriteCuts[name]??[.25,.49,.63,.29,.73];
  const shoulder=joints?.shoulder??Math.round(height*shoulderAt);
@@ -93,14 +101,14 @@ function seatedStandingSprite(art,cell,name,cutOverride){
      const i=(y*width+x)*4;
      if(!original[i+3])continue;
      const side=y<armTop||y>=armBottom?-1:joints?holgerArmAt(x,y,centerOffset):
-       x<leftEdge?0:x>=rightEdge?1:-1;
+       raymundo?raymundoArmAt(x,y):x<leftEdge?0:x>=rightEdge?1:-1;
      const arm=side!==-1;
      const pixel=original.subarray(i,i+4);
      if(arm)data[1+side].data.set(pixel,i);
      // Below the hips the material follows each thigh. Leaving the original
      // straight thighs in the torso layer creates an extra bare stump in profile.
      const pelvisEdge=joints?hip+6-Math.abs(x+.5-width/2)*.48:torsoEnd;
-     if(y<Math.min(torsoEnd,pelvisEdge)&&(!arm||y<=shoulder||!joints&&(x===leftEdge-1||x===rightEdge)))data[0].data.set(pixel,i);
+     if(y<Math.min(torsoEnd,pelvisEdge)&&(!arm||y<=shoulder||!joints&&!raymundo&&(x===leftEdge-1||x===rightEdge)))data[0].data.set(pixel,i);
      if(y>=thigh&&!arm)data[x<mid?3:4].data.set(pixel,i);
    }
  }

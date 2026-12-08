@@ -74,8 +74,11 @@ function drawWalkingEveningVisitor(name,plan,begin,t){
 }
 function paintEveningVisitorWalk(art,name,height,t,paint=ctx,strideAmount=1){
  const model=seatedStandingSprite(art,null,name);
- const scale=height/model.height;
  const stride=strideAmount*(name==='Erwin'?.74*Math.sin(t*6.2):Math.sin(t*7.7));
+ paintEveningWalkModel(model,height,stride,paint);
+}
+function paintEveningWalkModel(model,height,stride,paint,carryGlass=null){
+ const scale=height/model.height;
  const paintLimb=(limb,angles,first,last)=>{
    let angle=0;
    const [[rootX,rootY]]=limb.points;
@@ -88,6 +91,7 @@ function paintEveningVisitorWalk(art,name,height,t,paint=ctx,strideAmount=1){
      targets.push([tx+dx*Math.cos(angle)-dy*Math.sin(angle),ty+dx*Math.sin(angle)+dy*Math.cos(angle)]);
    }
    paintJointedLimb(limb,targets,scale,first,last,paint);
+   return targets.at(-1);
  };
  for(const [index,leg] of model.legs.entries()){
    const step=index===0?stride:-stride;
@@ -96,7 +100,8 @@ function paintEveningVisitorWalk(art,name,height,t,paint=ctx,strideAmount=1){
  }
  paintLimb(model.arms[1],[stride*.18,-.13],model.armTop,model.armBottom);
  paint.drawImage(model.torso,-model.center*scale,-height,model.width*scale,height);
- paintLimb(model.arms[0],[-stride*.18,-.13],model.armTop,model.armBottom);
+ const hand=paintLimb(model.arms[0],carryGlass?[-.12,-.76]:[-stride*.18,-.13],model.armTop,model.armBottom);
+ carryGlass?.(hand);
 }
 
 function edwinQuestHint(){
