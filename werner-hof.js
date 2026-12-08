@@ -459,7 +459,7 @@ function kerbYardCounterStaff(time){
  return shifts[Math.floor(Math.max(0,time)/18)%shifts.length];
 }
 const kerbBoothHostArt=new Image();
-kerbBoothHostArt.src='./kerb-schiessbudenfrau.webp';
+kerbBoothHostArt.src='./kerb-schiessbudenfrau.webp?v=548';
 function paintKerbBoothHost(p,x,feet,height,time){
  if(!kerbBoothHostArt.naturalWidth)return;
  const sway=pubYardMotion.matches?0:Math.sin(time*1.35);
@@ -469,6 +469,27 @@ function paintKerbBoothHost(p,x,feet,height,time){
  p.translate(x+sway*height*.28,feet-bob);
  p.scale(Math.cos(time*1.35)<0&&!pubYardMotion.matches?-1:1,1);
  p.drawImage(kerbBoothHostArt,-width/2,-height,width,height);
+ p.restore();
+}
+function paintKerbBoothRail(p,time){
+ p.save();
+ p.beginPath();
+ p.rect(248,128,20,17);
+ p.clip();
+ // Painted metal targets stay attached to carriers on the booth's track.
+ mayVisitorPixels(p,'#262126',[[248,139,20,6],[248,130,2,15],[266,130,2,15]]);
+ mayVisitorPixels(p,'#9b8064',[[249,141,18,1],[249,144,18,1]]);
+ for(let i=0;i<3;i++){
+   const x=269-(time*4.4+i*8)%24;
+   const rabbit=i!==1;
+   p.save();
+   p.translate(x,139);
+   p.scale(.094,.094);
+   paintMayBoothAnimal(rabbit?'hare':'boar',p);
+   p.restore();
+   mayVisitorPixels(p,'#5e544b',[[x-.35,140.5,.7,2.1],[x-1.1,142,2.2,1.4]]);
+ }
+ mayVisitorPixels(p,'#aa7851',[[248,128,1,16],[267,128,1,16]]);
  p.restore();
 }
 function paintKerbBoothDisplay(p,time,includeHost=true){
@@ -481,11 +502,7 @@ function paintKerbBoothDisplay(p,time,includeHost=true){
  p.fillRect(247,128,54,20);
  p.fillStyle='#7d4d2b';
  p.fillRect(247,142,54,2);
- for(let i=0;i<3;i++){
-   const x=246+(t*5+i*7)%21,y=140;
-   if(i%2===0)mayPrizeShape(p,'#c29b6e',[[x-3,y],[x-3,y-3],[x-1,y-4],[x-1,y-8],[x,y-8],[x+1,y-4],[x+3,y-3],[x+3,y]]);
-   else mayPrizeShape(p,'#926242',[[x-4,y],[x-4,y-2],[x-2,y-2],[x-1,y-5],[x+3,y-5],[x+5,y-3],[x+4,y],[x+2,y],[x+2,y-1],[x-2,y-1],[x-2,y]]);
- }
+ paintKerbBoothRail(p,t);
  p.fillStyle='#896344';
  p.beginPath();p.arc(272,135,6,0,Math.PI*2);p.fill();
  for(let i=0;i<5;i++){

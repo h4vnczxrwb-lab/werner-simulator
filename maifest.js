@@ -175,12 +175,11 @@ function boostMaySwing(game,now){
  playActionSound('./tuerklopfen.wav',.27);
  if(game.boosts===maySwingGoal)game.finishAt=now+1250;
 }
-function mayFestRect(color,x,y,w,h){
- mayFestPaint.fillStyle=color;
- mayFestPaint.fillRect(x,y,w,h);
+function mayFestRect(color,x,y,w,h,p=mayFestPaint){
+ p.fillStyle=color;
+ p.fillRect(x,y,w,h);
 }
-function mayFestShape(color,points){
- const p=mayFestPaint;
+function mayFestShape(color,points,p=mayFestPaint){
  p.beginPath();
  p.moveTo(...points[0]);
  for(const corner of points.slice(1))p.lineTo(...corner);
@@ -188,8 +187,7 @@ function mayFestShape(color,points){
  p.fillStyle=color;
  p.fill();
 }
-function mayFestLine(color,width,points){
- const p=mayFestPaint;
+function mayFestLine(color,width,points,p=mayFestPaint){
  p.beginPath();
  p.moveTo(...points[0]);
  for(const point of points.slice(1))p.lineTo(...point);
