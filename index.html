@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Werner Simulator</title>
 <meta name="theme-color" content="#251d23">
-<meta name="werner-build" content="563">
+<meta name="werner-build" content="564">
 <meta name="apple-mobile-web-app-title" content="Werner">
 <link rel="icon" href="./favicon.ico?v=172" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="./werner-apple-touch.png" sizes="180x180">
@@ -492,6 +492,8 @@ html:has(#game-overview[open]),body:has(#game-overview[open]){overflow:hidden;ov
 #village-place .may-fair-call,#may-fest-game #may-booth-call{position:absolute;z-index:6;margin:0;padding:.28rem .45rem;border:1px solid #87614c;border-radius:.42rem;background:#fff0d6;color:#352329;font-size:clamp(.65rem,2.1vw,.86rem);line-height:1.2}
 #may-booth-street-call{left:2%;top:48%;max-width:37%;pointer-events:none}
 #village-place .may-fair-call[data-kerb]{max-width:29%;min-height:0;padding:.19rem .32rem;font-size:clamp(.58rem,1.8vw,.74rem);line-height:1.13}
+#kerb-bar-call{left:28%;top:43%;transform:translateY(-100%);pointer-events:none}
+#kerb-bar-call::after{content:"";position:absolute;top:100%;left:18%;border:.35rem solid transparent;border-top-color:#fff0d6}
 #may-ride-call[data-kerb]{left:18%;top:22%}
 #may-booth-street-call[data-kerb]{left:auto;right:6%;top:39%;transform:translateY(-100%)}
 #may-booth-street-call[data-kerb]::after{left:auto;right:31%}
@@ -1512,6 +1514,7 @@ dialog #player-hud{position:sticky;top:0;z-index:14;background:#2c222c;padding-b
 <button type="button" id="patrick-manuel-home-bell" aria-label="Bei Patrick und Manuel klingeln" hidden></button>
 <canvas id="bushalle-fest-crowd" width="660" height="495" aria-hidden="true" hidden></canvas>
 <p class="may-fair-call" id="may-booth-street-call" hidden></p>
+<p class="may-fair-call" id="kerb-bar-call" data-kerb hidden></p>
 <button type="button" class="may-fair-call" id="may-ride-call" hidden></button>
 <button type="button" id="may-guest-chatter" hidden><strong></strong><span></span></button>
 <div id="bushalle-may-crew" hidden></div>
@@ -3494,17 +3497,17 @@ document.querySelector('#advance').addEventListener('click',()=>{
 <script src="./dorf-nahansichten.js?v=454"></script>
 <script src="./sportheim.js?v=444"></script>
 <script src="./holger-heimweg.js?v=486"></script>
-<script src="./werner-hof.js?v=563"></script>
+<script src="./werner-hof.js?v=564"></script>
 <script src="./nachbarhaeuser.js?v=474"></script>
 <script src="./elternhaeuser.js?v=490"></script>
 <script src="./maiwagen.js?v=541"></script>
 <script src="./maiwagen-tuev.js?v=538"></script>
 <script src="./maiwagen-runde.js?v=530"></script>
 <script src="./maifest-preise.js?v=559"></script>
-<script src="./maifest-festtag.js?v=562"></script>
+<script src="./maifest-festtag.js?v=564"></script>
 <script src="./maifest.js?v=563"></script>
-<script src="./maifest-gaeste.js?v=563"></script>
-<script src="./maifest-schiessbude.js?v=559"></script>
+<script src="./maifest-gaeste.js?v=564"></script>
+<script src="./maifest-schiessbude.js?v=564"></script>
 <script src="./dorf-orte.js?v=544"></script>
 <script src="./dorf-jahreszeiten.js?v=495"></script>
 <script src="./minigame-audio.js?v=343"></script>

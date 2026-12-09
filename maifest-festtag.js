@@ -36,7 +36,7 @@ function resetFestivalToast(venue){
  }
 }
 function beginFestivalToast(venue,winner,guests,now=performance.now(),limit=3){
- const candidates=guests.filter(guest=>!guest.name&&!guest.playing&&!guest.walking&&!guest.boothVisitor&&!guest.prize&&guest.sprite!==winner?.sprite);
+ const candidates=guests.filter(guest=>!guest.name&&!guest.playing&&!guest.walking&&!guest.boothVisitor&&!guest.barCustomer&&!guest.prize&&guest.sprite!==winner?.sprite);
  if(winner)candidates.sort((a,b)=>Math.hypot(a.x-winner.x,a.y-winner.y)-Math.hypot(b.x-winner.x,b.y-winner.y));
  const people=new Map();
  if(winner)people.set(winner.sprite,winner);
@@ -269,7 +269,7 @@ function refreshMayGuestChatter(time){
  mayCurrentChatter={signature,talk,name,line};
  mayGuestChatter.querySelector('strong').textContent=name;
  mayGuestChatter.querySelector('span').textContent=talk.lines[line];
- mayGuestChatter.style.left=Math.max(26,Math.min(74,guest.x*100/660))+'%';
+ mayGuestChatter.style.left=Math.max(26,Math.min(48,guest.x*100/660))+'%';
  mayGuestChatter.style.top=(guest.y-mayFestGuestHeight(guest.y)-5)*100/495+'%';
 }
 mayGuestChatter.addEventListener('click',()=>{

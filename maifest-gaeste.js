@@ -18,12 +18,9 @@ const mayVisitorGroups=[
    [[276,367],[265,364],[241,357],[226,352]],
  ]},
  {wait:5,activity:'bar',paths:[
-   [[451,384],[468,349],[487,311],[509,287]],
-   [[540,418],[543,371],[532,321],[518,284]],
-   [[640,362],[592,335],[553,309],[532,286]],
-   [[409,349],[439,329],[471,306],[504,285]],
-   [[526,452],[539,389],[541,318],[528,286]],
-   [[610,406],[591,365],[555,323],[535,284]],
+   [[406,349],[445,324],[473,310],[482,291]],
+   [[419,386],[448,338],[473,309],[488,292]],
+   [[430,414],[447,354],[470,315],[480,289]],
  ]},
 ];
 const mayBoothGuestAim=[[18,396],[40,396],[11,402]];
@@ -51,12 +48,10 @@ const mayVisitorHangouts=[
  {sprite:7,x:467,y:429,face:1,drink:'beer'},
  {sprite:5,x:423,y:482,face:-1,drink:'beer'},
  {sprite:3,x:395,y:477,face:1,drink:'wine'},
- {sprite:0,x:484,y:307,face:1,dancing:true},
- {sprite:1,x:530,y:310,face:-1,dancing:true},
 ];
 const mayVisitorFriends=[
  ['Patrick',347,381],['Manu',377,384],['Idde',398,406],['Elleg',335,422],
- ['Hogan',590,329],['Raymundo',615,345],['Kai',321,366],['Michael',313,389],
+ ['Hogan',615,343],['Raymundo',642,360],['Kai',321,366],['Michael',313,389],
  ['Holger',126,429],['Toady',150,455],
 ];
 
@@ -667,12 +662,6 @@ function paintMayFestPlayer(p,t,placement=null){
    }else p.drawImage(art,-Math.round(width/2),-height,width,height);
  });
 }
-function mayFestHangoutAt(guest,time){
- if(!guest.dancing||mayVisitorMotion.matches)return guest;
- const count=time*1.65;
- const slide=Math.sin(count)*6*guest.face;
- return {...guest,x:guest.x+slide,y:guest.y+Math.cos(count)*2.8,walking:true};
-}
 const mayRideOperatorArt=new Image();
 mayRideOperatorArt.src='./kerb-rudi.webp';
 function paintMayRideOperator(p,t,spot=mayRideOperatorSpot,height=mayFestGuestHeight(spot.y)){
@@ -737,54 +726,30 @@ function paintMayHallBand(p,t){
  }
 }
 const mayBandDancers=[
- {name:'GastPflaume',x:500,y:298,danceOffset:.04},
- {name:'Edwin',x:526,y:306,danceOffset:.13},
- {name:'GastBraun',x:551,y:300,danceOffset:.08},
- {name:'Erwin',x:515,y:329,danceOffset:.19},
+ {name:'GastPflaume',x:495,y:329,face:1,danceOffset:.04},
+ {name:'Edwin',x:523,y:341,face:-1,danceOffset:.13},
+ {name:'GastBraun',x:551,y:331,face:1,danceOffset:.08},
+ {name:'Erwin',x:579,y:344,face:-1,danceOffset:.19},
 ];
 function mayBandDancerAt(guest,beat){
  const phase=(beat+guest.danceOffset)*Math.PI;
  const sway=mayVisitorMotion.matches?0:Math.sin(phase);
- const step=mayVisitorMotion.matches?0:Math.cos(phase);
- return {...guest,x:guest.x+sway*3.1,y:guest.y+Math.abs(step)*1.5,sway,step};
+ const weight=mayVisitorMotion.matches?0:Math.cos(phase);
+ return {...guest,x:guest.x+sway*2.7,sway,weight};
 }
-function paintMayBandDancer(p,guest){
- const {name,x,y,height,sway,step}=guest;
+function paintMayBandDancer(p,{name,x,y,height,face,sway,weight}){
  const art=characterArt[name];
  if(!art?.naturalWidth)return;
- const body=seatedStandingSprite(art,null,name);
- if(!body)return;
- const {width,height:rows,hip,arms,legs,center}=body;
- const scale=height/rows;
+ const width=height*art.naturalWidth/art.naturalHeight;
  p.save();
  p.fillStyle='#26202e66';
  p.beginPath();
- p.ellipse(x,y,height*.16,2,0,0,Math.PI*2);
+ p.ellipse(x,y,width*.43,2,0,0,Math.PI*2);
  p.fill();
+ // The full sprite keeps the body opaque during the weight shift. Feet stay on the apron.
  p.translate(Math.round(x),Math.round(y));
- p.scale(scale,scale);
- p.translate(-center,-rows);
- for(const [index,leg] of legs.entries()){
-   const [jointX,jointY]=leg.points[0];
-   p.save();
-   p.translate(jointX,jointY);
-   p.rotate(step*(index===0?.12:-.12));
-   p.drawImage(leg.layer,-jointX,-jointY);
-   p.restore();
- }
- p.translate(center,hip);
- p.rotate(sway*.075);
- p.translate(-center,-hip-Math.round(Math.abs(step)*1.5));
- for(const [index,arm] of arms.entries()){
-   const [jointX,jointY]=arm.points[0];
-   const side=index===0?-1:1;
-   p.save();
-   p.translate(jointX,jointY);
-   p.rotate(side*(.10+.20*Math.abs(sway))+step*.10);
-   p.drawImage(arm.layer,-jointX,-jointY);
-   p.restore();
- }
- paintSeatedUpperBody(body,[0,0,width,body.torsoEnd],name,true,false);
+ p.transform(face*(1+weight*.025),0,sway*.068,1,0,0);
+ p.drawImage(art,-width/2,-height,width,height);
  p.restore();
 }
 function paintMayFestVisitors(now){
@@ -813,9 +778,8 @@ function paintMayFestVisitors(now){
  updateFestivalToast('may',visitors,visitors,now);
  const visibleVisitors=mayElekAtBooth?visitors.filter(guest=>!guest.playing&&(guest.x>205||guest.y<350)):visitors;
  mayVisibleGuests=[...friends.filter(guest=>!mayElekAtBooth||!['Elleg','Holger','Toady'].includes(guest.name)),
-   ...boothGuests,...mayVisitorHangouts.map((guest,i)=>guest.drink?
-     festivalDrinkGuest(guest,t,[[guest.x,guest.y],[548,367],[522,313],[519+i*2,286]],24,i):
-     mayFestHangoutAt(guest,t)),
+   ...boothGuests,...mayVisitorHangouts.map((guest,i)=>
+     festivalDrinkGuest(guest,t,[[guest.x,guest.y],[458,382],[467,337],[477,310],[476+i*3,290]],24,i)),
    ...mayBandDancers.map(guest=>mayBandDancerAt(guest,mayBandBeatTime(t))),...visibleVisitors]
    .map(guest=>({...guest,height:guest.height??mayFestGuestHeight(guest.y,guest)}))
    .sort((a,b)=>a.y-b.y);
