@@ -262,7 +262,7 @@ const foodBites={
  pepper:6,chips:6,chicken:6,schnitzel:6,jagerschnitzel:6,zigeunerschnitzel:6,rahmschnitzel:6,kochkaesschnitzel:6,
  fries:6,eggs:6,odenwaldpizza:4,sausage:4,bratwurst:4,hering:4,
 };
-const drinkSips={beer:4,pepperbeer:4,asbach:3,mariacron:3,colaweizen:5,bananenweizen:5};
+const drinkSips={beer:4,radler:4,pepperbeer:4,asbach:3,mariacron:3,colaweizen:5,bananenweizen:5};
 function servingDuration(key){
  return drinks[key].drink?(drinkSips[key]??1)*sipDuration:(foodBites[key]??4)*foodBiteInterval;
 }

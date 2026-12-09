@@ -27,12 +27,12 @@ function frontYardGuestHeight(footY,guest){
 }
 const pubYardPlayerStart=[165,227];
 const pubYardStairArrival=[145,188];
-const pubYardWcArrival=[165,194];
+const pubYardWcArrival=[165,185];
 const pubYardPaths={
  wc1:[[160,185],[158,181]],
  wc2:[[170,188],[174,181]],
  up:[[140,190],[137,181]],
- fair:[[183,221],[216,210]],
+ fair:[[183,221],[224,219]],
  front:[[118,232],[60,232],[8,238]],
 };
 let pubYardFrame=null,pubYardWalk=null,pubYardEnteredAt=0;
@@ -142,9 +142,9 @@ function drawGruenewaldYardPeople(now){
    coach:walkPlan(gruenewaldYardPaths.coach,1),
  };
  const {player,sandra,crowd,coach}=gruenewaldYardPlans;
- const playerArt=outdoorPlayerArt();
+ const outfit=outdoorPlayerOutfit(),playerArt=outfit.art;
  const people=[
-   gruenewaldYardActor(playerArt,[0,0,playerArt.naturalWidth??playerArt.width,playerArt.naturalHeight??playerArt.height],player,pair,35,1),
+   {...gruenewaldYardActor(playerArt,[0,0,playerArt.naturalWidth??playerArt.width,playerArt.naturalHeight??playerArt.height],player,pair,35,1),outfit},
    gruenewaldYardActor(kerbGuestArt,kerbGuestCell(1),sandra,pair,34,-1),
  ];
  if(step>=1){
@@ -191,6 +191,7 @@ function drawGruenewaldYardSeated(art,[sx,sy,sw,sh],width,height,sitting){
      kneeLeft,hipY+4,width/2,seatDepth-4);
  }
  c.drawImage(art,sx,sy,sw,torso,left,hipY-torsoHeight,width,torsoHeight+1);
+ return hipY-torsoHeight;
 }
 function drawGruenewaldJacket(x,y,turn,flat,{color,light}){
  const c=pubYardPaint;
@@ -257,6 +258,7 @@ function hidePubYardControls(){
 }
 
 let kerbYardFair=false,kerbFairVisibleGuests=[],kerbYardBarSales=0;
+let kerbYardPlayerPosition=[156,222],kerbYardPlayerFace=1,kerbYardWalk=null;
 function kerbYardFairAvailable(){
  return kerb.active&&currentVillagePlace===villagePlaces.pubYard&&villageDialog.open&&
    !pubYardWalk&&!gruenewaldFinale&&!gruenewaldYardReady()&&!pubClosedForNight()&&!mustUseWc()&&!playerAsleep();
@@ -276,6 +278,9 @@ function openKerbYardFair(){
 function showKerbYardFair(){
  if(!kerbYardFairAvailable())return;
  kerbYardFair=true;
+ kerbYardPlayerPosition=[156,222];
+ kerbYardPlayerFace=1;
+ kerbYardWalk=null;
  pubYardEnteredAt=performance.now();
  resetKerbBoothCalls();
  villageTitle.textContent='Kerb · Im Hinterhof';
@@ -291,6 +296,7 @@ function showKerbYardFair(){
 function leaveKerbYardFair(){
  kerbBarCall.hidden=true;
  kerbYardFair=false;
+ kerbYardWalk=null;
  kerbFairVisibleGuests=[];
  resetFestivalToast('kerb');
  villageTitle.textContent=villagePlaces.pubYard.title;
@@ -316,28 +322,101 @@ function openKerbYardContacts(){
 function kerbYardGuestName(guest){
  return displayGuestName(guest.name??kerbGuests[guest.sprite].name);
 }
+function talkAsKerbvadder(name){
+ openStoryChoice(playerName(),'Ich bin heut de Kerbvadder.',[
+   ['Weiter',()=>openStoryChoice(name,'Ei, dann prost, Kerbvadder! Schön, dass de da bist.',[
+     ['Weiterfeiern',()=>{}],
+   ],villageDialog)],
+ ],villageDialog);
+}
 function talkToKerbYardGuest(guest){
- if(!atKerbYardFair())return;
+ if(!kerb.active||!villageDialog.open||pubYardScene.hidden)return;
  if(guest.counter){openKerbYardBar();return;}
  if(guest.offer){openMayGuestOffer(guest);return;}
  const name=kerbYardGuestName(guest);
  const choices=[['Frag nach der Kerb',()=>openStoryChoice(name,
    'Seit dem Frühschoppen bin ich unterwegs. Vorhin beim Kerbbaum, jetzt bei der Schießbude. Später geht’s wieder rein zum Werner.',
    [['Weiterfeiern',()=>{}]],villageDialog)]];
- if(mayBoothSave().openSekt||mayBoothSave().prizes.sekt)choices.push(['Eine Runde Sekt ausgeben',shareMayBoothSekt]);
+ const leader=kerbClothing(playerName())==='leader';
+ if(leader)choices.unshift(['Als Kerbvadder vorstellen',()=>talkAsKerbvadder(name)]);
+ if(atKerbYardFair()&&(mayBoothSave().openSekt||mayBoothSave().prizes.sekt))choices.push(['Eine Runde Sekt ausgeben',shareMayBoothSekt]);
  choices.push(['Weiterfeiern',()=>{}]);
- openStoryChoice(name,guest.name?'Setz dich kurz dazu. Nachher gehen wir wieder raus zur Kerb.':kerbYardTalk[guest.sprite],choices,villageDialog);
+ const line=guest.name?'Setz dich kurz dazu. Nachher gehen wir wieder raus zur Kerb.':kerbYardTalk[guest.sprite];
+ openStoryChoice(name,leader?'Ei, unser Kerbvadder! '+line:line,choices,villageDialog);
+}
+const pubYardWalkable=[[10,215,218,23],[148,181,74,7],[142,181,8,39]];
+const kerbYardWalkable=[[28,178,212,56],[235,204,62,30]];
+function yardWalkRoute(start,target,areas,waypoints){
+ const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+ const onGround=point=>areas.some(area=>hitRegion(area,...point));
+ if(!onGround(target))return null;
+ const clear=(a,b)=>{
+   const checks=Math.ceil(distance(a,b)/2);
+   for(let i=1;i<=checks;i++)if(!onGround([mix(a[0],b[0],i/checks),mix(a[1],b[1],i/checks)]))return false;
+   return true;
+ };
+ const routes=[[target],...waypoints.map(point=>[point,target]),
+   ...waypoints.flatMap(a=>waypoints.filter(b=>a!==b).map(b=>[a,b,target]))];
+ return routes.filter(route=>route.every((point,i)=>clear(route[i-1]??start,point)))
+   .sort((a,b)=>length(a)-length(b))[0]??null;
+ function length(route){return route.reduce((sum,point,i)=>sum+distance(route[i-1]??start,point),0);}
+}
+function placeKerbYardPlayer(now){
+ let walking=false;
+ if(kerbYardWalk){
+   const {plan,start}=kerbYardWalk;
+   const progress=pubYardMotion.matches?1:Math.min(1,(now-start)/1000/plan.duration);
+   kerbYardPlayerPosition=along(plan,progress);
+   kerbYardPlayerFace=festivalWalkFace(plan,progress,kerbYardPlayerFace);
+   walking=progress<1;
+   if(!walking)kerbYardWalk=null;
+ }
+ const [x,y]=kerbYardPlayerPosition;
+ return {player:true,x,y,walking,face:kerbYardPlayerFace,height:kerbYardGuestHeight(y,{name:playerName()})};
 }
 document.querySelector('#village-place-picture').addEventListener('click',event=>{
- if(!atKerbYardFair()||event.target.closest('button'))return;
+ if(event.target.closest('button')||pubYardScene.hidden||!villageDialog.open||
+   currentVillagePlace!==villagePlaces.pubYard||playerAsleep()||mustUseWc())return;
  const rect=pubYardScene.getBoundingClientRect();
  const x=(event.clientX-rect.left)*320/rect.width,y=(event.clientY-rect.top)*240/rect.height;
- if(x>=92&&x<=108&&y>=135&&y<=169){talkToMayRideOperator();return;}
- const guest=kerbFairVisibleGuests.findLast(actor=>Math.abs(actor.x-x)<9&&y<=actor.y&&y>=actor.y-actor.height);
- if(guest){talkToKerbYardGuest(guest);return;}
- if(x>=246&&x<=302&&y>=119&&y<=146)openMayFestGame('booth');
+ if(atKerbYardFair()){
+   if(x>=92&&x<=108&&y>=135&&y<=169){talkToMayRideOperator();return;}
+   const guest=kerbFairVisibleGuests.findLast(actor=>Math.abs(actor.x-x)<9&&y<=actor.y&&y>=actor.y-actor.height);
+   if(guest){talkToKerbYardGuest(guest);return;}
+   if(x>=246&&x<=302&&y>=119&&y<=146){openMayFestGame('booth');return;}
+   const now=performance.now();
+   placeKerbYardPlayer(now);
+   const route=yardWalkRoute(kerbYardPlayerPosition,[x,y],kerbYardWalkable,[[237,216]]);
+   if(!route)return;
+   const plan=walkPlan([kerbYardPlayerPosition,...route],55);
+   if(plan.length>.5)kerbYardWalk={start:now,plan};
+   return;
+ }
+ if(kerbYardFair||gruenewaldFinale||gruenewaldYardReady()||pubYardWalk&&!pubYardWalk.free)return;
+ if(kerb.active){
+   const guest=pubYardGuests.findLast(guest=>{
+     const h=frontYardGuestHeight(guest.y,guest);
+     return Math.abs(x-guest.x)<h*.23&&y>=guest.y-h&&y<=guest.y-h*.25;
+   });
+   if(guest){talkToKerbYardGuest(guest);return;}
+ }
+ const now=performance.now();
+ const start=pubYardWalk?along(pubYardWalk.plan,(now-pubYardWalk.start)/1000/pubYardWalk.plan.duration):pubYardPosition;
+ const route=yardWalkRoute(start,[x,y],pubYardWalkable,[[146,216],[146,185]]);
+ if(!route)return;
+ const plan=walkPlan([start,...route],55);
+ if(plan.length<=.5)return;
+ pubYardWalk={start:now,plan,free:true,arrive:()=>{
+   pubYardPosition=[x,y];
+   pubYardWalk=null;
+   pubYardFrame=requestAnimationFrame(drawPubYard);
+ }};
 });
+const kerbBarOrderWords={beer:'E Bier, bitte.',radler:'En Radler, bitte.',wine:'En Rote, bitte.'};
 function kerbYardServiceLine(key){
+ if(key==='radler')return 'Lissy: Dei Radler. Bitte schee!';
+ if(key==='wine'||key==='rotwein')return 'Lissy: En Rote für dich. Bitte schee!';
+ if(key==='beer')return 'Lissy: Dei Bier. Bitte schee!';
  if(key==='bratwurst')return 'Lissy: Dei Worscht! Vorsicht, die hat noch mehr Dampf wie der Werner.';
  if(key==='pommes')return 'Lissy: Heiße Pommes. Lass de annern aa noch was übrig!';
  if(key==='asbach')return 'Lissy: En Schwazze. Heb dir noch Platz für die Worscht auf.';
@@ -358,11 +437,15 @@ function openKerbYardBar(line='Was darf’s sein?'){
      openKerbYardBar(reply+name+' ist im Inventar.');
    }];
  });
- openStoryChoice(kerbYardCounterStaff.join(' und ')+' · Kerbbar',line,[...choices,['Zurück auf den Hof',()=>{}]],villageDialog);
+ const leader=kerbClothing(playerName())==='leader';
+ if(leader)choices.unshift(['Als Kerbvadder vorstellen',()=>talkAsKerbvadder('Lissy')]);
+ const greeting=leader&&line==='Was darf’s sein?'?'Ei, Kerbvadder! Was darf’s sein?':line;
+ openStoryChoice(kerbYardCounterStaff.join(' und ')+' · Kerbbar',greeting,[...choices,['Zurück auf den Hof',()=>{}]],villageDialog);
 }
 function resetPubYard(){
  kerbBarCall.hidden=true;
  kerbYardFair=false;
+ kerbYardWalk=null;
  kerbFairVisibleGuests=[];
  resetFestivalToast('kerb');
  cancelAnimationFrame(pubYardFrame);
@@ -414,7 +497,9 @@ function walkAroundPubFront(){
 function walkAcrossPubYard(key,words,arrive){
  if(pubYardWalk||pubYardScene.hidden||!villageDialog.open||state.room!=='street'||playerAsleep())return;
  gruenewaldFinale=null;
- const detour=kerb.active&&key!=='front'&&pubYardPosition[1]>=218?[[146,219],[147,194]]:[];
+ const crossingBench=kerb.active&&['front','fair'].includes(key)&&pubYardPosition[1]<189;
+ const detour=crossingBench?[[146,185],[146,216]]:
+   kerb.active&&!['front','fair'].includes(key)&&pubYardPosition[1]>=213?[[146,218],[147,194]]:[];
  pubYardWalk={start:performance.now(),plan:walkPlan([pubYardPosition,...detour,...pubYardPaths[key]],65),arrive};
  setVillageScene(playerName(),words);
 }
@@ -459,8 +544,9 @@ function drawKerbYardStreetSilhouettes(p){
 const kerbYardInsideArt=new Image();
 kerbYardInsideArt.src='./kerb-hinterhof.webp?v=549';
 const kerbYardFairGuests=[
- {sprite:6,x:126,y:173,face:1,drink:'beer',path:[[126,173],[117,161],[114,148]],orderAt:3},
+ {sprite:6,x:126,y:173,face:1,drink:'radler',path:[[126,173],[117,161],[114,148]],orderAt:3},
  {sprite:3,x:149,y:174,face:-1,drink:'wine',path:[[149,174],[141,159],[126,149]],orderAt:15},
+ {sprite:7,x:114,y:190,face:1,drink:'beer',path:[[114,190],[139,175],[142,161],[123,152]],orderAt:63},
 ];
 const kerbYardBoothSpots=[
  {x:241,y:176,sprite:0,station:'rail',offset:0},
@@ -474,9 +560,9 @@ const kerbYardSwingSeats=[
    hull:[[83,145],[99,145],[98,150],[93,152],[86,151],[83,149]],footY:149,rider:4,period:1.32},
 ];
 const kerbYardHallSeats=[
- {name:'Kai',bench:[182.8,134.8],glass:[178,130.9],direction:'west',drink:'beer',
+ {name:'Kai',bench:[182.8,134.8],glass:[178,130.9],direction:'west',drink:'radler',
    path:[[183,146],[172,155],[143,155],[118,148]],orderAt:27},
- {name:'Holger',bench:[166,134.7],glass:[171,130.4],direction:'east',drink:'beer',
+ {name:'Holger',bench:[166,134.7],glass:[171,130.4],direction:'east',drink:'wine',
    path:[[166,146],[155,153],[139,152],[133,150]],orderAt:39},
  {name:'Raymundo',bench:[202.9,136.3],glass:[208.7,133.7],direction:'east',drink:'beer',
    path:[[203,148],[191,157],[145,158],[120,151]],orderAt:51},
@@ -487,7 +573,7 @@ kerbBarHelperArt.src='./kerb-barhilfe.webp';
 function kerbYardGuestHeight(footY,guest){
  return festivalProjectedHeight(27+(Math.min(footY,240)-145)*.20,guest);
 }
-const kerbBarOrderPeriod=60,kerbBarWait=2.8,kerbBarPickup=.65;
+const kerbBarOrderPeriod=72,kerbBarWait=2.8,kerbBarPickup=.65;
 function kerbBarGuestAt(guest,time){
  const {path,bench,direction,orderAt,drink}=guest;
  guest.outward??=walkPlan(path,23);
@@ -541,13 +627,20 @@ function paintKerbHallPatron(p,guest,time){
  // and the renderer applies the seat's foot offset and horizontal mirror.
  const spot=[(glassX-benchX)/scale-2,(glassY-originY)/scale-7];
  const sip=!frame||pubYardMotion.matches?-1:frame.age;
- const drink=sip>=0&&sip<sipDuration?mayFestGlassDrink('beer',sip,frame.level,frame.left):null;
+ const key=festivalGlassKey(guest.drink);
+ const serving=frame?mayFestGlassDrink(key,Math.max(0,sip),frame.level,frame.left):null;
+ const drink=sip>=0&&sip<sipDuration?serving:null;
  if(drink)Object.assign(drink,{spot,held:false,maxLean:.16,gripSkin:festivalGripSkin(model)});
  const arm=drink?{drink}:null;
  withPaintContext(p,()=>{
    p.translate(benchX,originY);
    p.scale(scale,scale);
-   if(frame&&!glassIsHeld(sip))drinkSprite('beer',...spot,pubYardMotion.matches?frame.left:glassLevel(frame));
+   if(serving&&!glassIsHeld(sip)){
+     p.save();
+     p.translate(spot[0]+2,spot[1]+4);
+     serving.paint(0,pubYardMotion.matches?frame.left:glassLevel(frame));
+     p.restore();
+   }
    drawCharacter(art,0,0,standardHeight,time,false,face,null,false,name,arm,seat);
  });
 }
@@ -718,7 +811,7 @@ function refreshKerbBarCall(customers){
  if(visible){
    const order=guest.order;
    const name=guest.name??kerbGuests[guest.sprite].name.split(' ')[0];
-   const words=guest.orderAge<1.55?name+': '+(order==='wine'?'En Rote, bitte.':'E Bier, bitte.'):kerbYardServiceLine(order);
+   const words=guest.orderAge<1.55?name+': '+kerbBarOrderWords[order]:kerbYardServiceLine(order);
    if(kerbBarCall.textContent!==words)kerbBarCall.textContent=words;
  }
  kerbBarCall.hidden=!visible;
@@ -726,8 +819,6 @@ function refreshKerbBarCall(customers){
 function paintKerbYardFair(p,time,withPlayer=false){
  if(!kerbYardInsideArt.naturalWidth)return;
  p.drawImage(kerbYardInsideArt,0,0,320,240);
- const spectator={sprite:7,x:101,y:145,face:-1,yardGuest:true,height:kerbYardGuestHeight(145,{sprite:7})};
- paintMayVisitor(p,spectator,time);
  paintFestivalSwingBoats(p,pubYardMotion.matches?0:time,kerbYardInsideArt,kerbYardSwingSeats,320,240,4.5,
    (y,guest)=>kerbYardGuestHeight(y+14,guest));
  paintKerbSwingFront(p);
@@ -745,16 +836,18 @@ function paintKerbYardFair(p,time,withPlayer=false){
  const hall=customers.filter(guest=>guest.hall);
  paintKerbCounterStaff(p,crew,time);
  const people=[...guests,...hall].sort((a,b)=>a.y-b.y);
- for(const guest of people){
-   if(guest.hall)paintKerbHallPatron(p,guest,time);
+ const now=performance.now();
+ const actors=withPlayer?[...people,placeKerbYardPlayer(now)].sort((a,b)=>a.y-b.y):people;
+ for(const guest of actors){
+   if(guest.player)paintMayFestPlayer(p,now/1000,guest);
+   else if(guest.hall)paintKerbHallPatron(p,guest,time);
    else paintMayVisitor(p,guest,time);
  }
  if(withPlayer){
-   kerbFairVisibleGuests=[spectator,...crew,...people];
+   kerbFairVisibleGuests=[...crew,...people];
    refreshMayGuestOffers(guests);
    refreshKerbBarCall(customers);
    refreshMayFairCalls(time,visitors,true);
-   paintMayFestPlayer(p,performance.now()/1000,{x:156,y:222,height:kerbYardGuestHeight(222,{name:playerName()}),face:1});
  }
 }
 function drawPubYard(now){
@@ -819,17 +912,7 @@ function drawPubYard(now){
  for(const person of people.sort((a,b)=>a.y-b.y)){
    const {art,cell,x,y,h,face,bench,sitting,walking}=person;
    if(bench){drawPubYardBench();continue;}
-   if(person.player){
-     const art=outdoorPlayerArt();
-     if(!(art.naturalWidth??art.width))continue;
-     pubYardPaint.save();
-     pubYardPaint.translate(x,y);
-     pubYardPaint.scale(face,1);
-     const model=seatedStandingSprite(art,null,person.name);
-     paintFestivalWalk(pubYardPaint,model,person.height,elapsed,null,null,null,walking);
-     pubYardPaint.restore();
-     continue;
-   }
+   if(person.player){paintMayFestPlayer(pubYardPaint,now/1000,person);continue;}
    if(!art){paintMayVisitor(pubYardPaint,person,elapsed);continue;}
    if(!(art.naturalWidth??art.width))continue;
    const width=cell[2]*h/cell[3];
@@ -837,8 +920,10 @@ function drawPubYard(now){
    const bob=walking&&!pubYardMotion.matches?Math.abs(Math.sin(now*.023))*1.6:0;
    pubYardPaint.translate(Math.round(x),Math.round(y-bob));
    pubYardPaint.scale(face,1);
-   if(sitting)drawGruenewaldYardSeated(art,cell,Math.round(width),h,sitting);
-   else pubYardPaint.drawImage(art,...cell,-Math.round(width/2),-Math.round(h),Math.round(width),Math.round(h));
+   let head=-Math.round(h);
+   if(sitting)head=drawGruenewaldYardSeated(art,cell,Math.round(width),h,sitting);
+   else pubYardPaint.drawImage(art,...cell,-Math.round(width/2),head,Math.round(width),Math.round(h));
+   if(person.outfit)paintOutdoorKerbDetails(pubYardPaint,person.outfit,h,width,face,head);
    pubYardPaint.restore();
  }
  drawGruenewaldBenchGag(now);

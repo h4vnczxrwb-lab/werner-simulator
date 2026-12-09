@@ -65,15 +65,22 @@ function talkToWerner(){
    return;
  }
  if(!atCounter&&!(readyAt('chair')&&wernerAtTv(performance.now()/1000)))return;
- const options=atCounter?counterActions:tvActions;
+ const actions=atCounter?counterActions:tvActions;
+ const leader=kerbClothing(playerName())==='leader';
+ const introduce=['Als Kerbvadder vorstellen',()=>speak(playerName(),'Ich bin heut de Kerbvadder.',[
+   ['Weiter',()=>speak('Werner','Ei, Kerbvadder! Dann setz dich zu uns.',actions)],
+ ])];
+ const options=leader?[introduce,...actions()]:actions;
  if(ledger.wernerTalkDay!==ledger.day){
    ledger.wernerTalkDay=ledger.day;
    adjustWerner('talk');
    storeLedger();
-   speak('Werner',wernerLine('Setz dich kurz. Was macht die Arbeit?',
+   const line=wernerLine('Setz dich kurz. Was macht die Arbeit?',
      'Ach, schön, dass du da bist, '+playerName()+'. Erzähl mal!',
-     'Na gut, setz dich. Aber lass mir heute die Gläser heil.'),options);
- }else speak('Werner','Ach, die Geschichte hast du mir doch vorhin schon erzählt.',options);
+     'Na gut, setz dich. Aber lass mir heute die Gläser heil.');
+   speak('Werner',leader?'Ei, unser Kerbvadder! '+line:line,options);
+ }else speak('Werner',leader?'Ei, Kerbvadder, die Geschichte haste mir eben schon erzählt.':
+   'Ach, die Geschichte hast du mir doch vorhin schon erzählt.',options);
 }
 function refreshStatistics(){
  const mood=document.querySelector('#werner-mood');

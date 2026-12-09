@@ -202,6 +202,21 @@ const mayWineGlass={rim:-6,width:4.5,bowl:3,foot:7,base:2.8};
 const maySektFlute={rim:-8,width:1.55,bowl:2.7,foot:7.6,base:1.75};
 function mayStemGlass(type){return type==='sekt'?maySektFlute:mayWineGlass;}
 function paintMayVisitorDrink(p,type,x,y,scale,level=1){
+ if(type==='radler'){
+   p.save();
+   p.translate(x,y);
+   p.scale(scale,scale);
+   mayVisitorPixels(p,'#c7c9b9',[[-2,-6,4,8],[-1,2,2,1]]);
+   mayVisitorPixels(p,'#a8b7b2',[[-1.45,-5.5,2.9,6.6]]);
+   if(level>0){
+     const top=1-level*6;
+     mayVisitorPixels(p,'#e6c459',[[-1.4,top,2.8,1-top]]);
+     mayVisitorPixels(p,'#f9eabc',[[-1.4,top,2.8,.7]]);
+   }
+   mayVisitorPixels(p,'#e8e4c8',[[-1.8,-5.2,.5,6.4]]);
+   p.restore();
+   return;
+ }
  if(type!=='wine'&&type!=='whiteWine'&&type!=='sekt'){
    withPaintContext(p,()=>{
      p.translate(Math.round(x),Math.round(y));
@@ -638,7 +653,8 @@ function paintFestivalRideCrowd(p,time,plans,guestHeight){
  guests.sort((a,b)=>a.y-b.y).forEach(guest=>paintMayVisitor(p,{...guest,height:guestHeight(guest.y,guest)},time));
 }
 function paintMayFestPlayer(p,t,placement=null){
- const name=playerName(),art=outdoorPlayerArt();
+ const name=playerName(),outfit=outdoorPlayerOutfit();
+ const {art}=outfit;
  if(!art?.naturalWidth)return;
  const [x,y]=placement?[placement.x,placement.y]:
    villageWalkerPosition.map((position,index)=>position*(index?p.canvas.height:p.canvas.width)/100);
@@ -646,7 +662,7 @@ function paintMayFestPlayer(p,t,placement=null){
  const height=spriteHeight(name);
  const width=Math.round(height*art.naturalWidth/art.naturalHeight);
  const scale=(placement?.height??mayFestGuestHeight(y,{name}))/height;
- const moving=!placement&&villageWalkFrame!==null;
+ const moving=placement?.walking??(!placement&&villageWalkFrame!==null);
  const drink=mayFestHeldDrink(t);
  withPaintContext(p,()=>{
    oval(x,y,7*scale,2.1*scale,'#2b252999');
@@ -660,6 +676,7 @@ function paintMayFestPlayer(p,t,placement=null){
      drawGlassSip(art,null,[-Math.round(width/2),-height,width,height],name,height,drink,
        sipView(null,height,face),art===shirtlessArt[name]);
    }else p.drawImage(art,-Math.round(width/2),-height,width,height);
+   paintOutdoorKerbDetails(p,outfit,height,width,face);
  });
 }
 const mayRideOperatorArt=new Image();
@@ -683,33 +700,45 @@ const mayBandMembers=[
  {x:557,y:280,sprite:6,instrument:'drums'},
 ];
 function paintMayHallBand(p,t){
- if(!kerbPoseArt.naturalWidth)return;
- const beat=mayVisitorMotion.matches?0:Math.sin(mayBandBeatTime(t)*2*Math.PI);
+ const beat=mayBandBeatTime(t);
  for(const {x,y,sprite,instrument} of mayBandMembers){
-   const column=kerbGuestSpriteIndex(sprite);
-   const ratio=mayFestGuestHeight(y)/108;
-   const [hx,hy]=kerbHands[column][0];
+   const model=festivalGuestModel(sprite);
+   if(!model)continue;
+   const phase=beat+(instrument==='drums'?.22:instrument==='keyboard'?.08:0);
+   const swing=mayVisitorMotion.matches?0:Math.sin(phase*Math.PI);
+   const pulse=mayVisitorMotion.matches?0:Math.sin(phase*Math.PI*2);
    p.save();
    p.translate(x,y);
+   const ratio=mayFestGuestHeight(y)/108;
    p.scale(ratio,ratio);
    p.fillStyle='#32232780';
    p.beginPath();
    p.ellipse(0,-1,22,4,0,0,Math.PI*2);
    p.fill();
-   p.drawImage(kerbPoseArt,column*48,0,48,108,-24,-108,48,108);
+   const {scale,width,left,top,shoulders}=festivalGuestBody(p,model,108);
+   const nod=pulse*1.35;
+   p.drawImage(model.torso,left,top+nod,width,108);
+   let hands;
    if(instrument==='keyboard'){
+     mayPrizeShape(p,'#51414a',[[-18,-57],[-14,-57],[17,-3],[12,-3]]);
+     mayPrizeShape(p,'#51414a',[[18,-57],[22,-57],[-11,-3],[-16,-3]]);
      mayPrizeShape(p,'#2c252b',[[-24,-61],[-20,-71],[27,-71],[29,-62],[26,-57],[-24,-57]]);
      mayVisitorPixels(p,'#c5ad8b',[[-21,-68,46,5]]);
      for(let key=-18;key<24;key+=6)mayVisitorPixels(p,'#52434a',[[key,-68,2,4]]);
-     mayPrizeShape(p,'#51414a',[[-18,-57],[-14,-57],[17,-3],[12,-3]]);
-     mayPrizeShape(p,'#51414a',[[18,-57],[22,-57],[-11,-3],[-16,-3]]);
+     hands=[[-11+2*swing,-68+2*pulse],[13+2*swing,-68-2*pulse]];
    }else if(instrument==='guitar'){
-     p.translate(hx,hy);
-     p.rotate(-.43+beat*.035);
+     const angle=-.39+swing*.045;
+     const anchor=[-4,-59+nod];
+     p.save();
+     p.translate(...anchor);
+     p.rotate(angle);
      mayPrizeShape(p,'#482b2d',[[-20,-8],[-14,-13],[-7,-11],[-3,-7],[5,-4],[34,-4],[40,-7],
        [42,-5],[41,1],[34,2],[6,2],[-1,7],[-8,10],[-17,8],[-21,3]]);
-     mayPrizeShape(p,'#aa6a43',[[-17,-7],[-12,-11],[-6,-9],[-1,-4],[4,-3],[4,1],[-3,5],[-9,8],[-16,6],[-19,2]]);
+     mayPrizeShape(p,'#aa6a43',[[-17,-7],[-12,-11],[-6,-9],[-4,-3],[-4,1],[-3,5],[-9,8],[-16,6],[-19,2]]);
      mayVisitorPixels(p,'#dcb480',[[-14,-7,4,2],[-8,-3,4,5],[5,-3,30,1],[-14,1,7,2]]);
+     p.restore();
+     hands=[[-9,pulse*7],[22+3*swing,-3]].map(point=>
+       rotateSipPoint(point,angle).map((value,index)=>value+anchor[index]));
    }else{
      p.fillStyle='#342633';
      p.beginPath();p.ellipse(1,-22,19,17,0,0,Math.PI*2);p.fill();
@@ -719,25 +748,85 @@ function paintMayHallBand(p,t){
      p.beginPath();p.ellipse(1,-22,12,10,0,0,Math.PI*2);p.fill();
      mayVisitorPixels(p,'#71565a',[[18,-65,2,61],[-19,-48,19,7]]);
      p.fillStyle='#cfa165';
-     p.beginPath();p.ellipse(19,-65,12,2,-.12,0,Math.PI*2);p.fill();
-     mayPrizeShape(p,'#d8b484',[[hx,hy],[hx+2,hy],[hx+15,hy+7+beat*2],[hx+14,hy+9+beat*2]]);
+     p.beginPath();p.ellipse(19,-65,12,2,-.12+pulse*.11,0,Math.PI*2);p.fill();
+     hands=[[-10,-57-7*swing],[13,-60+7*swing]];
+   }
+   for(const [index,[sx,sy]] of shoulders.entries()){
+     const shoulder=[sx,sy+nod];
+     const hand=hands[index];
+     const side=index===0?-1:1;
+     const elbow=fitElbow(shoulder,hand,[sx+side*4,sy+nod+14],18,19);
+     if(instrument==='drums'){
+       const angle=index===0?.73+swing*.65:-.46+swing*.58;
+       const length=index===0?15:13;
+       const [dx,dy]=rotateSipPoint([length,0],angle);
+       p.strokeStyle='#e3c592';
+       p.lineWidth=1.6;
+       p.beginPath();
+       p.moveTo(...hand);
+       p.lineTo(hand[0]+dx,hand[1]+dy);
+       p.stroke();
+     }
+     withPaintContext(p,()=>paintSeatedArm(model.arms[index],model,shoulder,elbow,hand,scale));
    }
    p.restore();
  }
 }
 const mayBandDancers=[
  {name:'GastPflaume',x:495,y:329,face:1,danceOffset:.04},
- {name:'Edwin',x:523,y:341,face:-1,danceOffset:.13},
- {name:'GastBraun',x:551,y:331,face:1,danceOffset:.08},
- {name:'Erwin',x:579,y:344,face:-1,danceOffset:.19},
+ {name:'Edwin',x:523,y:341,face:-1,danceOffset:.66},
+ {name:'GastBraun',x:551,y:331,face:1,danceOffset:1.04},
+ {name:'Erwin',x:579,y:344,face:-1,danceOffset:1.63},
 ];
+// Right step, left touch, left step, right touch. Only one foot moves per beat.
+const mayDanceSteps=[[-7,-6],[-7,7],[6,7],[-7,7]];
 function mayBandDancerAt(guest,beat){
- const phase=(beat+guest.danceOffset)*Math.PI;
- const sway=mayVisitorMotion.matches?0:Math.sin(phase);
- const weight=mayVisitorMotion.matches?0:Math.cos(phase);
- return {...guest,x:guest.x+sway*2.7,sway,weight};
+ const phase=((beat+guest.danceOffset)%4+4)%4;
+ return {...guest,danceStep:mayVisitorMotion.matches?null:phase};
 }
-function paintMayBandDancer(p,{name,x,y,height,face,sway,weight}){
+const mayDanceDividers={
+ GastPflaume:[[0,17],[60,17],[76,15],[96,12]],
+ GastBraun:[[0,22],[64,22],[80,20],[96,19]],
+ Edwin:[[0,19],[78,19],[108,18]],
+ Erwin:[[0,22],[77,21],[108,21]],
+};
+const mayDanceLegArt=new WeakMap();
+function danceLegArt(art,name,model){
+ if(mayDanceLegArt.has(art))return mayDanceLegArt.get(art);
+ const {width,height}=model;
+ const divider=mayDanceDividers[name];
+ const legs=model.legs.map((_,side)=>{
+   const layer=document.createElement('canvas');
+   layer.width=width;
+   layer.height=height;
+   const p=layer.getContext('2d');
+   p.beginPath();
+   p.moveTo(side?width:0,0);
+   for(const [y,x] of divider)p.lineTo(x,y);
+   p.lineTo(side?width:0,height);
+   p.closePath();
+   p.clip();
+   p.drawImage(art,0,0);
+   return layer;
+ });
+ mayDanceLegArt.set(art,legs);
+ return legs;
+}
+// Paint contiguous rows between the joint offsets so cloth stays joined at each bend.
+function paintDanceLimb(p,layer,first,last,joints){
+ let index=0;
+ const offset=(row,axis)=>{
+   while(index<joints.length-2&&row>joints[index+1][0])index++;
+   const a=joints[index],b=joints[index+1];
+   return mix(a[axis],b[axis],limit((row-a[0])/(b[0]-a[0])));
+ };
+ for(let row=first;row<last;row++){
+   const dx=offset(row,1),dy=offset(row,2);
+   const next=offset(row+1,2);
+   p.drawImage(layer,0,row,layer.width,1,dx,row+dy,layer.width,1+next-dy+.09);
+ }
+}
+function paintMayBandDancer(p,{name,x,y,height,face,danceStep}){
  const art=characterArt[name];
  if(!art?.naturalWidth)return;
  const width=height*art.naturalWidth/art.naturalHeight;
@@ -746,10 +835,55 @@ function paintMayBandDancer(p,{name,x,y,height,face,sway,weight}){
  p.beginPath();
  p.ellipse(x,y,width*.43,2,0,0,Math.PI*2);
  p.fill();
- // The full sprite keeps the body opaque during the weight shift. Feet stay on the apron.
  p.translate(Math.round(x),Math.round(y));
- p.transform(face*(1+weight*.025),0,sway*.068,1,0,0);
- p.drawImage(art,-width/2,-height,width,height);
+ p.scale(face,1);
+ if(danceStep===null){
+   p.drawImage(art,-width/2,-height,width,height);
+   p.restore();
+   return;
+ }
+ const model=seatedStandingSprite(art,null,name);
+ const legArt=danceLegArt(art,name,model);
+ const scale=height/model.height;
+ const beat=Math.floor(danceStep),progress=danceStep-beat;
+ const action=smooth(progress),lift=Math.sin(progress*Math.PI);
+ const from=mayDanceSteps[beat],to=mayDanceSteps[(beat+1)%4];
+ const steps=from.map((foot,index)=>mix(foot,to[index],action));
+ const moving=from[0]===to[0]?1:0;
+ const hipX=mix(steps[0],steps[1],moving===0?.62:.38)*.86;
+ const hipY=1.6*lift;
+ const beatSwing=Math.sin(danceStep*Math.PI);
+ p.scale(scale,scale);
+ p.translate(-model.center,-model.height);
+ for(const [index,leg] of model.legs.entries()){
+   const [[,root],[,knee],[,ankle]]=leg.points;
+   const rise=index===moving?-5.5*lift:0;
+   const side=index===0?-1:1;
+   paintDanceLimb(p,legArt[index],root,model.height,[
+     [root,hipX,hipY],[knee,mix(hipX,steps[index],.45)+side*.95*lift,rise*.55+hipY*.5],
+     [ankle,steps[index],rise],[model.height,steps[index],rise],
+   ]);
+ }
+ // These two authored poses already have a folded or lifted arm across the torso.
+ // Move their shoulders together so the original hands remain connected.
+ if(name==='GastBraun'||name==='GastPflaume'){
+   paintDanceLimb(p,art,0,model.torsoEnd,[
+     [0,hipX+beatSwing*.5,hipY],[model.shoulder,hipX+beatSwing,hipY-1.6*Math.abs(beatSwing)],
+     [model.hip,hipX,hipY],[model.torsoEnd,hipX,hipY],
+   ]);
+   p.restore();
+   return;
+ }
+ p.drawImage(model.torso,hipX,hipY);
+ for(const [index,arm] of model.arms.entries()){
+   const [[,shoulder],[,elbow],[,wrist]]=arm.points;
+   const side=index===0?-1:1;
+   const accent=(1+side*beatSwing)*.5;
+   paintDanceLimb(p,arm.layer,model.armTop,model.armBottom,[
+     [shoulder,hipX,hipY],[elbow,hipX+side*(1+3*accent),hipY-1.6*accent],
+     [wrist,hipX+side*(2.5*accent),hipY-5.2*accent],[model.armBottom,hipX+side*(2.5*accent),hipY-5.2*accent],
+   ]);
+ }
  p.restore();
 }
 function paintMayFestVisitors(now){

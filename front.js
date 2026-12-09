@@ -144,6 +144,15 @@ function leavePub(after,{companion=null,homeward=false,escort=false}={}){
 }
 function talkOutside(name){
  if(!streetActors.some(guest=>guest.name===name&&performance.now()/1000<guest.end)&&name!=='Kerbgast')return;
+ if(kerbClothing(playerName())==='leader'){
+   const speaker=name.startsWith('Gast')?'Gast':name;
+   speak(speaker,'Ei, der Kerbvadder! Kommst du gleich mit rein?',[
+     ['Als Kerbvadder vorstellen',()=>speak(playerName(),'Ich bin heut de Kerbvadder.',[
+       ['Weiter',()=>speakStreet(speaker,'Dann prost, Kerbvadder! Wir sehen uns drinnen.')],
+     ])],...streetOptions(),
+   ]);
+   return;
+ }
  if(name==='Kerbgast'){speakStreet(name,'Endlich Kerb! Kommst du mit rein?');return;}
  if(name.startsWith('Gast')){speakStreet('Gast','Wir gehen gleich rein. Kommst du mit?');return;}
  const line=streetSchedule.find(row=>row[1]===name)?.[3];

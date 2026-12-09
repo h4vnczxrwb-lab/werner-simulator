@@ -74,16 +74,18 @@ function drawKerbShirtPrint(x,y,width,facing=1,paint=ctx){
  paint.fillText('Kerb 1995',0,4.6);
  paint.restore();
 }
-function drawKerbHat(x,y,width){
- ctx.save();
- ctx.translate(x,y);
- ctx.scale(width/12,width/12);
- box(-4,-5,8,5,'#3b4637');
- box(-3,-5,6,2,'#606858');
- box(-4,-1,8,1,'#b38952');
- box(-6,0,12,2,'#333b31');
- box(2,-3,1,2,'#dfae62');
- ctx.restore();
+function drawKerbHat(x,y,width,paint=ctx){
+ paint.save();
+ paint.translate(x,y);
+ paint.scale(width/12,width/12);
+ for(const [left,top,w,h,color] of [
+   [-4,-5,8,5,'#3b4637'],[-3,-5,6,2,'#606858'],[-4,-1,8,1,'#b38952'],
+   [-6,0,12,2,'#333b31'],[2,-3,1,2,'#dfae62'],
+ ]){
+   paint.fillStyle=color;
+   paint.fillRect(left,top,w,h);
+ }
+ paint.restore();
 }
 
 function readKerbPuppet(saved,day){

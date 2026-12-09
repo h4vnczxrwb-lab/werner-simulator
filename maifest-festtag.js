@@ -3,6 +3,7 @@
 const festHallMenu={
  get himbi(){return drinks.himbi;},
  beer:{name:'Bier · 0,4 l',cost:250,ml:400,alcohol:43},
+ radler:{name:'Radler · 0,4 l',cost:250,ml:400,alcohol:22},
  asbach:{name:'Asbach-Cola',cost:200,ml:200,alcohol:46},
  rotwein:{name:'Rotwein · 0,2 l',cost:250,ml:200,alcohol:45},
  weisswein:{name:'Weißwein · 0,2 l',cost:250,ml:200,alcohol:44},
@@ -311,8 +312,8 @@ function mayFestGlassDrink(key,age,level,left){
  const drink=glassSip(key,age,[0,0],level,left,true).drink;
  drink.maxLean=.10;
  const type={rotwein:'wine',weisswein:'whiteWine',sekt:'sekt'}[key];
- if(key==='beer'){
-   drink.paint=(_x,fill)=>drinkSprite('beer',-2,-4,fill);
+ if(key==='beer'||key==='radler'){
+   drink.paint=(_x,fill)=>key==='beer'?drinkSprite(key,-2,-4,fill):paintMayVisitorDrink(ctx,key,0,0,1,fill);
    drink.rim=()=>[0,-6];
    drink.tableGrip=[2,4];
    drink.fingerGrip=true;
@@ -554,7 +555,7 @@ function festivalHallArt(key){
    canvas.width=72;canvas.height=84;
    const p=canvas.getContext('2d');
    p.translate(36,38);p.scale(3.2,3.2);
-   paintMayVisitorDrink(p,key==='rotwein'?'wine':'whiteWine',0,0,1.08);
+   paintMayVisitorDrink(p,({rotwein:'wine',weisswein:'whiteWine'}[key]??key),0,0,1.08);
    return canvas.toDataURL();
  };
 }

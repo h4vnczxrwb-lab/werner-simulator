@@ -176,9 +176,37 @@ function outdoorPlayerArt(){
  const h=bare.naturalHeight;
  return briefSprite(bare,Math.round(h*.49),Math.round(h*.65),h,null,name);
 }
+function outdoorPlayerOutfit(){
+ const name=playerName(),base=outdoorPlayerArt();
+ const role=kerbClothing(name);
+ const shirt=Boolean(role&&base===characterArt[name]&&base.naturalWidth);
+ return {art:shirt?kerbStandingShirt(base,null):base,shirt,leader:role==='leader'};
+}
+function paintOutdoorKerbDetails(p,{shirt,leader},height,width,face,head=-height){
+ if(shirt)drawKerbShirtPrint(1,head+height*.35,Math.min(width*.55,height*.25),face,p);
+ if(leader)drawKerbHat(0,head+1,height*.28,p);
+}
+const outdoorOutfitSources=new WeakMap();
 function outdoorPlayerSource(){
- const art=outdoorPlayerArt();
- return art.src??art.toDataURL();
+ const outfit=outdoorPlayerOutfit();
+ const {art,shirt,leader}=outfit;
+ if(!art.naturalWidth||!shirt&&!leader)return art.src??art.toDataURL();
+ const cache=outdoorOutfitSources.get(art)??new Map();
+ if(!cache.has(leader)){
+   const canvas=document.createElement('canvas');
+   const {naturalWidth:w,naturalHeight:h}=art;
+   canvas.width=w;
+   canvas.height=h;
+   const p=canvas.getContext('2d');
+   p.drawImage(art,0,0);
+   p.translate(w/2,0);
+   if(shirt)drawKerbShirtPrint(1,h*.35,Math.min(w*.55,h*.25),1,p);
+   // Retain the established height and foot anchor of the image element.
+   if(leader)drawKerbHat(0,h*.118,h*.28,p);
+   cache.set(leader,canvas.toDataURL());
+   outdoorOutfitSources.set(art,cache);
+ }
+ return cache.get(leader);
 }
 function holgerRoundSize(at){
  return 1+roundDrinkers(at,performance.now()/1000).length;
