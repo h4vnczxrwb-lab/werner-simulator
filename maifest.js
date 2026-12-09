@@ -195,13 +195,12 @@ function mayFestLine(color,width,points,p=mayFestPaint){
  p.strokeStyle=color;
  p.stroke();
 }
-const kerbRideCrowdPaths=[
- [[56,201],[97,191],[108,181],[125,173]],
- [[200,204],[165,195],[151,183],[137,175]],
- [[152,215],[180,205],[209,197],[227,190]],
- [[267,205],[237,198],[218,192],[209,182]],
+const kerbRideCrowd=[
+ {sprite:0,x:97,y:195,face:1},
+ {sprite:1,x:122,y:199,face:-1},
+ {sprite:2,x:172,y:215,face:1},
+ {sprite:3,x:229,y:203,face:-1},
 ];
-let kerbRideCrowdPlans;
 function paintMayFestSwing(game,now){
  const p=mayFestPaint,w=mayFestWidth,h=mayFestHeight;
  p.fillStyle='#322e43';
@@ -228,9 +227,7 @@ function paintMayFestSwing(game,now){
      p.translate(-left,-top);
      if(yardRide){
        p.scale(art.naturalWidth/320,art.naturalHeight/240);
-       kerbRideCrowdPlans??=kerbRideCrowdPaths.map(path=>walkPlan(path,12));
-       paintFestivalRideCrowd(p,pubYardMotion.matches?0:(now-pubYardEnteredAt)/1000,
-         kerbRideCrowdPlans,kerbYardGuestHeight);
+       for(const guest of kerbRideCrowd)paintMayVisitor(p,{...guest,yardGuest:true,height:kerbYardGuestHeight(guest.y,guest)},now/1000);
      }else{
        p.scale(art.naturalWidth/660,art.naturalHeight/495);
        paintMaySwingCrowd(p,mayVisitorMotion.matches?0:(now-(mayVisitorSince??now))/1000);

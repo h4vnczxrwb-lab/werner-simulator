@@ -476,6 +476,7 @@ function drawFront(t){
  drawOutsideSoil();
  if(kerb.active){drawStreetKerb(t);drawKerbPuppet(t);}
  drawUrquellBoard();
+ if(kerb.active)drawKerbStreetGuests(t);
  if(villageSeason()==='Winter')drawVillageSnow(ctx,t,0,0,canvas.width,canvas.height);
  else drawPubRain(t);
  drawVillageArrows();
@@ -531,10 +532,46 @@ function drawFront(t){
  const gesture=evening.smoke&&!moving?smokingPose(t,evening.smoke.begin,!state.shirtOn):null;
  if(!smoking)drawStreetWalker(state.x,state.y,playerName(),t,moving,state.facing,gesture);
 }
-const kerbStreetSpots=[
- [27,295,1],[52,297,-1],[78,302,-1],[251,293,1],
- [276,295,-1],[305,304,1],[331,301,-1],[404,299,-1],
+const kerbStreetGuests=[
+ {sprite:0,stops:[[72,292,1],[144,291,-1]],via:[[115,298]],delay:0},
+ {sprite:1,stops:[[91,304,-1],[177,304,1]],via:[[136,307]],delay:5},
+ {sprite:2,stops:[[129,280,1]]},
+ {sprite:3,stops:[[209,295,-1],[321,281,1]],via:[[259,297],[278,281]],delay:8},
+ {sprite:4,stops:[[196,302,1]]},
+ {sprite:5,stops:[[340,282,1],[374,280,-1]],via:[],delay:3},
+ {sprite:6,stops:[[358,281,-1]]},
+ {sprite:7,stops:[[168,287,1],[220,282,-1]],via:[[193,284]],delay:9},
 ];
+const kerbStreetRest=9;
+function kerbStreetGuestAt(guest,time){
+ const {stops:[first,second],delay,sprite}=guest;
+ if(!second||mayVisitorMotion.matches){
+   const [x,y,face]=first;
+   return {x,y,face,sprite,walking:false};
+ }
+ guest.outward??=walkPlan([first.slice(0,2),...guest.via,second.slice(0,2)],23);
+ guest.inward??=walkPlan(guest.outward.points.map(point=>point.pos).reverse(),23);
+ const leg=kerbStreetRest+guest.outward.duration;
+ const phase=(Math.max(0,time)+delay)%(2*leg);
+ const returning=phase>=leg;
+ const age=phase%leg;
+ const [x,y,face]=returning?second:first;
+ if(age<kerbStreetRest)return {x,y,face,sprite,walking:false};
+ const path=returning?guest.inward:guest.outward;
+ const progress=(age-kerbStreetRest)/path.duration;
+ const [px,py]=along(path,progress);
+ return {x:px,y:py,face:festivalWalkFace(path,progress,face),sprite,walking:true};
+}
+function drawKerbStreetGuests(t){
+ const guests=kerbStreetGuests.filter(({sprite})=>!hasGuestWcTrip(kerbGuests[sprite].name))
+   .map(guest=>kerbStreetGuestAt(guest,t-kerb.begin));
+ for(const guest of guests.sort((a,b)=>a.y-b.y)){
+   const height=festivalProjectedHeight(41+(guest.y-290)*.20,guest);
+   paintMayVisitor(ctx,{...guest,height,yardGuest:true},t);
+ }
+ const star=kerbGuests.at(-1);
+ if(!hasGuestWcTrip(star.name))drawKerbPerson(star,kerbGuests.length-1,106,291,t,false,'none');
+}
 function drawStreetKerb(t){
  const x=356,y=284;
  line([[124,185],[192,201],[267,190],[x,165],[432,184]],'#6d5754');
@@ -544,12 +581,6 @@ function drawStreetKerb(t){
    box(dx,dy,3,3,['#f7bd66','#df805c','#9ec7bb'][i%3]);
  }
  drawKerbTree(x,y,t);
- const guests=kerbStreetSpots.map(([x,y,face],sprite)=>({
-   sprite,x,y,face,height:festivalProjectedHeight(41+(y-290)*.20,{sprite}),yardGuest:true,
- })).filter(({sprite})=>!hasGuestWcTrip(kerbGuests[sprite].name));
- for(const guest of guests.sort((a,b)=>a.y-b.y))paintMayVisitor(ctx,guest,t);
- const star=kerbGuests.at(-1);
- if(!hasGuestWcTrip(star.name))drawKerbPerson(star,kerbGuests.length-1,106,291,t,false,'none');
 }
 const kerbTreeArt=new Image();
 kerbTreeArt.src='./kerbbaum.png';

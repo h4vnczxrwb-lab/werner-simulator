@@ -324,14 +324,14 @@ function kerbBoothRiflePose(shoulder,aim,height){
 // Inner arm edges by row in the original 24 × 48 atlas. The wrists
 // curve in toward the trousers, so a single column leaves fingers on the body.
 const festivalArmEdges=[
- [[19,8,17],[24,8,17],[30,9,17]],
- [[18,8,17],[23,8,16],[29,9,17]],
- [[18,8,17],[24,8,16],[30,9,17]],
+ [[19,8,17],[24,8,17],[30,8,17]],
+ [[18,8,17],[23,8,16],[30,9,16]],
+ [[18,8,17],[24,8,16],[30,8,17]],
  [[19,8,17],[25,8,17],[30,9,17]],
- [[21,8,17],[25,8,17],[29,10,17]],
- [[19,8,17],[25,8,17],[29,9,17]],
- [[19,8,17],[24,8,16],[29,10,16]],
- [[22,8,17],[25,8,17],[29,9,17]],
+ [[21,8,17],[25,8,17],[30,9,17]],
+ [[19,8,17],[25,8,17],[30,9,18]],
+ [[19,8,17],[24,9,16],[30,9,16]],
+ [[22,8,17],[25,8,16],[30,8,16]],
 ];
 function festivalGuestModel(sprite){
  const edges=festivalArmEdges[kerbGuestSpriteIndex(sprite)];
@@ -382,8 +382,8 @@ function paintFestivalGuestGlass(p,name,model,height,drink,sprite){
    paintSeatedUpperBody(model,[left,top,width,model.torsoEnd*scale],name,false,false);
    p.restore();
    if(detailedFace)paintFestivalFace(p,sprite,height);
+   drawSippingArm(null,height,{...drink,fingerGrip:false},pose);
    paintSeatedArm(model.arms[0],model,pose.shoulder,pose.elbow,pose.hand,scale);
-   drawSippingArm(null,height,drink.fingerGrip?{...drink,gripSkin:festivalGripSkin(model)}:drink,pose);
  });
 }
 function paintKerbBoothShooter(p,guest,height,face){
@@ -420,10 +420,8 @@ function paintFestivalWalk(p,model,height,time,drink,prize=null,food=null,walkin
  if(!model)return;
  const stride=!walking||mayVisitorMotion.matches?0:Math.sin(time*7.7);
  withPaintContext(p,()=>{
-   const held=drink?.fingerGrip?{...drink,gripSkin:festivalGripSkin(model)}:drink;
-   const carry=held?hand=>drawSippingArm(null,height,held,{side:1,hand,tilt:0,gripped:true}):
-     prize?hand=>paintMayGuestPrize(p,prize,...hand,height/108,pour,
-       prize==='schraubenzieher'?festivalGripSkin(model):undefined):
+   const carry=drink?hand=>drawSippingArm(null,height,{...drink,fingerGrip:false},{side:1,hand,tilt:0,gripped:true}):
+     prize?hand=>paintMayGuestPrize(p,prize,...hand,height/108,pour):
      food==='bratwurst'?hand=>paintMayVisitorBratwurst(p,...hand,height/90,false,false):null;
    paintEveningWalkModel(model,height,stride,p,carry);
  });
@@ -442,7 +440,7 @@ function paintFestivalFace(p,sprite,height){
    -24*scale,-height,48*scale,festivalFaceRows*scale);
 }
 function paintMayVisitor(p,guest,t){
- const {x,y,walking,sprite,name,drink,playing,biteAge,prize,rest,aim,face}=guest;
+ const {x,y,walking=false,sprite,name,drink,playing,biteAge,prize,rest,aim,face}=guest;
  const height=guest.height??Math.round(36+(y-280)*.14);
  const art=name?characterArt[name]:kerbGuestArt;
  if(!art?.naturalWidth)return;
@@ -543,13 +541,21 @@ function paintMayVisitor(p,guest,t){
 
 const maySwingSeats=[
  {straps:[[102,222,107,303],[119,222,123,303]],
-   hull:[[97,298],[137,298],[134,315],[129,328],[110,329],[101,321]],feet:[116,321],rider:1,period:1.55},
+   hull:[[97,298],[137,298],[134,315],[129,328],[110,329],[101,321]],footY:321,rider:1,period:1.55},
  {straps:[[162,224,168,300],[186,223,181,300]],
-   hull:[[161,295],[201,297],[197,311],[192,324],[169,323],[164,316]],feet:[181,317],rider:4,period:1.3},
+   hull:[[161,295],[201,297],[197,311],[192,324],[169,323],[164,316]],footY:317,rider:4,period:1.3},
 ];
-function paintFestivalSwingRider(p,sprite,x,y,height,lean,railWidth){
+function festivalSwingGrip([topX,topY,endX,endY],y){
+ return [mix(topX,endX,(y-topY)/(endY-topY)),y];
+}
+function festivalSwingRiderX(rods,y,height){
+ const gripY=y-height*.5;
+ return (festivalSwingGrip(rods[0],gripY)[0]+festivalSwingGrip(rods[1],gripY)[0])/2;
+}
+function paintFestivalSwingRider(p,sprite,y,height,lean,rods){
  const model=festivalGuestModel(sprite);
  if(!model)return;
+ const x=festivalSwingRiderX(rods,y,height);
  withPaintContext(p,()=>{
    p.translate(x,y);
    const {scale,width,left,top,shoulders}=festivalGuestBody(p,model,height);
@@ -559,16 +565,13 @@ function paintFestivalSwingRider(p,sprite,x,y,height,lean,railWidth){
    p.transform(1,0,lean,1,0,0);
    paintSeatedUpperBody(model,[left,top,width,model.torsoEnd*scale],kerbGuests[sprite].name,false,false);
    p.restore();
-   const railY=-height*.54;
-   p.fillStyle='#624631';
-   p.fillRect(-railWidth/2,railY-.7,railWidth,Math.max(1,height*.038));
-   p.fillStyle='#c19c60';
-   p.fillRect(-railWidth/2,railY-.85,railWidth,Math.max(.5,height*.018));
    for(const [index,[sx,sy]] of shoulders.entries()){
      const shoulder=[sx+(sy-hip)*lean,sy];
-     const hand=[railWidth*(index===0?-.29:.29),railY];
-     const joints=fixedArmJoints(shoulder,hand,height,index===0?-1:1);
-     paintSeatedArm(model.arms[index],model,shoulder,joints.elbow,joints.hand,scale);
+     // Each arm stays on its own side. At this grip height the elbow bends outward.
+     const [gripX,gripY]=festivalSwingGrip(rods[index],y+sy+height*.275);
+     const hand=[gripX-x,gripY-y];
+     const {elbow,hand:wrist}=fixedArmJoints(shoulder,hand,height,index===0?1:-1);
+     paintSeatedArm(model.arms[index],model,shoulder,elbow,wrist,scale);
    }
  });
 }
@@ -585,24 +588,24 @@ function paintFestivalSwingBoats(p,t,art,seats,width,height,amplitude,guestHeigh
    draw();
    p.restore();
  };
- for(const {straps,hull,feet,rider,period} of seats){
+ for(const {straps,hull,footY,rider,period} of seats){
    const swing=Math.sin(t*period);
    const shift=Math.round(swing*amplitude);
    const rise=Math.round(-Math.abs(swing)*amplitude*.68);
    patch(hull,()=>p.drawImage(art,0,-14*stroke,width,height));
-   for(const [x,y,endX,endY] of straps){
+   const rods=straps.map(([x,y,endX,endY])=>[x,y,endX+shift,endY+rise]);
+   for(const [index,[x,y,endX,endY]] of straps.entries()){
      patch([[x-stroke,y],[x+stroke,y],[endX+stroke,endY],[endX-stroke,endY]],
        ()=>p.drawImage(art,2.4*stroke,0,width,height));
      p.beginPath();
      p.strokeStyle='#e2bc7d';
      p.lineWidth=stroke;
      p.moveTo(x,y);
-     p.lineTo(endX+shift,endY+rise);
+     p.lineTo(rods[index][2],rods[index][3]);
      p.stroke();
    }
-   const [x,y]=feet;
-   const projected=guestHeight(y,{sprite:rider});
-   paintFestivalSwingRider(p,rider,x+shift,y+rise,projected,-swing*.13,(hull[1][0]-hull[0][0])*.78);
+   const projected=guestHeight(footY,{sprite:rider});
+   paintFestivalSwingRider(p,rider,footY+rise,projected,-swing*.08,rods);
    p.save();
    p.translate(shift,rise);
    patch(hull,()=>p.drawImage(art,0,0,width,height));

@@ -13,14 +13,14 @@ const pubYardBenchArt=new Image();
 pubYardBenchArt.src='./kerb-bierbank.png?v=285';
 const pubYardBench={x:153,y:190,w:69,h:25};
 const pubYardGuests=[
- {sprite:3,x:118,y:186,face:1,drink:'wine'},
- {sprite:0,x:134,y:188,face:-1},
- {sprite:7,x:101,y:208,face:1},
- {sprite:1,x:115,y:210,face:-1,drink:'beer'},
- {sprite:4,x:194,y:209,face:1},
- {sprite:5,x:212,y:211,face:-1,drink:'whiteWine'},
- {sprite:2,x:221,y:229,face:-1},
- {sprite:6,x:203,y:233,face:1,drink:'beer'},
+ {sprite:3,x:72,y:214,face:1},
+ {sprite:0,x:91,y:214,face:-1},
+ {sprite:7,x:107,y:224,face:1},
+ {sprite:1,x:128,y:223,face:-1},
+ {sprite:4,x:175,y:185,face:1},
+ {sprite:5,x:198,y:188,face:-1},
+ {sprite:2,x:219,y:222,face:-1},
+ {sprite:6,x:201,y:230,face:1},
 ];
 function frontYardGuestHeight(footY,guest){
  return festivalProjectedHeight(34+(footY-227)*.24,guest);
@@ -257,7 +257,6 @@ function hidePubYardControls(){
 }
 
 let kerbYardFair=false,kerbFairVisibleGuests=[],kerbYardBarSales=0;
-const kerbYardServiceCall=document.querySelector('#kerb-yard-service-call');
 function kerbYardFairAvailable(){
  return kerb.active&&currentVillagePlace===villagePlaces.pubYard&&villageDialog.open&&
    !pubYardWalk&&!gruenewaldFinale&&!gruenewaldYardReady()&&!pubClosedForNight()&&!mustUseWc()&&!playerAsleep();
@@ -289,7 +288,6 @@ function showKerbYardFair(){
  }]]);
 }
 function leaveKerbYardFair(){
- kerbYardServiceCall.hidden=true;
  kerbYardFair=false;
  kerbFairVisibleGuests=[];
  resetFestivalToast('kerb');
@@ -343,14 +341,6 @@ function kerbYardServiceLine(key){
  if(key==='asbach')return 'Lissy: En Schwazze. Heb dir noch Platz für die Worscht auf.';
  return 'Lissy: Bitte schee! Und stell mer’s leere Glas wieder her.';
 }
-function refreshKerbYardServiceCall(guests){
- const allowed=atKerbYardFair()&&!storyChoiceDialog.open&&!inventoryDialog.open&&!mayFestDialog.open;
- const customer=allowed&&guests.find(guest=>guest.serviceAge>=.85&&guest.serviceAge<3.25&&
-   (guest.serviceLap+guest.sprite)%2===0);
- const words=customer?kerbYardServiceLine(customer.serviceOrder):'';
- if(kerbYardServiceCall.textContent!==words)kerbYardServiceCall.textContent=words;
- kerbYardServiceCall.hidden=!words;
-}
 function openKerbYardBar(line='Was darf’s sein?'){
  if(!atKerbYardFair())return;
  const choices=Object.keys(festHallMenu).map(key=>{
@@ -369,7 +359,6 @@ function openKerbYardBar(line='Was darf’s sein?'){
  openStoryChoice(kerbYardCounterStaff.join(' und ')+' · Kerbbar',line,[...choices,['Zurück auf den Hof',()=>{}]],villageDialog);
 }
 function resetPubYard(){
- kerbYardServiceCall.hidden=true;
  kerbYardFair=false;
  kerbFairVisibleGuests=[];
  resetFestivalToast('kerb');
@@ -467,56 +456,52 @@ function drawKerbYardStreetSilhouettes(p){
 const kerbYardInsideArt=new Image();
 kerbYardInsideArt.src='./kerb-hinterhof.webp?v=549';
 const kerbYardFairGuests=[
- {sprite:7,x:134,y:149,face:1,drink:'beer'},
- {sprite:2,x:150,y:163,face:-1,drink:'asbach'},
- {sprite:6,x:183,y:151,face:1,drink:'bratwurst'},
- {sprite:0,x:197,y:181,face:-1,drink:'beer'},
- {sprite:3,x:108,y:184,face:1,drink:'wine'},
- {sprite:5,x:217,y:206,face:-1},
+ {sprite:6,x:126,y:166,face:1},
+ {sprite:3,x:148,y:166,face:-1},
 ];
-const kerbYardBoothLanes=[
- {path:[[199,310],[207,212],[224,189],[240,175]],station:'rail'},
- {path:[[250,310],[230,220],[239,200],[252,181]],station:'star'},
- {path:[[285,310],[270,223],[262,196],[274,187]],station:'tube'},
+const kerbYardBoothSpots=[
+ {x:241,y:176,sprite:0,station:'rail',offset:0},
+ {x:256,y:185,sprite:2,station:'star',offset:5},
+ {x:276,y:195,sprite:5,station:'tube',offset:10},
 ];
 const kerbYardSwingSeats=[
  {straps:[[62,116,65,147],[71,116,74,147]],
-   hull:[[61,147],[77,147],[76,152],[71,154],[64,153],[61,151]],feet:[69,151],rider:1,period:1.48},
+   hull:[[61,147],[77,147],[76,152],[71,154],[64,153],[61,151]],footY:151,rider:1,period:1.48},
  {straps:[[84,117,87,145],[91,117,95,145]],
-   hull:[[83,145],[99,145],[98,150],[93,152],[86,151],[83,149]],feet:[91,149],rider:4,period:1.32},
+   hull:[[83,145],[99,145],[98,150],[93,152],[86,151],[83,149]],footY:149,rider:4,period:1.32},
 ];
 const kerbYardHallSeats=[
- {name:'Kai',path:[[117,146],[138,152],[186,151],[183,142]],bench:[182.8,134.8],glass:[178,130.9],offset:2,direction:'west'},
- {name:'Holger',path:[[121,147],[139,154],[171,147],[166,143]],bench:[166,134.7],glass:[171,130.4],offset:10,direction:'east'},
- {name:'Raymundo',path:[[126,148],[140,157],[195,151],[202,143]],bench:[202.9,136.3],glass:[208.7,133.7],offset:18,direction:'east'},
+ {name:'Kai',bench:[182.8,134.8],glass:[178,130.9],offset:2,direction:'west'},
+ {name:'Holger',bench:[166,134.7],glass:[171,130.4],offset:10,direction:'east'},
+ {name:'Raymundo',bench:[202.9,136.3],glass:[208.7,133.7],offset:18,direction:'east'},
 ];
 const kerbYardCounterStaff=['Lissy','Erich'];
 const kerbBarHelperArt=new Image();
 kerbBarHelperArt.src='./kerb-barhilfe.webp';
-let kerbYardBoothVisitors,kerbYardHallVisitors;
 function kerbYardGuestHeight(footY,guest){
  return festivalProjectedHeight(27+(Math.min(footY,240)-145)*.20,guest);
 }
 function kerbHallGuestAt(guest,time){
- const {toward,away,offset,name,direction,bench,glass}=guest;
- const pause=15;
- const elapsed=(time+offset)%(toward.duration+pause+away.duration+3);
- const seatAge=elapsed-toward.duration;
- const leaving=seatAge>=pause;
- const walk=leaving?away:toward;
- const progress=(leaving?seatAge-pause:elapsed)/walk.duration;
- const [x,y]=along(walk,progress);
- const seated=!leaving&&seatAge>=0;
- return {name,x,y,height:kerbYardGuestHeight(seated?bench[1]:y,{name}),face:seated?direction==='west'?-1:1:festivalWalkFace(walk,progress,leaving?-1:1),
-   hall:true,walking:!seated&&progress<1,seated,direction,bench,glass,seatAge,
-   drink:!seated&&progress<1?'beer':null,drinkFrame:leaving?emptyFestivalGlass:fullFestivalGlass,hidden:leaving&&progress>=1};
+ const {name,direction,bench,offset}=guest;
+ const [x,y]=bench;
+ return {...guest,x,y,height:kerbYardGuestHeight(y,{name}),face:direction==='west'?-1:1,
+   hall:true,seatAge:(time+offset)%26};
+}
+function kerbBoothGuestAt(guest,index,time){
+ const elapsed=time+guest.offset;
+ const lap=Math.floor(elapsed/17);
+ const roundAge=elapsed%17-5;
+ const result=roundAge>=0?mayBoothGuestResults[(lap*3+index)%mayBoothGuestResults.length]:null;
+ const prize=result&&result!=='daneben'?result:null;
+ const offer=prize&&mayBoothSave().guestPrizeDays[prize]!==ledger.day?prize:null;
+ return {...guest,face:1,boothVisitor:true,walking:false,playing:roundAge<0,
+   aim:kerbBoothAim(guest.station,time),roundAge,roundId:index+':'+lap,rest:roundAge,result,prize,offer};
 }
 function paintKerbHallPatron(p,guest,time){
  const {name,height,face,seatAge,bench:[benchX,benchY],glass:[glassX,glassY],direction}=guest;
  const art=characterArt[name];
  if(!art?.naturalWidth)return;
  const standardHeight=spriteHeight(name);
- if(!guest.seated){paintMayVisitor(p,guest,time);return;}
  const model=seatedStandingSprite(art,null,name);
  if(!model)return;
  const scale=height/standardHeight;
@@ -682,28 +667,43 @@ function paintKerbBoothDisplay(p,time,includeHost=true){
    p.restore();
  }
 }
+// Paint only the solid foreground beams back over the ride and its spectator.
+const kerbSwingFrontBeams=[
+ [[54,96],[59,96],[60,160],[54,163]],
+ [[73,112],[78,112],[84,155],[80,157]],
+ [[96,111],[101,111],[105,153],[101,157]],
+];
+function paintKerbSwingFront(p){
+ p.save();
+ p.beginPath();
+ for(const [first,...points] of kerbSwingFrontBeams){
+   p.moveTo(...first);
+   for(const point of points)p.lineTo(...point);
+   p.closePath();
+ }
+ p.clip();
+ p.drawImage(kerbYardInsideArt,0,0,320,240);
+ p.restore();
+}
 function paintKerbYardFair(p,time,withPlayer=false){
  if(!kerbYardInsideArt.naturalWidth)return;
  p.drawImage(kerbYardInsideArt,0,0,320,240);
+ const spectator={sprite:7,x:101,y:145,face:-1,yardGuest:true,height:kerbYardGuestHeight(145,{sprite:7})};
+ paintMayVisitor(p,spectator,time);
  paintFestivalSwingBoats(p,pubYardMotion.matches?0:time,kerbYardInsideArt,kerbYardSwingSeats,320,240,4.5,
    (y,guest)=>kerbYardGuestHeight(y+14,guest));
+ paintKerbSwingFront(p);
  paintKerbBoothDisplay(p,time);
  paintMayRideOperator(p,time,{x:100,y:169},kerbYardGuestHeight(169));
- kerbYardBoothVisitors??=kerbYardBoothLanes.map(({path,station},i)=>({
-   ...festivalBoothVisit(path,17,i,[0,4,9][i],1),station,
+ const visitors=kerbYardBoothSpots.map((guest,index)=>kerbBoothGuestAt(guest,index,time));
+ const guests=[...kerbYardFairGuests,...visitors].map(guest=>({
+   ...guest,yardGuest:true,height:kerbYardGuestHeight(guest.y,guest),
  }));
- kerbYardHallVisitors??=kerbYardHallSeats.map(guest=>({
-   ...guest,toward:walkPlan(guest.path,10),away:walkPlan(guest.path.slice().reverse(),10),
- }));
- const visitors=kerbYardBoothVisitors.map(visitor=>({...mayVisitorAt(visitor,time),aim:kerbBoothAim(visitor.station,time)}))
-   .filter(guest=>!guest.hidden);
- const guests=[...kerbYardFairGuests.map((guest,index)=>guest.drink?
-   festivalDrinkGuest(guest,time,[[guest.x,guest.y],[136+index,155+index],[125+index,148]],13,index):guest),...visitors].map(guest=>({...guest,height:kerbYardGuestHeight(guest.y,guest)}));
  if(withPlayer)updateFestivalToast('kerb',visitors,guests,performance.now());
  const crew=kerbYardCounterStaff.map((name,index)=>({
    name,counter:true,y:140,height:kerbYardGuestHeight(140,{name}),...kerbCounterStaffPosition(index,time),
  }));
- const hall=kerbYardHallVisitors.map(guest=>kerbHallGuestAt(guest,time)).filter(guest=>!guest.hidden);
+ const hall=kerbYardHallSeats.map(guest=>kerbHallGuestAt(guest,time));
  paintKerbCounterStaff(p,crew,time);
  const people=[...guests,...hall].sort((a,b)=>a.y-b.y);
  for(const guest of people){
@@ -711,9 +711,8 @@ function paintKerbYardFair(p,time,withPlayer=false){
    else paintMayVisitor(p,guest,time);
  }
  if(withPlayer){
-   kerbFairVisibleGuests=[...crew,...people];
+   kerbFairVisibleGuests=[spectator,...crew,...people];
    refreshMayGuestOffers(guests);
-   refreshKerbYardServiceCall(guests);
    refreshMayFairCalls(time,visitors,true);
    paintMayFestPlayer(p,performance.now()/1000,{x:156,y:222,height:kerbYardGuestHeight(222,{name:playerName()}),face:1});
  }
@@ -761,9 +760,8 @@ function drawPubYard(now){
  }
  const benchHidden=!kerb.active||Boolean(motion||challenge)||mustUseWc();
  if(pubYardBenchButton.hidden!==benchHidden)pubYardBenchButton.hidden=benchHidden;
- const people=challenge?drawGruenewaldYardPeople(now):kerb.active?pubYardGuests.map((guest,index)=>({
+ const people=challenge?drawGruenewaldYardPeople(now):kerb.active?pubYardGuests.map(guest=>({
    ...guest,yardGuest:true,height:frontYardGuestHeight(guest.y,guest),
-   drinkFrame:guest.drink?festivalGlassFrame(guest.drink,(elapsed+index*2.7)%27-4):null,
  })):[];
  if(motion?.escortName){
    const name=motion.escortName;
