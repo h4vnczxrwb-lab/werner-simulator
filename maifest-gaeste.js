@@ -5,12 +5,12 @@ const mayVisitorPaint=mayVisitorCanvas.getContext('2d');
 const mayVisitorMotion=matchMedia('(prefers-reduced-motion: reduce)');
 let mayVisitorFrame=0,mayVisitorSince=null,mayVisitors=null,mayVisibleGuests=[];
 
-// Each guest walks to a stall, waits there and then walks back out into the crowd.
+// Booth paths start off-screen, then pass the spot where customers pause with their prize.
 const mayVisitorGroups=[
  {wait:6,activity:'booth',paths:[
-   [[176,469],[139,471],[105,478],[57,484]],
-   [[146,454],[123,456],[97,463],[76,467]],
-   [[142,491],[113,490],[95,491],[36,491]],
+   [[204,630],[163,494],[104,478],[57,484]],
+   [[263,630],[182,493],[120,456],[76,467]],
+   [[159,630],[119,513],[86,491],[36,491]],
  ]},
  {wait:6,activity:'swing',paths:[
    [[292,341],[241,349],[216,352],[201,350]],
@@ -26,6 +26,7 @@ const mayVisitorGroups=[
    [[610,406],[591,365],[555,323],[535,284]],
  ]},
 ];
+const mayBoothGuestAim=[[18,396],[40,396],[11,402]];
 const mayBoothGuestResults=[
  'blume','daneben','schraubenzieher','blume','sekt','schraubenzieher','daneben','blume',
  'schraubenzieher','blume','sekt','baer','schraubenzieher','daneben','blume','schraubenzieher',
@@ -35,10 +36,10 @@ const mayRideOperatorSpot={x:262,y:355};
 function createMayVisitors(){
   return mayVisitorGroups.flatMap(({wait,activity,paths},group)=>paths.map((path,i)=>{
   const pace=activity==='bar'?22:18;
+  if(activity==='booth')return festivalBoothVisit(path,pace,i,[5,9,15][i],-1,mayBoothGuestAim[i]);
   const toward=walkPlan(path,pace);
   const away=walkPlan(path.slice().reverse(),pace);
-  return {toward,away,wait,activity,look:activity==='booth'?-1:1,
-    boothLane:activity==='booth'?i:null,
+  return {toward,away,wait,activity,look:1,
     offset:activity==='bar'?[2,8,7,9,10,4][i]:1+i*3.1,
     sprite:(i+group*3)%8,drink:['beer','asbach','wine','whiteWine','bratwurst','wine'][i]};
  }));
@@ -65,7 +66,7 @@ function festivalProjectedHeight(referenceHeight,{name,sprite}={}){
  return Math.round(referenceHeight*nativeHeight/43);
 }
 function mayFestGuestHeight(footY,guest){
- return festivalProjectedHeight(38+(footY-272)*.32,guest);
+ return festivalProjectedHeight(38+(Math.min(footY,495)-272)*.32,guest);
 }
 
 function showMayFestVisitors(visible){
@@ -131,31 +132,62 @@ function festivalDrinkGuest(guest,time,path,speed,index){
    serviceOrder:guest.drink,serviceAge:journey-plan.to.duration,serviceLap:Math.floor(elapsed/cycle),
    drinkFrame:returning?fullFestivalGlass:emptyFestivalGlass};
 }
+const festivalBoothSprites=[[0,3,6],[1,4,7],[2,5]];
+function festivalBoothVisit(path,pace,lane,offset,look,aim){
+ const approach=walkPlan(path,pace);
+ const exitPath=path.slice().reverse();
+ const stepBack=walkPlan(exitPath.slice(0,2),pace);
+ const exit=walkPlan(exitPath.slice(1),pace);
+ return {activity:'booth',approach,stepBack,exit,lane,offset,look,aim};
+}
+function festivalBoothVisitorAt(visit,t){
+ const {approach,stepBack,exit,lane,offset,look,aim}=visit;
+ const elapsed=t-offset;
+ if(elapsed<0)return {hidden:true};
+ const shootTime=5.6,lingerTime=10;
+ const roundEnd=approach.duration+shootTime;
+ const lingerStart=roundEnd+stepBack.duration;
+ const exitStart=lingerStart+lingerTime;
+ const visitEnd=exitStart+exit.duration;
+ const cycle=visitEnd+2.8+lane*.8;
+ const lap=Math.floor(elapsed/cycle);
+ const age=elapsed%cycle;
+ if(age>=visitEnd)return {hidden:true};
+ const pool=festivalBoothSprites[lane];
+ const sprite=pool[lap%pool.length];
+ const roundAge=age-roundEnd;
+ const rest=age-lingerStart;
+ const playing=age>=approach.duration&&roundAge<0;
+ const plan=roundAge<0?approach:rest<0?stepBack:rest<lingerTime?null:exit;
+ const progress=plan?(age-(plan===approach?0:plan===stepBack?roundEnd:exitStart))/plan.duration:0;
+ const [x,y]=plan?along(plan,progress):exit.points[0].pos;
+ const walking=Boolean(plan)&&progress<1;
+ const result=roundAge>=0?mayBoothGuestResults[(lap*3+lane)%mayBoothGuestResults.length]:null;
+ const prize=result&&result!=='daneben'?result:null;
+ const offer=prize&&!walking&&mayBoothSave().guestPrizeDays[prize]!==ledger.day?prize:null;
+ const drink=result==='daneben'&&rest>=0&&rest<8?'beer':null;
+ const face=walking?festivalWalkFace(plan,progress,roundAge<0?look:-look):look;
+ return {x,y,sprite,aim,walking,playing,prize,offer,result,rest,drink,face,roundAge,
+   boothVisitor:true,roundId:lane+':'+lap,drinkFrame:drink?festivalGlassFrame(drink,rest-1):null};
+}
 function mayVisitorAt(guest,t){
+ if(guest.activity==='booth')return festivalBoothVisitorAt(guest,t);
  const {toward,away,wait,offset,activity,sprite,drink,look}=guest;
  const barDrink=activity==='bar'&&drink!=='bratwurst';
  const resting=barDrink?festivalGlassDuration(drink)+2:7;
  const span=toward.duration+away.duration+wait+resting;
  const age=(t+offset)%span;
- // Keep each guest through the whole visit and rotate the booth customers.
- const lap=Math.floor((t+offset)/span);
- const visitor=activity==='booth'?(sprite+3*lap)%8:sprite;
  const returning=age>=toward.duration+wait;
  const plan=returning?away:toward;
  const progress=(age-(returning?toward.duration+wait:0))/plan.duration;
  const [x,y]=along(plan,progress);
  const walking=progress<1;
  const rest=age-toward.duration-wait-away.duration;
- const result=returning&&guest.boothLane!==null?
-   mayBoothGuestResults[(lap*3+guest.boothLane)%mayBoothGuestResults.length]:null;
- const prize=result&&result!=='daneben'?result:null;
- const offer=prize&&mayBoothSave().guestPrizeDays[prize]!==ledger.day?prize:null;
- const biteAge=returning&&drink==='bratwurst'?age-toward.duration-wait-away.duration:null;
- return {x,y,sprite:visitor,walking,biteAge,prize,offer,result,rest,roundId:result?guest.boothLane+':'+lap:null,roundAge:age-toward.duration-wait,face:festivalWalkFace(plan,progress,returning?-look:look),
+ const biteAge=returning&&drink==='bratwurst'?rest:null;
+ return {x,y,sprite,walking,biteAge,rest,face:festivalWalkFace(plan,progress,returning?-look:look),
    hidden:activity==='bar'&&!returning&&!walking,
    drink:barDrink?returning||walking?drink:null:activity==='bar'&&returning&&biteAge<5.4?drink:null,
-   drinkFrame:barDrink?returning?festivalGlassFrame(drink,rest-1):emptyFestivalGlass:null,
-   playing:activity==='booth'&&!walking&&!returning};
+   drinkFrame:barDrink?returning?festivalGlassFrame(drink,rest-1):emptyFestivalGlass:null};
 }
 
 function paintMayVisitorBratwurst(p,x,y,ratio,raised,bitten){
@@ -289,9 +321,23 @@ function kerbBoothRiflePose(shoulder,aim,height){
    .map((value,index)=>value+shoulder[index]);
  return {angle,scale,point};
 }
-const kerbNeutralArmCuts=[.27,.49,.605,8/24,17/24];
+// Inner arm edges by row in the original 24 × 48 atlas. The wrists
+// curve in toward the trousers, so a single column leaves fingers on the body.
+const festivalArmEdges=[
+ [[19,8,17],[24,8,17],[30,9,17]],
+ [[18,8,17],[23,8,16],[29,9,17]],
+ [[18,8,17],[24,8,16],[30,9,17]],
+ [[19,8,17],[25,8,17],[30,9,17]],
+ [[21,8,17],[25,8,17],[29,10,17]],
+ [[19,8,17],[25,8,17],[29,9,17]],
+ [[19,8,17],[24,8,16],[29,10,16]],
+ [[22,8,17],[25,8,17],[29,9,17]],
+];
 function festivalGuestModel(sprite){
- return seatedStandingSprite(kerbGuestArt,kerbGuestCell(sprite),kerbGuests[sprite].name,kerbNeutralArmCuts);
+ const edges=festivalArmEdges[kerbGuestSpriteIndex(sprite)];
+ const end=edges.at(-1)[0];
+ return seatedStandingSprite(kerbGuestArt,kerbGuestCell(sprite),kerbGuests[sprite].name,
+   [.27,.49,(end-2)/48,8/24,17/24,edges]);
 }
 function festivalGuestBody(p,model,height){
  const scale=height/model.height;
@@ -370,13 +416,13 @@ function paintKerbBoothShooter(p,guest,height,face){
    }
  });
 }
-function paintFestivalWalk(p,model,height,time,drink,prize=null,food=null){
+function paintFestivalWalk(p,model,height,time,drink,prize=null,food=null,walking=true,pour=0){
  if(!model)return;
- const stride=mayVisitorMotion.matches?0:Math.sin(time*7.7);
+ const stride=!walking||mayVisitorMotion.matches?0:Math.sin(time*7.7);
  withPaintContext(p,()=>{
    const held=drink?.fingerGrip?{...drink,gripSkin:festivalGripSkin(model)}:drink;
    const carry=held?hand=>drawSippingArm(null,height,held,{side:1,hand,tilt:0,gripped:true}):
-     prize?hand=>paintMayGuestPrize(p,prize,...hand,height/108,0,
+     prize?hand=>paintMayGuestPrize(p,prize,...hand,height/108,pour,
        prize==='schraubenzieher'?festivalGripSkin(model):undefined):
      food==='bratwurst'?hand=>paintMayVisitorBratwurst(p,...hand,height/90,false,false):null;
    paintEveningWalkModel(model,height,stride,p,carry);
@@ -416,18 +462,21 @@ function paintMayVisitor(p,guest,t){
  const glassType=winnerSips?'sekt':!prize&&drink!=='bratwurst'?drink:null;
  const drinking=glassType&&!playing&&!walking;
  const posed=!walking&&!(playing&&aim)&&Boolean(drink||prize||playing)&&!drinking&&kerbPoseArt.naturalWidth;
- const separateFace=aimedPose||drinking||posed;
+ const jointed=guest.boothVisitor||guest.yardGuest;
+ const separateFace=aimedPose||drinking||posed&&!jointed;
  p.save();
  if(detailedFace&&!separateFace)clipFestivalBody(p,height);
  if(guest.boothShot&&ellegPoseArt.naturalWidth){
    paintMayElekShot(p,height,guest.boothShot);
- }else if(walking){
+ }else if(walking||jointed&&!drinking&&!aimedPose){
    const model=name?seatedStandingSprite(art,null,name):festivalGuestModel(sprite);
    const level=guest.drinkFrame?.level??1;
    const carry=glassType?mayFestGlassDrink(festivalGlassKey(glassType),0,level,level):null;
    const nativeHeight=name?spriteHeight(name):kerbGuests[sprite].height;
    p.scale(height/nativeHeight,height/nativeHeight);
-   paintFestivalWalk(p,model,nativeHeight,t+(sprite??name.length)*.13,carry,prize,drink);
+   const pour=prize==='sekt'&&!walking&&!mayVisitorMotion.matches?
+     guest.pour??smooth((rest-.8)/.45)*(1-smooth((rest-2.25)/.45)):0;
+   paintFestivalWalk(p,model,nativeHeight,t+(sprite??name.length)*.13,carry,prize,drink,walking,pour);
  }else if(playing&&aim&&kerbGuestArt.naturalWidth){
    if(guest.roundAge>=-2.8)paintKerbBoothShooter(p,guest,height,shootingFace);
    else p.drawImage(art,sx,sy,sw,sh,-Math.round(width/2),-height,width,height);
@@ -493,51 +542,70 @@ function paintMayVisitor(p,guest,t){
 }
 
 const maySwingSeats=[
- {pivot:[105,224],straps:[[102,222,107,303],[119,222,123,303]],
-   hull:[[97,298],[137,298],[134,315],[129,328],[110,329],[101,321]],rider:1,period:1.55},
- {pivot:[174,225],straps:[[162,224,168,300],[186,223,181,300]],
-   hull:[[161,295],[201,297],[197,311],[192,324],[169,323],[164,316]],rider:4,period:1.3},
+ {straps:[[102,222,107,303],[119,222,123,303]],
+   hull:[[97,298],[137,298],[134,315],[129,328],[110,329],[101,321]],feet:[116,321],rider:1,period:1.55},
+ {straps:[[162,224,168,300],[186,223,181,300]],
+   hull:[[161,295],[201,297],[197,311],[192,324],[169,323],[164,316]],feet:[181,317],rider:4,period:1.3},
 ];
-function maySwingHull(p,points){
- p.beginPath();
- points.forEach(([x,y],i)=>i?p.lineTo(x,y):p.moveTo(x,y));
- p.closePath();
-}
-function paintMaySwingVisitors(p,t){
- const art=mayCartBackdrop;
- if(!art.naturalWidth)return;
- for(const {pivot:[px,py],straps,hull,rider,period} of maySwingSeats){
-   const swing=Math.sin(t*period);
-   const shift=swing*14,rise=-Math.abs(swing)*10;
-   // Restore the scenery where the painted hull normally sits.
+function paintFestivalSwingRider(p,sprite,x,y,height,lean,railWidth){
+ const model=festivalGuestModel(sprite);
+ if(!model)return;
+ withPaintContext(p,()=>{
+   p.translate(x,y);
+   const {scale,width,left,top,shoulders}=festivalGuestBody(p,model,height);
+   const hip=(model.hip-model.height)*scale;
    p.save();
-   maySwingHull(p,hull);
-   p.clip();
-   p.drawImage(art,0,-29,660,495);
+   p.translate(-hip*lean,0);
+   p.transform(1,0,lean,1,0,0);
+   paintSeatedUpperBody(model,[left,top,width,model.torsoEnd*scale],kerbGuests[sprite].name,false,false);
    p.restore();
-   p.lineCap='round';
-   for(const [x,y,endX,endY] of straps){
-     p.save();
-     maySwingHull(p,[[x-3,y],[x+3,y],[endX+3,endY],[endX-3,endY]]);
-     p.clip();
-     p.drawImage(art,7,0,660,495);
-     p.restore();
+   const railY=-height*.54;
+   p.fillStyle='#624631';
+   p.fillRect(-railWidth/2,railY-.7,railWidth,Math.max(1,height*.038));
+   p.fillStyle='#c19c60';
+   p.fillRect(-railWidth/2,railY-.85,railWidth,Math.max(.5,height*.018));
+   for(const [index,[sx,sy]] of shoulders.entries()){
+     const shoulder=[sx+(sy-hip)*lean,sy];
+     const hand=[railWidth*(index===0?-.29:.29),railY];
+     const joints=fixedArmJoints(shoulder,hand,height,index===0?-1:1);
+     paintSeatedArm(model.arms[index],model,shoulder,joints.elbow,joints.hand,scale);
    }
+ });
+}
+function paintFestivalSwingBoats(p,t,art,seats,width,height,amplitude,guestHeight){
+ if(!art.naturalWidth)return;
+ const stroke=width/320;
+ const patch=(points,draw)=>{
+   p.save();
+   p.beginPath();
+   p.moveTo(...points[0]);
+   for(const point of points.slice(1))p.lineTo(...point);
+   p.closePath();
+   p.clip();
+   draw();
+   p.restore();
+ };
+ for(const {straps,hull,feet,rider,period} of seats){
+   const swing=Math.sin(t*period);
+   const shift=Math.round(swing*amplitude);
+   const rise=Math.round(-Math.abs(swing)*amplitude*.68);
+   patch(hull,()=>p.drawImage(art,0,-14*stroke,width,height));
    for(const [x,y,endX,endY] of straps){
+     patch([[x-stroke,y],[x+stroke,y],[endX+stroke,endY],[endX-stroke,endY]],
+       ()=>p.drawImage(art,2.4*stroke,0,width,height));
      p.beginPath();
      p.strokeStyle='#e2bc7d';
-     p.lineWidth=2;
+     p.lineWidth=stroke;
      p.moveTo(x,y);
      p.lineTo(endX+shift,endY+rise);
      p.stroke();
    }
-   const [sx,sy,sw,sh]=kerbGuestCell(rider);
-   if(kerbGuestArt.naturalWidth)p.drawImage(kerbGuestArt,sx,sy,sw,sh*.59,px+4+shift,py+51+rise,14,24);
+   const [x,y]=feet;
+   const projected=guestHeight(y,{sprite:rider});
+   paintFestivalSwingRider(p,rider,x+shift,y+rise,projected,-swing*.13,(hull[1][0]-hull[0][0])*.78);
    p.save();
-   p.translate(Math.round(shift),Math.round(rise));
-   maySwingHull(p,hull);
-   p.clip();
-   p.drawImage(art,0,0,660,495);
+   p.translate(shift,rise);
+   patch(hull,()=>p.drawImage(art,0,0,width,height));
    p.restore();
  }
 }
@@ -555,7 +623,10 @@ const maySwingCrowdPaths=[
 let maySwingCrowdPlans=null;
 function paintMaySwingCrowd(p,time){
  maySwingCrowdPlans??=maySwingCrowdPaths.map(path=>walkPlan(path,17));
- const guests=maySwingCrowdPlans.map((plan,sprite)=>{
+ paintFestivalRideCrowd(p,time,maySwingCrowdPlans,mayFestGuestHeight);
+}
+function paintFestivalRideCrowd(p,time,plans,guestHeight){
+ const guests=plans.map((plan,sprite)=>{
    const period=plan.duration+2.6;
    const age=(time+sprite*2.39)%(2*period);
    const coming=age<period;
@@ -566,7 +637,7 @@ function paintMaySwingCrowd(p,time){
    const [nextX]=along(plan,progress+(coming?.018:-.018));
    return {x,y,sprite,walking:fraction<1,face:nextX<x?-1:1,drink:!coming&&sprite%3===0?'beer':null};
  });
- guests.sort((a,b)=>a.y-b.y).forEach(guest=>paintMayVisitor(p,guest,time));
+ guests.sort((a,b)=>a.y-b.y).forEach(guest=>paintMayVisitor(p,{...guest,height:guestHeight(guest.y,guest)},time));
 }
 function paintMayFestPlayer(p,t,placement=null){
  const name=playerName(),art=outdoorPlayerArt();
@@ -725,7 +796,8 @@ function paintMayFestVisitors(now){
  const p=mayVisitorPaint;
  p.clearRect(0,0,mayVisitorCanvas.width,mayVisitorCanvas.height);
  p.imageSmoothingEnabled=false;
- paintMaySwingVisitors(p,mayVisitorMotion.matches?0:t);
+ paintFestivalSwingBoats(p,mayVisitorMotion.matches?0:t,mayCartBackdrop,maySwingSeats,660,495,14,
+   (y,guest)=>mayFestGuestHeight(y+17,guest));
  paintMayHallBand(p,t);
  paintMayRideOperator(p,t);
  const friends=mayVisitorFriends.filter(([name])=>name!==playerName()).map(([name,x,y])=>({name,x,y,face:1}));

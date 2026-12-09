@@ -70,7 +70,7 @@ function seatedStandingSprite(art,cell,name,cutOverride){
  const joints=name==='Holger'&&height===108&&width>=39&&width<=40?holgerSeatJoints:null;
  const raymundo=name==='Raymundo'&&art===characterArt.Raymundo&&height===108&&width===42;
  const centerOffset=(width-40)/2;
- const [shoulderAt,hipAt,handAt,leftCut,rightCut]=cutOverride??seatedSpriteCuts[name]??[.25,.49,.63,.29,.73];
+ const [shoulderAt,hipAt,handAt,leftCut,rightCut,armEdges]=cutOverride??seatedSpriteCuts[name]??[.25,.49,.63,.29,.73];
  const shoulder=joints?.shoulder??Math.round(height*shoulderAt);
  const hip=joints?.hip??Math.round(height*hipAt);
  const hand=Math.min(height-1,Math.round(height*handAt));
@@ -97,11 +97,13 @@ function seatedStandingSprite(art,cell,name,cutOverride){
        if(gap!==undefined){mid=gap;break;}
      }
    }
+   const edges=armEdges?.find(([endRow])=>y<endRow);
+   const innerLeft=edges?.[1]??leftEdge,innerRight=edges?.[2]??rightEdge;
    for(let x=0;x<width;x++){
      const i=(y*width+x)*4;
      if(!original[i+3])continue;
      const side=y<armTop||y>=armBottom?-1:joints?holgerArmAt(x,y,centerOffset):
-       raymundo?raymundoArmAt(x,y):x<leftEdge?0:x>=rightEdge?1:-1;
+       raymundo?raymundoArmAt(x,y):x<innerLeft?0:x>=innerRight?1:-1;
      const arm=side!==-1;
      const pixel=original.subarray(i,i+4);
      if(arm)data[1+side].data.set(pixel,i);

@@ -36,7 +36,7 @@ function resetFestivalToast(venue){
  }
 }
 function beginFestivalToast(venue,winner,guests,now=performance.now(),limit=3){
- const candidates=guests.filter(guest=>!guest.name&&!guest.playing&&!guest.prize&&guest.sprite!==winner?.sprite);
+ const candidates=guests.filter(guest=>!guest.name&&!guest.playing&&!guest.walking&&!guest.boothVisitor&&!guest.prize&&guest.sprite!==winner?.sprite);
  if(winner)candidates.sort((a,b)=>Math.hypot(a.x-winner.x,a.y-winner.y)-Math.hypot(b.x-winner.x,b.y-winner.y));
  const people=new Map();
  if(winner)people.set(winner.sprite,winner);
@@ -49,7 +49,7 @@ function beginFestivalToast(venue,winner,guests,now=performance.now(),limit=3){
  if(winner?.roundId)festivalToastRounds.set(venue,winner.roundId);
 }
 function updateFestivalToast(venue,visitors,guests,now){
- const winner=visitors.find(guest=>guest.prize==='sekt'&&guest.rest>=.55&&guest.rest<3);
+ const winner=visitors.find(guest=>guest.prize==='sekt'&&!guest.walking&&guest.rest>=.55&&guest.rest<3);
  let toast=festivalToasts.get(venue);
  if(toast&&now-toast.begin>=6100){
    festivalToasts.delete(venue);
@@ -70,12 +70,16 @@ function updateFestivalToast(venue,visitors,guests,now){
    }
  }
  for(const [sprite,original] of toast.people){
-   const guest=guests.find(actor=>!actor.name&&actor.sprite===sprite&&Math.hypot(actor.x-original.x,actor.y-original.y)<45);
-   if(!guest)continue;
+   const guest=guests.find(actor=>!actor.name&&actor.sprite===sprite&&
+     (original.boothVisitor?actor.boothVisitor&&actor.roundId===original.roundId:
+       !actor.boothVisitor&&Math.hypot(actor.x-original.x,actor.y-original.y)<45));
+   if(!guest||guest.boothVisitor&&guest.walking)continue;
    guest.playing=false;
    guest.walking=false;
-   guest.x=original.x;
-   guest.y=original.y;
+   if(!guest.boothVisitor){
+     guest.x=original.x;
+     guest.y=original.y;
+   }
    guest.rest=0;
    if(sprite===toast.winner&&time<2.4){
      guest.prize='sekt';
@@ -194,14 +198,14 @@ document.querySelector('#village-place').addEventListener('click',syncMayBandMus
 function refreshMayGuestOffers(guests=mayVisibleGuests){
  const inKerb=atKerbYardFair();
  const available=(inKerb||atMayFestVenue())&&!mayElekAtBooth?guests.filter(guest=>guest.offer):[];
- const signature=available.map(({offer,sprite})=>offer+sprite).join(',');
+ const signature=available.map(({offer,sprite,roundId})=>[offer,sprite,roundId].join(':')).join(',');
  if(mayGuestOffers.dataset.offers===signature)return;
  mayGuestOffers.dataset.offers=signature;
  mayGuestOffers.replaceChildren();
- for(const {offer} of available){
+ for(const {offer,roundId} of available){
    addButton(mayGuestOffers,mayGuestPrizeLines[offer][0],()=>{
      const current=inKerb?kerbFairVisibleGuests:mayVisibleGuests;
-     const guest=current.find(candidate=>candidate.offer===offer);
+     const guest=current.find(candidate=>candidate.offer===offer&&candidate.roundId===roundId);
      if(guest)openMayGuestOffer(guest);
    });
  }

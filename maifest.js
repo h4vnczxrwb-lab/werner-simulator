@@ -195,6 +195,13 @@ function mayFestLine(color,width,points,p=mayFestPaint){
  p.strokeStyle=color;
  p.stroke();
 }
+const kerbRideCrowdPaths=[
+ [[56,201],[97,191],[108,181],[125,173]],
+ [[200,204],[165,195],[151,183],[137,175]],
+ [[152,215],[180,205],[209,197],[227,190]],
+ [[267,205],[237,198],[218,192],[209,182]],
+];
+let kerbRideCrowdPlans;
 function paintMayFestSwing(game,now){
  const p=mayFestPaint,w=mayFestWidth,h=mayFestHeight;
  p.fillStyle='#322e43';
@@ -215,13 +222,19 @@ function paintMayFestSwing(game,now){
      paintKerbYardFair(p,now/1000);
      p.restore();
    }else p.drawImage(art,left,top,fullWidth,fullHeight,0,0,w,h);
-   if(art===mayFestSwingArt){
+   if(art===mayFestSwingArt||art===kerbRideArt){
      p.save();
      p.scale(w/fullWidth,h/fullHeight);
      p.translate(-left,-top);
-     p.scale(art.naturalWidth/660,art.naturalHeight/495);
-     const crowdTime=mayVisitorMotion.matches?0:(now-(mayVisitorSince??now))/1000;
-     paintMaySwingCrowd(p,crowdTime);
+     if(yardRide){
+       p.scale(art.naturalWidth/320,art.naturalHeight/240);
+       kerbRideCrowdPlans??=kerbRideCrowdPaths.map(path=>walkPlan(path,12));
+       paintFestivalRideCrowd(p,pubYardMotion.matches?0:(now-pubYardEnteredAt)/1000,
+         kerbRideCrowdPlans,kerbYardGuestHeight);
+     }else{
+       p.scale(art.naturalWidth/660,art.naturalHeight/495);
+       paintMaySwingCrowd(p,mayVisitorMotion.matches?0:(now-(mayVisitorSince??now))/1000);
+     }
      p.restore();
    }
  }

@@ -13,10 +13,18 @@ const pubYardBenchArt=new Image();
 pubYardBenchArt.src='./kerb-bierbank.png?v=285';
 const pubYardBench={x:153,y:190,w:69,h:25};
 const pubYardGuests=[
- [3,148,185,21,-1],[0,203,188,23,1],[7,119,197,25,1],[1,137,198,26,-1],
- [4,229,199,27,-1],[5,244,207,28,1],[2,104,219,31,-1],[6,127,226,32,1],
- [0,250,224,32,1],[3,230,232,34,-1],
+ {sprite:3,x:118,y:186,face:1,drink:'wine'},
+ {sprite:0,x:134,y:188,face:-1},
+ {sprite:7,x:101,y:208,face:1},
+ {sprite:1,x:115,y:210,face:-1,drink:'beer'},
+ {sprite:4,x:194,y:209,face:1},
+ {sprite:5,x:212,y:211,face:-1,drink:'whiteWine'},
+ {sprite:2,x:221,y:229,face:-1},
+ {sprite:6,x:203,y:233,face:1,drink:'beer'},
 ];
+function frontYardGuestHeight(footY,guest){
+ return festivalProjectedHeight(34+(footY-227)*.24,guest);
+}
 const pubYardPlayerStart=[165,227];
 const pubYardStairArrival=[145,188];
 const pubYardWcArrival=[165,194];
@@ -270,8 +278,6 @@ function showKerbYardFair(){
  if(!kerbYardFairAvailable())return;
  kerbYardFair=true;
  resetKerbBoothCalls();
- pubYardScene.width=960;
- pubYardScene.height=720;
  villageTitle.textContent='Kerb · Im Hinterhof';
  setVillageScene(playerName(),'Hinter der Mauer ist die Kerb in vollem Gang. In der Halle gibt’s Bier und Bratwurst im Brötchen.',
    'An der Schießbude spielen',()=>openMayFestGame('booth'),
@@ -287,8 +293,6 @@ function leaveKerbYardFair(){
  kerbYardFair=false;
  kerbFairVisibleGuests=[];
  resetFestivalToast('kerb');
- pubYardScene.width=320;
- pubYardScene.height=240;
  villageTitle.textContent=villagePlaces.pubYard.title;
 }
 const kerbYardTalk=[
@@ -369,8 +373,6 @@ function resetPubYard(){
  kerbYardFair=false;
  kerbFairVisibleGuests=[];
  resetFestivalToast('kerb');
- pubYardScene.width=320;
- pubYardScene.height=240;
  cancelAnimationFrame(pubYardFrame);
  pubYardFrame=null;
  pubYardWalk=null;
@@ -473,9 +475,15 @@ const kerbYardFairGuests=[
  {sprite:5,x:217,y:206,face:-1},
 ];
 const kerbYardBoothLanes=[
- {path:[[217,190],[235,181],[240,175]],station:'rail'},
- {path:[[215,206],[248,193],[252,181]],station:'star'},
- {path:[[228,220],[265,201],[274,187]],station:'tube'},
+ {path:[[199,310],[207,212],[224,189],[240,175]],station:'rail'},
+ {path:[[250,310],[230,220],[239,200],[252,181]],station:'star'},
+ {path:[[285,310],[270,223],[262,196],[274,187]],station:'tube'},
+];
+const kerbYardSwingSeats=[
+ {straps:[[62,116,65,147],[71,116,74,147]],
+   hull:[[61,147],[77,147],[76,152],[71,154],[64,153],[61,151]],feet:[69,151],rider:1,period:1.48},
+ {straps:[[84,117,87,145],[91,117,95,145]],
+   hull:[[83,145],[99,145],[98,150],[93,152],[86,151],[83,149]],feet:[91,149],rider:4,period:1.32},
 ];
 const kerbYardHallSeats=[
  {name:'Kai',path:[[117,146],[138,152],[186,151],[183,142]],bench:[182.8,134.8],glass:[178,130.9],offset:2,direction:'west'},
@@ -487,7 +495,7 @@ const kerbBarHelperArt=new Image();
 kerbBarHelperArt.src='./kerb-barhilfe.webp';
 let kerbYardBoothVisitors,kerbYardHallVisitors;
 function kerbYardGuestHeight(footY,guest){
- return festivalProjectedHeight(27+(footY-145)*.20,guest);
+ return festivalProjectedHeight(27+(Math.min(footY,240)-145)*.20,guest);
 }
 function kerbHallGuestAt(guest,time){
  const {toward,away,offset,name,direction,bench,glass}=guest;
@@ -677,16 +685,18 @@ function paintKerbBoothDisplay(p,time,includeHost=true){
 function paintKerbYardFair(p,time,withPlayer=false){
  if(!kerbYardInsideArt.naturalWidth)return;
  p.drawImage(kerbYardInsideArt,0,0,320,240);
+ paintFestivalSwingBoats(p,pubYardMotion.matches?0:time,kerbYardInsideArt,kerbYardSwingSeats,320,240,4.5,
+   (y,guest)=>kerbYardGuestHeight(y+14,guest));
  paintKerbBoothDisplay(p,time);
  paintMayRideOperator(p,time,{x:100,y:169},kerbYardGuestHeight(169));
  kerbYardBoothVisitors??=kerbYardBoothLanes.map(({path,station},i)=>({
-   toward:walkPlan(path,17),away:walkPlan(path.slice().reverse(),17),wait:6,
-   activity:'booth',look:1,boothLane:i,offset:[0,2,4][i],sprite:i,station,
+   ...festivalBoothVisit(path,17,i,[0,4,9][i],1),station,
  }));
  kerbYardHallVisitors??=kerbYardHallSeats.map(guest=>({
    ...guest,toward:walkPlan(guest.path,10),away:walkPlan(guest.path.slice().reverse(),10),
  }));
- const visitors=kerbYardBoothVisitors.map(visitor=>({...mayVisitorAt(visitor,time),aim:kerbBoothAim(visitor.station,time)}));
+ const visitors=kerbYardBoothVisitors.map(visitor=>({...mayVisitorAt(visitor,time),aim:kerbBoothAim(visitor.station,time)}))
+   .filter(guest=>!guest.hidden);
  const guests=[...kerbYardFairGuests.map((guest,index)=>guest.drink?
    festivalDrinkGuest(guest,time,[[guest.x,guest.y],[136+index,155+index],[125+index,148]],13,index):guest),...visitors].map(guest=>({...guest,height:kerbYardGuestHeight(guest.y,guest)}));
  if(withPlayer)updateFestivalToast('kerb',visitors,guests,performance.now());
@@ -733,6 +743,8 @@ function drawPubYard(now){
  const nextX=motion?along(motion.plan,Math.min(1,walk+.05))[0]:x;
  pubYardPaint.clearRect(0,0,pubYardScene.width,pubYardScene.height);
  pubYardPaint.imageSmoothingEnabled=false;
+ pubYardPaint.save();
+ pubYardPaint.scale(pubYardScene.width/320,pubYardScene.height/240);
  const challenge=!motion&&(gruenewaldFinale||gruenewaldYardReady());
  pubYardBarrow.hidden=pubYardCarButton.hidden=Boolean(motion||gruenewaldFinale)||pubClosedForNight()||mustUseWc();
  const chestnut=ledger.stories.chestnutStep;
@@ -749,25 +761,38 @@ function drawPubYard(now){
  }
  const benchHidden=!kerb.active||Boolean(motion||challenge)||mustUseWc();
  if(pubYardBenchButton.hidden!==benchHidden)pubYardBenchButton.hidden=benchHidden;
- const people=challenge?drawGruenewaldYardPeople(now):kerb.active?pubYardGuests.map(([i,x,y,h,face],k)=>{
-   const sway=pubYardMotion.matches?0:Math.sin(elapsed*.9+k);
-   return {art:kerbGuestArt,cell:[(i%4)*24,Math.floor(i/4)*48,24,48],x:x+sway*(k%3===0?7:2),y,h,face};
- }):[];
+ const people=challenge?drawGruenewaldYardPeople(now):kerb.active?pubYardGuests.map((guest,index)=>({
+   ...guest,yardGuest:true,height:frontYardGuestHeight(guest.y,guest),
+   drinkFrame:guest.drink?festivalGlassFrame(guest.drink,(elapsed+index*2.7)%27-4):null,
+ })):[];
  if(motion?.escortName){
-   const art=characterArt[motion.escortName];
+   const name=motion.escortName;
    const [ex,ey]=along(motion.plan,Math.min(1,walk+.065));
-   people.push({art,cell:[0,0,art.naturalWidth,art.naturalHeight],x:ex+6,y:ey,h:35+(ey-227)*.34,face:nextX<x?-1:1,walking:true});
+   people.push({name,x:ex+6,y:ey,height:frontYardGuestHeight(ey,{name}),face:nextX<x?-1:1,walking:true});
  }
- const player=outdoorPlayerArt();
- if(!challenge)people.push({art:player,cell:[0,0,player.naturalWidth??player.width,player.naturalHeight??player.height],x,
-   y:y-(motion&&!pubYardMotion.matches?Math.abs(Math.sin(now*.023))*1.4:0),
-   h:35+(y-227)*.34,face:nextX<x?-1:1});
+ if(!challenge){
+   const name=playerName();
+   people.push({player:true,name,x,y,height:frontYardGuestHeight(y,{name}),face:nextX<x?-1:1,walking:Boolean(motion)});
+ }
  if(kerb.active){
    const seated=challenge&&gruenewaldFinale?.step>=1;
    people.push({bench:true,y:seated?201:challenge?208:pubYardBench.y+pubYardBench.h});
  }
- for(const {art,cell,x,y,h,face,bench,sitting,walking} of people.sort((a,b)=>a.y-b.y)){
+ for(const person of people.sort((a,b)=>a.y-b.y)){
+   const {art,cell,x,y,h,face,bench,sitting,walking}=person;
    if(bench){drawPubYardBench();continue;}
+   if(person.player){
+     const art=outdoorPlayerArt();
+     if(!(art.naturalWidth??art.width))continue;
+     pubYardPaint.save();
+     pubYardPaint.translate(x,y);
+     pubYardPaint.scale(face,1);
+     const model=seatedStandingSprite(art,null,person.name);
+     paintFestivalWalk(pubYardPaint,model,person.height,elapsed,null,null,null,walking);
+     pubYardPaint.restore();
+     continue;
+   }
+   if(!art){paintMayVisitor(pubYardPaint,person,elapsed);continue;}
    if(!(art.naturalWidth??art.width))continue;
    const width=cell[2]*h/cell[3];
    pubYardPaint.save();
@@ -780,6 +805,7 @@ function drawPubYard(now){
  }
  drawGruenewaldBenchGag(now);
  drawVillageSnow(pubYardPaint,now/1000,0,0,320,240);
+ pubYardPaint.restore();
  if(motion&&(walk>=1||pubYardMotion.matches)){motion.arrive();return;}
  pubYardFrame=requestAnimationFrame(drawPubYard);
 }

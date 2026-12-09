@@ -531,6 +531,10 @@ function drawFront(t){
  const gesture=evening.smoke&&!moving?smokingPose(t,evening.smoke.begin,!state.shirtOn):null;
  if(!smoking)drawStreetWalker(state.x,state.y,playerName(),t,moving,state.facing,gesture);
 }
+const kerbStreetSpots=[
+ [27,295,1],[52,297,-1],[78,302,-1],[251,293,1],
+ [276,295,-1],[305,304,1],[331,301,-1],[404,299,-1],
+];
 function drawStreetKerb(t){
  const x=356,y=284;
  line([[124,185],[192,201],[267,190],[x,165],[432,184]],'#6d5754');
@@ -540,16 +544,12 @@ function drawStreetKerb(t){
    box(dx,dy,3,3,['#f7bd66','#df805c','#9ec7bb'][i%3]);
  }
  drawKerbTree(x,y,t);
- for(const [i,guest] of kerbGuests.entries()){
-   if(hasGuestWcTrip(guest.name))continue;
-   if(guest.name===kerbStarName){
-     drawKerbPerson(guest,i,106,291,t,false,'none');
-     continue;
-   }
-   const side=i<3;
-   const pace=(t-kerb.begin+i*.86)%18;
-   drawKerbPerson(guest,i,side?19+i*18+Math.sin(pace*.36)*9:258+(i-3)*31+Math.sin(pace*.35)*11,side?300-i%2*6:290+(i%3)*7,t,i%3===0);
- }
+ const guests=kerbStreetSpots.map(([x,y,face],sprite)=>({
+   sprite,x,y,face,height:festivalProjectedHeight(41+(y-290)*.20,{sprite}),yardGuest:true,
+ })).filter(({sprite})=>!hasGuestWcTrip(kerbGuests[sprite].name));
+ for(const guest of guests.sort((a,b)=>a.y-b.y))paintMayVisitor(ctx,guest,t);
+ const star=kerbGuests.at(-1);
+ if(!hasGuestWcTrip(star.name))drawKerbPerson(star,kerbGuests.length-1,106,291,t,false,'none');
 }
 const kerbTreeArt=new Image();
 kerbTreeArt.src='./kerbbaum.png';
